@@ -29,9 +29,9 @@ type TicketStore interface {
 	// PutSale never changes the number of places held. It returns
 	// ticketing.ErrCapacityTooSmall when more than the new capacity are.
 	PutSale(ctx context.Context, sale ticketing.Sale) error
-	// HoldPlace counts one more place if the sale is still what the order says.
-	// Otherwise it returns the reason, like ticketing.Sale.Offer.
-	HoldPlace(ctx context.Context, sale ticketing.Sale) error
+	// HoldPlace counts one more place if the sale is still what the guest agreed
+	// to. Otherwise it returns the reason, like ticketing.Sale.Offer.
+	HoldPlace(ctx context.Context, showID string, agreed ticketing.Price) error
 	FreePlace(ctx context.Context, showID string) error
 
 	// InsertOrder returns ticketing.ErrAlreadyOrdered when the guest has a
@@ -46,9 +46,16 @@ type TicketStore interface {
 	// TearTicket marks an issued ticket as used, once, and reports whether there is one.
 	TearTicket(ctx context.Context, showID, guestID string, now time.Time) (hasTicket bool, err error)
 
-	ListUnpaid(ctx context.Context, since time.Time, limit int) ([]string, error)
+	ListUnpaid(ctx context.Context, method ticketing.Method, since time.Time, limit int) ([]string, error)
 	ListOfCancelledShows(ctx context.Context, limit int) ([]string, error)
-	ListUnansweredRefunds(ctx context.Context, since time.Time, limit int) ([]string, error)
+	ListUnansweredRefunds(ctx context.Context, method ticketing.Method, since time.Time, limit int) ([]string, error)
+	// ListFailedRefunds returns what the staff has to pay back by hand, the oldest first.
+	ListFailedRefunds(ctx context.Context) ([]FailedRefund, error)
+}
+
+type FailedRefund struct {
+	Order     ticketing.Order
+	ShowTitle string
 }
 
 type Balance struct {
@@ -102,6 +109,48 @@ type WalletCommander interface {
 	Command(ctx context.Context, command WalletCommand) error
 }
 
+type PaymentCommandKind string
+
+const (
+	PaymentOpen   PaymentCommandKind = "open"
+	PaymentCancel PaymentCommandKind = "cancel"
+	PaymentRefund PaymentCommandKind = "refund"
+)
+
+// PaymentCommand is about money from a card. A payment has the identifier of its
+// order, so there can only be one.
+type PaymentCommand struct {
+	PaymentID string
+	Kind      PaymentCommandKind
+	// The rest is only for PaymentOpen.
+	VND         int64
+	Description string
+	ReturnPath  string
+	ExpiresAt   time.Time
+}
+
+type PaymentStatus string
+
+const (
+	PaymentIsOpen       PaymentStatus = "open"
+	PaymentIsPaid       PaymentStatus = "paid"
+	PaymentIsClosed     PaymentStatus = "closed"
+	PaymentIsRefunded   PaymentStatus = "refunded"
+	PaymentRefundFailed PaymentStatus = "refund_failed"
+)
+
+type PaymentAnswer struct {
+	PaymentID string
+	Status    PaymentStatus
+	PayURL    string // only when it is open
+	IsTooLate bool   // only when it is closed
+}
+
+// PaymentCommander writes to the outbox, like WalletCommander.
+type PaymentCommander interface {
+	CommandPayment(ctx context.Context, command PaymentCommand) error
+}
+
 // SaleReader serves what every guest asks. It may be a second out of date.
 type SaleReader interface {
 	FindSale(ctx context.Context, showID string) (ticketing.Sale, error)
@@ -137,6 +186,8 @@ type HouseShow struct {
 	Issued    int
 	Admitted  int
 	Refunding int
+	// RefundFailed orders wait for somebody of the staff.
+	RefundFailed int
 	// HasHiddenVideo is about YouTube videos that are not in the running order:
 	// songs that can be requested, and the encore.
 	HasHiddenVideo bool

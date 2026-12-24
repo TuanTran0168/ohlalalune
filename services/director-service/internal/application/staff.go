@@ -74,6 +74,7 @@ const (
 	actionSell     = "ticket_sale_changed"
 	actionCancel   = "show_cancelled"
 	actionVoucher  = "voucher_created"
+	actionRepay    = "ticket_repaid"
 
 	farthestStart = 366 * 24 * time.Hour
 )
@@ -88,21 +89,28 @@ type House struct {
 	Changes     ChangeShow
 	Identifiers IdentifierGenerator
 	Clock       Clock
+	// AcceptsCards is off where no payment gateway is connected.
+	AcceptsCards bool
 }
 
 // SaleTerms are nil for a show that everybody may enter.
 type SaleTerms struct {
 	Points   int64
+	VND      int64 // zero when only points are taken
 	Capacity int
 	IsOpen   bool
 }
 
 func (terms SaleTerms) saleOf(showID string) ticketing.Sale {
-	return ticketing.Sale{ShowID: showID, Points: terms.Points, Capacity: terms.Capacity, IsOpen: terms.IsOpen}
+	return ticketing.Sale{ShowID: showID, Points: terms.Points, VND: terms.VND, Capacity: terms.Capacity, IsOpen: terms.IsOpen}
 }
 
 func (terms SaleTerms) details() map[string]any {
-	return map[string]any{"pricePoints": terms.Points, "capacity": terms.Capacity, "isOpen": terms.IsOpen}
+	details := map[string]any{"pricePoints": terms.Points, "capacity": terms.Capacity, "isOpen": terms.IsOpen}
+	if terms.VND > 0 {
+		details["priceVnd"] = terms.VND
+	}
+	return details
 }
 
 // Schedule puts a programme on the calendar. The sale starts in the same
@@ -155,6 +163,9 @@ func (house House) sell(ctx context.Context, stores Stores, member staff.Member,
 	if err := sale.Check(); err != nil {
 		return err
 	}
+	if sale.VND > 0 && !house.AcceptsCards {
+		return ticketing.ErrCardNotAccepted
+	}
 	songs, err := stores.Shows.ListRequestable(ctx, timeline.ShowID)
 	if err != nil {
 		return err
@@ -182,6 +193,28 @@ func (house House) sell(ctx context.Context, stores Stores, member staff.Member,
 func (house House) Cancel(ctx context.Context, member staff.Member, showID string) (show.Timeline, error) {
 	return house.Changes.Cancel(ctx, showID, func(ctx context.Context, stores Stores, timeline show.Timeline) error {
 		return writeDown(ctx, stores, house.Clock.Now(), member, actionCancel, showID, map[string]any{"title": timeline.Title})
+	})
+}
+
+func (house House) FailedRefunds(ctx context.Context) ([]FailedRefund, error) {
+	return house.Work.Direct().Tickets.ListFailedRefunds(ctx)
+}
+
+// Repay writes down who returned the money of a ticket by hand.
+func (house House) Repay(ctx context.Context, member staff.Member, orderID string) error {
+	return house.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
+		order, err := stores.Tickets.LockOrder(ctx, orderID)
+		if err != nil {
+			return err
+		}
+		step, err := order.Repay(house.Clock.Now())
+		if err != nil {
+			return err
+		}
+		if err := stores.Tickets.SaveOrder(ctx, step.Order); err != nil {
+			return err
+		}
+		return writeDown(ctx, stores, house.Clock.Now(), member, actionRepay, order.ShowID, map[string]any{"orderId": orderID, "priceVnd": order.VND})
 	})
 }
 

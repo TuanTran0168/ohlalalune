@@ -52,6 +52,19 @@ func (box outboxWriter) Command(ctx context.Context, command application.WalletC
 	return announce(ctx, box, contracts.TopicWalletCommand, command.GuestID, message)
 }
 
+// currency is written with every amount, although there is only one today: a
+// number without its currency is how money gets lost.
+const currency = "vnd"
+
+func (box outboxWriter) CommandPayment(ctx context.Context, command application.PaymentCommand) error {
+	message := contracts.PaymentCommand{PaymentID: command.PaymentID, Kind: string(command.Kind)}
+	if command.Kind == application.PaymentOpen {
+		message.Amount, message.Currency, message.Description = command.VND, currency, command.Description
+		message.ReturnPath, message.ExpiresAtMilliseconds = command.ReturnPath, command.ExpiresAt.UnixMilli()
+	}
+	return announce(ctx, box, contracts.TopicPaymentCommand, command.PaymentID, message)
+}
+
 func (box outboxWriter) Prepare(ctx context.Context, recordingID string, expiresAt time.Time) error {
 	return announce(ctx, box, contracts.TopicMediaCommand, recordingID, contracts.MediaCommand{
 		// An uploaded file is named after its recording.

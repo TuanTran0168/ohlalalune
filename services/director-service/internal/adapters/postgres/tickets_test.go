@@ -20,7 +20,7 @@ import (
 )
 
 func office() application.BoxOffice {
-	return application.BoxOffice{Work: work(), Shows: work().Direct().Shows, Sales: work().Sales(), Limiter: allowAll{}, Clock: system.Clock{}}
+	return application.BoxOffice{Work: work(), Shows: work().Direct().Shows, Sales: work().Sales(), Limiter: allowAll{}, Clock: system.Clock{}, AcceptsCards: true}
 }
 
 func newManager(t *testing.T) staff.Member {
@@ -35,7 +35,7 @@ func newManager(t *testing.T) staff.Member {
 func house() application.House {
 	return application.House{
 		Work: work(), Reader: House{pool}, Changes: application.ChangeShow{Work: work(), Clock: system.Clock{}},
-		Identifiers: identifiers, Clock: system.Clock{},
+		Identifiers: identifiers, Clock: system.Clock{}, AcceptsCards: true,
 	}
 }
 
@@ -51,7 +51,7 @@ func newTicketedShow(t *testing.T, points int64, capacity int) (string, staff.Me
 
 func buy(t *testing.T, visitor guest.Guest, showID string, points int64) (ticketing.Order, error) {
 	t.Helper()
-	return office().Buy(t.Context(), visitor, identifiers.NewID(), showID, points)
+	return office().Buy(t.Context(), visitor, identifiers.NewID(), showID, ticketing.Price{Method: ticketing.MethodPoints, Amount: points})
 }
 
 func answer(t *testing.T, order ticketing.Order, kind application.WalletCommandKind, isApplied bool, revision int64) {
@@ -177,7 +177,7 @@ func TestAnOrderThroughTheDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if again, err := office().Buy(t.Context(), visitor, order.ID, showID, 50); err != nil || again.ID != order.ID {
+	if again, err := office().Buy(t.Context(), visitor, order.ID, showID, ticketing.Price{Method: ticketing.MethodPoints, Amount: 50}); err != nil || again.ID != order.ID {
 		t.Errorf("the same order again: %+v, %v", again, err)
 	}
 	answer(t, order, application.WalletCharge, true, 2)
@@ -238,18 +238,18 @@ func TestAReturnedTicketGivesUpTheChair(t *testing.T) {
 
 func TestARefusedPlaceSaysWhy(t *testing.T) {
 	showID, manager := newTicketedShow(t, 50, 1)
-	old := ticketing.Sale{ShowID: showID, Points: 50}
+	old := ticketing.Price{Method: ticketing.MethodPoints, Amount: 50}
 	tickets := work().Direct().Tickets
 	if err := house().Sell(t.Context(), manager, showID, application.SaleTerms{Points: 60, Capacity: 1, IsOpen: true}); err != nil {
 		t.Fatal(err)
 	}
-	if err := tickets.HoldPlace(t.Context(), old); !errors.Is(err, ticketing.ErrPriceChanged) {
+	if err := tickets.HoldPlace(t.Context(), showID, old); !errors.Is(err, ticketing.ErrPriceChanged) {
 		t.Errorf("another price: %v", err)
 	}
 	if err := house().Sell(t.Context(), manager, showID, application.SaleTerms{Points: 50, Capacity: 1}); err != nil {
 		t.Fatal(err)
 	}
-	if err := tickets.HoldPlace(t.Context(), old); !errors.Is(err, ticketing.ErrSaleClosed) {
+	if err := tickets.HoldPlace(t.Context(), showID, old); !errors.Is(err, ticketing.ErrSaleClosed) {
 		t.Errorf("closed: %v", err)
 	}
 }
@@ -366,5 +366,71 @@ func TestStaffAccountsAndTheirActions(t *testing.T) {
 	}
 	if _, err := pool.Exec(t.Context(), `DELETE FROM staff_actions`); err == nil {
 		t.Error("the record of what the staff did can be removed")
+	}
+}
+
+func TestACardOrderInTheDatabase(t *testing.T) {
+	timeline, _ := newShow(t, show.ModeOnce)
+	showID, manager, visitor := timeline.ShowID, newManager(t), newGuest(t, "Lan")
+	terms := application.SaleTerms{Points: 50, VND: 120_000, Capacity: 1, IsOpen: true}
+	if err := house().Sell(t.Context(), manager, showID, terms); err != nil {
+		t.Fatal(err)
+	}
+	card := ticketing.Price{Method: ticketing.MethodCard, Amount: 130_000}
+	if _, err := office().Buy(t.Context(), visitor, identifiers.NewID(), showID, card); !errors.Is(err, ticketing.ErrPriceChanged) {
+		t.Errorf("another price: %v", err)
+	}
+	if err := work().Direct().Tickets.HoldPlace(t.Context(), showID, card); !errors.Is(err, ticketing.ErrPriceChanged) {
+		t.Errorf("another price in the row: %v", err)
+	}
+	card.Amount = 120_000
+	order, err := office().Buy(t.Context(), visitor, identifiers.NewID(), showID, card)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hear := func(status application.PaymentStatus) ticketing.Order {
+		t.Helper()
+		if err := office().SettlePayment(t.Context(), application.PaymentAnswer{PaymentID: order.ID, Status: status, PayURL: "https://pay.example"}); err != nil {
+			t.Fatal(err)
+		}
+		found, err := office().FindOrder(t.Context(), visitor, order.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+	if found := hear(application.PaymentIsOpen); found.PayURL != "https://pay.example" || found.VND != 120_000 || found.Method != ticketing.MethodCard {
+		t.Errorf("%+v", found)
+	}
+	hear(application.PaymentIsPaid)
+	if _, err := office().Return(t.Context(), visitor, order.ID); err != nil {
+		t.Fatal(err)
+	}
+	hear(application.PaymentIsRefunded)
+	hear(application.PaymentRefundFailed)
+
+	var asked string
+	if err := pool.QueryRow(t.Context(),
+		`SELECT string_agg(payload->'data'->>'kind', ' ' ORDER BY id) FROM outbox_messages WHERE message_key = $1`, order.ID).Scan(&asked); err != nil || asked != "open refund" {
+		t.Errorf("asked for %q, %v", asked, err)
+	}
+	failed, err := house().FailedRefunds(t.Context())
+	if err != nil || len(failed) != 1 || failed[0].Order.ID != order.ID || failed[0].ShowTitle != timeline.Title {
+		t.Fatalf("%+v, %v", failed, err)
+	}
+	if err := house().Repay(t.Context(), manager, order.ID); err != nil {
+		t.Fatal(err)
+	}
+	if failed, err := house().FailedRefunds(t.Context()); err != nil || len(failed) != 0 {
+		t.Errorf("%+v, %v", failed, err)
+	}
+	shows, err := house().Shows(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range shows {
+		if item.Timeline.ShowID == showID && (item.Sale.VND != 120_000 || item.Sale.Held != 0 || item.RefundFailed != 0) {
+			t.Errorf("%+v", item)
+		}
 	}
 }
