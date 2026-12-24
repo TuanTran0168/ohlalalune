@@ -13,6 +13,8 @@ class PretendedBoxOffice {
   role: "manager" | "usher" = "manager";
   isCancelled = false;
   remaining = 2;
+  /** How many times the list comes from an instance that has not heard of the show yet. */
+  staleLists = 0;
   readonly bodies: unknown[] = [];
   private order: { orderId: string; status: string } | null = null;
   private questions = 0;
@@ -39,6 +41,7 @@ class PretendedBoxOffice {
 
   /** An object is the answer, a string a refusal, null "done". */
   private answer(route: string, body: unknown): object | string | null | undefined {
+    if (route === "GET /shows" && (this.staleLists -= 1) >= 0) return { serverTimeMilliseconds: Date.now(), shows: [] };
     if (route === "GET /shows") return { serverTimeMilliseconds: Date.now(), shows: [this.summary()] };
     if (route === "GET /wallet") {
       return this.points === null ? "no_session" : { points: this.points, hasWelcomeGift: this.hasGift };
@@ -188,6 +191,15 @@ test("a full house sells nothing", async ({ page }) => {
   await office.open();
   await page.goto(`/shows/${SHOW_ID}`);
   await expect(page.getByRole("button", { name: "Hết chỗ" })).toBeDisabled();
+});
+
+test("a show that was announced a moment ago is found", async ({ page }) => {
+  const office = new PretendedBoxOffice(page);
+  Object.assign(office, { points: 100, hasGift: true, staleLists: 2 });
+  await office.open();
+  await page.goto(`/shows/${SHOW_ID}`);
+  await expect(page.getByRole("button", { name: "Mua vé" })).toBeEnabled();
+  await expect(page.getByText("Đêm diễn này không còn mở.")).toHaveCount(0);
 });
 
 test("a free show has no desk", async ({ page }) => {

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { director, RefusedError, type ShowSummary, type Table } from "@/api/director";
 import { segmentAt } from "@/live/cue";
+import { askUntil } from "@/live/polling";
 import { Visit } from "@/live/visit";
 import { VoiceCall } from "@/live/voiceCall";
 import { TicketCounter } from "@/live/ticketCounter";
@@ -24,6 +25,9 @@ import { useStore } from "./useStore";
 
 /** The ticket is torn first, then the guest walks in. */
 const TEAR_MILLISECONDS = 700;
+const LOOK_EVERY = 10_000;
+/** An instance of the Director may hear of a new show a second later. */
+const LISTING = { every: 1_000, within: 4_000 };
 
 interface Stay {
   visit: Visit;
@@ -89,7 +93,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
   const [isTorn, setIsTorn] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const { sale } = useStore(counter.store);
-  const [show, setShow] = useState<ShowSummary | null>(null);
+  const [show, setShow] = useState<ShowSummary | null>();
   const [needsTicket, setNeedsTicket] = useState(false);
   const [isMissing, setIsMissing] = useState(false);
   const [isUnreachable, setIsUnreachable] = useState(false);
@@ -112,21 +116,29 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
     // Someone who waits outside sees the doors open.
     const timer = setInterval(() => {
       if (room.view.read().phase === "outside") peek();
-    }, 10_000);
+    }, LOOK_EVERY);
     return () => clearInterval(timer);
   }, [peek, room]);
 
   useEffect(() => {
-    director
-      .listShows()
-      .then(({ shows }) => {
-        const listed = shows.find((candidate) => candidate.showId === visit.showId) ?? null;
-        setShow(listed);
-        // Only then can there be a ticket that the guest may want to return.
-        if (listed?.ticketPricePoints !== undefined) return counter.refresh();
-      })
-      .catch(() => {});
-  }, [counter, visit]);
+    let isGone = false;
+    const look = async () => {
+      const find = async () => (await director.listShows()).shows.find((candidate) => candidate.showId === visit.showId);
+      const listed = await askUntil(find, (found) => found !== undefined, LISTING);
+      if (isGone) return;
+      setShow(listed ?? null);
+      // Only then can there be a ticket that the guest may want to return.
+      if (listed?.ticketPricePoints !== undefined) await counter.refresh();
+    };
+    look().catch(() => {});
+    const timer = setInterval(() => {
+      if (room.view.read().phase === "outside") look().catch(() => {});
+    }, LOOK_EVERY);
+    return () => {
+      isGone = true;
+      clearInterval(timer);
+    };
+  }, [counter, room, visit]);
 
   if (phase !== "outside") return null;
   // While the points of a returned ticket are on their way, the desk is in charge.

@@ -18,8 +18,8 @@ import { VoucherForm } from "./VoucherForm";
 interface TicketDeskProps {
   counter: TicketCounter;
   wallet: Wallet;
-  /** Null when the show is no longer on the calendar. */
-  show: ShowSummary | null;
+  /** Null when the show is no longer on the calendar, missing while that is not known. */
+  show: ShowSummary | null | undefined;
   /** The guest has a ticket now and may see the door. */
   onIssued(): void;
 }
@@ -87,15 +87,17 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
     ? words.printing
     : isRefunding
       ? words.refunding
-      : !show
-        ? words.gone
-        : needsWelcome
-          ? text.wallet.welcome
-          : sale?.isOpen === false
-            ? words.closed
-            : remaining === 0
-              ? words.soldOut
-              : words.buy;
+      : show === undefined
+        ? text.ticket.loading
+        : !show
+          ? words.gone
+          : needsWelcome
+            ? text.wallet.welcome
+            : sale?.isOpen === false
+              ? words.closed
+              : remaining === 0
+                ? words.soldOut
+                : words.buy;
   const canPress = needsWelcome || (sale?.isOpen === true && remaining > 0 && points >= price);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -109,7 +111,7 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
       <div className="ticket">
         <form className={isPrinting || isRefunding ? "ticketPaper isPrinting" : "ticketPaper"} onSubmit={submit}>
           <div className="ticketBody">
-            <h1>{show?.title ?? words.gone}</h1>
+            <h1>{show === undefined ? text.ticket.loading : (show?.title ?? words.gone)}</h1>
             {show && (
               <>
                 <p>{nameOfScenery(show.sceneryKey)}</p>
