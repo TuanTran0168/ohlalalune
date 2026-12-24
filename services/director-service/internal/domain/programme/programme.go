@@ -106,6 +106,7 @@ func Compile(plan Programme, newID func() string) (timeline show.Timeline, reque
 		segments = append(segments, segment)
 	}
 	show.LayOut(segments)
+	show.CastSingers(segments, performances)
 
 	requestable = map[string]show.Performance{}
 	for _, key := range plan.RequestableSongKeys {
@@ -138,6 +139,11 @@ func compilePerformance(planned PlannedPerformance) (show.Performance, error) {
 	if err := performance.Validate(); err != nil {
 		return performance, err
 	}
+	singer, err := show.ParseSinger(string(performance.Singer))
+	if err != nil {
+		return performance, err
+	}
+	performance.Singer = singer
 	lighting, err := scene.ComposeLighting(planned.Mood, performance.BeatsPerMinute, performance.Duration)
 	performance.Lighting = lighting
 	return performance, err

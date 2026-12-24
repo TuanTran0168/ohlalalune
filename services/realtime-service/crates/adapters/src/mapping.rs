@@ -42,6 +42,7 @@ pub fn timeline_to_domain(timeline: &stage::Timeline) -> Result<Timeline, Mappin
             duration: segment.duration_milliseconds,
             performance_id: optional(segment.performance_id.clone()),
             staging_mode: optional(segment.staging_mode.clone()),
+            singer_key: optional(segment.singer_key.clone()),
             caption: optional(segment.caption.clone()),
         })
     });
@@ -105,6 +106,7 @@ fn segment_to_contract(segment: &CueSegment) -> stage::CueSegment {
         ends_at_milliseconds: segment.ends_at,
         performance_id: text(&segment.performance_id),
         staging_mode: text(&segment.staging_mode),
+        singer_key: text(&segment.singer_key),
         caption: text(&segment.caption),
     }
 }
@@ -352,7 +354,7 @@ mod tests {
     /// The Director runs the same cases against its own implementation.
     #[test]
     fn cues_equal_the_shared_timeline_cases() {
-        for name in ["once", "cancelled", "loop"] {
+        for name in ["once", "cancelled", "loop", "two-singers"] {
             let document = fixture(&format!("timeline/{name}"));
             let timeline =
                 timeline_to_domain(&serde_json::from_value(document["timeline"].clone()).unwrap()).unwrap();

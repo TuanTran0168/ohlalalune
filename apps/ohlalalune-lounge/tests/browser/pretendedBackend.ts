@@ -272,4 +272,6 @@ export async function openEvening(page: Page, evening: Evening = {}): Promise<Pr
 export async function goIn(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Vào thẳng" }).click();
   await page.getByRole("button", { name: "Tắt tiếng" }).waitFor();
+  // Known only from the welcome. What is sent before it would be lost.
+  await page.getByText("128 khách").waitFor({ state: "attached" });
 }

@@ -1,0 +1,218 @@
+{
+  "timeline": {
+    "showId": "0194a1f0-0000-7000-8000-000000000001",
+    "revision": 1,
+    "title": "Đêm hai giọng ca",
+    "status": "scheduled",
+    "mode": "once",
+    "sceneryKeys": [
+      "moonlit_wharf"
+    ],
+    "scenes": {
+      "moonlit_wharf": {
+        "weather": {
+          "kind": "mist",
+          "intensity": 0.35
+        },
+        "moon": {
+          "phase": 0.27,
+          "altitude": 0.62
+        },
+        "costumeKey": "ivory_ao_dai",
+        "flowerKey": "white_lotus",
+        "ambienceKey": "river_night",
+        "accentColor": "#ffd9a0",
+        "crowdSeed": 482113
+      }
+    },
+    "doorsOpenAtMilliseconds": 1800105000000,
+    "startsAtMilliseconds": 1800106200000,
+    "totalDurationMilliseconds": 156000,
+    "segments": [
+      {
+        "id": "s1",
+        "kind": "walk_on",
+        "offsetMilliseconds": 0,
+        "durationMilliseconds": 6000,
+        "singerKey": "woman"
+      },
+      {
+        "id": "s2",
+        "kind": "song",
+        "offsetMilliseconds": 6000,
+        "durationMilliseconds": 60000,
+        "performanceId": "p1",
+        "stagingMode": "singer_beside_screen",
+        "singerKey": "woman"
+      },
+      {
+        "id": "s3",
+        "kind": "interlude",
+        "offsetMilliseconds": 66000,
+        "durationMilliseconds": 10000,
+        "singerKey": "man"
+      },
+      {
+        "id": "s4",
+        "kind": "song",
+        "offsetMilliseconds": 76000,
+        "durationMilliseconds": 60000,
+        "performanceId": "p2",
+        "stagingMode": "singer_beside_screen",
+        "singerKey": "man"
+      },
+      {
+        "id": "s5",
+        "kind": "finale",
+        "offsetMilliseconds": 136000,
+        "durationMilliseconds": 20000,
+        "singerKey": "man"
+      }
+    ],
+    "performances": {
+      "p1": {
+        "title": "Bài của cô ấy",
+        "artist": "",
+        "source": {
+          "kind": "youtube",
+          "videoId": "dQw4w9WgXcQ",
+          "startMilliseconds": 0
+        },
+        "beatsPerMinute": 72,
+        "fallbackStagingMode": "band_interlude",
+        "lighting": [
+          {
+            "atMilliseconds": 0,
+            "colors": [
+              "#ff9a5c",
+              "#b3202e"
+            ],
+            "intensity": 0.6,
+            "pulseMilliseconds": 833
+          },
+          {
+            "atMilliseconds": 92000,
+            "colors": [
+              "#ffd9a0",
+              "#b3202e"
+            ],
+            "intensity": 0.9,
+            "pulseMilliseconds": 833
+          }
+        ],
+        "singerKey": "woman"
+      },
+      "p2": {
+        "title": "Bài của anh ấy",
+        "artist": "",
+        "source": {
+          "kind": "youtube",
+          "videoId": "dQw4w9WgXcQ",
+          "startMilliseconds": 0
+        },
+        "beatsPerMinute": 72,
+        "fallbackStagingMode": "band_interlude",
+        "lighting": [
+          {
+            "atMilliseconds": 0,
+            "colors": [
+              "#ff9a5c",
+              "#b3202e"
+            ],
+            "intensity": 0.6,
+            "pulseMilliseconds": 833
+          },
+          {
+            "atMilliseconds": 92000,
+            "colors": [
+              "#ffd9a0",
+              "#b3202e"
+            ],
+            "intensity": 0.9,
+            "pulseMilliseconds": 833
+          }
+        ],
+        "singerKey": "man"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "nobody is on stage while the guests wait",
+      "nowMilliseconds": 1800106199999,
+      "expected": {
+        "order": [
+          1,
+          0,
+          -1
+        ],
+        "sceneryKey": "moonlit_wharf",
+        "current": {
+          "segmentId": "waiting",
+          "kind": "waiting",
+          "startsAtMilliseconds": 1800105000000,
+          "endsAtMilliseconds": 1800106200000
+        },
+        "next": {
+          "segmentId": "s1",
+          "kind": "walk_on",
+          "startsAtMilliseconds": 1800106200000,
+          "endsAtMilliseconds": 1800106206000,
+          "singerKey": "woman"
+        }
+      }
+    },
+    {
+      "name": "the interlude already shows the next singer",
+      "nowMilliseconds": 1800106266000,
+      "expected": {
+        "order": [
+          1,
+          0,
+          2
+        ],
+        "sceneryKey": "moonlit_wharf",
+        "current": {
+          "segmentId": "s3",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106266000,
+          "endsAtMilliseconds": 1800106276000,
+          "singerKey": "man"
+        },
+        "next": {
+          "segmentId": "s4",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106276000,
+          "endsAtMilliseconds": 1800106336000,
+          "performanceId": "p2",
+          "stagingMode": "singer_beside_screen",
+          "singerKey": "man"
+        }
+      }
+    },
+    {
+      "name": "the last singer says goodbye",
+      "nowMilliseconds": 1800106336000,
+      "expected": {
+        "order": [
+          1,
+          0,
+          4
+        ],
+        "sceneryKey": "moonlit_wharf",
+        "current": {
+          "segmentId": "s5",
+          "kind": "finale",
+          "startsAtMilliseconds": 1800106336000,
+          "endsAtMilliseconds": 1800106356000,
+          "singerKey": "man"
+        },
+        "next": {
+          "segmentId": "finished",
+          "kind": "finished",
+          "startsAtMilliseconds": 1800106356000
+        }
+      }
+    }
+  ]
+}

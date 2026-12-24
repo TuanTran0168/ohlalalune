@@ -107,6 +107,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-6 | Trình duyệt chặn tự phát thì hiện nút phát trên sân khấu | P0 | Bấm xong vào đúng đoạn đang diễn |
 | STG-7 | Khách tự dừng hoặc tua thì hệ thống không ép tua lại | P0 | Hiện nút **Quay lại đêm diễn** |
 | STG-8 | Video không phát được thì ban nhạc 2D lấp chỗ tới bài sau | P0 | Khách không gặp màn hình lỗi, các bài sau vẫn đúng giờ |
+| STG-10 | Ca sĩ nữ hoặc nam, chọn theo từng bài | P1 | Người hát bài sau đã đứng trên sân khấu từ lúc giao lưu; giọng ngân nga của ban nhạc đổi theo người hát |
 | STG-9 | Khách mở file trên máy mình, xem một mình | P2 | File không rời khỏi máy khách |
 
 ### Khung cảnh

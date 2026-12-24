@@ -1,9 +1,15 @@
 import { clamp } from "@/drawing/numbers";
+import type { SingerKey } from "@/performers/singer";
 
 import { type Arrangement, CHORDS, type Note } from "./arrangements";
 import type { PlaybackSource, PlayerState } from "./playbackSource";
 import type { SoundDesk } from "./soundDesk";
 
+/** A man hums an octave lower, and a longer throat resonates lower as well. */
+const VOICES: Record<SingerKey, { transpose: number; resonance: number }> = {
+  woman: { transpose: 0, resonance: 1 },
+  man: { transpose: -12, resonance: 0.84 },
+};
 const INTRO_BARS = 2;
 const PUMP_MILLISECONDS = 120;
 /** Longer than one second, the slowest that browsers run a hidden tab. */
@@ -34,7 +40,7 @@ export interface HouseBandSong {
   beatsPerMinute: number;
   durationMilliseconds: number;
   /** Without a singer the band plays on its own. */
-  hasSinger: boolean;
+  singer: SingerKey | null;
 }
 
 export const secondsPerRound = ({ arrangement, beatsPerMinute }: HouseBandSong) =>
@@ -136,7 +142,7 @@ export class HouseBand implements PlaybackSource {
   }
 
   private writeRound(start: number, now: number, bus: GainNode): void {
-    const { arrangement, beatsPerMinute, hasSinger } = this.song;
+    const { arrangement, beatsPerMinute, singer } = this.song;
     const beat = 60 / beatsPerMinute;
     const bar = beat * arrangement.beatsPerBar;
     const { chords, melody, style } = arrangement;
@@ -195,9 +201,9 @@ export class HouseBand implements PlaybackSource {
       hint += note.beats * beat;
     }
     const firstNote = start + INTRO_BARS * bar;
-    if (hasSinger) {
+    if (singer) {
       const time = Math.max(firstNote, now);
-      at(time, () => this.sing(melody, firstNote, beat, bus));
+      at(time, () => this.sing(VOICES[singer], melody, firstNote, beat, bus));
       return;
     }
     let time = firstNote;
@@ -287,7 +293,13 @@ export class HouseBand implements PlaybackSource {
   }
 
   /** One hummed line: a buzzing source, three formants and a late vibrato. */
-  private sing(melody: readonly Note[], firstNote: number, beat: number, destination: AudioNode): void {
+  private sing(
+    { resonance, transpose }: (typeof VOICES)[SingerKey],
+    melody: readonly Note[],
+    firstNote: number,
+    beat: number,
+    destination: AudioNode,
+  ): void {
     const { context } = this;
     const now = context.currentTime;
     const glottis = context.createOscillator();
@@ -328,11 +340,12 @@ export class HouseBand implements PlaybackSource {
       time = end;
       // A late guest comes in on the note being sung.
       if (end <= now) return;
-      glottis.frequency.setTargetAtTime(frequencyOf(note.midi), start, 0.038);
+      const pitch = frequencyOf(note.midi + transpose);
+      glottis.frequency.setTargetAtTime(pitch, start, 0.038);
       const vowel = VOWELS[(index * 5 + note.midi) % VOWELS.length] ?? VOWELS[0];
       formants.forEach((filter, formant) => {
-        const lowest = formant ? 0 : frequencyOf(note.midi) * 1.05;
-        filter.frequency.setTargetAtTime(Math.max(vowel[formant] ?? 0, lowest), start, 0.06);
+        const lowest = formant ? 0 : pitch * 1.05;
+        filter.frequency.setTargetAtTime(Math.max((vowel[formant] ?? 0) * resonance, lowest), start, 0.06);
       });
       const loudness = 0.34 + clamp((note.midi - 64) / 40, 0, 0.22);
       envelope.gain.setTargetAtTime(loudness, start, 0.05);

@@ -80,6 +80,7 @@ type Segment struct {
 	Duration      time.Duration
 	PerformanceID string
 	StagingMode   StagingMode
+	Singer        Singer
 	IsRequestSlot bool
 	Caption       string
 }
@@ -100,6 +101,7 @@ type CueSegment struct {
 	EndsAt        time.Time // zero when nothing follows
 	PerformanceID string
 	StagingMode   StagingMode
+	Singer        Singer
 	Caption       string
 }
 
@@ -193,6 +195,6 @@ func (timeline Timeline) cueSegment(index int, loop int64) CueSegment {
 	startsAt := timeline.StartsAt.Add(time.Duration(loop)*timeline.TotalDuration() + segment.Offset)
 	return CueSegment{
 		SegmentID: segment.ID, Kind: segment.Kind, StartsAt: startsAt, EndsAt: startsAt.Add(segment.Duration),
-		PerformanceID: segment.PerformanceID, StagingMode: segment.StagingMode, Caption: segment.Caption,
+		PerformanceID: segment.PerformanceID, StagingMode: segment.StagingMode, Singer: segment.Singer, Caption: segment.Caption,
 	}
 }

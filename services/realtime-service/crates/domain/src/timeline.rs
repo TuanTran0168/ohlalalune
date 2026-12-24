@@ -78,6 +78,7 @@ pub struct Segment {
     pub duration: Milliseconds,
     pub performance_id: Option<Identifier>,
     pub staging_mode: Option<Identifier>,
+    pub singer_key: Option<Identifier>,
     pub caption: Option<Identifier>,
 }
 
@@ -108,6 +109,7 @@ pub struct CueSegment {
     pub ends_at: Option<Milliseconds>,
     pub performance_id: Option<Identifier>,
     pub staging_mode: Option<Identifier>,
+    pub singer_key: Option<Identifier>,
     pub caption: Option<Identifier>,
 }
 
@@ -218,13 +220,14 @@ impl Timeline {
             ends_at: Some(starts_at + segment.duration),
             performance_id: segment.performance_id.clone(),
             staging_mode: segment.staging_mode.clone(),
+            singer_key: segment.singer_key.clone(),
             caption: segment.caption.clone(),
         }
     }
 }
 
 impl CueSegment {
-    /// The time around the segments has no song and no staging.
+    /// The time around the segments has no song, no staging and no singer.
     fn outside(kind: SegmentKind, starts_at: Milliseconds, ends_at: Option<Milliseconds>) -> Self {
         Self {
             segment_id: Identifier::from(kind.key()),
@@ -233,6 +236,7 @@ impl CueSegment {
             ends_at,
             performance_id: None,
             staging_mode: None,
+            singer_key: None,
             caption: None,
         }
     }

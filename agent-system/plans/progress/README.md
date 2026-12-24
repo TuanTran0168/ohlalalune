@@ -9,7 +9,7 @@ always on top; the requirements and the system design say why.
 | Fixes from the three code reviews: Director | Done | `feat/repo/foundation` |
 | Fixes from the three code reviews: Realtime | Done | `feat/repo/foundation` |
 | Fixes from the three code reviews: Lounge | Done | `feat/repo/foundation` |
-| A male singer | In progress | `feat/repo/male-singer` |
+| A male singer | In review | `feat/repo/male-singer` |
 | Tickets paid with points, and the admin area: design | Planned | `feat/repo/box-office` |
 | Tickets paid with points: backend | Planned | `feat/repo/box-office` |
 | Tickets paid with points: ticket desk and `/admin` | Planned | `feat/repo/box-office` |

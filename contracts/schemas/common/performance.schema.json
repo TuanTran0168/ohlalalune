@@ -20,6 +20,13 @@
     "artist": {
       "type": "string"
     },
+    "singerKey": {
+      "type": "string",
+      "enum": [
+        "woman",
+        "man"
+      ]
+    },
     "source": {
       "oneOf": [
         {

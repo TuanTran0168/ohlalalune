@@ -179,6 +179,7 @@ export interface CueSegment {
   endsAtMilliseconds?: number;
   performanceId?: string;
   stagingMode?: "big_screen" | "singer_beside_screen" | "singer_solo" | "blended_video" | "band_interlude";
+  singerKey?: "woman" | "man";
   caption?: string;
 }
 export interface StageContent {
@@ -210,6 +211,7 @@ export interface Scene {
 export interface Performance {
   title: string;
   artist: string;
+  singerKey?: "woman" | "man";
   source:
     | {
         kind: "youtube";
