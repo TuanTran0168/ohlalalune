@@ -78,7 +78,8 @@ func (office BoxOffice) Buy(ctx context.Context, visitor guest.Guest, orderID, s
 		return ticketing.Order{}, err
 	}
 	now := office.Clock.Now()
-	if timeline.IsOver(now) {
+	// Nobody may pay for an evening that has ended by the time the money arrives.
+	if timeline.IsOver(now.Add(agreed.Method.SilenceLimit())) {
 		return ticketing.Order{}, ErrShowOver
 	}
 	sale, err := office.Sales.FindSale(ctx, showID)

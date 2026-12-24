@@ -107,6 +107,9 @@ func (api *API) buyTicket(response http.ResponseWriter, request *http.Request, v
 	if err != nil {
 		return err
 	}
+	if body.PricePoints != 0 && body.PriceVND != 0 {
+		return ticketing.ErrPriceChanged // nobody agreed to pay twice
+	}
 	agreed := ticketing.Price{Method: ticketing.MethodPoints, Amount: body.PricePoints}
 	if body.PriceVND != 0 {
 		agreed = ticketing.Price{Method: ticketing.MethodCard, Amount: body.PriceVND}
