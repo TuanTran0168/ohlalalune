@@ -30,6 +30,9 @@ Next.js (Lounge), PostgreSQL, Kafka, Redis, LiveKit.
 
 ## Before you say it is done
 
+Commands live in `run.sh`; `make <command>` and, on Windows, `.\run <command>`
+call it.
+
 `make check`, and what applies: `make test` (Rust or lounge),
 `make test-stack` and `make chaos-director` (anything between the services),
 `make load-test` (the hot path), `make measure-room` (drawing or sound).

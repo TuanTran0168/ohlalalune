@@ -53,13 +53,15 @@ flowchart LR
 
 ## Run it
 
-You need Docker and Make. The first start compiles everything and takes a few
-minutes.
+You need Docker. The first start compiles everything and takes a few minutes.
 
 ```sh
-make local-up      # http://localhost:42300
-make observe       # Grafana on http://localhost:42030
+./run.sh local-up      # http://localhost:42300
+./run.sh observe       # Grafana on http://localhost:42030
 ```
+
+In PowerShell write `.\run local-up`; Git for Windows must be installed. With
+Make, `make local-up` does the same. The commands below work in all three ways.
 
 An empty database gets two shows: a room that is always open, and a trial
 evening that starts three minutes later. Its two videos are placeholders from
@@ -68,19 +70,18 @@ Blender's open movies.
 Start another evening:
 
 ```sh
-docker compose --env-file .env.local -f docker-compose-local.yaml exec director-1 \
-  go run ./cmd/stage-manager import-programme --starts-in 2m /workspace/programmes/moonlit-wharf.yaml
+docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager import-programme --starts-in 2m ../../programmes/moonlit-wharf.yaml
 ```
 
 | Command | What it does |
 |---|---|
-| `make check` | Types, lint and tests that need neither Docker nor a browser |
-| `make test` | The above, the Rust service, and the lounge in a real browser |
-| `make test-stack` | Two guests spend a whole evening on the running stack |
-| `make chaos-director` | Breaks the stack during a show |
-| `make load-test` | 5,000 guests |
-| `make measure-room` | Frame time, darkness and sound in all sceneries |
-| `make lounge-dev` | The lounge with hot reload |
+| `check` | Types, lint and tests that need neither Docker nor a browser |
+| `test` | The above, the Rust service, and the lounge in a real browser |
+| `test-stack` | Two guests spend a whole evening on the running stack |
+| `chaos-director` | Breaks the stack during a show |
+| `load-test` | 5,000 guests |
+| `measure-room` | Frame time, darkness and sound in all sceneries |
+| `lounge-dev` | The lounge with hot reload |
 
 ## Find your way
 
