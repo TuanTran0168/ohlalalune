@@ -4,6 +4,8 @@ import { openEvening, PretendedBackend, SHOW_ID } from "./pretendedBackend";
 
 const HOUR = 3_600_000;
 const PRICE = 40;
+const PRICE_VND = 120_000;
+const PAY_URL = "https://pay.example/1";
 
 /** Adds a ticket desk and an office to the pretended Director. */
 class PretendedBoxOffice {
@@ -16,7 +18,12 @@ class PretendedBoxOffice {
   /** How many answers come from an instance that has not heard of the show yet. */
   staleAnswers = 0;
   readonly bodies: unknown[] = [];
-  private order: { orderId: string; status: string } | null = null;
+  /** Card payments, on top of points. */
+  acceptsCards = false;
+  /** What the gateway says, once the guest was there. */
+  cardOutcome: string | null = null;
+  hasFailedRefund = false;
+  private order: { orderId: string; status: string; method: "points" | "card"; payUrl?: string } | null = null;
   private questions = 0;
 
   constructor(private readonly page: Page) {}
@@ -37,7 +44,8 @@ class PretendedBoxOffice {
   }
 
   private orderBody() {
-    return this.order && { ...this.order, showId: SHOW_ID, pricePoints: PRICE, isAdmitted: false };
+    const card = this.order?.method === "card" && { priceVnd: PRICE_VND, payableUntilMilliseconds: Date.now() + HOUR / 6 };
+    return this.order && { ...this.order, ...card, showId: SHOW_ID, pricePoints: PRICE, isAdmitted: false };
   }
 
   /** An object is the answer, a string a refusal, null "done". */
@@ -60,20 +68,35 @@ class PretendedBoxOffice {
     if (route.endsWith("/stage")) return this.order?.status === "issued" ? undefined : "ticket_required";
     if (route === `GET /shows/${SHOW_ID}/ticket-sale`) {
       const order = this.orderBody();
-      return { pricePoints: PRICE, capacity: 10, remaining: this.remaining, isOpen: true, ...(order && { order }) };
+      return {
+        pricePoints: PRICE,
+        capacity: 10,
+        remaining: this.remaining,
+        isOpen: true,
+        ...this.cardPrice(),
+        ...(order && { order }),
+      };
     }
-    if (route.includes("/ticket-orders/")) return this.moveOrder(route);
+    if (route.includes("/ticket-orders/")) return this.moveOrder(route, body);
     return this.answerStaff(route, body);
   }
 
-  private moveOrder(route: string) {
+  private cardPrice() {
+    return this.acceptsCards ? { priceVnd: PRICE_VND } : {};
+  }
+
+  private moveOrder(route: string, body: unknown) {
     const [method, path] = route.split(" ");
     if (method === "PUT") {
-      this.order = { orderId: path?.split("/").at(-1) ?? "", status: "awaiting_payment" };
+      const method = "priceVnd" in (body as object) ? "card" : "points";
+      this.order = { orderId: path?.split("/").at(-1) ?? "", status: "awaiting_payment", method };
       this.questions = 0;
     } else if (method === "DELETE" && this.order) {
-      this.order.status = "refunding";
+      this.order.status = this.order.status === "issued" ? "refunding" : "withdrawn";
       this.questions = 0;
+    } else if (this.order?.method === "card") {
+      this.order.payUrl = PAY_URL;
+      this.order.status = this.cardOutcome ?? this.order.status;
     } else if (this.order && (this.questions += 1) === 2) {
       const isPaying = this.order.status === "awaiting_payment";
       this.order.status = isPaying ? "issued" : "refunded";
@@ -96,11 +119,14 @@ class PretendedBoxOffice {
       const permissions =
         this.role === "usher"
           ? ["view_house"]
-          : ["view_house", "schedule_shows", "sell_tickets", "cancel_shows", "create_vouchers"];
+          : ["view_house", "schedule_shows", "sell_tickets", "cancel_shows", "create_vouchers", "repay_tickets"];
       return method === "DELETE" ? null : { username: "lan", role: this.role, permissions };
     }
     if (route.endsWith("/cancellation")) this.isCancelled = true;
-    if (route === "GET /staff/shows") return { serverTimeMilliseconds: Date.now(), shows: [this.houseShow()] };
+    if (route.endsWith("/repayment")) this.hasFailedRefund = false;
+    if (route === "GET /staff/failed-refunds") return { failedRefunds: this.hasFailedRefund ? [FAILED_REFUND] : [] };
+    if (route === "GET /staff/shows")
+      return { serverTimeMilliseconds: Date.now(), acceptsCards: this.acceptsCards, shows: [this.houseShow()] };
     if (route === "POST /staff/shows") return { showId: "show-2" };
     if (route === "GET /staff/programmes") return { programmes: [PROGRAMME] };
     if (route === "GET /staff/vouchers") return { vouchers: [VOUCHER] };
@@ -142,7 +168,17 @@ class PretendedBoxOffice {
       status: this.isCancelled ? "cancelled" : "scheduled",
       isOver: this.isCancelled,
       canSellTickets: true,
-      ticketSale: { pricePoints: PRICE, capacity: 10, isOpen: true, held: 8, awaiting: 1, issued: 7, admitted: 3, refunding: 0 },
+      ticketSale: {
+        pricePoints: PRICE,
+        capacity: 10,
+        isOpen: true,
+        held: 8,
+        awaiting: 1,
+        issued: 7,
+        admitted: 3,
+        refunding: 0,
+        refundFailed: 0,
+      },
     };
   }
 }
@@ -155,6 +191,7 @@ const PROGRAMME = {
   songTitles: ["Khúc ballad khuya"],
   canSellTickets: true,
 };
+const FAILED_REFUND = { orderId: "order-7", showTitle: "Đêm nhung thử", priceVnd: PRICE_VND, failedAtMilliseconds: Date.now() };
 const VOUCHER = { code: "ABCDE23456", points: 50, maximumUses: 10, used: 4, expiresAtMilliseconds: Date.now() + 24 * HOUR };
 
 const hasNoSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -242,7 +279,7 @@ test("the manager runs the house", async ({ page }) => {
 
   await slip.getByRole("button", { name: "Hủy đêm diễn" }).click();
   expect(office.isCancelled).toBe(false);
-  await slip.getByRole("button", { name: /Bấm lần nữa: hủy và hoàn điểm 8 vé/ }).click({ delay: 600 });
+  await slip.getByRole("button", { name: /Bấm lần nữa: hủy và hoàn 8 vé/ }).click({ delay: 600 });
   await expect.poll(() => office.isCancelled).toBe(true);
 
   await page.getByRole("tab", { name: "Phiếu điểm" }).click();
@@ -264,4 +301,60 @@ test("an usher only looks", async ({ page }) => {
   for (const name of ["Đổi giá, số chỗ", "Hủy đêm diễn", "Lên lịch"]) {
     await expect(page.getByRole("button", { name })).toHaveCount(0);
   }
+});
+
+test("a guest pays by card on another page and comes back to a ticket", async ({ page }) => {
+  const office = new PretendedBoxOffice(page);
+  Object.assign(office, { points: 0, hasGift: true, acceptsCards: true });
+  await office.open();
+  await page.route(`${PAY_URL}**`, (route) => route.fulfill({ contentType: "text/html", body: "<h1>Pay here</h1>" }));
+  await page.goto(`/shows/${SHOW_ID}`);
+  await expect(page.getByText("không trừ tiền thật", { exact: false })).toBeVisible();
+  expect(await hasNoSidewaysScroll(page)).toBe(true);
+  await page.getByRole("button", { name: /Trả bằng thẻ, 120\.000/ }).click();
+  await expect(page.getByRole("heading", { name: "Pay here" })).toBeVisible();
+
+  // Back without paying: the place is still held.
+  await page.goto(`/shows/${SHOW_ID}`);
+  await expect(page.getByText("Chỗ được giữ cho bạn đến", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tới trang trả tiền" })).toHaveAttribute("href", PAY_URL);
+  expect(await hasNoSidewaysScroll(page)).toBe(true);
+
+  await page.goto(`/shows/${SHOW_ID}?payment=sent`);
+  await expect(page.getByRole("button", { name: "Đang xác nhận…" })).toBeVisible();
+  office.cardOutcome = "issued";
+  await expect(page.getByRole("button", { name: "Xé vé vào cửa" })).toBeVisible();
+});
+
+test("an order that waits for a card can be given up", async ({ page }) => {
+  const office = new PretendedBoxOffice(page);
+  Object.assign(office, { points: 100, hasGift: true, acceptsCards: true });
+  await office.open();
+  await page.route(`${PAY_URL}**`, (route) => route.fulfill({ contentType: "text/html", body: "<h1>Pay here</h1>" }));
+  await page.goto(`/shows/${SHOW_ID}`);
+  await page.getByRole("button", { name: /Trả bằng thẻ/ }).click();
+  await expect(page.getByRole("heading", { name: "Pay here" })).toBeVisible();
+  await page.goto(`/shows/${SHOW_ID}`);
+  await page.getByRole("button", { name: "Thôi, nhả chỗ" }).click();
+  await expect(page.getByRole("button", { name: "Mua vé" })).toBeEnabled();
+});
+
+test("the manager sets a card price and settles a refund that failed", async ({ page }) => {
+  const office = new PretendedBoxOffice(page);
+  Object.assign(office, { isSignedIn: true, acceptsCards: true, hasFailedRefund: true });
+  await office.open();
+  await page.goto("/admin");
+  const slip = page.getByRole("article", { name: "Đêm nhung thử" });
+  await slip.getByRole("button", { name: "Đổi giá, số chỗ" }).click();
+  await slip.getByLabel("Nhận cả thẻ").check();
+  await slip.getByLabel("Giá vé bằng thẻ (đồng)").fill("150000");
+  await slip.getByRole("button", { name: "Lưu" }).click();
+  await expect.poll(() => office.bodies.at(-1)).toEqual({ pricePoints: PRICE, priceVnd: 150_000, capacity: 10, isOpen: true });
+
+  const refunds = page.getByRole("region", { name: "Cần trả tiền bằng tay" });
+  await expect(refunds.getByText("đơn order-7", { exact: false })).toBeVisible();
+  expect(await hasNoSidewaysScroll(page)).toBe(true);
+  await refunds.getByRole("button", { name: "Đã trả cho khách" }).click();
+  await refunds.getByRole("button", { name: "Bấm lần nữa để xác nhận" }).click({ delay: 600 });
+  await expect(refunds).toHaveCount(0);
 });

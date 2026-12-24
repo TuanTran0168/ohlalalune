@@ -16,6 +16,7 @@ const words = houseText.shows;
 
 interface HouseShowsProps {
   shows: HouseShow[];
+  acceptsCards: boolean;
   may(permission: Permission): boolean;
   onChanged(): Promise<void>;
   onSignedOut(): void;
@@ -51,7 +52,9 @@ export function HouseShows({ shows, ...helpers }: HouseShowsProps) {
   );
 }
 
-function ShowSlip({ may, onChanged, onSignedOut, show }: Omit<HouseShowsProps, "shows"> & { show: HouseShow }) {
+type ShowSlipProps = Omit<HouseShowsProps, "shows"> & { show: HouseShow };
+
+function ShowSlip({ acceptsCards, may, onChanged, onSignedOut, show }: ShowSlipProps) {
   const [isSelling, setIsSelling] = useState(false);
   const { change, isBusy, problem } = useChange(onSignedOut);
   const { ticketSale } = show;
@@ -82,7 +85,7 @@ function ShowSlip({ may, onChanged, onSignedOut, show }: Omit<HouseShowsProps, "
       </header>
       {ticketSale && <House sale={ticketSale} />}
       {problem && <p role="alert">{problem}</p>}
-      {isSelling && <SaleForm sale={ticketSale} isBusy={isBusy} onSave={sell} />}
+      {isSelling && <SaleForm acceptsCards={acceptsCards} sale={ticketSale} isBusy={isBusy} onSave={sell} />}
       <div className="choices">
         {!show.isOver && (
           <Link className="button" href={`/shows/${show.showId}`}>
@@ -111,6 +114,9 @@ function stateOf(show: HouseShow): string {
   return show.ticketSale.isOpen ? words.open : words.closed;
 }
 
+/** These hold no place any more, and are worth a word only when there are some. */
+const GOING_BACK = new Set(["refunding", "refundFailed"]);
+
 /** The house as a row of light: who is inside, who has a ticket, who is paying. */
 function House({ sale }: { sale: HouseSale }) {
   const parts = {
@@ -118,6 +124,7 @@ function House({ sale }: { sale: HouseSale }) {
     issued: sale.issued - sale.admitted,
     awaiting: sale.awaiting,
     refunding: sale.refunding,
+    refundFailed: sale.refundFailed,
   };
   const keys = Object.keys(parts) as (keyof typeof parts)[];
   return (
@@ -125,14 +132,14 @@ function House({ sale }: { sale: HouseSale }) {
       <p>{words.sold(sale.held, sale.capacity)}</p>
       <div className="houseLights" aria-hidden="true">
         {keys
-          .filter((key) => key !== "refunding")
+          .filter((key) => !GOING_BACK.has(key))
           .map((key) => (
             <span key={key} data-kind={key} style={{ width: `${(100 * parts[key]) / sale.capacity}%` }} />
           ))}
       </div>
       <ul>
         {keys
-          .filter((key) => key !== "refunding" || parts[key] > 0)
+          .filter((key) => !GOING_BACK.has(key) || parts[key] > 0)
           .map((key) => (
             <li key={key} data-kind={key}>
               <strong>{parts[key].toLocaleString("vi-VN")}</strong> {words.counts[key]}
@@ -143,17 +150,29 @@ function House({ sale }: { sale: HouseSale }) {
   );
 }
 
-function SaleForm({ isBusy, onSave, sale }: { sale?: HouseSale; isBusy: boolean; onSave(terms: SaleTerms): void }) {
-  const [terms, setTerms] = useState<SaleTerms>(() =>
-    sale ? { pricePoints: sale.pricePoints, capacity: sale.capacity, isOpen: sale.isOpen } : USUAL_TERMS,
-  );
+interface SaleFormProps {
+  sale?: HouseSale;
+  acceptsCards: boolean;
+  isBusy: boolean;
+  onSave(terms: SaleTerms): void;
+}
+
+const termsOf = ({ capacity, isOpen, pricePoints, priceVnd }: SaleTerms): SaleTerms => ({
+  pricePoints,
+  capacity,
+  isOpen,
+  ...(priceVnd !== undefined && { priceVnd }),
+});
+
+function SaleForm({ acceptsCards, isBusy, onSave, sale }: SaleFormProps) {
+  const [terms, setTerms] = useState<SaleTerms>(() => termsOf(sale ?? USUAL_TERMS));
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSave(terms);
   };
   return (
     <form className="fields" onSubmit={submit}>
-      <SaleFields terms={terms} onChange={setTerms} />
+      <SaleFields acceptsCards={acceptsCards} terms={terms} onChange={setTerms} />
       <label className="check">
         <input
           type="checkbox"

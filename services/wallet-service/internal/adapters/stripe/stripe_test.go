@@ -78,7 +78,7 @@ func TestOpenAsksForTheRightMoney(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 	for name, want := range map[string]string{
-		"client_reference_id": "order", "success_url": "https://lounge.example/shows/one", "line_items[0][price_data][unit_amount]": "120000",
+		"client_reference_id": "order", "success_url": "https://lounge.example/shows/one?payment=sent", "line_items[0][price_data][unit_amount]": "120000",
 		"line_items[0][price_data][currency]": "vnd", "expires_at": strconv.FormatInt(1_800_000_000+int64(pageOutlives.Seconds()), 10),
 	} {
 		if got.form.Get(name) != want {

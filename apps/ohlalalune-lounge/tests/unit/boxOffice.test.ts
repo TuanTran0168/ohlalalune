@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { type Director, RefusedError, type TicketOrder, type TicketSale } from "@/api/director";
+import { type AgreedPrice, type Director, RefusedError, type TicketOrder, type TicketSale } from "@/api/director";
 import { TicketCounter } from "@/live/ticketCounter";
 import { Wallet } from "@/live/wallet";
 
@@ -14,6 +14,8 @@ class PretendedOffice {
   order: TicketOrder | undefined;
   sale = SALE;
   asked = 0;
+  readonly agreed: AgreedPrice[] = [];
+  payUrl: string | undefined;
   lostAnswers = 0;
   refusal: RefusedError | null = null;
   outcome: TicketOrder["status"] = "issued";
@@ -21,15 +23,18 @@ class PretendedOffice {
   readonly director = {
     readWallet: async () => ({ points: this.points, hasWelcomeGift: true }),
     readTicketSale: async () => ({ ...this.sale, ...(this.order && { order: this.order }) }),
-    buyTicket: async (orderId: string, showId: string, pricePoints: number) => {
+    buyTicket: async (orderId: string, showId: string, price: AgreedPrice) => {
       this.sent.push(orderId);
       if (this.refusal) throw this.refusal;
-      this.order = { orderId, showId, pricePoints, status: "awaiting_payment", isAdmitted: false };
+      const method = "priceVnd" in price ? "card" : "points";
+      this.agreed.push(price);
+      this.order = { orderId, showId, pricePoints: SALE.pricePoints, method, status: "awaiting_payment", isAdmitted: false };
       if (this.sent.length <= this.lostAnswers) throw new TypeError("the connection was lost");
       return this.order;
     },
     readTicketOrder: async () => {
       this.asked += 1;
+      if (this.order && this.payUrl) this.order = { ...this.order, payUrl: this.payUrl };
       if (this.order && this.asked >= 3) this.order = { ...this.order, status: this.outcome };
       return this.order;
     },
@@ -67,6 +72,23 @@ test("a ticket is bought, followed until it is paid, and returned", async () => 
   expect(await finish(office.counter.giveBack())).toMatchObject({ status: "refunded" });
 });
 
+test("a card is asked for on another page, and the order is followed afterwards", async () => {
+  const office = new PretendedOffice();
+  office.sale = { ...SALE, priceVnd: 120_000 };
+  office.payUrl = "https://pay.example/1";
+  await office.counter.refresh();
+  expect(await finish(office.counter.buy("card"))).toMatchObject({ status: "awaiting_payment", payUrl: "https://pay.example/1" });
+  expect(office.agreed).toEqual([{ priceVnd: 120_000 }]);
+  expect(await finish(office.counter.refresh())).toMatchObject({ status: "issued" });
+});
+
+test("a card is not taken where the sale has no price for it", async () => {
+  const office = new PretendedOffice();
+  await office.counter.refresh();
+  expect(await finish(office.counter.buy("card"))).toBeUndefined();
+  expect(office.sent).toHaveLength(0);
+});
+
 test("an answer that got lost does not buy a second ticket", async () => {
   const office = new PretendedOffice();
   office.lostAnswers = 2;
@@ -88,13 +110,27 @@ test("a refusal is not repeated, and the counter shows what is true now", async 
 
 test("an order that was under way is found again after a reload", async () => {
   const office = new PretendedOffice();
-  office.order = { orderId: "earlier", showId: SHOW_ID, pricePoints: 40, status: "awaiting_payment", isAdmitted: false };
+  office.order = {
+    orderId: "earlier",
+    showId: SHOW_ID,
+    pricePoints: 40,
+    method: "points",
+    status: "awaiting_payment",
+    isAdmitted: false,
+  };
   expect(await finish(office.counter.refresh())).toMatchObject({ orderId: "earlier", status: "issued" });
 });
 
 test("everybody who asks waits for the same answers", async () => {
   const office = new PretendedOffice();
-  office.order = { orderId: "earlier", showId: SHOW_ID, pricePoints: 40, status: "awaiting_payment", isAdmitted: false };
+  office.order = {
+    orderId: "earlier",
+    showId: SHOW_ID,
+    pricePoints: 40,
+    method: "points",
+    status: "awaiting_payment",
+    isAdmitted: false,
+  };
   const waiting = Promise.all([office.counter.refresh(), office.counter.refresh(), office.counter.refresh()]);
   expect(await finish(waiting)).toHaveLength(3);
   expect(office.asked).toBe(3);

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 
@@ -22,7 +23,7 @@ export interface StaffAccount {
 }
 
 export function hireManager(): StaffAccount {
-  const username = `manager-${Date.now()}`;
+  const username = `manager-${randomUUID().slice(0, 12)}`;
   const answer = stageManager("create-staff", "--username", username, "--role", "manager");
   const password = /^password\s+(\S+)$/m.exec(answer)?.[1];
   if (!password) throw new Error("no account was created");

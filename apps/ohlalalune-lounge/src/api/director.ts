@@ -36,13 +36,36 @@ export interface TicketOrder {
   orderId: string;
   showId: string;
   pricePoints: number;
-  status: "awaiting_payment" | "issued" | "declined" | "expired" | "withdrawn" | "refunding" | "refunded";
+  status:
+    | "awaiting_payment"
+    | "issued"
+    | "declined"
+    | "expired"
+    | "withdrawn"
+    | "refunding"
+    | "refunded"
+    | "refund_failed"
+    /** Paid back by hand after that. */
+    | "repaid";
   /** The guest has been inside with it, so it cannot be returned. */
   isAdmitted: boolean;
+  method: PaymentMethod;
+  /** Only for a card. */
+  priceVnd?: number;
+  /** The page of the payment gateway, missing until there is one. */
+  payUrl?: string;
+  payableUntilMilliseconds?: number;
 }
+
+export type PaymentMethod = "points" | "card";
+
+/** The price the guest agreed to. It also says how they pay. */
+export type AgreedPrice = { pricePoints: number } | { priceVnd: number };
 
 export interface TicketSale {
   pricePoints: number;
+  /** Missing when only points are taken. */
+  priceVnd?: number;
   capacity: number;
   remaining: number;
   isOpen: boolean;
@@ -157,8 +180,8 @@ export const director = {
   takeWelcomeGift: () => call<undefined>("POST", "/wallet/welcome-gift"),
   redeemVoucher: (code: string) => call<{ points: number }>("POST", "/wallet/voucher-redemptions", { code }),
   readTicketSale: (showId: string) => call<TicketSale>("GET", `/shows/${encode(showId)}/ticket-sale`),
-  buyTicket: (orderId: string, showId: string, pricePoints: number) =>
-    call<TicketOrder>("PUT", `/ticket-orders/${encode(orderId)}`, { showId, pricePoints }),
+  buyTicket: (orderId: string, showId: string, price: AgreedPrice) =>
+    call<TicketOrder>("PUT", `/ticket-orders/${encode(orderId)}`, { showId, ...price }),
   readTicketOrder: (orderId: string) => call<TicketOrder>("GET", `/ticket-orders/${encode(orderId)}`),
   returnTicket: (orderId: string) => call<TicketOrder>("DELETE", `/ticket-orders/${encode(orderId)}`),
   readBackstage: () => call<Backstage>("GET", "/backstage"),

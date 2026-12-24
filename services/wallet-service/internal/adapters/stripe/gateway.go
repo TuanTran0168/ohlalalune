@@ -34,6 +34,10 @@ const (
 
 var ErrLiveKey = errors.New("only test keys are accepted: guests have no accounts yet, so real money must not be taken")
 
+// paidMark tells the lounge that the payer sent the payment, so that it does not
+// offer to pay again. It proves nothing: only the gateway's own word does.
+const paidMark = "?payment=sent"
+
 type Settings struct {
 	APIURL        string
 	SecretKey     string
@@ -84,7 +88,7 @@ func (gateway Gateway) Open(ctx context.Context, asked payment.Payment) (payment
 		"mode":                                   {"payment"},
 		"payment_method_types[0]":                {"card"}, // answers at once; a bank transfer could take days
 		"client_reference_id":                    {asked.ID},
-		"success_url":                            {returnURL},
+		"success_url":                            {returnURL + paidMark},
 		"cancel_url":                             {returnURL},
 		"expires_at":                             {strconv.FormatInt(asked.ExpiresAt.Add(pageOutlives).Unix(), 10)},
 		"line_items[0][quantity]":                {"1"},

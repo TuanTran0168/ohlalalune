@@ -413,3 +413,17 @@ video.preview {
     grid-area: 2 / 1 / auto / span 2;
   }
 }
+
+.refunds {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  list-style: none;
+}
+
+.refunds li {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}

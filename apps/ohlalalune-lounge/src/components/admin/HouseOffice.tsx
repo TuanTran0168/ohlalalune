@@ -11,6 +11,7 @@ import { text } from "@/text/vi";
 
 import { ActionLog } from "./ActionLog";
 import { Composer, EMPTY_EVENING } from "./Composer";
+import { FailedRefunds } from "./FailedRefunds";
 import { HouseShows } from "./HouseShows";
 import { Recordings } from "./Recordings";
 import { NEW_ROOM, Rooms } from "./Rooms";
@@ -175,11 +176,25 @@ function Calendar({ may, onSignedOut }: { may(permission: Permission): boolean; 
     <div className="desk">
       <div>
         {isUnavailable && <p role="alert">{houseText.unavailable}</p>}
-        {answer && <HouseShows shows={answer.shows} may={may} onChanged={refresh} onSignedOut={onSignedOut} />}
+        {may("repay_tickets") && <FailedRefunds onSignedOut={onSignedOut} />}
+        {answer && (
+          <HouseShows
+            shows={answer.shows}
+            acceptsCards={answer.acceptsCards}
+            may={may}
+            onChanged={refresh}
+            onSignedOut={onSignedOut}
+          />
+        )}
       </div>
       {!may("schedule_shows") && <p>{houseText.missingPermission.schedule_shows}</p>}
-      {may("schedule_shows") && programmes.answer && (
-        <ScheduleForm programmes={programmes.answer.programmes} onChanged={refresh} onSignedOut={onSignedOut} />
+      {may("schedule_shows") && answer && programmes.answer && (
+        <ScheduleForm
+          programmes={programmes.answer.programmes}
+          acceptsCards={answer.acceptsCards}
+          onChanged={refresh}
+          onSignedOut={onSignedOut}
+        />
       )}
     </div>
   );

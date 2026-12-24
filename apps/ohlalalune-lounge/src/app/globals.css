@@ -950,6 +950,31 @@ button.ticketStub:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+.cardPayment {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.cardPayment .choices {
+  justify-content: center;
+}
+
+.ticketFoot .payByCard,
+.cardPayment .choices :is(a, button) {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  text-decoration: none;
+  text-shadow: none;
+}
+
+.ticketFoot .payByCard {
+  background: var(--cream);
+  color: var(--print);
+  font-weight: 600;
+}
+
 .voucher {
   width: min(420px, 100%);
   display: flex;
