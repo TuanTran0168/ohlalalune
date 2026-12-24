@@ -15,6 +15,12 @@ export function formatDate(milliseconds: number): string {
   return date.charAt(0).toUpperCase() + date.slice(1);
 }
 
+/** What an `<input type="datetime-local">` works with: local time, no zone. */
+export function toLocalInput(milliseconds: number): string {
+  const date = new Date(milliseconds);
+  return new Date(milliseconds - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
 export function formatTimeZone(): string {
   const parts = new Intl.DateTimeFormat(LOCALE, { timeZoneName: "short" }).formatToParts();
   return parts.find((part) => part.type === "timeZoneName")?.value ?? "";
