@@ -65,25 +65,42 @@ func fail(err error) {
 	os.Exit(1)
 }
 
-func run(ctx context.Context, command string, arguments []string) error {
-	flags := flag.NewFlagSet(command, flag.ContinueOnError)
-	showID := flags.String("show", "", "the show")
-	guestID := flags.String("guest", "", "the guest")
-	minutes := flags.Int("minutes", 0, "how long to mute")
-	startsIn := flags.Duration("starts-in", 0, "start this long from now instead of at the planned time")
-	isOnlyIfEmpty := flags.Bool("only-if-empty", false, "do nothing when there already is a show")
-	directory := flags.String("directory", "", "where the keys are written")
+// command prepares its flags and returns what to do once they are read.
+type command func(flags *flag.FlagSet) action
+
+type action func(ctx context.Context, arguments []string) error
+
+var commands = map[string]command{
+	"check-programme":      checkProgramme,
+	"create-admission-key": createKey,
+	"import-programme":     importProgramme,
+	"list-shows":           listShows,
+	"skip-segment":         skipSegment,
+	"cancel-show":          cancelShow,
+	"list-reports":         listReports,
+	"mute-guest":           muteGuest,
+}
+
+func run(ctx context.Context, name string, arguments []string) error {
+	prepare, exists := commands[name]
+	if !exists {
+		return errUsage
+	}
+	flags := flag.NewFlagSet(name, flag.ContinueOnError)
+	execute := prepare(flags)
 	if err := flags.Parse(arguments); err != nil {
 		return err
 	}
-	switch command {
-	case "check-programme":
-		_, err := readProgrammes(flags.Args(), 0)
-		return err
-	case "create-admission-key":
-		return createAdmissionKey(*directory)
-	}
+	return execute(ctx, flags.Args())
+}
 
+// backstage is what the commands that change something work with.
+type backstage struct {
+	work           *postgres.UnitOfWork
+	mediaDirectory string
+}
+
+func withBackstage(ctx context.Context, action func(backstage) error) error {
 	configuration, err := bootstrap.ReadStorageConfiguration()
 	if err != nil {
 		return err
@@ -93,50 +110,105 @@ func run(ctx context.Context, command string, arguments []string) error {
 		return err
 	}
 	defer pool.Close()
-	clock, identifiers := system.Clock{}, system.Identifiers{}
-	work := postgres.NewUnitOfWork(pool, identifiers, clock)
-	change := application.ChangeShow{Work: work, Clock: clock}
+	return action(backstage{
+		work:           postgres.NewUnitOfWork(pool, system.Identifiers{}, system.Clock{}),
+		mediaDirectory: configuration.MediaDirectory,
+	})
+}
 
-	switch command {
-	case "import-programme":
-		if count, err := work.Read().Shows.Count(ctx); err != nil || (*isOnlyIfEmpty && count > 0) {
-			return err
-		}
-		plans, err := readProgrammes(flags.Args(), *startsIn)
-		if err != nil {
-			return err
-		}
-		importer := application.ImportProgramme{Work: work, Identifiers: identifiers, Analyzer: voiceanalysis.Analyzer{
-			OutputDirectory: filepath.Join(configuration.MediaDirectory, voiceDirectory), PublicPath: voicePublicPath,
-		}}
-		for _, plan := range plans {
-			timeline, err := importer.Execute(ctx, plan)
+func (stage backstage) changeShow() application.ChangeShow {
+	return application.ChangeShow{Work: stage.work, Clock: system.Clock{}}
+}
+
+func showFlag(flags *flag.FlagSet) *string { return flags.String("show", "", "the show") }
+
+func checkProgramme(*flag.FlagSet) action {
+	return func(_ context.Context, paths []string) error {
+		_, err := readProgrammes(paths, 0)
+		return err
+	}
+}
+
+func createKey(flags *flag.FlagSet) action {
+	directory := flags.String("directory", "", "where the keys are written")
+	return func(context.Context, []string) error { return createAdmissionKey(*directory) }
+}
+
+func importProgramme(flags *flag.FlagSet) action {
+	startsIn := flags.Duration("starts-in", 0, "start this long from now instead of at the planned time")
+	isOnlyIfEmpty := flags.Bool("only-if-empty", false, "do nothing when there already is a show")
+	return func(ctx context.Context, paths []string) error {
+		return withBackstage(ctx, func(stage backstage) error {
+			if count, err := stage.work.Direct().Shows.Count(ctx); err != nil || (*isOnlyIfEmpty && count > 0) {
+				return err
+			}
+			plans, err := readProgrammes(paths, *startsIn)
 			if err != nil {
 				return err
 			}
-			printShow(timeline)
-		}
-		return nil
-	case "list-shows":
-		timelines, err := work.Read().Shows.ListScheduled(ctx)
-		for _, timeline := range timelines {
-			printShow(timeline)
-		}
-		return err
-	case "skip-segment":
-		return printResult(change.SkipSegment(ctx, *showID))
-	case "cancel-show":
-		return printResult(change.Cancel(ctx, *showID))
-	case "list-reports":
-		reports, err := work.Read().Moderation.ListReports(ctx, *showID)
-		for _, report := range reports {
-			fmt.Printf("%s  guest %s  %s: %q\n", report.CreatedAt.Format(time.RFC3339), report.Message.AuthorID, report.Reason, report.Message.Text)
-		}
-		return err
-	case "mute-guest":
-		return application.Moderation{Work: work, Clock: clock}.Mute(ctx, *guestID, time.Duration(*minutes)*time.Minute)
-	default:
-		return errUsage
+			importer := application.ImportProgramme{Work: stage.work, Identifiers: system.Identifiers{}, Analyzer: voiceanalysis.Analyzer{
+				OutputDirectory: filepath.Join(stage.mediaDirectory, voiceDirectory), PublicPath: voicePublicPath,
+			}}
+			for _, plan := range plans {
+				if err := printResult(importer.Execute(ctx, plan)); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	}
+}
+
+func listShows(*flag.FlagSet) action {
+	return func(ctx context.Context, _ []string) error {
+		return withBackstage(ctx, func(stage backstage) error {
+			timelines, err := stage.work.Direct().Shows.ListScheduled(ctx)
+			for _, timeline := range timelines {
+				printShow(timeline)
+			}
+			return err
+		})
+	}
+}
+
+func skipSegment(flags *flag.FlagSet) action {
+	showID := showFlag(flags)
+	return func(ctx context.Context, _ []string) error {
+		return withBackstage(ctx, func(stage backstage) error {
+			return printResult(stage.changeShow().SkipSegment(ctx, *showID))
+		})
+	}
+}
+
+func cancelShow(flags *flag.FlagSet) action {
+	showID := showFlag(flags)
+	return func(ctx context.Context, _ []string) error {
+		return withBackstage(ctx, func(stage backstage) error {
+			return printResult(stage.changeShow().Cancel(ctx, *showID))
+		})
+	}
+}
+
+func listReports(flags *flag.FlagSet) action {
+	showID := showFlag(flags)
+	return func(ctx context.Context, _ []string) error {
+		return withBackstage(ctx, func(stage backstage) error {
+			reports, err := stage.work.Direct().Moderation.ListReports(ctx, *showID)
+			for _, report := range reports {
+				fmt.Printf("%s  guest %s  %s: %q\n", report.CreatedAt.Format(time.RFC3339), report.Message.AuthorID, report.Reason, report.Message.Text)
+			}
+			return err
+		})
+	}
+}
+
+func muteGuest(flags *flag.FlagSet) action {
+	guestID := flags.String("guest", "", "the guest")
+	minutes := flags.Int("minutes", 0, "how long to mute")
+	return func(ctx context.Context, _ []string) error {
+		return withBackstage(ctx, func(stage backstage) error {
+			return application.Moderation{Work: stage.work, Clock: system.Clock{}}.Mute(ctx, *guestID, time.Duration(*minutes)*time.Minute)
+		})
 	}
 }
 
