@@ -1,0 +1,5 @@
+# Only the signalling of the voice calls. The voices themselves go straight to
+# LiveKit, encrypted by WebRTC.
+{$VOICE_ADDRESS} {
+	reverse_proxy livekit:7880
+}

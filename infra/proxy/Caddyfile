@@ -1,11 +1,14 @@
 # One address for everything, as in production: the lounge, the API and the
 # WebSocket share an origin, so cookies stay first-party and CORS is not needed.
 {
-	auto_https off
 	admin off
 }
 
-:80 {
+# Production adds the voice server here.
+import /etc/caddy/sites/*.caddy
+
+# With a domain name instead of a port, Caddy gets a certificate by itself.
+{$LOUNGE_ADDRESS} {
 	encode gzip
 
 	handle /api/* {
