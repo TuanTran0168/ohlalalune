@@ -108,7 +108,11 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
   return (
     <>
       <header className="roomHeader">
-        <Caption view={view} startsAt={kind === "waiting" ? (view.segment?.endsAtMilliseconds ?? null) : null} />
+        <Caption
+          view={view}
+          isEvening={isOnce}
+          startsAt={kind === "waiting" ? (view.segment?.endsAtMilliseconds ?? null) : null}
+        />
         <div className="status">
           {state.connection === "lost" && <span role="status">{text.room.reconnecting}</span>}
           {state.connection === "open" && audienceCount !== undefined && (

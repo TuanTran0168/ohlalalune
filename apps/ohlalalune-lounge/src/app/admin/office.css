@@ -349,6 +349,34 @@ video.preview {
   background: var(--line);
 }
 
+/* Where the Director decides the order, the lamps are not joined. */
+.runningOrder.loose {
+  gap: 14px;
+}
+
+.runningOrder.loose li {
+  gap: 0;
+}
+
+.runningOrder.loose li::after {
+  display: none;
+}
+
+.runningOrder.loose details {
+  margin: 0;
+}
+
+.runningOrder.loose summary {
+  min-height: 32px;
+  font-size: 14px;
+}
+
+.runningOrder.loose details[open] {
+  padding-bottom: 14px;
+  display: grid;
+  gap: 10px;
+}
+
 .songLine {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto auto;

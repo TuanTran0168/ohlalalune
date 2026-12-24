@@ -299,6 +299,34 @@ paths:
       responses:
         "204": { description: Removed; shows that are scheduled already stay }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/rooms:
+    get:
+      operationId: listRooms
+      summary: Music rooms that are open around the clock
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Rooms, content: { application/json: { schema: { type: object, required: [rooms], properties: { rooms: { type: array, items: { $ref: "#/components/schemas/Room" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: openRoom
+      summary: Open a music room; it plays at once
+      description: The Director decides the order. A song comes back only after at least half of the others.
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RoomDraft" } } } }
+      responses:
+        "201": { description: The room, content: { application/json: { schema: { type: object, required: [showId], properties: { showId: { type: string } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/rooms/{showId}:
+    parameters: [{ $ref: "#/components/parameters/showId" }]
+    put:
+      operationId: changeRoom
+      summary: Change the songs of a room while it is open
+      description: The song that plays now goes on if it is still one of them. The answer is changed_elsewhere when the revision is not the newest one.
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [revision, room], properties: { revision: { type: integer, minimum: 1, description: What listRooms said }, room: { $ref: "#/components/schemas/RoomDraft" } } } } } }
+      responses:
+        "204": { description: Changed for everybody in the room }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/recordings:
     get:
       operationId: listRecordings
@@ -416,7 +444,7 @@ components:
     ShowSummary:
       type: object
       required: [showId, title, mode, sceneryKey, accentColor, doorsOpenAtMilliseconds, startsAtMilliseconds, durationMilliseconds, songTitles]
-      properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, sceneryKey: { type: string }, accentColor: { type: string }, doorsOpenAtMilliseconds: { type: integer }, startsAtMilliseconds: { type: integer }, durationMilliseconds: { type: integer }, songTitles: { type: array, items: { type: string } }, ticketPricePoints: { type: integer, description: Missing when the show is free }, ticketsRemaining: { type: integer, description: 0 also when the sale is closed } }
+      properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, sceneryKey: { type: string }, accentColor: { type: string }, doorsOpenAtMilliseconds: { type: integer }, startsAtMilliseconds: { type: integer }, durationMilliseconds: { type: integer }, songTitles: { type: array, items: { type: string }, description: Every song once }, currentSongTitle: { type: string, description: What an always-open room plays now }, ticketPricePoints: { type: integer, description: Missing when the show is free }, ticketsRemaining: { type: integer, description: 0 also when the sale is closed } }
     Table:
       type: object
       required: [showId, tableId, tableNumber, position, inviteCode, seats]
@@ -472,6 +500,22 @@ components:
           description: Each song names either a recording or an arrangement of the house band.
           items: { $ref: "#/components/schemas/DraftSong" }
         encore: { $ref: "#/components/schemas/DraftSong", description: Performed only when half of the room asks for it }
+    RoomDraft:
+      type: object
+      required: [title, sceneryKeys, songs]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        sceneryKeys: { type: array, minItems: 1, items: { type: string }, description: One after another; a new one after every round }
+        songs: { type: array, minItems: 1, maxItems: 50, description: Every song once; the order does not matter, items: { $ref: "#/components/schemas/DraftSong" } }
+    Room:
+      type: object
+      required: [showId, revision, roundMilliseconds, room]
+      properties:
+        showId: { type: string }
+        revision: { type: integer }
+        roundMilliseconds: { type: integer, description: How long it takes until the same order begins again }
+        currentSongTitle: { type: string }
+        room: { $ref: "#/components/schemas/RoomDraft" }
     DraftSong: { type: object, required: [mood], properties: { recordingId: { type: string }, arrangementKey: { enum: [rain_waltz, moon_bolero, late_ballad] }, title: { type: string, maxLength: 120, description: For an arrangement; a recording has its own }, artist: { type: string, maxLength: 120 }, singer: { enum: [woman, man] }, mood: { enum: [warm, melancholy, dreamy, lively] }, stagingMode: { enum: [big_screen, singer_beside_screen, singer_solo, blended_video] }, captionAfter: { type: string, maxLength: 160 } } }
     Backstage:
       type: object

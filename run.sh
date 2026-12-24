@@ -73,6 +73,7 @@ check() {
   npm --prefix contracts/typescript run check
   npm --prefix contracts/typescript run typecheck
   npm --prefix contracts/typescript test
+  npx --yes @redocly/cli@2.20.0 lint contracts/openapi.yaml
   lounge run typecheck
   lounge run lint
   lounge run format:check

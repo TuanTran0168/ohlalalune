@@ -87,7 +87,7 @@ func (store tableStore) RemoveSeat(ctx context.Context, tableID, guestID string)
 }
 
 func (store tableStore) Touch(ctx context.Context, tableID string) (seating.Table, error) {
-	if _, err := store.connection.Exec(ctx, `UPDATE show_tables SET revision = revision + 1 WHERE id = $1`, tableID); err != nil {
+	if _, err := store.connection.Exec(ctx, `UPDATE show_tables SET revision = revision + 1, changed_at = now() WHERE id = $1`, tableID); err != nil {
 		return seating.Table{}, orNotFound(err, application.ErrTableNotFound)
 	}
 	return store.Find(ctx, tableID)
@@ -123,4 +123,28 @@ func (store tableStore) ListAbandonedSeats(ctx context.Context, lastSeenBefore t
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[application.AbandonedSeat])
+}
+
+const maximumEmptyTables = 1000
+
+func (store tableStore) ListEmpty(ctx context.Context, unchangedSince time.Time) ([]application.EmptyTable, error) {
+	rows, err := store.connection.Query(ctx,
+		`SELECT show_id::text, show_tables.id::text FROM show_tables JOIN shows ON shows.id = show_id
+		 WHERE mode = 'loop' AND retired_at IS NULL AND changed_at < $1
+		   AND NOT EXISTS (SELECT 1 FROM seat_assignments WHERE table_id = show_tables.id) LIMIT $2`, unchangedSince, maximumEmptyTables)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[application.EmptyTable])
+}
+
+// DeleteEmpty locks the table first, like everybody who sits down. Only then is
+// it certain what the other transaction did.
+func (store tableStore) DeleteEmpty(ctx context.Context, tableID string) (isDeleted bool, err error) {
+	if _, err := store.connection.Exec(ctx, `SELECT 1 FROM show_tables WHERE id = $1 FOR UPDATE`, tableID); err != nil {
+		return false, err
+	}
+	result, err := store.connection.Exec(ctx,
+		`DELETE FROM show_tables WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM seat_assignments WHERE table_id = $1)`, tableID)
+	return err == nil && result.RowsAffected() > 0, err
 }

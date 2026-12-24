@@ -1,0 +1,194 @@
+"use client";
+
+import { type FormEvent, useRef } from "react";
+
+import { house, type MusicRoom, type Permission, type Recording } from "@/api/staff";
+import { ConfirmButton } from "@/components/ConfirmButton";
+import type { SceneryKey } from "@/sceneries";
+import { formatLength, formatSpan } from "@/text/format";
+import { houseText } from "@/text/house";
+
+import { LONGEST_TITLE } from "./Composer";
+import { type ChosenSong, chosenSong, recallSong, SceneryChoice, SongPicker, SongSlip, toDraftSong } from "./SongFields";
+import { useChange, useFresh } from "./useHouse";
+
+const words = houseText.rooms;
+/** Often enough to follow which song is on. */
+const REFRESH_EVERY = 5_000;
+const MAXIMUM_SONGS = 50;
+
+/** A room that is being written. The office keeps it while other tabs are open. */
+export interface RoomInHand {
+  /** Missing for a room that does not exist yet. */
+  changes?: Pick<MusicRoom, "showId" | "revision">;
+  title: string;
+  sceneryKeys: SceneryKey[];
+  songs: ChosenSong[];
+}
+
+export const NEW_ROOM: RoomInHand = { title: "", sceneryKeys: ["jazz_cellar"], songs: [] };
+
+interface RoomsProps {
+  room: RoomInHand;
+  onRoom(room: RoomInHand): void;
+  may(permission: Permission): boolean;
+  onSignedOut(): void;
+}
+
+export function Rooms({ may, onRoom, onSignedOut, room }: RoomsProps) {
+  const rooms = useFresh(house.listRooms, REFRESH_EVERY, onSignedOut);
+  const archive = useFresh(house.listRecordings, REFRESH_EVERY, onSignedOut);
+  const form = useRef<HTMLFormElement>(null);
+  const recordings = archive.answer?.recordings.filter(({ status }) => status === "ready") ?? [];
+  const takeInHand = ({ revision, room: { sceneryKeys, songs, title }, showId }: MusicRoom) => {
+    const known = songs.map((song) => recallSong(song, recordings)).filter((song) => song !== null);
+    onRoom({ changes: { showId, revision }, title, sceneryKeys, songs: known });
+    form.current?.scrollIntoView();
+  };
+  return (
+    <div className="desk composer">
+      <RoomForm
+        ref={form}
+        room={room}
+        recordings={recordings}
+        onRoom={onRoom}
+        onChanged={rooms.refresh}
+        onSignedOut={onSignedOut}
+      />
+      <section aria-labelledby="openRooms">
+        <h2 id="openRooms">{words.open}</h2>
+        {(rooms.isUnavailable || archive.isUnavailable) && <p role="alert">{houseText.unavailable}</p>}
+        {rooms.answer?.rooms.length === 0 && <p>{words.none}</p>}
+        {rooms.answer?.rooms.map((open) => (
+          <RoomSlip
+            key={open.showId}
+            open={open}
+            mayClose={may("cancel_shows")}
+            // Without the archive the songs would have no names.
+            onChange={archive.answer ? () => takeInHand(open) : undefined}
+            onClosed={rooms.refresh}
+            onSignedOut={onSignedOut}
+          />
+        ))}
+      </section>
+    </div>
+  );
+}
+
+interface RoomSlipProps {
+  open: MusicRoom;
+  mayClose: boolean;
+  onChange?: () => void;
+  onClosed(): Promise<void>;
+  onSignedOut(): void;
+}
+
+function RoomSlip({ mayClose, onChange, onClosed, onSignedOut, open }: RoomSlipProps) {
+  const { change, problem } = useChange(onSignedOut);
+  const close = () =>
+    void change(async () => {
+      await house.cancel(open.showId);
+      await onClosed();
+    });
+  return (
+    <article className="slip" aria-label={open.room.title}>
+      <h3>{open.room.title}</h3>
+      {open.currentSongTitle && <p>{words.playing(open.currentSongTitle)}</p>}
+      <p className="quietWords">{words.round(open.room.songs.length, formatSpan(open.roundMilliseconds))}</p>
+      {problem && <p role="alert">{problem}</p>}
+      <div className="choices">
+        <a className="button" href={`/shows/${open.showId}`} target="_blank" rel="noopener">
+          {houseText.shows.visit}
+        </a>
+        <button className="button" type="button" disabled={!onChange} onClick={onChange}>
+          {words.change}
+        </button>
+        {mayClose && (
+          <ConfirmButton className="button grave" question={words.confirmClose} onConfirm={close}>
+            {words.close}
+          </ConfirmButton>
+        )}
+      </div>
+    </article>
+  );
+}
+
+interface RoomFormProps {
+  ref: React.Ref<HTMLFormElement>;
+  room: RoomInHand;
+  recordings: Recording[];
+  onRoom(room: RoomInHand): void;
+  onChanged(): Promise<void>;
+  onSignedOut(): void;
+}
+
+function RoomForm({ onChanged, onRoom, onSignedOut, recordings, ref, room }: RoomFormProps) {
+  const { changes, sceneryKeys, songs, title } = room;
+  const { change, isBusy, problem } = useChange(onSignedOut);
+  const edit = (edited: Partial<RoomInHand>) => onRoom({ ...room, ...edited });
+  const isChosen = (key: string) => songs.some(({ arrangementKey, recordingId }) => key === (recordingId ?? arrangementKey));
+  const missing = recordings.filter(({ recordingId }) => !isChosen(recordingId));
+  const space = MAXIMUM_SONGS - songs.length;
+  const addAll = () => {
+    const added = missing.slice(0, space).map(({ recordingId }) => chosenSong(recordingId, recordings));
+    edit({ songs: [...songs, ...added.filter((song) => song !== null)] });
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void change(async () => {
+      const draft = { title, sceneryKeys, songs: songs.map(toDraftSong) };
+      await (changes ? house.changeRoom(changes, draft) : house.openRoom(draft));
+      onRoom(NEW_ROOM);
+      await onChanged();
+    });
+  };
+  const total = songs.reduce((sum, song) => sum + song.durationMilliseconds, 0);
+  return (
+    <form className="slip evening" ref={ref} onSubmit={submit}>
+      <h2>{changes ? words.changeTitle : words.title}</h2>
+      <p className="quietWords">{changes ? words.changeHint : words.hint}</p>
+      <label className="field">
+        {words.name}
+        <input required maxLength={LONGEST_TITLE} value={title} onChange={(event) => edit({ title: event.target.value })} />
+      </label>
+      <SceneryChoice legend={words.sceneries} chosen={sceneryKeys} onChange={(keys) => edit({ sceneryKeys: keys })} />
+
+      <h3>{words.songs(songs.length, formatLength(total))}</h3>
+      <ul className="runningOrder loose">
+        {songs.map((song) => (
+          <SongSlip
+            key={song.key}
+            song={song}
+            onChange={(changed) => edit({ songs: songs.map((other) => (other === song ? { ...song, ...changed } : other)) })}
+            onRemove={() => edit({ songs: songs.filter((other) => other !== song) })}
+          />
+        ))}
+      </ul>
+      {space > 0 && (
+        <SongPicker
+          label={houseText.composer.add}
+          action={houseText.composer.addChosen}
+          recordings={missing}
+          isTaken={isChosen}
+          onPick={(song) => edit({ songs: [...songs, song] })}
+        />
+      )}
+      {space > 0 && missing.length > 1 && (
+        <button className="button" type="button" onClick={addAll}>
+          {words.addAll(Math.min(space, missing.length))}
+        </button>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+      <div className="choices">
+        <button className="button primary" type="submit" disabled={isBusy || songs.length === 0 || sceneryKeys.length === 0}>
+          {changes ? words.save : words.submit}
+        </button>
+        {changes && (
+          <button className="button" type="button" onClick={() => onRoom(NEW_ROOM)}>
+            {words.giveUp}
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}

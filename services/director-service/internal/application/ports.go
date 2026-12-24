@@ -58,6 +58,7 @@ type Stores struct {
 	Drafts       DraftStore
 	Preparations PreparationCommander
 	Moments      MomentStore
+	Rooms        RoomStore
 }
 
 type UnitOfWork interface {
@@ -73,6 +74,7 @@ const (
 	EventSegmentSkip   ShowEventKind = "segment_skipped"
 	EventRequestChosen ShowEventKind = "request_chosen"
 	EventEncoreAdded   ShowEventKind = "encore_added"
+	EventRoomChanged   ShowEventKind = "room_changed"
 	EventFinished      ShowEventKind = "finished"
 	EventCancelled     ShowEventKind = "cancelled"
 )
@@ -116,9 +118,15 @@ type TableStore interface {
 	ListIDs(ctx context.Context, showID string) ([]string, error)
 	ListSeatedTables(ctx context.Context, guestID string) ([]string, error)
 	ListAbandonedSeats(ctx context.Context, lastSeenBefore time.Time) ([]AbandonedSeat, error)
+	// ListEmpty returns tables of always-open rooms where nobody sits any more.
+	ListEmpty(ctx context.Context, unchangedSince time.Time) ([]EmptyTable, error)
+	// DeleteEmpty leaves a table alone when somebody sat down in the meantime.
+	DeleteEmpty(ctx context.Context, tableID string) (isDeleted bool, err error)
 }
 
 type AbandonedSeat struct{ TableID, GuestID string }
+
+type EmptyTable struct{ ShowID, TableID string }
 
 type GuestStore interface {
 	Insert(ctx context.Context, guest guest.Guest, tokenHash []byte, now time.Time) error

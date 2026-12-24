@@ -1,0 +1,71 @@
+import { type Browser, expect, type Page, test } from "@playwright/test";
+
+import { openOffice } from "./office";
+
+const MINUTE = 60_000;
+
+interface CurrentSegment {
+  segmentId: string;
+  kind: string;
+  startsAtMilliseconds: number;
+  performanceId?: string;
+}
+
+async function sitDown(browser: Browser, showId: string, name: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`/shows/${showId}`);
+  await page.getByLabel("Tên của bạn").fill(name);
+  await page.getByRole("button", { name: "Vào thẳng" }).click();
+  await expect(page.getByRole("button", { name: "Tắt tiếng" })).toBeVisible();
+  return page;
+}
+
+test("a manager opens a music room and changes it while guests listen", async ({ browser, request }) => {
+  test.setTimeout(3 * MINUTE);
+  const name = `Phòng thử ${Date.now()}`;
+  const office = await openOffice(browser);
+  const add = async (song: string) => {
+    await office.getByLabel("Thêm bài").selectOption({ label: song });
+    await office.getByRole("button", { name: "Thêm", exact: true }).click();
+  };
+  const slip = office.getByRole("article", { name });
+
+  const showId = await test.step("the room plays as soon as it is open", async () => {
+    await office.getByRole("tab", { name: "Phòng 24/7" }).click();
+    await office.getByLabel("Tên phòng").fill(name);
+    await add("Điệu bolero dưới trăng");
+    await add("Khúc ballad khuya");
+    const opened = office.waitForResponse(
+      (response) => response.request().method() === "POST" && response.url().endsWith("/staff/rooms"),
+    );
+    await office.getByRole("button", { name: "Mở phòng" }).click();
+    const answer = (await (await opened).json()) as { showId: string };
+    await expect(slip).toContainText("Đang phát:");
+    return answer.showId;
+  });
+
+  const current = async (): Promise<CurrentSegment> => {
+    const answer = await request.get(`/api/v1/shows/${showId}/stage`);
+    return ((await answer.json()) as { cue: { current: CurrentSegment } }).cue.current;
+  };
+
+  const guests = await Promise.all([sitDown(browser, showId, "An"), sitDown(browser, showId, "Bình")]);
+  await expect.poll(async () => (await current()).kind, { timeout: 30_000 }).toBe("song");
+  const before = await current();
+
+  await test.step("a new song does not interrupt the one that plays", async () => {
+    await slip.getByRole("button", { name: "Đổi bài" }).click();
+    await add("Điệu valse ngày mưa");
+    await office.getByRole("button", { name: "Lưu thay đổi" }).click();
+    await expect(slip).toContainText("3 bài");
+    expect(await current()).toMatchObject({ ...before });
+  });
+
+  await test.step("closing it sends everybody home", async () => {
+    await slip.getByRole("button", { name: "Đóng phòng" }).click();
+    await slip.getByRole("button", { name: /Bấm lần nữa/ }).click({ delay: 600 });
+    await expect(slip).toHaveCount(0);
+    expect((await current()).kind).toBe("cancelled");
+    for (const guest of guests) await expect(guest.getByText("Phòng nhạc đã đóng cửa.", { exact: false })).toBeVisible();
+  });
+});

@@ -125,6 +125,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		},
 		Recordings:  recordings,
 		Composer:    application.Composer{Work: work, Identifiers: identifiers, Clock: clock},
+		Rooms:       application.Rooms{Work: work, Importer: application.ImportProgramme{Work: work, Identifiers: identifiers}, Identifiers: identifiers, Clock: clock},
 		Memories:    application.Memories{Shows: shows, Moments: work.Direct().Moments, Attendance: history},
 		TicketStubs: history, Backstage: totals, Eligibility: configuration.Eligibility, Clock: clock,
 	}

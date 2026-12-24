@@ -20,6 +20,8 @@ export interface ShowSummary {
   startsAtMilliseconds: number;
   durationMilliseconds: number;
   songTitles: string[];
+  /** What an always-open room plays now. */
+  currentSongTitle?: string;
   /** Missing when the show is free. */
   ticketPricePoints?: number;
   ticketsRemaining?: number;

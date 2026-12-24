@@ -148,7 +148,7 @@ Timeline chỉ đi giữa Director và Realtime. Trình duyệt không nhận ti
 
 1. `now < doorsOpenAt` thì chưa mở cửa; `now < startsAt` thì đang chờ diễn.
 2. `position = now - startsAt`.
-3. `mode = "loop"` (phòng mở suốt): `loopIndex = position / total`, `position = position % total`, khung cảnh là `sceneryKeys[loopIndex % số cảnh]`.
+3. `mode = "loop"` ([phòng nhạc 24/7](music-rooms-design.md)): `loopIndex = position / total`, `position = position % total`, khung cảnh là `sceneryKeys[loopIndex % số cảnh]`.
 4. `mode = "once"` và `position ≥ total` thì đã kết thúc.
 5. Tìm segment chứa `position`; phần dư là vị trí trong bài.
 

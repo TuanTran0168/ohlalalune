@@ -27,6 +27,7 @@ type UseCases struct {
 	StaffSessions application.StaffSessions
 	Recordings    application.Recordings
 	Composer      application.Composer
+	Rooms         application.Rooms
 	TicketStubs   application.TicketStubReader
 	Memories      application.Memories
 	Backstage     application.BackstageReader
@@ -44,14 +45,16 @@ type Settings struct {
 }
 
 const (
-	requestTimeout      = 5 * time.Second
-	maximumBodyBytes    = 16 << 10
-	bulkheadWait        = 500 * time.Millisecond
-	readHeaderTimeout   = 5 * time.Second
-	idleTimeout         = 60 * time.Second
-	writeTimeout        = 15 * time.Second
-	maximumHeaderBytes  = 16 << 10
-	contentSecurityRule = "default-src 'none'; frame-ancestors 'none'"
+	requestTimeout   = 5 * time.Second
+	maximumBodyBytes = 16 << 10
+	// A music room with every song and every caption.
+	maximumStaffBodyBytes = 64 << 10
+	bulkheadWait          = 500 * time.Millisecond
+	readHeaderTimeout     = 5 * time.Second
+	idleTimeout           = 60 * time.Second
+	writeTimeout          = 15 * time.Second
+	maximumHeaderBytes    = 16 << 10
+	contentSecurityRule   = "default-src 'none'; frame-ancestors 'none'"
 )
 
 type API struct {
@@ -70,6 +73,13 @@ const (
 	groupEntrance group = "entrance"
 	groupStaff    group = "staff"
 )
+
+func (group group) maximumBodyBytes() int64 {
+	if group == groupStaff {
+		return maximumStaffBodyBytes
+	}
+	return maximumBodyBytes
+}
 
 type route struct {
 	method  string
@@ -114,6 +124,9 @@ var routes = []route{
 	{http.MethodGet, "/api/v1/staff/programmes", groupStaff, asStaff(staff.ScheduleShows, (*API).listProgrammes)},
 	{http.MethodPost, "/api/v1/staff/programmes", groupStaff, asStaff(staff.ScheduleShows, (*API).composeProgramme)},
 	{http.MethodDelete, "/api/v1/staff/programmes/{programmeKey}", groupStaff, asStaff(staff.ScheduleShows, (*API).removeProgramme)},
+	{http.MethodGet, "/api/v1/staff/rooms", groupStaff, asStaff(staff.ScheduleShows, (*API).listRooms)},
+	{http.MethodPost, "/api/v1/staff/rooms", groupStaff, asStaff(staff.ScheduleShows, (*API).openRoom)},
+	{http.MethodPut, "/api/v1/staff/rooms/{showId}", groupStaff, asStaff(staff.ScheduleShows, (*API).changeRoom)},
 	{http.MethodGet, "/api/v1/staff/recordings", groupStaff, asStaff(staff.ManageRecordings, (*API).listRecordings)},
 	{http.MethodPost, "/api/v1/staff/recordings", groupStaff, asStaff(staff.ManageRecordings, (*API).beginRecording)},
 	{http.MethodDelete, "/api/v1/staff/recordings/{recordingId}", groupStaff, asStaff(staff.ManageRecordings, (*API).removeRecording)},
@@ -175,7 +188,7 @@ func (api *API) serve(route route, bulkhead *resilience.Bulkhead) http.HandlerFu
 		leave, err := bulkhead.Enter(ctx)
 		if err == nil {
 			defer leave()
-			request.Body = http.MaxBytesReader(response, request.Body, maximumBodyBytes)
+			request.Body = http.MaxBytesReader(response, request.Body, route.group.maximumBodyBytes())
 			err = route.handler(api, response, request.WithContext(ctx))
 		}
 		if err != nil {

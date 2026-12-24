@@ -1,0 +1,121 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const recording = (recordingId: string, title: string) => ({
+  recordingId,
+  title,
+  artist: "An",
+  status: "ready",
+  sizeBytes: 1_000,
+  canRetry: false,
+  isInUse: true,
+  createdAtMilliseconds: 0,
+  kind: "audio",
+  durationMilliseconds: 240_000,
+});
+
+interface RoomDraft {
+  title: string;
+  songs: object[];
+}
+
+const HOUR = 3_600_000;
+
+/** The Director, as far as the music rooms go. */
+class PretendedRooms {
+  readonly bodies: unknown[] = [];
+  rooms: { showId: string; revision: number; room: RoomDraft; [detail: string]: unknown }[] = [];
+  /** Somebody else is faster than the next change. */
+  isLate = false;
+
+  constructor(private readonly page: Page) {}
+
+  async open(): Promise<void> {
+    await this.page.route("**/api/v1/staff/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname.replace("/api/v1/staff", "");
+      const [status, json] = this.answer(`${request.method()} ${path}`, request.postDataJSON());
+      return route.fulfill(json ? { status, json } : { status });
+    });
+    await this.page.goto("/admin");
+    await this.page.getByRole("tab", { name: "Phòng 24/7" }).click();
+  }
+
+  private answer(route: string, body: object): [number, object?] {
+    const [open] = this.rooms;
+    if (route === "GET /session") {
+      return [200, { username: "lan", role: "manager", permissions: ["view_house", "schedule_shows", "cancel_shows"] }];
+    }
+    if (route === "GET /recordings") {
+      const recordings = [
+        recording("song-1", "Khúc hát của An"),
+        recording("song-2", "Mưa đầu mùa"),
+        recording("song-3", "Đèn khuya"),
+      ];
+      return [200, { recordings, usedBytes: 0, limitBytes: 1, maximumBytes: 1 }];
+    }
+    if (route === "GET /rooms") return [200, { rooms: this.rooms }];
+    if (route === "POST /rooms") {
+      this.bodies.push(body);
+      this.rooms = [
+        { showId: "room-1", revision: 1, roundMilliseconds: 6 * HOUR, currentSongTitle: "Đèn khuya", room: body as RoomDraft },
+      ];
+      return [201, { showId: "room-1" }];
+    }
+    if (route === "PUT /rooms/room-1" && open) {
+      this.bodies.push(body);
+      if (this.isLate) return [409, { code: "changed_elsewhere" }];
+      Object.assign(open, { revision: open.revision + 1, room: (body as { room: object }).room });
+      return [204];
+    }
+    if (route === "POST /shows/room-1/cancellation") this.rooms = [];
+    return route.startsWith("GET /") ? [200, { shows: [], programmes: [] }] : [204];
+  }
+}
+
+test("a music room is opened, changed and closed", async ({ page }, info) => {
+  const backend = new PretendedRooms(page);
+  await backend.open();
+  await expect(page.getByText("Chưa có phòng nào.", { exact: false })).toBeVisible();
+  await page.getByLabel("Tên phòng").fill("Jazz khuya");
+  await page.getByLabel("Thêm bài").selectOption("moon_bolero");
+  await page.getByRole("button", { name: "Thêm", exact: true }).click();
+  await page.getByRole("button", { name: "Thêm 3 bản thu chưa có trong phòng" }).click();
+  await expect(page.getByRole("heading", { name: "4 bài, 13:30" })).toBeVisible();
+  // What is in the room already cannot be chosen again.
+  await expect(page.getByLabel("Thêm bài").locator("option:not([disabled])")).toHaveText([
+    "Điệu valse ngày mưa",
+    "Khúc ballad khuya",
+  ]);
+  await page.screenshot({ path: `test-results/rooms-${info.project.name}.png`, fullPage: true });
+  await page.getByRole("button", { name: "Mở phòng" }).click();
+
+  const slip = page.getByRole("article", { name: "Jazz khuya" });
+  await expect(slip).toContainText("Đang phát: Đèn khuya");
+  await expect(slip).toContainText("4 bài, thứ tự lặp lại sau 6 giờ");
+  expect(backend.bodies[0]).toEqual({
+    title: "Jazz khuya",
+    sceneryKeys: ["jazz_cellar"],
+    songs: [
+      { arrangementKey: "moon_bolero", title: "Điệu bolero dưới trăng", artist: "Ban nhạc nhà", mood: "warm" },
+      { recordingId: "song-1", mood: "warm" },
+      { recordingId: "song-2", mood: "warm" },
+      { recordingId: "song-3", mood: "warm" },
+    ],
+  });
+
+  await slip.getByRole("button", { name: "Đổi bài" }).click();
+  await expect(page.getByRole("heading", { name: "Đổi bài trong phòng" })).toBeVisible();
+  await page.getByRole("button", { name: "Bỏ “Điệu bolero dưới trăng”" }).click();
+  backend.isLate = true;
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await expect(page.getByText("Có người vừa đổi phòng này.", { exact: false })).toBeVisible();
+  backend.isLate = false;
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await expect(slip).toContainText("3 bài");
+  expect(backend.bodies.at(-1)).toMatchObject({ revision: 1, room: { title: "Jazz khuya", songs: [{}, {}, {}] } });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await slip.getByRole("button", { name: "Đóng phòng" }).click();
+  await slip.getByRole("button", { name: "Bấm lần nữa", exact: false }).click({ delay: 600 });
+  await expect(slip).toHaveCount(0);
+});

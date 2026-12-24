@@ -110,6 +110,22 @@ export interface ProgrammeDraft {
   encore?: DraftSong;
 }
 
+export interface RoomDraft {
+  title: string;
+  sceneryKeys: SceneryKey[];
+  /** Every song once. The Director decides the order. */
+  songs: DraftSong[];
+}
+
+/** A room that is open around the clock. */
+export interface MusicRoom {
+  showId: string;
+  revision: number;
+  roundMilliseconds: number;
+  currentSongTitle?: string;
+  room: RoomDraft;
+}
+
 export interface Voucher {
   code: string;
   points: number;
@@ -129,10 +145,13 @@ export interface StaffAction {
     | "recording_retried"
     | "recording_removed"
     | "programme_composed"
-    | "programme_removed";
+    | "programme_removed"
+    | "room_opened"
+    | "room_changed";
   subject: string;
   details: {
     title?: string;
+    songs?: number;
     rightsNote?: string;
     points?: number;
     pricePoints?: number;
@@ -161,6 +180,10 @@ export const house = {
     call<Voucher>("POST", "/staff/vouchers", { points, maximumUses, expiresAtMilliseconds }),
   composeProgramme: (draft: ProgrammeDraft) => call<{ programmeKey: string }>("POST", "/staff/programmes", draft),
   removeProgramme: (programmeKey: string) => call<undefined>("DELETE", `/staff/programmes/${encode(programmeKey)}`),
+  listRooms: () => call<{ rooms: MusicRoom[] }>("GET", "/staff/rooms"),
+  openRoom: (room: RoomDraft) => call<{ showId: string }>("POST", "/staff/rooms", room),
+  changeRoom: ({ revision, showId }: Pick<MusicRoom, "showId" | "revision">, room: RoomDraft) =>
+    call<undefined>("PUT", `/staff/rooms/${encode(showId)}`, { revision, room }),
   listRecordings: () => call<RecordingArchive>("GET", "/staff/recordings"),
   beginRecording: (details: RecordingDetails) => call<Recording>("POST", "/staff/recordings", details),
   signUploadParts: (recordingId: string) =>

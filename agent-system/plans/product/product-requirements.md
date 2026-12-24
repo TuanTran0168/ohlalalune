@@ -57,11 +57,11 @@ ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn b�
 
 ## 6. Hai loại phòng
 
-| | Đêm diễn hẹn giờ | Phòng mở suốt |
+| | Đêm diễn hẹn giờ | Phòng nhạc 24/7 |
 |---|---|---|
 | **Khi nào** | Theo lịch, có giờ mở cửa và giờ diễn | Lúc nào cũng mở |
-| **Nội dung** | 4–5 bài, có mở màn, lời dẫn và kết **(đề xuất)** | Danh sách bài chạy lặp lại |
-| **Khung cảnh** | Một cảnh cho cả đêm | Đổi cảnh sau mỗi vòng |
+| **Nội dung** | 4–5 bài, có mở màn, lời dẫn và kết **(đề xuất)** | Tới 50 bài, máy chủ xếp thứ tự; mở được nhiều phòng |
+| **Khung cảnh** | Một cảnh cho cả đêm | Đổi cảnh sau mỗi vòng, khoảng 6 giờ |
 | **Xin bài** | Có | Không ở bản đầu |
 | **Cuống vé** | Có | Không ở bản đầu |
 | **Đồng bộ giờ** | Có | Có |
@@ -200,6 +200,17 @@ Tất cả vẽ 2D bằng code như demo, không phụ thuộc asset bên ngoài
 | Video hòa vào phòng | **Không** | Không | Có |
 
 YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung phát, nên hai ô **Không** ở cột YouTube là bắt buộc. Backend từ chối chương trình ghép sai.
+
+### Phòng nhạc 24/7
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| ROM-1 | Mở nhiều phòng từ các bản thu và nhạc nhà, ngay trong `/admin` | P1 | Mở xong là có nhạc, không cần khởi động lại gì |
+| ROM-2 | Bài không quay lại quá sớm | P1 | Giữa hai lần hát một bài có ít nhất nửa số bài còn lại, kể cả lúc hết vòng |
+| ROM-3 | Đổi danh sách bài khi phòng đang có khách | P1 | Bài đang hát còn trong danh sách thì không bị ngắt |
+| ROM-4 | Tắt mọi bản Director, phòng vẫn hát tiếp | P1 | Khách đang ngồi không nhận ra |
+| ROM-5 | Phòng mở nhiều tháng không phình bộ nhớ | P1 | Bàn trống quá 24 giờ được dọn khỏi mọi nơi |
+| ROM-6 | Trang đầu cho biết phòng nào đang hát bài gì | P1 | Tên bài đúng với bài đang phát |
 
 ### Quầy vé
 
