@@ -22,11 +22,15 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/security"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+	"github.com/TuanTran0168/ohlalalune/shared/go/broker"
+	"github.com/TuanTran0168/ohlalalune/shared/go/database"
 	"github.com/TuanTran0168/ohlalalune/shared/go/lifecycle"
 	"github.com/TuanTran0168/ohlalalune/shared/go/operations"
+	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
 )
 
 const (
+	applicationName     = "director-service"
 	shutdownTimeout     = 15 * time.Second
 	voiceClientTimeout  = 5 * time.Second
 	readConcurrency     = 256
@@ -37,7 +41,7 @@ const (
 func RunService(ctx context.Context, configuration Configuration, logger *slog.Logger) error {
 	clock, identifiers := system.Clock{}, system.Identifiers{}
 
-	pool, err := postgres.Connect(ctx, configuration.DatabaseURL, configuration.DatabaseConnections)
+	pool, err := database.Connect(ctx, configuration.DatabaseURL, applicationName, configuration.DatabaseConnections)
 	if err != nil {
 		return err
 	}
@@ -89,10 +93,10 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 	tasks := []lifecycle.Task{
 		{Name: "conductor", Run: application.Conductor{Work: work, Leases: postgres.Leases{Pool: pool}, Clock: clock, Logger: logger, HolderID: configuration.InstanceID}.Run},
 		{Name: "attendance", Run: attendance.Run},
-		{Name: "maintenance", Run: application.Maintenance{Work: work, Tables: tables, Outbox: postgres.OutboxCleaner{Pool: pool}, Clock: clock, Logger: logger}.Run},
+		{Name: "maintenance", Run: application.Maintenance{Work: work, Tables: tables, Outbox: outbox.Cleaner{Pool: pool}, Clock: clock, Logger: logger}.Run},
 	}
-	for shard := range postgres.OutboxShards {
-		relay := postgres.Relay{Pool: pool, Publisher: kafka.Publisher{Client: producer}, Logger: logger, Shard: shard}
+	for shard := range outbox.Shards {
+		relay := outbox.Relay{Pool: pool, Publisher: broker.Publisher{Client: producer}, Logger: logger, Shard: shard}
 		tasks = append(tasks, lifecycle.Task{Name: fmt.Sprintf("outbox relay %d", shard), Run: relay.Run})
 	}
 	if configuration.VoiceAPIURL != "" {
@@ -124,7 +128,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 // Prepare brings the database and the topics up to date before a new version
 // starts. It may run several times and on several instances.
 func Prepare(ctx context.Context, configuration Configuration) error {
-	pool, err := postgres.Connect(ctx, configuration.DatabaseURL, 2)
+	pool, err := database.Connect(ctx, configuration.DatabaseURL, applicationName, 2)
 	if err != nil {
 		return err
 	}

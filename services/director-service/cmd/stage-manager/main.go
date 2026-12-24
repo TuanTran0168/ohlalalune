@@ -24,6 +24,7 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/bootstrap"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+	"github.com/TuanTran0168/ohlalalune/shared/go/database"
 )
 
 const (
@@ -37,6 +38,7 @@ const (
   list-reports --show <id>
   mute-guest --guest <id> --minutes <n>
   create-admission-key --directory <path>`
+	toolName         = "stage-manager"
 	toolConnections  = 4
 	voicePublicPath  = "/media/voice"
 	voiceDirectory   = "voice"
@@ -105,7 +107,7 @@ func withBackstage(ctx context.Context, action func(backstage) error) error {
 	if err != nil {
 		return err
 	}
-	pool, err := postgres.Connect(ctx, configuration.DatabaseURL, toolConnections)
+	pool, err := database.Connect(ctx, configuration.DatabaseURL, toolName, toolConnections)
 	if err != nil {
 		return err
 	}

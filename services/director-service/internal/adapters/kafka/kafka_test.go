@@ -14,9 +14,10 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 
 	contracts "github.com/TuanTran0168/ohlalalune/contracts/go"
-	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/outbox"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+	"github.com/TuanTran0168/ohlalalune/shared/go/broker"
+	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
 )
 
 func TestDecodeAttendance(t *testing.T) {
@@ -62,11 +63,11 @@ func (store *recordingStore) has(guestID string) bool {
 
 // Needs a broker: TEST_KAFKA_BROKERS=localhost:29092
 func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
-	broker := os.Getenv("TEST_KAFKA_BROKERS")
-	if broker == "" {
+	address := os.Getenv("TEST_KAFKA_BROKERS")
+	if address == "" {
 		t.Skip("TEST_KAFKA_BROKERS is not set")
 	}
-	client, err := NewClient([]string{broker})
+	client, err := NewClient([]string{address})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,15 +84,15 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 		MessageID: "m", SchemaVersion: contracts.SchemaVersion, OccurredAtMilliseconds: 1,
 		Data: contracts.AttendanceRecorded{ShowID: showID, SegmentID: "s1", PerformanceID: showID, GuestIDs: []string{guestID}},
 	})
-	if err := (Publisher{client}).Publish(t.Context(), []outbox.Message{
+	if err := (broker.Publisher{Client: client}).Publish(t.Context(), []outbox.Message{
 		{Topic: contracts.TopicAttendanceRecorded, Key: showID, Payload: []byte("broken " + guestID)},
 		{Topic: contracts.TopicAttendanceRecorded, Key: showID, Payload: good},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	// Four failures are more than one round of retries, so the offsets are reset once.
-	store := &recordingStore{failures: saveAttempts + 1}
-	consumer, err := NewAttendanceConsumer([]string{broker}, "test-"+guestID, store, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	// Every failure makes the consumer go back to where the batch began.
+	store := &recordingStore{failures: 3}
+	consumer, err := NewAttendanceConsumer([]string{address}, "test-"+guestID, store, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +107,7 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 	if !store.has(guestID) {
 		t.Fatal("the good message behind the broken one was never saved")
 	}
-	letters, err := NewClient([]string{broker}, kgo.ConsumeTopics(contracts.TopicAttendanceDeadLetter), kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
+	letters, err := NewClient([]string{address}, kgo.ConsumeTopics(contracts.TopicAttendanceDeadLetter), kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
 	if err != nil {
 		t.Fatal(err)
 	}

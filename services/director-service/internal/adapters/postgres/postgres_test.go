@@ -18,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/outbox"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
@@ -26,6 +25,8 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/scene"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+	"github.com/TuanTran0168/ohlalalune/shared/go/database"
+	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
 )
 
 const testConnections = 20
@@ -58,7 +59,7 @@ func runWithDatabase(m *testing.M, address string) int {
 	defer func() { _, _ = administrator.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)") }()
 	parsed, _ := url.Parse(address)
 	parsed.Path = "/" + name
-	if pool, err = Connect(ctx, parsed.String(), testConnections); err != nil {
+	if pool, err = database.Connect(ctx, parsed.String(), "director-test", testConnections); err != nil {
 		panic(err)
 	}
 	defer pool.Close()
@@ -290,7 +291,7 @@ func TestRelaysKeepTheOrderOfEveryKeyThroughFailures(t *testing.T) {
 		t.Fatal(err)
 	}
 	for index := range 300 {
-		if err := (outboxWriter{pool, identifiers, system.Clock{}}).insert(t.Context(), "topic", fmt.Sprintf("key-%d", index%20), map[string]int{"index": index}); err != nil {
+		if err := outbox.Write(t.Context(), pool, "topic", fmt.Sprintf("key-%d", index%20), map[string]int{"index": index}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -298,8 +299,8 @@ func TestRelaysKeepTheOrderOfEveryKeyThroughFailures(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	var waitGroup sync.WaitGroup
 	for instance := range 3 { // three Directors, each with every shard
-		for shard := range OutboxShards {
-			relay := Relay{Pool: pool, Publisher: publisher, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Shard: shard}
+		for shard := range outbox.Shards {
+			relay := outbox.Relay{Pool: pool, Publisher: publisher, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Shard: shard}
 			waitGroup.Go(func() { _ = instance; _ = relay.Run(ctx) })
 		}
 	}
@@ -443,7 +444,7 @@ func TestForgettingAGuestRemovesEverythingAboutThem(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	maintenance := application.Maintenance{Work: work(), Tables: tables(), Outbox: OutboxCleaner{pool}, Clock: system.Clock{}, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	maintenance := application.Maintenance{Work: work(), Tables: tables(), Outbox: outbox.Cleaner{Pool: pool}, Clock: system.Clock{}, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	if err := maintenance.Tidy(t.Context()); err != nil {
 		t.Fatal(err)
 	}
