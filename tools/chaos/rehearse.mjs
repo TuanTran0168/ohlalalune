@@ -43,6 +43,8 @@ class Guest {
   cues = new Map();
   welcomes = [];
   disconnections = 0;
+  /** When and why each connection ended, to explain a failure. */
+  endings = [];
   refusals = 0;
 
   constructor(showId, cookie) {
@@ -65,8 +67,11 @@ class Guest {
     this.socket = socket;
     // A browser always reports `close`; Node only reports `error` for a refusal.
     let isOver = false;
-    const end = () => {
-      if (!isOver && !this.isLeaving) this.reconnect();
+    const end = ({ code, reason } = {}) => {
+      if (!isOver && !this.isLeaving) {
+        this.endings.push({ at: Date.now(), code, reason });
+        this.reconnect();
+      }
       isOver = true;
     };
     this.socket.onopen = () =>
@@ -168,6 +173,9 @@ async function rehearse() {
   const areBack = () => moved.every((guest) => guest.welcomes.at(-1) > restartedAt);
   check(await waitFor(areBack, RECONNECT_WITHIN_MILLISECONDS), "all of them are back in the room");
   check(moved.every((guest) => guest.refusals === 0), "nobody was turned away on the way");
+  for (const { at, code, reason } of guests.flatMap((guest) => guest.endings).filter((ending) => ending.at < restartedAt)) {
+    console.log(`     lost ${((restartedAt - at) / 1_000).toFixed(1)} s before the restart: ${code} ${reason}`);
+  }
   for (const reason of new Set(moved.map((guest) => guest.lastError).filter(Boolean))) console.log(`     refused once: ${reason}`);
   check(guests.every((guest) => guest.socket.readyState === WebSocket.OPEN), "everybody is connected");
   guests.forEach((guest) => guest.leave());
