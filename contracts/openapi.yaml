@@ -8,11 +8,14 @@ info:
     must come from the lounge itself (Origin is checked) and carry JSON.
 servers:
   - url: /
+security:
+  - guestSession: []
 paths:
   /api/v1/guest-sessions:
     post:
       operationId: openGuestSession
       summary: Create an anonymous guest, or rename the current one
+      security: []
       requestBody: { $ref: "#/components/requestBodies/GuestSession" }
       responses:
         "200": { description: The guest. The cookie is set., content: { application/json: { schema: { $ref: "#/components/schemas/Guest" } } } }
@@ -21,6 +24,7 @@ paths:
     get:
       operationId: listShows
       summary: Upcoming shows and always-open rooms
+      security: []
       responses:
         "200": { description: Shows, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, shows], properties: { serverTimeMilliseconds: { type: integer }, shows: { type: array, items: { $ref: "#/components/schemas/ShowSummary" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -28,6 +32,7 @@ paths:
     get:
       operationId: readStage
       summary: The current cue, for browsers without a WebSocket
+      security: []
       parameters: [{ $ref: "#/components/parameters/showId" }]
       responses:
         "200": { description: The stage, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, cue, content], properties: { serverTimeMilliseconds: { type: integer }, cue: { $ref: "./schemas/common/stage-cue.schema.json" }, content: { $ref: "./schemas/common/stage-content.schema.json" } } } } } }
@@ -35,6 +40,8 @@ paths:
   /api/v1/shows/{showId}/calendar.ics:
     get:
       operationId: downloadCalendar
+      summary: The evening as a calendar file
+      security: []
       parameters: [{ $ref: "#/components/parameters/showId" }]
       responses:
         "200": { description: An iCalendar file, content: { text/calendar: { schema: { type: string } } } }
@@ -50,6 +57,7 @@ paths:
   /api/v1/shows/{showId}/tables:
     post:
       operationId: openTable
+      summary: Open a table and sit down at it
       parameters: [{ $ref: "#/components/parameters/showId" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [position], properties: { position: { enum: [near_stage, middle, bar_counter] } } } } } }
       responses:
@@ -58,6 +66,8 @@ paths:
   /api/v1/table-invitations/{inviteCode}:
     get:
       operationId: readInvitation
+      summary: The table an invitation leads to
+      security: []
       description: Needs no guest session, because friends open the link before they have one.
       parameters: [{ name: inviteCode, in: path, required: true, schema: { type: string } }]
       responses:
@@ -66,6 +76,7 @@ paths:
   /api/v1/tables/{tableId}/seat:
     put:
       operationId: takeSeat
+      summary: Take or change a chair
       parameters: [{ $ref: "#/components/parameters/tableId" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { inviteCode: { type: string }, chairNumber: { type: integer, minimum: 0, maximum: 4, description: 0 takes the first free chair } } } } } }
       responses:
@@ -73,6 +84,7 @@ paths:
         default: { $ref: "#/components/responses/Problem" }
     delete:
       operationId: leaveSeat
+      summary: Leave the table
       parameters: [{ $ref: "#/components/parameters/tableId" }]
       responses:
         "204": { description: Done }
@@ -80,6 +92,7 @@ paths:
   /api/v1/tables/{tableId}/voice-access:
     post:
       operationId: openVoice
+      summary: Access to the voice room of the table
       parameters: [{ $ref: "#/components/parameters/tableId" }]
       responses:
         "200": { description: A short-lived LiveKit token for this table only, content: { application/json: { schema: { type: object, required: [url, token, expiresAtMilliseconds], properties: { url: { type: string }, token: { type: string }, expiresAtMilliseconds: { type: integer } } } } } }
@@ -87,12 +100,14 @@ paths:
   /api/v1/shows/{showId}/song-request:
     get:
       operationId: readRequestBook
+      summary: Songs that may be asked for, and how many ask
       parameters: [{ $ref: "#/components/parameters/showId" }]
       responses:
         "200": { description: Songs that can be requested, content: { application/json: { schema: { $ref: "#/components/schemas/RequestBook" } } } }
         default: { $ref: "#/components/responses/Problem" }
     put:
       operationId: requestSong
+      summary: Ask for a song, or change the request
       parameters: [{ $ref: "#/components/parameters/showId" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [performanceId], properties: { performanceId: { type: string }, dedicationKey: { enum: ["", for_my_love, for_my_friends, for_my_parents, for_someone_far_away, for_myself] } } } } } }
       responses:
@@ -101,12 +116,14 @@ paths:
   /api/v1/blocked-guests/{guestId}:
     put:
       operationId: blockGuest
+      summary: Stop hearing and reading a guest
       parameters: [{ $ref: "#/components/parameters/guestId" }]
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
     delete:
       operationId: unblockGuest
+      summary: Hear and read a guest again
       parameters: [{ $ref: "#/components/parameters/guestId" }]
       responses:
         "204": { description: Done }
@@ -114,6 +131,7 @@ paths:
   /api/v1/chat-reports:
     post:
       operationId: reportMessage
+      summary: Report a chat message
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [chatMessageId, reason], properties: { chatMessageId: { type: string }, reason: { enum: [insult, harassment, spam, sexual, other] } } } } } }
       responses:
         "204": { description: Done }
@@ -121,6 +139,7 @@ paths:
   /api/v1/ticket-stubs:
     get:
       operationId: listTicketStubs
+      summary: The evenings this guest attended
       responses:
         "200": { description: The shows this guest attended, content: { application/json: { schema: { type: object, required: [ticketStubs], properties: { ticketStubs: { type: array, items: { $ref: "#/components/schemas/TicketStub" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -128,10 +147,13 @@ paths:
     get:
       operationId: readBackstage
       summary: Totals for the operations page; no guest data
+      security: []
       responses:
         "200": { description: Totals, content: { application/json: { schema: { $ref: "#/components/schemas/Backstage" } } } }
         default: { $ref: "#/components/responses/Problem" }
 components:
+  securitySchemes:
+    guestSession: { type: apiKey, in: cookie, name: __Host-ohlalalune_guest, description: Called ohlalalune_guest without HTTPS }
   parameters:
     showId: { name: showId, in: path, required: true, schema: { type: string } }
     tableId: { name: tableId, in: path, required: true, schema: { type: string } }
