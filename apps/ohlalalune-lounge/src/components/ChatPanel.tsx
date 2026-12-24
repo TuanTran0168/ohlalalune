@@ -1,0 +1,159 @@
+"use client";
+
+import type { ChatEntry } from "@ohlalalune/contracts";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+
+import { director, type ReportReason } from "@/api/director";
+import type { ChatScope, Visit } from "@/live/visit";
+import { explain } from "@/text/format";
+import { text } from "@/text/vi";
+
+import { useStore } from "./useStore";
+
+const LONGEST_MESSAGE = 300;
+const REASONS = Object.keys(text.chat.reasons) as ReportReason[];
+const SCOPES: readonly ChatScope[] = ["area", "table"];
+/** Someone who scrolled further up than this is reading older messages. */
+const NEAR_THE_END = 60;
+
+interface ChatPanelProps {
+  visit: Visit;
+  isOff: boolean;
+  onOff(isOff: boolean): void;
+  onBlock(guestId: string, displayName: string): void;
+}
+
+export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
+  const { canChat, chat, chatRejection, guestId, table } = useStore(visit.store);
+  const [scope, setScope] = useState<ChatScope>("area");
+  const [draft, setDraft] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const entries = chat.filter((entry) => entry.scope === scope);
+  const lastId = entries.at(-1)?.chatMessageId;
+
+  useEffect(() => {
+    const element = list.current;
+    if (element && element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_THE_END + element.clientHeight) {
+      element.scrollTop = element.scrollHeight;
+    }
+  }, [lastId]);
+
+  if (isOff) {
+    return (
+      <>
+        <p>{text.chat.isOff}</p>
+        <button type="button" onClick={() => onOff(false)}>
+          {text.chat.turnOn}
+        </button>
+      </>
+    );
+  }
+
+  const send = (event: FormEvent) => {
+    event.preventDefault();
+    const words = draft.trim();
+    if (!words) return;
+    setNotice(null);
+    if (visit.say(scope, words)) setDraft("");
+    else setNotice(text.chat.rejections.unavailable ?? null);
+  };
+  const report = async (entry: ChatEntry, reason: ReportReason) => {
+    try {
+      await director.reportMessage(entry.chatMessageId, reason);
+      setNotice(text.chat.reported);
+    } catch (error) {
+      setNotice(explain(error));
+    }
+  };
+  const problem = notice ?? (chatRejection ? (text.chat.rejections[chatRejection] ?? null) : null);
+
+  return (
+    <div className="chat">
+      <div className="tabs" role="tablist">
+        {SCOPES.map((name) => (
+          <button key={name} type="button" role="tab" aria-selected={scope === name} onClick={() => setScope(name)}>
+            {text.chat[name]}
+          </button>
+        ))}
+        <button type="button" className="quiet" onClick={() => onOff(true)}>
+          {text.chat.off}
+        </button>
+      </div>
+      <ul ref={list} aria-live="polite">
+        {entries.length === 0 && <li className="hint">{scope === "table" && !table ? text.chat.noTable : text.chat.empty}</li>}
+        {entries.map((entry) => (
+          <li key={entry.chatMessageId}>
+            <p>
+              <strong>{entry.displayName}</strong> {entry.text}
+            </p>
+            {entry.guestId !== guestId && (
+              <details>
+                <summary aria-label={text.chat.more(entry.displayName)}>⋯</summary>
+                <div className="menu">
+                  {REASONS.map((reason) => (
+                    <button key={reason} type="button" onClick={() => void report(entry, reason)}>
+                      {text.chat.report}: {text.chat.reasons[reason]}
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => onBlock(entry.guestId, entry.displayName)}>
+                    {text.chat.block(entry.displayName)}
+                  </button>
+                </div>
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+      {problem && <p role="alert">{problem}</p>}
+      {canChat ? (
+        <form onSubmit={send}>
+          <input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            maxLength={LONGEST_MESSAGE}
+            placeholder={text.chat.placeholder}
+            aria-label={text.chat.placeholder}
+            disabled={scope === "table" && !table}
+          />
+          <button type="submit" className="primary">
+            {text.chat.send}
+          </button>
+        </form>
+      ) : (
+        <InvitationForm visit={visit} />
+      )}
+      <small>{text.chat.kept}</small>
+    </div>
+  );
+}
+
+function InvitationForm({ visit }: { visit: Visit }) {
+  const [code, setCode] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setProblem(null);
+    try {
+      const guest = await director.openGuestSession(visit.store.read().displayName, code.trim());
+      if (guest.canChat) visit.renewAdmission();
+      else setProblem(text.chat.wrongCode);
+    } catch (error) {
+      setProblem(explain(error));
+    }
+  };
+  return (
+    <form onSubmit={submit} className="invitation">
+      <p>{text.chat.notAllowed}</p>
+      <input
+        value={code}
+        onChange={(event) => setCode(event.target.value)}
+        placeholder={text.chat.invitationCode}
+        aria-label={text.chat.invitationCode}
+        autoComplete="off"
+      />
+      <button type="submit">{text.chat.useCode}</button>
+      {problem && <p role="alert">{problem}</p>}
+    </form>
+  );
+}
