@@ -39,13 +39,14 @@ func NewLoader[Value any](load func(ctx context.Context, key string) (Value, err
 }
 
 func (loader *Loader[Value]) Get(ctx context.Context, key string) (Value, error) {
-	loader.mutex.RLock()
-	found, exists := loader.entries[key]
-	loader.mutex.RUnlock()
-	if exists && time.Now().Before(found.expiresAt) {
-		return found.value, nil
+	if value, isFresh := loader.find(key); isFresh {
+		return value, nil
 	}
 	result := loader.flights.DoChan(key, func() (any, error) {
+		// Somebody else's load may have ended since this caller looked.
+		if value, isFresh := loader.find(key); isFresh {
+			return value, nil
+		}
 		// The first caller may leave, but the others still need the answer.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), loadTimeout)
 		defer cancel()
@@ -63,6 +64,13 @@ func (loader *Loader[Value]) Get(ctx context.Context, key string) (Value, error)
 		value, _ := answer.Val.(Value)
 		return value, answer.Err
 	}
+}
+
+func (loader *Loader[Value]) find(key string) (value Value, isFresh bool) {
+	loader.mutex.RLock()
+	defer loader.mutex.RUnlock()
+	found, exists := loader.entries[key]
+	return found.value, exists && time.Now().Before(found.expiresAt)
 }
 
 func (loader *Loader[Value]) keep(key string, value Value) {
