@@ -1,0 +1,20 @@
+services:
+  object-store:
+    image: chrislusf/seaweedfs:4.59
+    entrypoint: ["sh", "/start.sh"]
+    ports: ["127.0.0.1:${OBJECT_STORE_PORT}:8333"]
+    environment:
+      OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY}
+      OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY}
+      PUBLISHED_BUCKET: ${PUBLISHED_BUCKET}
+    volumes:
+      - ./start.sh:/start.sh:ro
+      - object-store-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+volumes:
+  object-store-data:
