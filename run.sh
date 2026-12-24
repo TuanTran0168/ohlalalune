@@ -31,6 +31,7 @@ Against the running stack:
   test-stack          Two guests spend a whole evening
   chaos-director      Break the stack during a show
   chaos-box-office    Break it while a crowd buys tickets, then count every point
+  chaos-payments      The same with cards: lost notifications, a gateway that is down
   load-test           5,000 guests
   measure-room        Frame time, darkness and sound in all sceneries
 USAGE
@@ -135,6 +136,10 @@ case "${1:-$DEFAULT_COMMAND}" in
   chaos-box-office)
     needs node docker
     node tools/chaos/box-office.mjs
+    ;;
+  chaos-payments)
+    needs node docker
+    node tools/chaos/card-payments.mjs
     ;;
   load-test)
     needs node
