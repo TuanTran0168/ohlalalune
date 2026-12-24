@@ -1,14 +1,18 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { sendPart } from "@/api/sendPart";
 import { house, type Permission, type StaffMember } from "@/api/staff";
+import { useStore } from "@/components/useStore";
+import { UploadDesk } from "@/live/uploadDesk";
 import { houseText } from "@/text/house";
 import { text } from "@/text/vi";
 
 import { ActionLog } from "./ActionLog";
+import { Composer, EMPTY_EVENING } from "./Composer";
 import { HouseShows } from "./HouseShows";
+import { Recordings } from "./Recordings";
 import { ScheduleForm } from "./ScheduleForm";
 import { SignIn } from "./SignIn";
 import { isSignedOut, useFresh } from "./useHouse";
@@ -16,6 +20,11 @@ import { Vouchers } from "./Vouchers";
 
 type TabKey = keyof typeof houseText.tabs;
 const TAB_KEYS = Object.keys(houseText.tabs) as TabKey[];
+/** Tabs that would be empty for an account without this permission. */
+const NEEDED_PERMISSIONS: Partial<Record<TabKey, Permission>> = {
+  composer: "schedule_shows",
+  recordings: "manage_recordings",
+};
 /** Often enough to watch tickets being sold. */
 const SHOWS_EVERY = 2_000;
 const PROGRAMMES_EVERY = 60_000;
@@ -27,7 +36,14 @@ export function HouseOffice() {
   const [isKnown, setIsKnown] = useState(false);
   const [isUnavailable, setIsUnavailable] = useState(false);
   const [tab, setTab] = useState<TabKey>("shows");
-  const forget = useCallback(() => setMember(null), []);
+  // Kept here, so that an upload goes on while other tabs are open.
+  const [desk] = useState(() => new UploadDesk(house, sendPart));
+  const [draft, setDraft] = useState(EMPTY_EVENING);
+  useUploadGuard(desk);
+  const forget = useCallback(() => {
+    desk.stopAll();
+    setMember(null);
+  }, [desk]);
   useEffect(() => {
     let retry: ReturnType<typeof setTimeout>;
     let isGone = false;
@@ -58,10 +74,15 @@ export function HouseOffice() {
     void house.signOut().then(
       () => {
         setIsUnavailable(false);
+        setDraft(EMPTY_EVENING);
+        setTab("shows");
         forget();
       },
       () => setIsUnavailable(true),
     );
+
+  // Somebody else may have signed in, who may see less.
+  const shownTab = member && !tabsFor(member).includes(tab) ? "shows" : tab;
 
   return (
     <main className="page office">
@@ -69,7 +90,8 @@ export function HouseOffice() {
         <h1>{houseText.title}</h1>
         <p>
           {member && houseText.signedInAs(member.username, member.role)}
-          <Link href="/">{text.siteName}</Link>
+          {/* A real page load, so that the browser asks before an upload is lost. */}
+          <a href="/">{text.siteName}</a>
           {member && (
             <button className="button" type="button" onClick={signOut}>
               {houseText.signOut}
@@ -83,21 +105,53 @@ export function HouseOffice() {
       {member && (
         <>
           <div className="tabs" role="tablist">
-            {TAB_KEYS.map((key) => (
-              <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
+            {tabsFor(member).map((key) => (
+              <button key={key} type="button" role="tab" aria-selected={shownTab === key} onClick={() => setTab(key)}>
                 {houseText.tabs[key]}
               </button>
             ))}
           </div>
-          <OpenTab tab={tab} member={member} onSignedOut={forget} />
+          {shownTab === "composer" ? (
+            <Composer draft={draft} onDraft={setDraft} onSignedOut={forget} />
+          ) : (
+            <OpenTab tab={shownTab} desk={desk} member={member} onSignedOut={forget} />
+          )}
         </>
       )}
     </main>
   );
 }
 
-function OpenTab({ member, onSignedOut, tab }: { tab: TabKey; member: StaffMember; onSignedOut(): void }) {
+/** Asks before the page is closed while a file is on its way. */
+function useUploadGuard(desk: UploadDesk) {
+  const isSending = Object.values(useStore(desk.store).uploads).some(({ status }) => status === "sending");
+  useEffect(() => {
+    if (!isSending) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [isSending]);
+}
+
+const tabsFor = (member: StaffMember): TabKey[] =>
+  TAB_KEYS.filter((key) => {
+    const needed = NEEDED_PERMISSIONS[key];
+    return !needed || member.permissions.includes(needed);
+  });
+
+function OpenTab({
+  desk,
+  member,
+  onSignedOut,
+  tab,
+}: {
+  tab: TabKey;
+  desk: UploadDesk;
+  member: StaffMember;
+  onSignedOut(): void;
+}) {
   const may = (permission: Permission) => member.permissions.includes(permission);
+  if (tab === "recordings") return <Recordings desk={desk} onSignedOut={onSignedOut} />;
   if (tab === "vouchers") return <Vouchers may={may} onSignedOut={onSignedOut} />;
   if (tab === "actions") return <ActionLog onSignedOut={onSignedOut} />;
   return <Calendar may={may} onSignedOut={onSignedOut} />;

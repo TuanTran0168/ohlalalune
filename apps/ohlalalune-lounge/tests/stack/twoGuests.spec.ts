@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
-import { stageManager } from "./stageManager";
+import { stageManager } from "./localStack";
 
 const TITLE = "Đêm thử hai khách";
 const PROGRAMME = "/workspace/apps/ohlalalune-lounge/tests/stack/evening.yaml";
