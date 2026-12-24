@@ -1,0 +1,7 @@
+name: ohlalalune-local
+
+# Always start this through `make`, or pass `--env-file .env.local` yourself:
+# without the flag Compose silently loads a root `.env` when one exists.
+include:
+  - path: ./infra/docker-compose-local.yaml
+    env_file: ./.env.local
