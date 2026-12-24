@@ -6,9 +6,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
-use ohlalalune_contracts::kafka::{TOPIC_MODERATION_STATE, TOPIC_SHOW_TIMELINE, TOPIC_TABLE_STATE};
+use ohlalalune_contracts::kafka::{
+    TOPIC_ATTENDANCE_RECORDED, TOPIC_CHAT_MESSAGE, TOPIC_MODERATION_STATE, TOPIC_SHOW_TIMELINE,
+    TOPIC_TABLE_STATE,
+};
 use ohlalalune_contracts::redis as names;
+use rdkafka::admin::{AdminClient, AdminOptions, NewTopic, TopicReplication};
 use rdkafka::producer::{FutureProducer, FutureRecord};
+use rdkafka::types::RDKafkaErrorCode;
 use rdkafka::ClientConfig;
 use realtime_adapters::encoding::JsonEncoder;
 use realtime_adapters::kafka::{KafkaJournal, StateReader};
@@ -23,6 +28,8 @@ use serde_json::{json, Value};
 use tokio::net::{TcpListener, TcpStream};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{connect_async, MaybeTlsStream, WebSocketStream};
+
+const TEST_PARTITIONS: i32 = 3;
 
 struct Setup {
     kafka: String,
@@ -186,6 +193,32 @@ impl Director {
         )
     }
 
+    /// A real Director does this before anything else starts.
+    async fn create_topics(&self, setup: &Setup) {
+        let administrator: AdminClient<_> = ClientConfig::new()
+            .set("bootstrap.servers", &setup.kafka)
+            .create()
+            .unwrap();
+        let topics = [
+            TOPIC_SHOW_TIMELINE,
+            TOPIC_TABLE_STATE,
+            TOPIC_MODERATION_STATE,
+            TOPIC_CHAT_MESSAGE,
+            TOPIC_ATTENDANCE_RECORDED,
+        ]
+        .map(|name| NewTopic::new(name, TEST_PARTITIONS, TopicReplication::Fixed(1)));
+        for outcome in administrator
+            .create_topics(&topics, &AdminOptions::new())
+            .await
+            .unwrap()
+        {
+            assert!(
+                matches!(outcome, Ok(_) | Err((_, RDKafkaErrorCode::TopicAlreadyExists))),
+                "{outcome:?}"
+            );
+        }
+    }
+
     async fn announce(&self, topic: &str, key: &str, body: Option<&str>) {
         let mut record = FutureRecord::<str, str>::to(topic).key(key);
         record.payload = body;
@@ -207,6 +240,7 @@ async fn wait_until_ready(instance: &Instance) {
 async fn two_instances_one_evening() {
     let Some(setup) = setup() else { return };
     let director = Director::new(&setup);
+    director.create_topics(&setup).await;
     let (show_id, table_id) = (new_id(), new_id());
     let (anna, binh) = (format!("Anna-{}", new_id()), format!("Binh-{}", new_id()));
     // One message nobody can read must not hide the ones behind it.
