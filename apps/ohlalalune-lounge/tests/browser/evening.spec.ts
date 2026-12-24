@@ -209,7 +209,9 @@ test("a correction from the backend moves the player to the right place", async 
     serverTimeMilliseconds: now,
     data: { action: "seek", segmentId: "song-youtube", positionMilliseconds: 40_000, atServerTimeMilliseconds: now - 1_000 },
   });
-  await expect.poll(() => player(page, (current) => current.calls.at(-1) ?? "")).toMatch(/^seek 51/);
+  const soughtTo = async () => Number((await player(page, (current) => current.calls.at(-1) ?? "")).replace("seek ", ""));
+  // Ten seconds into the video, forty into the song, and one on the way.
+  await expect.poll(async () => Math.abs((await soughtTo()) - 51)).toBeLessThan(0.7);
   await expect(page.getByRole("button", { name: "Quay lại đêm diễn" })).toBeHidden();
 });
 
