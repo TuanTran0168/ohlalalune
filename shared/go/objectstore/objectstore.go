@@ -182,7 +182,27 @@ func (store Store) AbortUpload(ctx context.Context, key, uploadID string) error 
 	return err
 }
 
+// DeleteAll deletes every file whose name begins like this.
+func (store Store) DeleteAll(ctx context.Context, prefix string) error {
+	pages := s3.NewListObjectsV2Paginator(store.client, &s3.ListObjectsV2Input{Bucket: &store.bucket, Prefix: &prefix})
+	for pages.HasMorePages() {
+		page, err := pages.NextPage(ctx)
+		if err != nil {
+			return err
+		}
+		for _, object := range page.Contents {
+			if err := store.Delete(ctx, aws.ToString(object.Key)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func translate(err error) error {
+	if hasCode(err, "NoSuchBucket") {
+		return err // a mistake in the configuration says nothing about the file
+	}
 	var response interface{ HTTPStatusCode() int }
 	if hasCode(err, "NoSuchKey", "NoSuchUpload", "NotFound") || errors.As(err, &response) && response.HTTPStatusCode() == http.StatusNotFound {
 		return fmt.Errorf("%w: %w", ErrNotFound, err)

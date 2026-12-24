@@ -35,6 +35,17 @@ func TestMeasure(t *testing.T) {
 	}
 }
 
+func TestOnlyTheEndOfLongComplaintsIsKept(t *testing.T) {
+	var ending ending
+	for range 3 {
+		_, _ = ending.Write(bytes.Repeat([]byte("x"), keptOutput-1))
+	}
+	_, _ = ending.Write([]byte("the end"))
+	if len(ending.bytes) != keptOutput || !bytes.HasSuffix(ending.bytes, []byte("xthe end")) {
+		t.Errorf("%d bytes", len(ending.bytes))
+	}
+}
+
 // record makes a file with the real tool, so nobody else's music is needed.
 func record(t *testing.T, name string, arguments ...string) string {
 	t.Helper()
@@ -103,6 +114,16 @@ func loudnessOf(t *testing.T, path string) float64 {
 		}
 	}
 	return loudness
+}
+
+// A browser writes the beginning of the file before it knows the end.
+func TestALengthThatIsNotWrittenDown(t *testing.T) {
+	source := record(t, "browser.webm", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=15:duration=14", "-f", "lavfi", "-i", "sine=duration=14",
+		"-c:v", "libvpx", "-deadline", "realtime", "-c:a", "libopus", "-live", "1", "-f", "webm")
+	contents, err := Tools{}.Inspect(t.Context(), source)
+	if err != nil || !contents.HasPicture || contents.Duration < 13*time.Second || contents.Duration > 15*time.Second {
+		t.Errorf("%+v, %v", contents, err)
+	}
 }
 
 func TestASongAndItsVoice(t *testing.T) {

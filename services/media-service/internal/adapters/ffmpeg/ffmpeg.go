@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/media-service/internal/application"
@@ -34,6 +35,9 @@ const (
 	waitForPipes      = 2 * time.Second
 	attachedPicture   = 1
 	maximumComplaints = 300
+	// What the tools say is about the whole file at its end. A damaged file may
+	// make them complain about every packet before that.
+	keptOutput = 1 << 20
 )
 
 type Tools struct{}
@@ -41,6 +45,9 @@ type Tools struct{}
 func (tools Tools) Inspect(ctx context.Context, path string) (recording.Contents, error) {
 	arguments := append([]string{"-v", "error"}, safeInput...)
 	output, _, err := run(ctx, "ffprobe", append(arguments, "-print_format", "json", "-show_format", "-show_streams", path)...)
+	if errors.Is(err, errKilled) {
+		return recording.Contents{}, err
+	}
 	if errors.Is(err, application.ErrUnreadable) {
 		return recording.Contents{}, nil // a file that holds nothing
 	}
@@ -55,15 +62,42 @@ func (tools Tools) Inspect(ctx context.Context, path string) (recording.Contents
 		}
 	}
 	if err := json.Unmarshal(output, &probed); err != nil {
-		return recording.Contents{}, fmt.Errorf("ffprobe: %w", err)
+		return recording.Contents{}, fmt.Errorf("%w: ffprobe: %w", application.ErrUnreadable, err)
 	}
-	seconds, _ := strconv.ParseFloat(probed.Format.Duration, 64) // a stream without a length counts as too short
-	contents := recording.Contents{Duration: time.Duration(seconds * float64(time.Second))}
+	contents := recording.Contents{}
 	for _, stream := range probed.Streams {
 		contents.HasSound = contents.HasSound || stream.Type == "audio"
 		contents.HasPicture = contents.HasPicture || stream.Type == "video" && stream.Disposition["attached_pic"] != attachedPicture
 	}
+	seconds, err := strconv.ParseFloat(probed.Format.Duration, 64)
+	if err != nil && contents.HasSound {
+		contents.Duration, err = playThrough(ctx, path)
+		return contents, err
+	}
+	contents.Duration = time.Duration(seconds * float64(time.Second))
 	return contents, nil
+}
+
+// playThrough finds the length of a file that does not say it. What a browser or
+// a streaming program records is like that. Nothing is decoded, so it is quick.
+func playThrough(ctx context.Context, path string) (time.Duration, error) {
+	arguments := append([]string{"-nostdin", "-nostats", "-v", "error"}, safeInput...)
+	aLittleTooLong := strconv.Itoa(int((recording.Longest + time.Second).Seconds()))
+	report, _, err := run(ctx, "ffmpeg", append(arguments, "-i", path, "-map", "0:a:0", "-c", "copy", "-t", aLittleTooLong, "-progress", "pipe:1", "-f", "null", "-")...)
+	if errors.Is(err, application.ErrUnreadable) {
+		return 0, nil // counts as too short
+	}
+	if err != nil {
+		return 0, err
+	}
+	var length time.Duration
+	for line := range strings.Lines(string(report)) {
+		if value, isPosition := strings.CutPrefix(strings.TrimSpace(line), "out_time_us="); isPosition {
+			microseconds, _ := strconv.ParseInt(value, 10, 64) // "N/A" before the first sound
+			length = max(length, time.Duration(microseconds)*time.Microsecond)
+		}
+	}
+	return length, nil
 }
 
 func (tools Tools) Convert(ctx context.Context, kind recording.Kind, source, target string) (time.Duration, int64, error) {
@@ -130,11 +164,26 @@ func measureLoudness(ctx context.Context, source string) (filter string, err err
 // quietest is what the meter reports for silence, in LUFS.
 const quietest = -69.0
 
+// errKilled still blames the file, because it may need more memory than there
+// is. But nobody knows what is in it.
+var errKilled = fmt.Errorf("%w: the tool was killed", application.ErrUnreadable)
+
+// ending keeps only the last bytes that are written to it.
+type ending struct{ bytes []byte }
+
+func (ending *ending) Write(some []byte) (int, error) {
+	ending.bytes = append(ending.bytes, some...)
+	if surplus := len(ending.bytes) - keptOutput; surplus > 0 {
+		ending.bytes = append(ending.bytes[:0], ending.bytes[surplus:]...)
+	}
+	return len(some), nil
+}
+
 // run blames the file when a tool ends with an error, unless it was stopped.
 func run(ctx context.Context, name string, arguments ...string) (output, complaints []byte, err error) {
 	command := exec.CommandContext(ctx, name, arguments...)
 	command.WaitDelay = waitForPipes
-	var written, reported bytes.Buffer
+	var written, reported ending
 	command.Stdout, command.Stderr = &written, &reported
 	err = command.Run()
 	if ctx.Err() != nil {
@@ -142,8 +191,11 @@ func run(ctx context.Context, name string, arguments ...string) (output, complai
 	}
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
-		complaint := bytes.TrimSpace(reported.Bytes())
+		if exit.ExitCode() < 0 {
+			return nil, nil, fmt.Errorf("%s: %w", name, errKilled)
+		}
+		complaint := bytes.TrimSpace(reported.bytes)
 		return nil, nil, fmt.Errorf("%w: %s: %s", application.ErrUnreadable, name, complaint[max(0, len(complaint)-maximumComplaints):])
 	}
-	return written.Bytes(), reported.Bytes(), err
+	return written.bytes, reported.bytes, err
 }

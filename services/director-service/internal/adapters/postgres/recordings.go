@@ -69,6 +69,10 @@ func (store recordingStore) List(ctx context.Context) ([]recording.Recording, er
 	return store.list(ctx, `WHERE status <> 'removed' ORDER BY created_at DESC LIMIT $1`, maximumListedRecordings)
 }
 
+func (store recordingStore) ListByIDs(ctx context.Context, recordingIDs []string) ([]recording.Recording, error) {
+	return store.list(ctx, `WHERE id = ANY($1::text[]::uuid[]) AND status <> 'removed'`, recordingIDs)
+}
+
 func (store recordingStore) list(ctx context.Context, condition string, arguments ...any) ([]recording.Recording, error) {
 	rows, err := store.connection.Query(ctx, selectRecording+condition, arguments...)
 	if err != nil {
@@ -100,7 +104,12 @@ func (store recordingStore) ReserveSpace(ctx context.Context) (int64, error) {
 	if _, err := store.connection.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, spaceLock); err != nil {
 		return 0, err
 	}
-	return store.UsedBytes(ctx)
+	var unfinished int64
+	if err := store.connection.QueryRow(ctx, `SELECT count(*) FROM recordings WHERE has_original AND published_bytes = 0`).Scan(&unfinished); err != nil {
+		return 0, err
+	}
+	usedBytes, err := store.UsedBytes(ctx)
+	return usedBytes + unfinished*recording.LargestPublished, err
 }
 
 func (store recordingStore) UsedBytes(ctx context.Context) (usedBytes int64, err error) {

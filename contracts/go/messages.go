@@ -143,12 +143,14 @@ type MediaCommand struct {
 }
 
 type MediaEvent struct {
-	RecordingID          string `json:"recordingId"`
-	Outcome              string `json:"outcome"`
-	FailureReason        string `json:"failureReason,omitempty"`
-	Kind                 string `json:"kind,omitempty"`
-	DurationMilliseconds int64  `json:"durationMilliseconds,omitempty"`
-	SizeBytes            int64  `json:"sizeBytes,omitempty"`
-	PlayableKey          string `json:"playableKey,omitempty"`
-	VoiceTrackKey        string `json:"voiceTrackKey,omitempty"`
+	RecordingID string `json:"recordingId"`
+	// ExpiresAtMilliseconds is copied from the command that is answered.
+	ExpiresAtMilliseconds int64  `json:"expiresAtMilliseconds"`
+	Outcome               string `json:"outcome"`
+	FailureReason         string `json:"failureReason,omitempty"`
+	Kind                  string `json:"kind,omitempty"`
+	DurationMilliseconds  int64  `json:"durationMilliseconds,omitempty"`
+	SizeBytes             int64  `json:"sizeBytes,omitempty"`
+	PlayableKey           string `json:"playableKey,omitempty"`
+	VoiceTrackKey         string `json:"voiceTrackKey,omitempty"`
 }

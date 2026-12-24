@@ -61,13 +61,14 @@ func TestWhatIsAnAnswerAndWhatIsTriedAgain(t *testing.T) {
 		refusal recording.Refusal
 		err     error
 	}{
-		"nothing was uploaded": {studio: studio{fetchErr: ErrOriginalMissing}, refusal: recording.Missing},
-		"no media":             {studio: studio{}, refusal: recording.NotMedia},
-		"a broken file":        {studio: studio{contents: song, convertErr: fmt.Errorf("ffmpeg: %w", ErrUnreadable)}, refusal: recording.Broken},
-		"silence":              {studio: studio{contents: song, convertErr: ErrSilent}, refusal: recording.NoSound},
-		"it takes forever":     {studio: studio{contents: song, convertErr: context.DeadlineExceeded}, refusal: recording.Broken},
-		"no store to read":     {studio: studio{fetchErr: noStore}, err: noStore},
-		"no store to write":    {studio: studio{contents: song, publishErr: noStore}, err: noStore},
+		"nothing was uploaded":  {studio: studio{fetchErr: ErrOriginalMissing}, refusal: recording.Missing},
+		"no media":              {studio: studio{}, refusal: recording.NotMedia},
+		"a broken file":         {studio: studio{contents: song, convertErr: fmt.Errorf("ffmpeg: %w", ErrUnreadable)}, refusal: recording.Broken},
+		"silence":               {studio: studio{contents: song, convertErr: ErrSilent}, refusal: recording.NoSound},
+		"half of it is missing": {studio: studio{contents: recording.Contents{HasSound: true, Duration: time.Hour / 6}}, refusal: recording.Broken},
+		"a slow network":        {studio: studio{fetchErr: context.DeadlineExceeded}, err: context.DeadlineExceeded},
+		"no store to read":      {studio: studio{fetchErr: noStore}, err: noStore},
+		"no store to write":     {studio: studio{contents: song, publishErr: noStore}, err: noStore},
 	} {
 		t.Run(name, func(t *testing.T) {
 			result, err := testCase.studio.prepare(t.Context())

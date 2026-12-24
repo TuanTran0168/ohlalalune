@@ -14,6 +14,8 @@ const (
 	actionUpload          = "recording_uploaded"
 	actionRetry           = "recording_retried"
 	actionRemoveRecording = "recording_removed"
+
+	abandonLimit = 5 * time.Second
 )
 
 // Recordings is the archive of the house. The files themselves never pass
@@ -73,7 +75,7 @@ func (recordings Recordings) Begin(ctx context.Context, member staff.Member, det
 		if err != nil {
 			return err
 		}
-		if usedBytes+announced.OriginalBytes > recordings.LimitBytes {
+		if usedBytes+announced.OriginalBytes+recording.LargestPublished > recordings.LimitBytes {
 			return recording.ErrStorageFull
 		}
 		if err := stores.Recordings.Insert(ctx, announced); err != nil {
@@ -146,6 +148,9 @@ func (recordings Recordings) openUpload(ctx context.Context, recordingID string)
 		return stores.Recordings.Save(ctx, known)
 	})
 	if known.UploadID != uploadID || err != nil {
+		// Also when the browser has left: nobody else knows this upload.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), abandonLimit)
+		defer cancel()
 		err = errors.Join(err, recordings.Files.AbandonUpload(ctx, recordingID, uploadID))
 	}
 	return known, err
@@ -206,7 +211,7 @@ func (recordings Recordings) prepare(ctx context.Context, stores Stores, current
 	if err != nil {
 		return current, err
 	}
-	return changed, stores.Preparations.Prepare(ctx, changed.ID, changed.ChangedAt.Add(recording.ProcessingLimit))
+	return changed, stores.Preparations.Prepare(ctx, changed.ID, changed.AttemptEndsAt())
 }
 
 // Remove only hides the recording. The Archivist deletes the files, however
@@ -232,14 +237,14 @@ func (recordings Recordings) Settle(ctx context.Context, answer Preparation) err
 	_, err := recordings.change(ctx, answer.RecordingID, func(_ context.Context, _ Stores, current recording.Recording) (recording.Recording, error) {
 		now := recordings.Clock.Now()
 		if answer.Failure != "" {
-			changed, _ := current.Fail(answer.Failure, now)
+			changed, _ := current.Fail(answer.Failure, answer.Attempt, now)
 			return changed, nil
 		}
 		changed, _ := current.Publish(answer.Published, now)
 		return changed, nil
 	})
 	if errors.Is(err, recording.ErrNotFound) {
-		return recordings.Files.DeletePublished(ctx, answer.Published)
+		return recordings.Files.DeletePublished(ctx, answer.RecordingID)
 	}
 	return err
 }
@@ -340,9 +345,15 @@ func (archivist Archivist) forgetRemoved(ctx context.Context) error {
 		if gone.UploadID != "" {
 			err = recordings.Files.AbandonUpload(ctx, gone.ID, gone.UploadID)
 		}
-		err = errors.Join(err, recordings.Files.DeleteOriginal(ctx, gone.ID), recordings.Files.DeletePublished(ctx, gone.Published))
-		if err == nil {
+		err = errors.Join(err, recordings.Files.DeleteOriginal(ctx, gone.ID), recordings.Files.DeletePublished(ctx, gone.ID))
+		switch {
+		case err != nil:
+		case gone.UploadID == "" || recordings.Clock.Now().Sub(gone.ChangedAt) >= recording.AddressLifetime:
 			err = store.Delete(ctx, gone.ID)
+		case gone.HasOriginal:
+			// Parts that are on their way may still arrive, so it is looked at
+			// again. Until then it takes no space.
+			err = store.Save(ctx, gone.WithoutOriginal())
 		}
 		problems = append(problems, err)
 	}

@@ -108,3 +108,35 @@ func TestAnUploadCanBeGivenUp(t *testing.T) {
 		}
 	}
 }
+
+func TestFilesOfOneNameAreDeletedTogether(t *testing.T) {
+	store, name := testStore(t), "family-"+time.Now().Format(time.RFC3339Nano)
+	path := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(path, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{name + "-a.mp4", name + "-a.json", name + "-b.mp4"} {
+		if err := store.Put(t.Context(), key, path, File{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 2 { // nothing is left the second time
+		if err := store.DeleteAll(t.Context(), name+"-a"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := store.Size(t.Context(), name+"-a.mp4"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("it is still there: %v", err)
+	}
+	if _, err := store.Size(t.Context(), name+"-b.mp4"); err != nil {
+		t.Errorf("another file is gone: %v", err)
+	}
+}
+
+func TestAWrongBucketSaysNothingAboutTheFile(t *testing.T) {
+	store := testStore(t)
+	store.bucket = "ohlalalune-no-such-bucket"
+	if err := store.Fetch(t.Context(), "song", filepath.Join(t.TempDir(), "song"), 1); err == nil || errors.Is(err, ErrNotFound) {
+		t.Errorf("got %v", err)
+	}
+}

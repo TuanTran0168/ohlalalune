@@ -60,10 +60,14 @@ func ReadConfiguration() (Configuration, error) {
 func RunService(ctx context.Context, settings Configuration, logger *slog.Logger) error {
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	workshop := storage.Workshop{Directory: settings.WorkDirectory}
+	if err := workshop.Clear(); err != nil {
+		return err
+	}
 	prepare := application.Prepare{
 		Originals: storage.Originals{Store: objectstore.New(settings.ObjectStore, settings.OriginalsBucket)},
 		Stage:     storage.Stage{Store: objectstore.New(settings.ObjectStore, settings.PublishedBucket)},
-		Tools:     ffmpeg.Tools{}, Workshop: storage.Workshop{Directory: settings.WorkDirectory},
+		Tools:     ffmpeg.Tools{}, Workshop: workshop,
 	}
 	jobs, err := kafka.NewJobConsumer(settings.KafkaBrokers, kafka.JobGroup, prepare, kafka.NewMetrics(registry), logger)
 	if err != nil {

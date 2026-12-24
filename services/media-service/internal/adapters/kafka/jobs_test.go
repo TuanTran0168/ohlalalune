@@ -27,8 +27,8 @@ func TestJobsAreReadAsTheContractSays(t *testing.T) {
 }
 
 func TestResultsBecomeEvents(t *testing.T) {
-	refused := eventOf(application.Result{RecordingID: "song", Kind: recording.Audio, Refusal: recording.TooLong})
-	if refused != (contracts.MediaEvent{RecordingID: "song", Outcome: contracts.MediaFailed, FailureReason: "too_long"}) {
+	refused := eventOf(application.Result{RecordingID: "song", ExpiresAt: time.UnixMilli(9), Kind: recording.Audio, Refusal: recording.TooLong})
+	if refused != (contracts.MediaEvent{RecordingID: "song", ExpiresAtMilliseconds: 9, Outcome: contracts.MediaFailed, FailureReason: "too_long"}) {
 		t.Errorf("%+v", refused)
 	}
 	ready := eventOf(application.Result{RecordingID: "song", Kind: recording.Audio, Duration: time.Minute, Bytes: 5, PlayableKey: "song.m4a", VoiceTrackKey: "song.json"})

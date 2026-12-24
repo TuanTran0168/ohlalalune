@@ -21,10 +21,11 @@ type RecordingStore interface {
 	Lock(ctx context.Context, recordingID string) (recording.Recording, error)
 	Save(ctx context.Context, recording recording.Recording) error
 	List(ctx context.Context) ([]recording.Recording, error)
+	ListByIDs(ctx context.Context, recordingIDs []string) ([]recording.Recording, error)
 	// ListInUse names the recordings that a programme or a scheduled show needs.
 	ListInUse(ctx context.Context) (map[string]bool, error)
-	// ReserveSpace counts the bytes of all files, and lets nobody else count
-	// until the transaction ends.
+	// ReserveSpace counts the bytes of all files and of those that will be made
+	// from them, and lets nobody else count until the transaction ends.
 	ReserveSpace(ctx context.Context) (usedBytes int64, err error)
 	UsedBytes(ctx context.Context) (int64, error)
 
@@ -64,6 +65,7 @@ type PreparationCommander interface {
 // Preparation is what the media service did with a recording.
 type Preparation struct {
 	RecordingID string
+	Attempt     time.Time               // recording.AttemptEndsAt of the attempt that is answered
 	Failure     recording.FailureReason // empty when it is ready
 	Published   recording.Published
 }
@@ -83,5 +85,7 @@ type RecordingFiles interface {
 	// These three have nothing to do when it is done already.
 	AbandonUpload(ctx context.Context, recordingID, uploadID string) error
 	DeleteOriginal(ctx context.Context, recordingID string) error
-	DeletePublished(ctx context.Context, published recording.Published) error
+	// DeletePublished finds the files by the recording, because the one who made
+	// them may not have lived to tell their names.
+	DeletePublished(ctx context.Context, recordingID string) error
 }

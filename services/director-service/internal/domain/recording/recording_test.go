@@ -77,7 +77,7 @@ func TestLateAnswersCountAndRepeatedOnesDoNot(t *testing.T) {
 	if _, isNew := ready.Publish(published, now); isNew {
 		t.Error("the same answer counted twice")
 	}
-	if _, isNew := ready.Fail(Broken, now); isNew {
+	if _, isNew := ready.Fail(Broken, ready.AttemptEndsAt(), now); isNew {
 		t.Error("a finished recording failed afterwards")
 	}
 	if _, isNew := ready.Remove(now).Publish(published, now); isNew {
@@ -86,8 +86,9 @@ func TestLateAnswersCountAndRepeatedOnesDoNot(t *testing.T) {
 }
 
 func TestRetryOnlyWhenItCanHelp(t *testing.T) {
-	for reason, isWorthIt := range map[FailureReason]bool{Broken: true, TimedOut: true, NotMedia: false, TooLong: false, Missing: false} {
-		failed, _ := processing(t).Fail(reason, now)
+	for reason, isWorthIt := range map[FailureReason]bool{Broken: true, TimedOut: true, NotMedia: false, TooLong: false, Missing: true} {
+		started := processing(t)
+		failed, _ := started.Fail(reason, started.AttemptEndsAt(), now)
 		retried, err := failed.Retry(now)
 		if isWorthIt != (err == nil) || isWorthIt != failed.NeedsOriginal() || isWorthIt && (retried.Status != Processing || retried.Failure != "") {
 			t.Errorf("%s: %v, %+v", reason, err, retried)
@@ -95,6 +96,21 @@ func TestRetryOnlyWhenItCanHelp(t *testing.T) {
 	}
 	if _, err := processing(t).Retry(now); !errors.Is(err, ErrCannotRetry) {
 		t.Errorf("while it is being prepared: %v", err)
+	}
+}
+
+func TestAnOldAttemptCannotFailTheNewOne(t *testing.T) {
+	first := processing(t)
+	late, _ := first.Overdue(now.Add(ProcessingLimit))
+	second, err := late.Retry(now.Add(ProcessingLimit))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, isNew := second.Fail(Broken, first.AttemptEndsAt(), now); isNew {
+		t.Error("the first attempt ended the second")
+	}
+	if ready, isNew := second.Publish(Published{Kind: Audio}, now); !isNew || ready.Status != Ready {
+		t.Error("a good answer is good from any attempt")
 	}
 }
 

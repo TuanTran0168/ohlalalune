@@ -25,6 +25,7 @@ type Job struct {
 
 type Result struct {
 	RecordingID   string
+	ExpiresAt     time.Time // of the job, to tell its attempts apart
 	Refusal       recording.Refusal
 	Kind          recording.Kind
 	Duration      time.Duration
@@ -68,7 +69,7 @@ const (
 	voiceTrackExtension   = ".json"
 	voiceTrackContentType = "application/json"
 	// JobLimit is long enough for the longest film on a small machine.
-	JobLimit = 15 * time.Minute
+	JobLimit = 30 * time.Minute
 )
 
 type Prepare struct {
@@ -85,22 +86,28 @@ func (useCase Prepare) Execute(ctx context.Context, job Job) (Result, error) {
 	limited, cancel := context.WithTimeout(ctx, JobLimit)
 	defer cancel()
 	result, err := useCase.work(limited, job)
-	refused := Result{RecordingID: job.RecordingID}
+	refused := Refuse(job, recording.Accepted)
 	switch {
 	case err == nil:
 		return result, nil
 	case ctx.Err() != nil:
 		return refused, ctx.Err() // this instance is closing; another one starts over
+	case limited.Err() != nil: // not the error itself: a slow network times out, too
+		refused.Refusal = recording.Broken
 	case errors.Is(err, ErrOriginalMissing):
 		refused.Refusal = recording.Missing
 	case errors.Is(err, ErrSilent):
 		refused.Refusal = recording.NoSound
-	case errors.Is(err, ErrUnreadable), errors.Is(err, context.DeadlineExceeded):
+	case errors.Is(err, ErrUnreadable):
 		refused.Refusal = recording.Broken
 	default:
 		return refused, err
 	}
 	return refused, nil
+}
+
+func Refuse(job Job, refusal recording.Refusal) Result {
+	return Result{RecordingID: job.RecordingID, ExpiresAt: job.ExpiresAt, Refusal: refusal}
 }
 
 func (useCase Prepare) work(ctx context.Context, job Job) (Result, error) {
@@ -109,7 +116,7 @@ func (useCase Prepare) work(ctx context.Context, job Job) (Result, error) {
 		return Result{}, err
 	}
 	defer clean()
-	result := Result{RecordingID: job.RecordingID}
+	result := Result{RecordingID: job.RecordingID, ExpiresAt: job.ExpiresAt}
 	original := directory + "/original"
 	if err := useCase.Originals.Fetch(ctx, job.OriginalKey, original); err != nil {
 		return result, err
@@ -126,6 +133,9 @@ func (useCase Prepare) work(ctx context.Context, job Job) (Result, error) {
 	playable, voiceTrack := directory+"/playable"+chosen.extension, directory+"/voice"+voiceTrackExtension
 	if result.Duration, result.Bytes, err = useCase.Tools.Convert(ctx, result.Kind, original, playable); err != nil {
 		return result, fmt.Errorf("convert: %w", err)
+	}
+	if result.Refusal = contents.Compare(result.Duration); result.Refusal != recording.Accepted {
+		return result, nil
 	}
 	if err := useCase.Tools.MeasureVoice(ctx, playable, voiceTrack); err != nil {
 		return result, fmt.Errorf("voice: %w", err)

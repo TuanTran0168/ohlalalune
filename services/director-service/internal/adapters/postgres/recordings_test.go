@@ -6,6 +6,8 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -90,10 +92,10 @@ func (shelf *shelf) DeleteOriginal(_ context.Context, recordingID string) error 
 	return shelf.failure
 }
 
-func (shelf *shelf) DeletePublished(_ context.Context, published recording.Published) error {
+func (shelf *shelf) DeletePublished(_ context.Context, recordingID string) error {
 	shelf.mutex.Lock()
 	defer shelf.mutex.Unlock()
-	delete(shelf.published, published.PlayableKey)
+	maps.DeleteFunc(shelf.published, func(key string, _ bool) bool { return strings.HasPrefix(key, recordingID) })
 	return shelf.failure
 }
 
@@ -216,11 +218,11 @@ func TestAnUploadContinuesAfterALostConnection(t *testing.T) {
 
 func TestManyUploadsAtOnceStayWithinTheLimit(t *testing.T) {
 	recordings, member := archive(newShelf(), moment()), newManager(t)
-	used, err := work().Direct().Recordings.UsedBytes(t.Context())
+	used, err := work().Direct().Recordings.ReserveSpace(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	recordings.LimitBytes = used + 5*100
+	recordings.LimitBytes = used + 5*(100+recording.LargestPublished)
 	var accepted atomic.Int32
 	var waitGroup sync.WaitGroup
 	for range 20 {
@@ -244,6 +246,36 @@ func TestNothingIsUploadedWithoutTheRight(t *testing.T) {
 	mine.HasRights = false
 	if _, err := archive(newShelf(), moment()).Begin(t.Context(), newManager(t), mine); !errors.Is(err, recording.ErrRightsMissing) {
 		t.Errorf("got %v", err)
+	}
+}
+
+// The worker had published the files and died before it could say so.
+func TestARemovedRecordingLeavesNoFilesNobodyToldAbout(t *testing.T) {
+	shelf, now := newShelf(), moment()
+	announced := newUpload(t, archive(shelf, now), 1)
+	if _, err := archive(shelf, now).SignParts(t.Context(), announced.ID); err != nil {
+		t.Fatal(err)
+	}
+	shelf.published[announced.ID+".mp4"] = true
+	if err := archive(shelf, now).Remove(t.Context(), newManager(t), announced.ID); err != nil {
+		t.Fatal(err)
+	}
+	isRemembered := func(at time.Time) bool {
+		archivist := application.Archivist{Recordings: archive(shelf, at)}
+		if err := archivist.Tidy(t.Context()); err != nil || len(shelf.published) != 0 {
+			t.Fatalf("%v, %v", shelf.published, err)
+		}
+		removed, err := work().Direct().Recordings.ListRemoved(t.Context(), 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(removed, func(one recording.Recording) bool { return one.ID == announced.ID })
+	}
+	if !isRemembered(now) {
+		t.Error("it was forgotten while its signed addresses still work")
+	}
+	if isRemembered(now.Add(recording.AddressLifetime)) {
+		t.Error("it is never forgotten")
 	}
 }
 
@@ -281,6 +313,8 @@ func TestFilesNobodyNeedsAreDeleted(t *testing.T) {
 		t.Fatalf("the recording was forgotten before its files: %v, %v", removed, err)
 	}
 	shelf.failure = nil
+	// By then no signed address works any more.
+	archivist.Recordings = archive(shelf, now.Add(recording.AddressLifetime))
 	if err := archivist.Tidy(t.Context()); err != nil || len(shelf.published) != 0 {
 		t.Errorf("%v, %v", shelf.published, err)
 	}
@@ -342,7 +376,7 @@ func TestASongStaysAsLongAsSomethingNeedsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	library := application.ComposedLibrary{Work: work()}
+	library := application.ComposedLibrary{Work: work(), Logger: slog.New(slog.DiscardHandler)}
 	plan, err := library.Find(t.Context(), key)
 	if err != nil || plan.Performances[0].Title != "Song" {
 		t.Fatalf("%+v, %v", plan, err)

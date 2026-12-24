@@ -81,7 +81,11 @@ func (handler jobHandler) Handle(ctx context.Context, records []*kgo.Record) err
 			return err
 		}
 		if !time.Now().Before(job.ExpiresAt) {
+			// Still answered, so that files of an earlier attempt can be deleted.
 			handler.logger.Warn("nobody waits for this recording any more", "recordingId", job.RecordingID)
+			if err := handler.answer(ctx, application.Refuse(job, recording.Broken)); err != nil {
+				return err
+			}
 			continue
 		}
 		if err := handler.carryOut(ctx, job); err != nil {
@@ -97,30 +101,36 @@ func (handler jobHandler) carryOut(ctx context.Context, job application.Job) err
 	if err != nil {
 		return err
 	}
-	event, outcome := eventOf(result), contracts.MediaReady
+	outcome := contracts.MediaReady
 	if result.Refusal != recording.Accepted {
 		outcome = string(result.Refusal)
 	}
 	handler.metrics.Jobs.WithLabelValues(outcome).Observe(time.Since(startedAt).Seconds())
 	handler.logger.Info("a recording is done", "recordingId", job.RecordingID, "outcome", outcome, "took", time.Since(startedAt).Round(time.Millisecond).String())
+	return handler.answer(ctx, result)
+}
+
+func (handler jobHandler) answer(ctx context.Context, result application.Result) error {
 	body, err := json.Marshal(contracts.Message[contracts.MediaEvent]{
-		MessageID: uuid.Must(uuid.NewV7()).String(), SchemaVersion: contracts.SchemaVersion, OccurredAtMilliseconds: time.Now().UnixMilli(), Data: event,
+		MessageID: uuid.Must(uuid.NewV7()).String(), SchemaVersion: contracts.SchemaVersion, OccurredAtMilliseconds: time.Now().UnixMilli(), Data: eventOf(result),
 	})
 	if err != nil {
 		return err
 	}
 	// The job is only counted as done after this, so an answer is never lost.
-	return handler.client.ProduceSync(ctx, &kgo.Record{Topic: contracts.TopicMediaEvent, Key: []byte(job.RecordingID), Value: body}).FirstErr()
+	return handler.client.ProduceSync(ctx, &kgo.Record{Topic: contracts.TopicMediaEvent, Key: []byte(result.RecordingID), Value: body}).FirstErr()
 }
 
 func eventOf(result application.Result) contracts.MediaEvent {
+	event := contracts.MediaEvent{RecordingID: result.RecordingID, ExpiresAtMilliseconds: result.ExpiresAt.UnixMilli()}
 	if result.Refusal != recording.Accepted {
-		return contracts.MediaEvent{RecordingID: result.RecordingID, Outcome: contracts.MediaFailed, FailureReason: string(result.Refusal)}
+		event.Outcome, event.FailureReason = contracts.MediaFailed, string(result.Refusal)
+		return event
 	}
-	return contracts.MediaEvent{
-		RecordingID: result.RecordingID, Outcome: contracts.MediaReady, Kind: string(result.Kind), DurationMilliseconds: result.Duration.Milliseconds(),
-		SizeBytes: result.Bytes, PlayableKey: result.PlayableKey, VoiceTrackKey: result.VoiceTrackKey,
-	}
+	event.Outcome, event.Kind = contracts.MediaReady, string(result.Kind)
+	event.DurationMilliseconds, event.SizeBytes = result.Duration.Milliseconds(), result.Bytes
+	event.PlayableKey, event.VoiceTrackKey = result.PlayableKey, result.VoiceTrackKey
+	return event
 }
 
 func decodeJob(body []byte) (application.Job, error) {

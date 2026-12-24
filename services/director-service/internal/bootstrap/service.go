@@ -115,7 +115,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		StaffSessions: application.StaffSessions{Work: work, Identifiers: identifiers, Passwords: security.NewPasswords(), Limiter: limiter, Clock: clock},
 		House: application.House{
 			Work: work, Reader: postgres.House{Pool: pool},
-			Library:  application.Libraries{application.ComposedLibrary{Work: work}, programmefile.Library{Directory: configuration.ProgrammeDirectory}},
+			Library:  application.Libraries{application.ComposedLibrary{Work: work, Logger: logger}, programmefile.Library{Directory: configuration.ProgrammeDirectory}},
 			Importer: application.ImportProgramme{Work: work, Identifiers: identifiers},
 			Changes:  application.ChangeShow{Work: work, Clock: clock}, Identifiers: identifiers, Clock: clock,
 		},

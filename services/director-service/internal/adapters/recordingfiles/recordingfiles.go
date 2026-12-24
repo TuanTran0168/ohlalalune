@@ -4,15 +4,11 @@ package recordingfiles
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/recording"
 	"github.com/TuanTran0168/ohlalalune/shared/go/objectstore"
 )
-
-// addressLifetime is long enough for a slow connection to send one part.
-const addressLifetime = time.Hour
 
 type Files struct {
 	Originals objectstore.Store
@@ -33,7 +29,7 @@ func (files Files) ArrivedParts(ctx context.Context, recordingID, uploadID strin
 }
 
 func (files Files) SignPart(ctx context.Context, recordingID, uploadID string, part recording.Part) (string, error) {
-	return files.Originals.SignPart(ctx, recordingID, uploadID, int32(part.Number), part.Bytes, addressLifetime)
+	return files.Originals.SignPart(ctx, recordingID, uploadID, int32(part.Number), part.Bytes, recording.AddressLifetime)
 }
 
 func (files Files) Assemble(ctx context.Context, recordingID, uploadID string) error {
@@ -60,14 +56,9 @@ func (files Files) DeleteOriginal(ctx context.Context, recordingID string) error
 	return files.Originals.Delete(ctx, recordingID)
 }
 
-func (files Files) DeletePublished(ctx context.Context, published recording.Published) error {
-	var problems []error
-	for _, key := range []string{published.PlayableKey, published.VoiceTrackKey} {
-		if key != "" {
-			problems = append(problems, files.Published.Delete(ctx, key))
-		}
-	}
-	return errors.Join(problems...)
+func (files Files) DeletePublished(ctx context.Context, recordingID string) error {
+	// Every file that is made from a recording begins with its identifier.
+	return files.Published.DeleteAll(ctx, recordingID)
 }
 
 func asUploadGone(err error) error {

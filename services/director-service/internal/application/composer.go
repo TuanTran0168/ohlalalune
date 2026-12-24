@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
@@ -21,24 +22,29 @@ const (
 var ErrTooManyProgrammes = errors.New("there are too many programmes, remove one first")
 
 // ComposedLibrary holds the evenings the staff put together.
-type ComposedLibrary struct{ Work UnitOfWork }
+type ComposedLibrary struct {
+	Work   UnitOfWork
+	Logger *slog.Logger
+}
 
 func (library ComposedLibrary) List(ctx context.Context) ([]ProgrammeEntry, error) {
 	drafts, err := library.Work.Direct().Drafts.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	archive, err := library.archive(ctx)
+	archive, err := archiveOf(ctx, library.Work.Direct(), drafts...)
 	if err != nil {
 		return nil, err
 	}
-	entries := make([]ProgrammeEntry, len(drafts))
-	for index, stored := range drafts {
+	entries := make([]ProgrammeEntry, 0, len(drafts))
+	for _, stored := range drafts {
 		plan, err := stored.Draft.Plan(stored.Seed, archive)
 		if err != nil {
-			return nil, err
+			// One that cannot be performed must not hide all the others.
+			library.Logger.Warn("a programme is left out", "programmeKey", stored.Key, "error", err)
+			continue
 		}
-		entries[index] = ProgrammeEntry{Key: stored.Key, Plan: plan, IsComposed: true}
+		entries = append(entries, ProgrammeEntry{Key: stored.Key, Plan: plan, IsComposed: true})
 	}
 	return entries, nil
 }
@@ -48,19 +54,20 @@ func (library ComposedLibrary) Find(ctx context.Context, key string) (programme.
 	if err != nil {
 		return programme.Programme{}, err
 	}
-	archive, err := library.archive(ctx)
+	archive, err := archiveOf(ctx, library.Work.Direct(), stored)
 	if err != nil {
 		return programme.Programme{}, err
 	}
 	return stored.Draft.Plan(stored.Seed, archive)
 }
 
-func (library ComposedLibrary) archive(ctx context.Context) (map[string]recording.Recording, error) {
-	return archiveOf(ctx, library.Work.Direct())
-}
-
-func archiveOf(ctx context.Context, stores Stores) (map[string]recording.Recording, error) {
-	found, err := stores.Recordings.List(ctx)
+// archiveOf finds the recordings that the drafts need.
+func archiveOf(ctx context.Context, stores Stores, drafts ...StoredDraft) (map[string]recording.Recording, error) {
+	var recordingIDs []string
+	for _, stored := range drafts {
+		recordingIDs = append(recordingIDs, stored.Draft.RecordingIDs()...)
+	}
+	found, err := stores.Recordings.ListByIDs(ctx, recordingIDs)
 	archive := make(map[string]recording.Recording, len(found))
 	for _, item := range found {
 		archive[item.ID] = item
@@ -126,7 +133,7 @@ func (composer Composer) Compose(ctx context.Context, member staff.Member, draft
 }
 
 func (composer Composer) rehearse(ctx context.Context, stores Stores, stored StoredDraft, now time.Time) error {
-	archive, err := archiveOf(ctx, stores)
+	archive, err := archiveOf(ctx, stores, stored)
 	if err != nil {
 		return err
 	}

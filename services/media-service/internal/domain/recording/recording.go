@@ -31,6 +31,12 @@ const (
 	Longest  = 20 * time.Minute
 )
 
+// A file that promised more than this times what it holds was cut off.
+const (
+	keptTenths = 9
+	allTenths  = 10
+)
+
 // Contents is what a file really holds, whatever its name says.
 type Contents struct {
 	HasSound   bool
@@ -52,5 +58,18 @@ func (contents Contents) Judge() (Kind, Refusal) {
 		return Video, Accepted
 	default:
 		return Audio, Accepted
+	}
+}
+
+// Compare looks at what is left after converting: a file may promise a length
+// that it does not have.
+func (contents Contents) Compare(converted time.Duration) Refusal {
+	switch {
+	case converted < Shortest:
+		return TooShort
+	case converted < contents.Duration/allTenths*keptTenths:
+		return Broken
+	default:
+		return Accepted
 	}
 }

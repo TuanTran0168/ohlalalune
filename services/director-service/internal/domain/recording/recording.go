@@ -41,7 +41,7 @@ const (
 )
 
 // The same file can do better next time only after these.
-var worthRetrying = []FailureReason{Broken, TimedOut}
+var worthRetrying = []FailureReason{Missing, Broken, TimedOut}
 
 const (
 	MaximumBytes = 1 << 30
@@ -49,7 +49,12 @@ const (
 	// UploadLimit is how long a file may take to arrive.
 	UploadLimit = 24 * time.Hour
 	// ProcessingLimit covers a queue of long films on a small machine.
-	ProcessingLimit = 3 * time.Hour
+	ProcessingLimit = 12 * time.Hour
+	// AddressLifetime is long enough for a slow connection to send one part. For
+	// as long, parts of a removed recording may still arrive.
+	AddressLifetime = time.Hour
+	// LargestPublished is what twenty minutes weigh at the highest quality.
+	LargestPublished = 300 << 20
 
 	longestName = 120
 	longestNote = 300
@@ -143,6 +148,11 @@ func (recording Recording) Process(now time.Time) (Recording, error) {
 	return recording.move(Processing, "", now), nil
 }
 
+// AttemptEndsAt also names the attempt that is running: every one has its own.
+func (recording Recording) AttemptEndsAt() time.Time {
+	return recording.ChangedAt.Add(ProcessingLimit)
+}
+
 func (recording Recording) CanRetry() bool {
 	return recording.Status == Failed && slices.Contains(worthRetrying, recording.Failure)
 }
@@ -164,8 +174,10 @@ func (recording Recording) Publish(published Published, now time.Time) (changed 
 	return recording.move(Ready, "", now), true
 }
 
-func (recording Recording) Fail(reason FailureReason, now time.Time) (changed Recording, isNew bool) {
-	if recording.Status != Processing {
+// Fail ignores an attempt that is not the running one: its file may have been
+// fine, only its machine was too slow.
+func (recording Recording) Fail(reason FailureReason, attempt, now time.Time) (changed Recording, isNew bool) {
+	if recording.Status != Processing || attempt.UnixMilli() != recording.AttemptEndsAt().UnixMilli() {
 		return recording, false
 	}
 	return recording.move(Failed, reason, now), true

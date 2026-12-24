@@ -27,12 +27,18 @@
       "additionalProperties": false,
       "required": [
         "recordingId",
+        "expiresAtMilliseconds",
         "outcome"
       ],
       "properties": {
         "recordingId": {
           "type": "string",
           "minLength": 1
+        },
+        "expiresAtMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Copied from the command. Every attempt has its own, so a late answer is told apart from the attempt that is running."
         },
         "outcome": {
           "type": "string",

@@ -59,7 +59,7 @@ func decodePreparation(body []byte) (application.Preparation, error) {
 		return application.Preparation{}, err
 	}
 	data := message.Data
-	answer := application.Preparation{RecordingID: data.RecordingID, Failure: recording.FailureReason(data.FailureReason)}
+	answer := application.Preparation{RecordingID: data.RecordingID, Attempt: time.UnixMilli(data.ExpiresAtMilliseconds), Failure: recording.FailureReason(data.FailureReason)}
 	if _, err := uuid.Parse(data.RecordingID); err != nil {
 		return answer, err
 	}

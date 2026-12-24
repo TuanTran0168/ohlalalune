@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/TuanTran0168/ohlalalune/services/media-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/media-service/internal/domain/recording"
@@ -34,7 +35,19 @@ func (stage Stage) Publish(ctx context.Context, key, contentType, path string) e
 // Workshop is a directory on the local disk, with a room for every job.
 type Workshop struct{ Directory string }
 
+const roomPrefix = "recording-"
+
+// Clear removes what a program that was killed has left behind. The directory
+// belongs to this instance alone.
+func (workshop Workshop) Clear() error {
+	rooms, err := filepath.Glob(filepath.Join(workshop.Directory, roomPrefix+"*"))
+	for _, room := range rooms {
+		err = errors.Join(err, os.RemoveAll(room))
+	}
+	return err
+}
+
 func (workshop Workshop) Open() (string, func(), error) {
-	directory, err := os.MkdirTemp(workshop.Directory, "recording-")
+	directory, err := os.MkdirTemp(workshop.Directory, roomPrefix)
 	return directory, func() { _ = os.RemoveAll(directory) }, err
 }

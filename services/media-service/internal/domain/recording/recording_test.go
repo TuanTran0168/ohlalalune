@@ -5,6 +5,15 @@ import (
 	"time"
 )
 
+func TestCompare(t *testing.T) {
+	contents := Contents{HasSound: true, Duration: time.Minute}
+	for converted, refusal := range map[time.Duration]Refusal{time.Minute: Accepted, 55 * time.Second: Accepted, 30 * time.Second: Broken, 3 * time.Second: TooShort} {
+		if got := contents.Compare(converted); got != refusal {
+			t.Errorf("%v: %q", converted, got)
+		}
+	}
+}
+
 func TestJudge(t *testing.T) {
 	for name, testCase := range map[string]struct {
 		contents Contents
