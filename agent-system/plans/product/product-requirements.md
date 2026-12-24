@@ -38,10 +38,10 @@ ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn b�
 
 ### Không làm ở bản đầu
 
-- Thu tiền dưới mọi hình thức. Tấm vé chỉ để tạo cảm giác.
+- Thu tiền dưới mọi hình thức. Vé của đêm có bán vé trả bằng **điểm**; điểm không mua được bằng tiền và không đổi ra tiền.
 - 3D, gọi video, ứng dụng điện thoại.
 - Voice mở tự do cho cả phòng, vì sẽ át tiếng ca sĩ.
-- Trang quản trị. Lịch diễn được nạp bằng file và công cụ dòng lệnh.
+- Soạn chương trình trên web. Trang quản trị lên lịch từ các chương trình có sẵn trong file.
 - Người dùng tự tổ chức show công khai.
 - Đăng ký tài khoản bằng email hoặc mạng xã hội.
 
@@ -49,7 +49,7 @@ ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn b�
 
 1. **Căn phòng trước, giao diện sau.** Ưu tiên cử chỉ trong phòng hơn nút bấm và bảng số.
 2. **Bóng tối là một tính năng.** Khoảnh khắc đèn tắt không bị chèn thông báo hay hộp thoại.
-3. **Luôn vào được.** Hết bàn, đến trễ hay rớt mạng đều vẫn được nghe.
+3. **Luôn vào được.** Hết bàn, đến trễ hay rớt mạng đều vẫn được nghe. Đêm có bán vé là ngoại lệ được báo trước; phòng mở suốt không bao giờ bán vé.
 4. **Không giả làm người thật.** Bóng khán giả là trang trí. Mọi con số về số người phải là số thật.
 5. **Im lặng thì ẩn danh.** Người lạ chỉ thấy nghệ danh của bạn khi bạn chủ động nhắn tin. Cùng bàn thì luôn thấy tên nhau.
 6. **Nói chuyện không lấn át âm nhạc.** Chat tự thu lại lúc đèn tắt; tiếng nói nhỏ đi khi có bài.
@@ -191,6 +191,30 @@ Tất cả vẽ 2D bằng code như demo, không phụ thuộc asset bên ngoài
 
 YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung phát, nên hai ô **Không** ở cột YouTube là bắt buộc. Backend từ chối chương trình ghép sai.
 
+### Quầy vé
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| TIX-1 | Đêm diễn có thể bán vé bằng điểm, có giá và số vé | P1 | Trang đầu cho biết giá và số vé còn |
+| TIX-2 | Mua vé không bao giờ bán quá và không bao giờ trừ điểm hai lần | P1 | 200 người giành 20 vé thì đúng 20 người có vé |
+| TIX-3 | Mua hỏng thì điểm và chỗ tự trở về | P1 | Tắt Ví giữa lúc mua: không mất điểm, không kẹt chỗ |
+| TIX-4 | Không có vé thì không vào được đêm có bán vé | P1 | Kể cả khi gọi thẳng API |
+| TIX-5 | Trả vé trước giờ diễn nếu chưa vào phòng | P1 | Điểm trở về ví trong vài giây |
+| TIX-6 | Đêm có bán vé bị hủy thì mọi vé được hoàn | P1 | Không cần ai làm bằng tay |
+| TIX-7 | Quà chào mừng và phiếu điểm | P1 | Mỗi khách nhận mỗi nguồn một lần |
+| TIX-8 | Không bán vé cho đêm có video YouTube | P1, bắt buộc | Hệ thống từ chối mở bán |
+
+### Quản trị
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| ADM-1 | Đăng nhập riêng cho người vận hành ở `/admin` | P1 | Không có trang đăng ký; tài khoản tạo trên máy chủ |
+| ADM-2 | Lên lịch đêm diễn từ chương trình có sẵn, mở bán, đổi giá và số vé, đóng bán | P1 | Khách thấy thay đổi trong vài giây |
+| ADM-3 | Hủy đêm diễn, có hỏi lại | P1 | Hoàn điểm theo TIX-6 |
+| ADM-4 | Tạo phiếu điểm | P1 | Có số lượt và hạn dùng |
+| ADM-5 | Hai vai trò: quản lý và người soát vé | P1 | Người soát vé chỉ xem được |
+| ADM-6 | Nhật ký mọi thao tác quản trị | P1 | Không thao tác nào thiếu dòng nhật ký |
+
 ## 10. Yêu cầu phi chức năng
 
 | Nhóm | Yêu cầu |
@@ -253,6 +277,7 @@ Với 5–10 khách ở đêm thử, các tỉ lệ chỉ để gợi ý. Lời 
 | **4. Đêm diễn thử** | Hai đêm, 5–10 khách mời, hai khung cảnh khác nhau | Trả lời được các câu ở mục 12 |
 | **5a. Cùng nhau** | Các yêu cầu TOG, STB và trang Hậu trường | Có báo cáo thử tải |
 | **5b. Trò chuyện** | Các yêu cầu TLK mức P1 | Voice chạy tốt trên iPhone và Android thật; đã thử báo cáo và chặn |
+| **5c. Quầy vé** | Các yêu cầu TIX và ADM | Đếm lại sau thử tải: không bán quá, không lệch điểm |
 | **6. Mở công khai** | Bốn khung cảnh, trang pháp lý, máy chủ luôn bật | Đã rõ tác quyền, nhãn hiệu, quy định YouTube và quy định về chat |
 
 **Điểm dừng:** nếu đợt 2 hoặc 4 không ra không khí, sửa trải nghiệm hoặc đổi nguồn nhạc trước khi làm đợt 5a.

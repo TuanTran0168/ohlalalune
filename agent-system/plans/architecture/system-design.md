@@ -751,20 +751,22 @@ Luật sửa nhịp (`CorrectionPolicy`) không phải Strategy: mọi nguồn p
 | **Bulkhead** | Nhóm việc trong Director | Một chức năng nghẽn làm nghẽn tất cả |
 | **Load shedding, backpressure** | Mục 8.4 | Quá tải thành sập |
 | **Retry có độ trễ ngẫu nhiên** | Trình duyệt, Kafka | Cả phòng nối lại cùng lúc |
-| **Dead-letter** | Attendance | Một tin hỏng chặn cả partition |
+| **Dead-letter** | Attendance, lệnh và câu trả lời của Ví | Một tin hỏng chặn cả partition |
+| **Saga (orchestration)** | Mua vé, trả vé, hủy đêm diễn. Director điều phối, xem [Quầy vé](box-office-design.md) | Đã trừ điểm mà không có vé, hoặc giữ chỗ mà không trả điểm |
+
+Saga chỉ dùng cho việc trải qua hai database. Mọi việc nằm trong một service vẫn là một giao dịch; saga cũng không thay outbox, hai thứ giải quyết hai việc khác nhau.
 
 ### 12.3. Đã cân nhắc và không dùng
 
 | Pattern | Vì sao không | Khi nào cần |
 |---|---|---|
-| **Saga** | Dùng cho một nghiệp vụ trải qua nhiều service có database riêng. Ở đây chỉ Director ghi database, một giao dịch là đủ. Saga cũng không thay outbox, hai thứ giải quyết hai việc khác nhau | Có bán vé, thanh toán hoặc thêm service sở hữu dữ liệu |
 | **Event sourcing** | `show_events` là nhật ký để tra cứu; trạng thái đọc thẳng từ `shows`. Dựng lại từ sự kiện chỉ thêm việc | Cần tua lại hoặc phân nhánh lịch sử show |
 | **CQRS đầy đủ** | Realtime đã là bên đọc riêng qua Kafka. Tách thêm model đọc trong Director chưa có lợi | Trang thống kê làm chậm đường ghi |
 | **Two-phase commit** | Chậm, và khóa lẫn nhau khi có sự cố | Không dự kiến |
 
 ## 13. Dữ liệu
 
-Một database, chỉ Director truy cập.
+Một database, chỉ Director truy cập. Ví điểm có database riêng; các bảng của vé, quản trị và ví nằm ở [thiết kế quầy vé](box-office-design.md#6-dữ-liệu).
 
 | Bảng | Cột chính | Ràng buộc đáng chú ý |
 |---|---|---|
@@ -1001,7 +1003,7 @@ CI chạy song song một job cho mỗi module, cộng job contracts và job ki�
 | Clean Architecture, chia theo tầng | Chia theo `handlers`, `services` | Luật nghiệp vụ test nhanh, đổi hạ tầng không đụng tới | |
 | Dùng LiveKit cho voice | Tự viết media server, gọi trực tiếp giữa các máy (mesh) | Truyền tiếng qua mạng thật rất khó làm đúng; có sẵn TURN và cách chạy nhiều máy | Chi phí băng thông quá lớn |
 | Chat đi qua Kafka | Redis Pub/Sub, lưu Postgres | Cần đúng thứ tự và cần lịch sử ngắn cho người vào sau; tự xóa sau 24 giờ | Độ trễ đo được quá cao |
-| Hai service | Một chương trình, hoặc nhiều service | Hai loại tải khác hẳn; vẫn đủ nhỏ để một người vận hành | Có miền nghiệp vụ mới thật sự độc lập |
+| Ba service: Director, Realtime, Ví | Một chương trình, hoặc nhiều service nhỏ | Director và Realtime có hai loại tải khác hẳn; Ví là miền độc lập có sổ cái riêng | Có miền nghiệp vụ mới thật sự độc lập |
 | JSON và JSON Schema cho mọi tin | Protobuf, Avro với schema registry | Dễ đọc khi gỡ lỗi, dễ cho người xem repo | Băng thông thành vấn đề khi đo |
 
 ## 22. Còn lại
