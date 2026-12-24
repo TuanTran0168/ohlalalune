@@ -88,11 +88,15 @@ func TestOpenAsksForTheRightMoney(t *testing.T) {
 }
 
 func TestOnlyAFinalNoIsARefusal(t *testing.T) {
-	for status, isFinal := range map[int]bool{400: true, 402: true, 404: true, 401: false, 403: false, 409: false, 429: false, 500: false, 503: false} {
+	for status, isFinal := range map[int]bool{400: true, 402: true, 404: true, 401: false, 403: false, 408: false, 409: false, 429: false, 500: false, 503: false} {
 		script := &script{answers: []string{fmt.Sprintf(`%d {"error":{"type":"some_error"}}`, status)}}
 		if _, err := script.gateway(t).Open(t.Context(), asked()); err == nil || errors.Is(err, application.ErrRefused) != isFinal {
 			t.Errorf("%d: %v", status, err)
 		}
+	}
+	script := &script{answers: []string{"404 <html>no such page</html>"}}
+	if _, err := script.gateway(t).Open(t.Context(), asked()); err == nil || errors.Is(err, application.ErrRefused) {
+		t.Errorf("a proxy was believed: %v", err)
 	}
 }
 
@@ -114,8 +118,10 @@ func TestMoneyGoesBackOnce(t *testing.T) {
 		calls   int
 	}{
 		"new":                 {[]string{`200 {"data":[]}`, `200 {"status":"succeeded"}`}, payment.RefundSucceeded, 2},
-		"asked before":        {[]string{`200 {"data":[{"status":"pending"}]}`}, payment.RefundPending, 1},
-		"failed later":        {[]string{`200 {"data":[{"status":"failed"}]}`}, payment.RefundFailed, 1},
+		"asked before":        {[]string{`200 {"data":[{"status":"pending","amount":120000}]}`}, payment.RefundPending, 1},
+		"failed later":        {[]string{`200 {"data":[{"status":"failed","amount":120000}]}`}, payment.RefundFailed, 1},
+		"a part went back":    {[]string{`200 {"data":[{"status":"succeeded","amount":20000}]}`, `200 {"status":"pending"}`}, payment.RefundPending, 2},
+		"in two parts":        {[]string{`200 {"data":[{"status":"succeeded","amount":20000},{"status":"succeeded","amount":100000}]}`}, payment.RefundSucceeded, 1},
 		"somebody was faster": {[]string{`200 {"data":[]}`, `400 {"error":{"code":"charge_already_refunded"}}`}, payment.RefundSucceeded, 2},
 	} {
 		script := &script{answers: testCase.answers}

@@ -257,7 +257,7 @@ func (clerk Clerk) ask(ctx context.Context, errand payment.Errand, claimed Claim
 			clerk.Logger.Error("the gateway does not return the money", "paymentId", asked.ID, "error", err)
 			status, err = payment.RefundFailed, nil
 		}
-		return func(current payment.Payment) payment.Step { return current.RefundAnswered(status) }, err
+		return func(current payment.Payment) payment.Step { return current.RefundAnswered(status, clerk.Now()) }, err
 	default:
 		return func(current payment.Payment) payment.Step { return payment.Step{Payment: current} }, nil
 	}

@@ -56,7 +56,7 @@ stateDiagram-v2
   closing --> paid: khách trả ngay trước khi khóa
   closed --> paid: cổng nói đã trả
   paid --> refunding: Director trả lại
-  refunding --> refunded: cổng đã hoàn
+  refunding --> refunded: cổng đã hoàn, vẫn theo dõi 35 ngày
   refunding --> refund_failed: cổng không hoàn được
   refunded --> refund_failed: ngân hàng trả về sau đó
 ```
@@ -87,6 +87,10 @@ stateDiagram-v2
 | Khách bấm trả đúng lúc hết hạn | Khóa trang thất bại, Ví hỏi lại và thấy đã trả. Vé được xuất nếu đơn còn, hoàn tiền nếu không |
 | Director đã nhả chỗ, tiền vẫn vào | Đơn nhận "paid" muộn và gửi lệnh hoàn. Cùng bước bù với điểm |
 | Hoàn tiền hai lần | Trước khi tạo, Ví hỏi cổng đã có lần hoàn nào chưa. Cổng cũng không cho hoàn quá số đã trả |
+| Ngân hàng từ chối sau khi cổng đã báo hoàn xong | Có thể tới 30 ngày sau. Ví tự hỏi lại, lúc đầu dày, về sau mỗi ngày một lần, đủ 35 ngày |
+| Cổng giữ lệnh hoàn nhiều ngày | Khách thấy "đang hoàn" và vẫn mua được vé mới |
+| Mua lúc đêm diễn sắp hết | Không bán nữa khi thời gian chờ tiền dài hơn phần còn lại của đêm |
+| Một proxy trả lỗi 404 thay cho cổng | Không có lời của Stripe thì coi là trục trặc tạm thời, thử lại sau |
 | Cổng không hoàn được | Đơn sang `refund_failed`, hiện ở trang quản trị. Người quản lý trả tay rồi đánh dấu; việc đó vào nhật ký |
 | Cổng sập cả buổi | Đơn mới hết hạn và nhả chỗ. Vé đã có vẫn vào được. Lệnh hoàn nằm chờ |
 | Hai bản Ví cùng làm một việc | Mỗi việc được giữ 30 giây cho một bản (`SKIP LOCKED`). Nếu vẫn trùng thì mã chống trùng và trạng thái chặn lại |

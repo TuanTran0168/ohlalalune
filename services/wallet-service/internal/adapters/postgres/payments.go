@@ -26,13 +26,13 @@ func (work PaymentWork) Run(ctx context.Context, do func(ctx context.Context, st
 
 type paymentStore struct{ connection database.Queryer }
 
-const paymentColumns = `id, amount, currency, description, return_path, expires_at, status, close_reason, created_at, session_id, pay_url, charge_id`
+const paymentColumns = `id, amount, currency, description, return_path, expires_at, status, close_reason, created_at, session_id, pay_url, charge_id, refunded_at`
 
 // fieldsOf are in the order of paymentColumns.
 func fieldsOf(found *payment.Payment) []any {
 	return []any{
 		&found.ID, &found.Price.Amount, &found.Price.Currency, &found.Description, &found.ReturnPath, &found.ExpiresAt,
-		&found.Status, &found.CloseReason, &found.CreatedAt, &found.SessionID, &found.PayURL, &found.ChargeID,
+		&found.Status, &found.CloseReason, &found.CreatedAt, &found.SessionID, &found.PayURL, &found.ChargeID, &found.RefundedAt,
 	}
 }
 
@@ -58,8 +58,8 @@ func (store paymentStore) Insert(ctx context.Context, asked payment.Payment) (bo
 
 func (store paymentStore) Save(ctx context.Context, changed payment.Payment) error {
 	if _, err := store.connection.Exec(ctx,
-		`UPDATE payments SET status = $2, close_reason = $3, session_id = $4, pay_url = $5, charge_id = $6 WHERE id = $1`,
-		changed.ID, changed.Status, changed.CloseReason, changed.SessionID, changed.PayURL, changed.ChargeID); err != nil {
+		`UPDATE payments SET status = $2, close_reason = $3, session_id = $4, pay_url = $5, charge_id = $6, refunded_at = $7 WHERE id = $1`,
+		changed.ID, changed.Status, changed.CloseReason, changed.SessionID, changed.PayURL, changed.ChargeID, changed.RefundedAt); err != nil {
 		return err
 	}
 	_, err := store.connection.Exec(ctx, `INSERT INTO payment_trail (payment_id, status, reason) VALUES ($1, $2, $3)`, changed.ID, changed.Status, changed.CloseReason)

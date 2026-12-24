@@ -117,6 +117,7 @@ func (gateway Gateway) Close(ctx context.Context, sessionID string) (payment.Obs
 }
 
 type refund struct {
+	Amount int64  `json:"amount"`
 	Status string `json:"status"`
 }
 
@@ -136,15 +137,41 @@ type list[Item any] struct {
 	HasMore bool   `json:"has_more"`
 }
 
+// sumUp tells what became of the refunds that exist. Somebody may have returned
+// a part of the money on the pages of Stripe; then the rest is still owed.
+func sumUp(refunds []refund, owed int64) (status payment.RefundStatus, isSettled bool) {
+	status = payment.RefundSucceeded
+	hasFailed := false
+	for _, found := range refunds {
+		switch found.status() {
+		case payment.RefundFailed:
+			hasFailed = true
+			continue
+		case payment.RefundPending:
+			status = payment.RefundPending
+		case payment.RefundSucceeded:
+		}
+		owed -= found.Amount
+	}
+	switch {
+	case owed <= 0:
+		return status, true
+	case hasFailed:
+		return payment.RefundFailed, true
+	default:
+		return "", false
+	}
+}
+
 // Refund looks before it asks, so it may be called at any time after the money
 // went back as well.
 func (gateway Gateway) Refund(ctx context.Context, paid payment.Payment, attempt int) (payment.RefundStatus, error) {
-	existing, err := call[list[refund]](ctx, gateway, http.MethodGet, "/v1/refunds?"+url.Values{"payment_intent": {paid.ChargeID}, "limit": {"1"}}.Encode(), nil, "")
+	existing, err := call[list[refund]](ctx, gateway, http.MethodGet, "/v1/refunds?"+url.Values{"payment_intent": {paid.ChargeID}, "limit": {strconv.Itoa(pageSize)}}.Encode(), nil, "")
 	if err != nil {
 		return "", err
 	}
-	if len(existing.Data) > 0 {
-		return existing.Data[0].status(), nil
+	if status, isSettled := sumUp(existing.Data, paid.Price.Amount); isSettled {
+		return status, nil
 	}
 	// Stripe repeats even a server error for the same key, so every attempt has a
 	// new one. It never returns more than was paid, so this cannot pay twice.
@@ -187,13 +214,14 @@ func (problem apiError) Error() string {
 }
 
 // Is tells a final "no" from trouble that passes: a rate limit, a request with
-// the same key still under way, a wrong key that somebody will correct.
+// the same key still under way, a wrong key that somebody will correct. A "no"
+// without Stripe's words comes from something in between, such as a proxy.
 func (problem apiError) Is(target error) bool {
-	if target != application.ErrRefused {
+	if target != application.ErrRefused || problem.Type == "" {
 		return false
 	}
 	switch problem.HTTPStatus {
-	case http.StatusUnauthorized, http.StatusForbidden, http.StatusConflict, http.StatusTooManyRequests:
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusRequestTimeout, http.StatusConflict, http.StatusTooManyRequests:
 		return false
 	default:
 		return problem.HTTPStatus < http.StatusInternalServerError
@@ -223,7 +251,7 @@ func call[Answer any](ctx context.Context, gateway Gateway, method, path string,
 		var problem struct {
 			Error apiError `json:"error"`
 		}
-		_ = body.Decode(&problem) // a proxy may answer with a page; the status is enough
+		_ = body.Decode(&problem) // a proxy may answer with a page, which leaves this empty
 		problem.Error.HTTPStatus = response.StatusCode
 		return answer, problem.Error
 	}

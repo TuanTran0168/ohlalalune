@@ -39,6 +39,11 @@ const (
 	lookEvery         = 20 * time.Second
 	closeAgainAfter   = 2 * time.Second
 	askForRefundEvery = 10 * time.Minute
+
+	// Banks reject refunds for up to 30 days, and the sign of it may get lost.
+	// The first looks come quickly, later ones at most once a day.
+	watchRefundsFor    = 35 * 24 * time.Hour
+	watchRefundAtLeast = 24 * time.Hour
 )
 
 type Money struct {
@@ -64,6 +69,8 @@ type Payment struct {
 	SessionID string
 	PayURL    string
 	ChargeID  string
+	// RefundedAt is when the gateway first said that the money went back.
+	RefundedAt time.Time
 }
 
 // Step is what became of a payment, and whether whoever asked must hear of it.
@@ -214,9 +221,10 @@ const (
 
 // RefundAnswered may take back what it said: a bank can reject a refund days
 // after the gateway reported it as done.
-func (payment Payment) RefundAnswered(answer RefundStatus) Step {
+func (payment Payment) RefundAnswered(answer RefundStatus, now time.Time) Step {
 	switch {
 	case answer == RefundSucceeded && payment.Status == StatusRefunding:
+		payment.RefundedAt = now
 		return payment.moveTo(StatusRefunded)
 	case answer == RefundFailed && (payment.Status == StatusRefunding || payment.Status == StatusRefunded):
 		return payment.moveTo(StatusRefundFailed)
@@ -278,6 +286,12 @@ func (payment Payment) AskAgainAt(now time.Time) time.Time {
 		return now.Add(closeAgainAfter)
 	case StatusRefunding:
 		return now.Add(askForRefundEvery)
+	case StatusRefunded:
+		age := now.Sub(payment.RefundedAt)
+		if age > watchRefundsFor {
+			return time.Time{}
+		}
+		return now.Add(min(max(age, lookEvery), watchRefundAtLeast))
 	default:
 		return time.Time{}
 	}

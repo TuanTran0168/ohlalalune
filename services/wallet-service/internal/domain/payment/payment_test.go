@@ -40,9 +40,9 @@ func TestEverySignLeadsToOneStep(t *testing.T) {
 		}},
 		"seen expired":   {func(payment Payment) Step { return payment.Observe(expired) }, map[Status]Status{StatusOpen: StatusClosed, StatusClosing: StatusClosed}},
 		"refund asked":   {func(payment Payment) Step { step, _ := payment.AskRefund(); return step }, map[Status]Status{StatusPaid: StatusRefunding}},
-		"refund pending": {func(payment Payment) Step { return payment.RefundAnswered(RefundPending) }, nil},
-		"refund done":    {func(payment Payment) Step { return payment.RefundAnswered(RefundSucceeded) }, map[Status]Status{StatusRefunding: StatusRefunded}},
-		"refund failed": {func(payment Payment) Step { return payment.RefundAnswered(RefundFailed) }, map[Status]Status{
+		"refund pending": {func(payment Payment) Step { return payment.RefundAnswered(RefundPending, now) }, nil},
+		"refund done":    {func(payment Payment) Step { return payment.RefundAnswered(RefundSucceeded, now) }, map[Status]Status{StatusRefunding: StatusRefunded}},
+		"refund failed": {func(payment Payment) Step { return payment.RefundAnswered(RefundFailed, now) }, map[Status]Status{
 			StatusRefunding: StatusRefundFailed, StatusRefunded: StatusRefundFailed,
 		}},
 	} {
@@ -100,6 +100,24 @@ func TestErrands(t *testing.T) {
 	}
 }
 
+func TestARefundIsWatchedUntilNoBankCanRejectIt(t *testing.T) {
+	refunded := in(StatusRefunding).RefundAnswered(RefundSucceeded, now).Payment
+	clock, looks := now, 0
+	for {
+		next := refunded.AskAgainAt(clock)
+		if next.IsZero() {
+			break
+		}
+		if next.Sub(clock) > watchRefundAtLeast || !next.After(clock) {
+			t.Fatalf("look %d comes after %v", looks, next.Sub(clock))
+		}
+		clock, looks = next, looks+1
+	}
+	if clock.Sub(now) < watchRefundsFor || looks > 60 {
+		t.Fatalf("%d looks in %v", looks, clock.Sub(now))
+	}
+}
+
 // gatewayModel is the only one that knows where the money is.
 type gatewayModel struct {
 	hasPage, isPaid, isExpired, isRefunded bool
@@ -145,7 +163,7 @@ func TestMoneyIsWhereItIsSaidToBe(t *testing.T) {
 			case ErrandLook, ErrandClose:
 				take(current.Observe(gateway.observation()))
 			case ErrandRefund:
-				take(current.RefundAnswered(RefundSucceeded))
+				take(current.RefundAnswered(RefundSucceeded, clock))
 			case ErrandNone:
 			}
 		}
