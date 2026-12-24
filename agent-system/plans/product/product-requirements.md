@@ -127,7 +127,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | TOG-1 | Thao tác cho cả phòng: vỗ tay, hò reo, bật đèn, lắc lư, tung hoa, nâng ly | P1 | Khách thấy ngay thao tác của mình; cả phòng nhận được trong khoảng nửa giây |
 | TOG-2 | Thêm thao tác mới bằng khai báo | P1 | Thêm một thao tác dùng cách gộp có sẵn mà không sửa logic backend |
 | TOG-8 | Thao tác riêng trong bàn: cụng ly | P1 | Chỉ người cùng bàn thấy, có tên người làm |
-| TOG-9 | Xin hát thêm lúc kết đêm | P2 | Đủ tỉ lệ khách cùng xin thì thêm một bài đã chuẩn bị |
+| TOG-9 | Xin hát thêm lúc kết đêm | P2 | Nửa phòng cùng xin thì thêm một bài đã chuẩn bị; ai cũng thấy đang có bao nhiêu người xin |
 | TOG-3 | Bàn tối đa bốn người, mời bằng link | P1 | Hai người chọn cùng ghế thì chỉ một người được, người kia được báo ngay |
 | TOG-4 | Người cùng bàn thấy tên và cử chỉ của nhau | P1 | Người ngoài bàn không thấy tên, trừ khi người đó nhắn tin trong khu |
 | TOG-5 | Không giới hạn số bàn | P1 | Không ai bị từ chối vì hết chỗ |
@@ -154,6 +154,7 @@ Chat tự xóa sau 24 giờ; voice không ghi âm.
 |---|---|---|---|
 | STB-1 | Cuống vé ghi ngày, bàn, khung cảnh và các bài đã nghe | P1 | Chỉ ghi bài khách có mặt ít nhất nửa bài |
 | STB-2 | Bộ sưu tập cuống vé trên cùng trình duyệt | P1 | Còn sau khi đóng và mở lại trình duyệt |
+| STB-4 | Nghe lại đêm cũ từ cuống vé, có tiếng vỗ tay của đêm đó | P2 | Chỉ khách đã có mặt; nhảy tới được một lúc bất kỳ; không phát lại chat và voice |
 | STB-3 | Lưu cuống vé thành ảnh | P2 | Tải được ảnh PNG |
 
 ### Vận hành và portfolio

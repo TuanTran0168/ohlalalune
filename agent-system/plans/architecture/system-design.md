@@ -159,6 +159,7 @@ Hàm này có hai bản: **Rust** để tạo cue, **Go** để cầm nhịp và
 - Bản mới không được sửa các đoạn đã diễn xong.
 - Bỏ qua bài đang diễn: rút ngắn đoạn đó tới `now + 3 giây` để kịp tắt đèn, các đoạn sau dồn lên.
 - Chèn bài khách xin: thay `performanceId` ở đoạn `isRequestSlot`, tính lại các đoạn sau.
+- Hát thêm: rút ngắn đoạn kết tới `now + 3 giây`, rồi nối thêm bước ra, bài hát thêm và lời kết mới. Chỉ một lần mỗi đêm, xem [Đòi hát thêm](room-memory-design.md#4-đòi-hát-thêm).
 
 ### 3.4. Cue: thứ trình duyệt nhận
 
@@ -259,6 +260,7 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `PUT`, `DELETE` | `/api/v1/blocked-guests/{guestId}` | Chặn, bỏ chặn một người |
 | `POST` | `/api/v1/chat-reports` | Báo cáo một tin nhắn |
 | `GET` | `/api/v1/ticket-stubs` | Cuống vé của khách |
+| `GET` | `/api/v1/shows/{showId}/memory` | Mọi cue và nhịp phòng của một đêm đã diễn xong, cho khách đã có mặt |
 | `GET` | `/api/v1/backstage` | Số liệu cho trang Hậu trường |
 
 Lỗi trả về một dạng thống nhất: `code`, `message`. Mô tả đầy đủ nằm ở `contracts/openapi.yaml`.
@@ -287,6 +289,7 @@ Với mỗi show, một bản Director làm *conductor*. Nó chỉ thức dậy 
 |---|---|
 | 30 giây trước chỗ dành cho bài khách xin | Chọn bài được xin nhiều nhất; bằng phiếu thì bài được xin trước. Không ai xin thì giữ bài mặc định |
 | 10 giây trước chỗ đó | Khóa, không đổi nữa để trình duyệt kịp chuẩn bị |
+| Mỗi giây trong đoạn kết, nếu có bài để dành | Nửa phòng cùng xin thì thêm bài hát thêm; tới 3 giây cuối thì thôi |
 | Hết show | Đổi trạng thái sang `finished` |
 | 48 giờ sau khi hết, hoặc sau khi phòng mở suốt bị đóng | Dọn trạng thái của show khỏi Kafka |
 
@@ -401,6 +404,7 @@ Mọi thao tác đi chung một đường. Mỗi thao tác được khai báo tr
 | `cheer` | `rate` | 1 lần/2 giây | Cả phòng | Từ lúc mở màn |
 | `phone_light` | `share` | 2 lần/giây | Cả phòng | Trong bài |
 | `sway` | `share` | 2 lần/giây | Cả phòng | Trong bài |
+| `encore` | `share` | 2 lần/giây | Cả phòng | Lúc kết đêm, khi có bài để dành |
 | `toss_flower` | `burst` | 1 lần/3 giây | Cả phòng | Cuối bài, lúc kết |
 | `raise_glass` | `burst` và `table` | 1 lần/2 giây | Cả phòng, bàn thấy tên | Luôn được |
 | `clink_glass` | `table` | 1 lần/giây | Chỉ cùng bàn | Luôn được |
@@ -444,6 +448,8 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 | `ohlalalune.moderation.state.v1` (tắt tiếng, danh sách chặn) | `guestId` | Compacted | Director | Mọi bản Realtime |
 | `ohlalalune.attendance.recorded.v1` | `showId` | Giữ 7 ngày | Realtime | Director |
 | `ohlalalune.attendance.dead-letter.v1` | `showId` | Giữ 30 ngày | Director | Người vận hành |
+| `ohlalalune.room.moment.v1` (nhịp cả phòng, mỗi 2 giây) | `showId` | Giữ 7 ngày | Realtime | Director |
+| `ohlalalune.room.moment.dead-letter.v1` | `showId` | Giữ 30 ngày | Director | Người vận hành |
 
 **Vì sao compacted:** Kafka giữ lại bản mới nhất của mỗi khóa. Bản Realtime mới bật chỉ cần đọc topic là có đủ trạng thái, và thêm bản không làm Director nặng hơn.
 
@@ -452,7 +458,7 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 **Hai cách đọc khác nhau:**
 
 - **Realtime:** mỗi bản tự gán mọi partition và không commit offset. Mất kết nối thì đọc tiếp từ chỗ đang dở; khởi động lại thì đọc lại từ đầu. Nếu dùng chung consumer group, mỗi bản chỉ nhận một phần và khách sẽ thiếu tin.
-- **Director:** các bản chung group `director-attendance` để chia việc. Ghi database xong mới commit offset.
+- **Director:** các bản chung một group cho mỗi topic (`director-attendance`, `director-moments`) để chia việc. Ghi database xong mới commit offset.
 
 **Các thiết lập chính:**
 
@@ -464,7 +470,7 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 
 **Nói thẳng về quy mô:** lượng tin của dự án này thấp hơn nhiều so với khả năng của Kafka. Lý do chọn là compacted topic, khả năng đọc lại, thứ tự theo khóa và giá trị portfolio, không phải thông lượng. Cái giá là tốn RAM và công vận hành hơn NATS.
 
-**Vì sao thao tác trong phòng không đi qua Kafka:** dữ liệu chỉ có giá trị trong khoảng một giây, mất cũng không sao, và không cần lưu.
+**Vì sao thao tác trong phòng không đi qua Kafka:** dữ liệu chỉ có giá trị trong khoảng một giây, mất cũng không sao, và không cần lưu. Thứ đi qua Kafka là nhịp đã gộp của cả phòng, mỗi 2 giây một tin, để [nghe lại đêm cũ](room-memory-design.md).
 
 ## 8. Chạy song song và chịu tải
 
@@ -793,6 +799,8 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 | `seat_assignments` | `show_id`, `table_id`, `chair_number`, `guest_id` | PK `(table_id, chair_number)`; `UNIQUE (show_id, guest_id)`; ghế 1–4 |
 | `song_requests` | `show_id`, `guest_id`, `performance_id`, `dedication_key` | PK `(show_id, guest_id)` |
 | `attendances` | `show_id`, `guest_id`, `segment_id` | PK `(show_id, guest_id, segment_id)` |
+| `show_encores` | `show_id`, `performance_id`, `performance` | PK `show_id`; để riêng vì timeline được gửi cho khách |
+| `show_moments` | `show_id`, `at`, `pulse` | PK `(show_id, at)`; không có khách nào trong đó |
 | `guest_blocks` | `guest_id`, `blocked_guest_id` | PK cả hai cột |
 | `chat_reports` | `message_id`, `reporter_guest_id`, `author_guest_id`, `message_text`, `reason` | PK `(message_id, reporter_guest_id)` |
 | `guest_mutes` | `guest_id`, `muted_until`, `reason` | |
@@ -1019,6 +1027,7 @@ CI chạy song song một job cho mỗi module, cộng job contracts và job ki�
 | Gửi cả timeline mỗi lần đổi | Gửi phần thay đổi | Mất hay trùng tin đều tự lành; timeline nhỏ | Timeline vượt khoảng 50 KB |
 | Kafka | NATS, Redis Streams | Compacted topic, đọc lại được; chủ dự án đã dùng NATS ở Myunivokai | Chi phí vận hành vượt lợi ích |
 | Redis Pub/Sub cho thao tác | Kafka | Dữ liệu tạm, cần nhanh, mất được | Một kênh vượt khả năng một Redis |
+| Ghi nhịp phòng đã gộp để nghe lại | Quay video, hoặc ghi từng thao tác | Vài trăm KB một đêm, không có dữ liệu cá nhân, trình duyệt dựng lại đúng căn phòng từ seed | Cần nghe lại cả giọng khách |
 | Rust cho Realtime | Go | Nhiều kết nối, độ trễ đều; mục tiêu học và portfolio | Số đo cho thấy không có lợi |
 | Dòng thuê và `revision` | Advisory lock, etcd | Không thêm hạ tầng; đúng ngay cả khi có hai người cầm nhịp | |
 | Outbox đọc định kỳ, chia 8 phần | Debezium | Ít thành phần hơn; trễ 200 ms là đủ | Outbox thành điểm nghẽn |

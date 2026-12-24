@@ -1,6 +1,6 @@
 # Đòi hát thêm và nghe lại đêm cũ
 
-> **Trạng thái:** Đang xây trên nhánh `feat/repo/encore`.
+> **Trạng thái:** Đã xây trên nhánh `feat/repo/encore`, đã thử với hai khách trên cả hệ thống.
 > **Ngày viết:** 25/12/2026
 > **Tài liệu đi kèm:** [PRD](../product/product-requirements.md) (TOG-9, STB-4), [System Design](system-design.md), [Bản thu](recordings-design.md)
 

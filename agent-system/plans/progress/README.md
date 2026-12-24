@@ -13,4 +13,5 @@ always on top; the requirements and the system design say why.
 | Tickets paid with points: wallet service, saga, ticket desk, `/admin` | In review, [pull request 3](https://github.com/TuanTran0168/ohlalalune/pull/3) | `feat/repo/box-office` |
 | Uploaded recordings: [design](../architecture/recordings-design.md), media service, object store, programme composer | In review, [pull request 4](https://github.com/TuanTran0168/ohlalalune/pull/4) | `feat/repo/recordings` |
 | [Running for free](../architecture/free-deployment.md): research and decision | Done | `feat/repo/recordings` |
-| [Production on one machine](../../../infra/production/README.md) | Tried on a local machine, not on a rented one | `feat/repo/production` |
+| [Production on one machine](../../../infra/production/README.md) | In review, [pull request 5](https://github.com/TuanTran0168/ohlalalune/pull/5). Tried on a local machine, not on a rented one | `feat/repo/production` |
+| [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, being reviewed | `feat/repo/encore` |

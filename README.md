@@ -148,6 +148,29 @@ sequenceDiagram
 The reasons, and why the files are not in a database, are in the
 [recordings design](agent-system/plans/architecture/recordings-design.md).
 
+**The room wants one more song.** The number that decides is the number everybody
+sees, and only the Director may change the show.
+
+```mermaid
+sequenceDiagram
+  participant B as Browsers
+  participant R as Realtime × N
+  participant K as Kafka
+  participant D as Director
+  participant P as PostgreSQL
+  B->>R: one more song!
+  R->>B: a quarter of the room is asking
+  R->>K: every two seconds: what the whole room did
+  K->>D: what the whole room did
+  D->>P: remember it once, however many instances told it
+  D->>P: half of the room asked? add the secret song, one transaction
+  P-->>D: the new timeline goes out like every other change
+```
+
+The same few hundred kilobytes let guests live through the evening again later,
+with the applause of that night where it was. The reasons are in the
+[room memory design](agent-system/plans/architecture/room-memory-design.md).
+
 ### Inside a service
 
 All services are built the same way, and machines check it: one crate per layer
@@ -175,9 +198,9 @@ with the reasons, the alternatives, and what is not built yet.
 | | Goal | Measured |
 |---|---|---|
 | Connections lost | 0 | 0 |
-| A raised glass seen by others, p95 | 600 ms | 473 ms |
-| A skipped song reaching everybody, p99 | 2 s | 35 ms |
-| All 5,000 back after losing the network | 30 s | 1.5 s |
+| A raised glass seen by others, p95 | 600 ms | 478 ms |
+| A skipped song reaching everybody, p99 | 2 s | 106 ms |
+| All 5,000 back after losing the network | 30 s | 1.6 s; 5.8 s in the run before |
 
 ## Run it
 
@@ -218,7 +241,7 @@ Only programmes without YouTube videos can sell tickets, such as
 |---|---|
 | `check` | Types, lint and tests that need neither Docker nor a browser |
 | `test` | The above, the Rust service, and the lounge in a real browser |
-| `test-stack` | Whole evenings on the running stack, one with tickets and one with an uploaded video |
+| `test-stack` | Whole evenings on the running stack: with an encore, with tickets, and with an uploaded video |
 | `chaos-director` | Breaks the stack during a show |
 | `chaos-box-office` | Kills services while a crowd buys tickets, then counts every point |
 | `load-test` | 5,000 guests |
