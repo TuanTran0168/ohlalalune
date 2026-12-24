@@ -146,7 +146,7 @@ Câu trả lời mang theo số dư mới và số bản của ví. Director gi�
 | `processed_commands` | `command_id`, `outcome` | PK `command_id` |
 | `outbox_messages` | như Director | |
 
-Ở máy cá nhân, hai database nằm chung một máy chủ Postgres nhưng có hai tài khoản riêng: tài khoản của Director không mở được database của Ví.
+Ở máy cá nhân, hai database nằm chung một máy chủ Postgres và có hai tài khoản riêng. Tài khoản của Ví không mở được database của Director. Chiều ngược lại chỉ đúng khi triển khai thật: ở máy cá nhân, tài khoản của Director cũng là tài khoản quản trị của máy chủ Postgres.
 
 ## 7. Cửa vào phòng
 

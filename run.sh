@@ -64,7 +64,7 @@ lounge() {
 check() {
   needs go npm
   local module
-  for module in contracts/go shared/go services/director-service; do
+  for module in contracts/go shared/go services/director-service services/wallet-service; do
     in_folder "$module" go vet ./...
     in_folder "$module" go test ./...
   done
