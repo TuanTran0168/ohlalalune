@@ -1,0 +1,180 @@
+package show
+
+import (
+	"errors"
+	"fmt"
+	"net/url"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+)
+
+type StagingMode string
+
+const (
+	StagingBigScreen          StagingMode = "big_screen"
+	StagingSingerBesideScreen StagingMode = "singer_beside_screen"
+	StagingSingerSolo         StagingMode = "singer_solo"
+	StagingBlendedVideo       StagingMode = "blended_video"
+	StagingBandInterlude      StagingMode = "band_interlude"
+)
+
+type SourceKind string
+
+const (
+	SourceYouTube       SourceKind = "youtube"
+	SourceLicensedAudio SourceKind = "licensed_audio"
+	SourceLicensedVideo SourceKind = "licensed_video"
+	SourceSynthesized   SourceKind = "synthesized"
+)
+
+type Performance struct {
+	Title          string
+	Artist         string
+	Source         Source
+	Duration       time.Duration
+	BeatsPerMinute int
+	Lighting       []LightingCue
+	RightsNote     string
+}
+
+type Source struct {
+	Kind           SourceKind
+	VideoID        string
+	StartAt        time.Duration
+	URL            string
+	VoiceTrackURL  string
+	ArrangementKey string
+}
+
+type LightingCue struct {
+	At        time.Duration
+	Colors    [2]string
+	Intensity float64
+	Pulse     time.Duration
+}
+
+type Scene struct {
+	WeatherKind      string
+	WeatherIntensity float64
+	MoonPhase        float64
+	MoonAltitude     float64
+	CostumeKey       string
+	FlowerKey        string
+	AmbienceKey      string
+	AccentColor      string
+	CrowdSeed        int64
+}
+
+// SourcePolicy is what each kind of source allows. YouTube forbids separating
+// sound from picture and drawing over the player, which is why it can neither
+// back a lone 2D singer nor be blended into the room.
+type SourcePolicy interface {
+	Validate(source Source) error
+	Stagings() []StagingMode
+}
+
+var sourcePolicies = map[SourceKind]SourcePolicy{
+	SourceYouTube:       youTubePolicy{},
+	SourceLicensedAudio: licensedAudioPolicy{},
+	SourceLicensedVideo: licensedVideoPolicy{},
+	SourceSynthesized:   synthesizedPolicy{},
+}
+
+var (
+	ErrUnknownSource      = errors.New("unknown kind of source")
+	ErrStagingNotAllowed  = errors.New("this source may not be staged that way")
+	ErrRightsNoteRequired = errors.New("a licensed recording needs a rights note")
+)
+
+func PolicyFor(kind SourceKind) (SourcePolicy, error) {
+	policy, known := sourcePolicies[kind]
+	if !known {
+		return nil, fmt.Errorf("%w: %q", ErrUnknownSource, kind)
+	}
+	return policy, nil
+}
+
+func (performance Performance) Validate() error {
+	policy, err := PolicyFor(performance.Source.Kind)
+	if err != nil {
+		return err
+	}
+	isLicensed := performance.Source.Kind == SourceLicensedAudio || performance.Source.Kind == SourceLicensedVideo
+	if isLicensed && strings.TrimSpace(performance.RightsNote) == "" {
+		return ErrRightsNoteRequired
+	}
+	return policy.Validate(performance.Source)
+}
+
+func (performance Performance) CheckStaging(staging StagingMode) error {
+	policy, err := PolicyFor(performance.Source.Kind)
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(policy.Stagings(), staging) {
+		return fmt.Errorf("%w: %s with %s", ErrStagingNotAllowed, performance.Source.Kind, staging)
+	}
+	return nil
+}
+
+// PreferredStaging keeps the wanted staging when the source allows it.
+func (performance Performance) PreferredStaging(wanted StagingMode) StagingMode {
+	policy, err := PolicyFor(performance.Source.Kind)
+	if err != nil || slices.Contains(policy.Stagings(), wanted) {
+		return wanted
+	}
+	return policy.Stagings()[0]
+}
+
+type youTubePolicy struct{}
+
+var youTubeVideoID = regexp.MustCompile(`^[A-Za-z0-9_-]{6,20}$`)
+
+func (youTubePolicy) Validate(source Source) error {
+	if !youTubeVideoID.MatchString(source.VideoID) {
+		return fmt.Errorf("%q is not a YouTube video id", source.VideoID)
+	}
+	return nil
+}
+func (youTubePolicy) Stagings() []StagingMode {
+	return []StagingMode{StagingBigScreen, StagingSingerBesideScreen}
+}
+
+type licensedAudioPolicy struct{}
+
+func (licensedAudioPolicy) Validate(source Source) error { return validateMediaURL(source.URL) }
+func (licensedAudioPolicy) Stagings() []StagingMode      { return []StagingMode{StagingSingerSolo} }
+
+type licensedVideoPolicy struct{}
+
+func (licensedVideoPolicy) Validate(source Source) error { return validateMediaURL(source.URL) }
+func (licensedVideoPolicy) Stagings() []StagingMode {
+	return []StagingMode{StagingBigScreen, StagingSingerBesideScreen, StagingBlendedVideo}
+}
+
+type synthesizedPolicy struct{}
+
+var arrangementKeys = []string{"rain_waltz", "moon_bolero", "late_ballad"}
+
+func (synthesizedPolicy) Validate(source Source) error {
+	if !slices.Contains(arrangementKeys, source.ArrangementKey) {
+		return fmt.Errorf("unknown arrangement %q", source.ArrangementKey)
+	}
+	return nil
+}
+func (synthesizedPolicy) Stagings() []StagingMode { return []StagingMode{StagingSingerSolo} }
+
+// Media is served from this site or over HTTPS, never from a plain HTTP host.
+func validateMediaURL(address string) error {
+	parsed, err := url.Parse(address)
+	if err != nil || address == "" {
+		return fmt.Errorf("%q is not a media address", address)
+	}
+	isLocalPath := parsed.Scheme == "" && parsed.Host == "" && strings.HasPrefix(parsed.Path, "/")
+	if parsed.Scheme != "https" && !isLocalPath {
+		return fmt.Errorf("%q must use https or a path on this site", address)
+	}
+	return nil
+}

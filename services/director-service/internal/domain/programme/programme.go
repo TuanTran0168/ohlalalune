@@ -1,0 +1,171 @@
+// Package programme turns what a person planned for an evening into a timeline.
+package programme
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/scene"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+)
+
+type Programme struct {
+	Title               string
+	Mode                show.Mode
+	SceneryKeys         []string
+	Seed                int64
+	StartsAt            time.Time
+	DoorsOpenBefore     time.Duration
+	Performances        []PlannedPerformance
+	RunningOrder        []PlannedSegment
+	RequestableSongKeys []string
+}
+
+type PlannedPerformance struct {
+	Key  string
+	Mood scene.Mood
+	show.Performance
+}
+
+type PlannedSegment struct {
+	Kind          show.SegmentKind
+	SongKey       string
+	StagingMode   show.StagingMode
+	Duration      time.Duration
+	IsRequestSlot bool
+	Caption       string
+}
+
+const (
+	defaultBlackout  = 4 * time.Second
+	defaultWalkOn    = 6 * time.Second
+	defaultInterlude = 12 * time.Second
+	defaultFinale    = 20 * time.Second
+	shortestSong     = 10 * time.Second
+)
+
+var defaultDurations = map[show.SegmentKind]time.Duration{
+	show.SegmentBlackout: defaultBlackout, show.SegmentWalkOn: defaultWalkOn,
+	show.SegmentInterlude: defaultInterlude, show.SegmentFinale: defaultFinale,
+}
+
+// Compile reports every mistake it finds. The performances it returns, keyed by
+// their new identifiers, include the ones that can only be requested.
+func Compile(plan Programme, newID func() string) (timeline show.Timeline, requestable map[string]show.Performance, err error) {
+	var problems []error
+	reject := func(format string, arguments ...any) { problems = append(problems, fmt.Errorf(format, arguments...)) }
+
+	if plan.Title == "" {
+		reject("the programme needs a title")
+	}
+	if plan.Mode != show.ModeOnce && plan.Mode != show.ModeLoop {
+		reject("mode %q must be %q or %q", plan.Mode, show.ModeOnce, show.ModeLoop)
+	}
+	if len(plan.SceneryKeys) == 0 {
+		reject("the programme needs at least one scenery")
+	}
+	if len(plan.RunningOrder) == 0 {
+		reject("the running order is empty")
+	}
+	scenes := map[string]show.Scene{}
+	for _, key := range plan.SceneryKeys {
+		compiled, sceneErr := scene.Compile(key, plan.Seed, plan.StartsAt)
+		if sceneErr != nil {
+			problems = append(problems, sceneErr)
+		}
+		scenes[key] = compiled
+	}
+
+	byKey, identifiers := map[string]show.Performance{}, map[string]string{}
+	for _, planned := range plan.Performances {
+		performance, performanceErr := compilePerformance(planned)
+		if performanceErr != nil {
+			reject("song %q: %w", planned.Key, performanceErr)
+		}
+		if _, isDuplicate := byKey[planned.Key]; isDuplicate || planned.Key == "" {
+			reject("song key %q is empty or used twice", planned.Key)
+		}
+		byKey[planned.Key], identifiers[planned.Key] = performance, newID()
+	}
+
+	segments, performances := []show.Segment{}, map[string]show.Performance{}
+	for index, planned := range plan.RunningOrder {
+		segment, segmentErr := compileSegment(planned, plan.Mode, byKey)
+		if segmentErr != nil {
+			reject("running order %d: %w", index+1, segmentErr)
+			continue
+		}
+		segment.ID = fmt.Sprintf("s%d", index+1)
+		if planned.Kind == show.SegmentSong {
+			segment.PerformanceID = identifiers[planned.SongKey]
+			performances[segment.PerformanceID] = byKey[planned.SongKey]
+		}
+		segments = append(segments, segment)
+	}
+	show.LayOut(segments)
+
+	requestable = map[string]show.Performance{}
+	for _, key := range plan.RequestableSongKeys {
+		performance, known := byKey[key]
+		if !known {
+			reject("requestable song %q is not defined", key)
+			continue
+		}
+		requestable[identifiers[key]] = performance
+	}
+	if err := errors.Join(problems...); err != nil {
+		return show.Timeline{}, nil, err
+	}
+	startsAt := plan.StartsAt.UTC().Truncate(time.Millisecond)
+	return show.Timeline{
+		ShowID: newID(), Revision: 1, Title: plan.Title, Status: show.StatusScheduled, Mode: plan.Mode,
+		SceneryKeys: plan.SceneryKeys, Scenes: scenes, DoorsOpenAt: startsAt.Add(-plan.DoorsOpenBefore), StartsAt: startsAt,
+		Segments: segments, Performances: performances,
+	}, requestable, nil
+}
+
+func compilePerformance(planned PlannedPerformance) (show.Performance, error) {
+	performance := planned.Performance
+	if performance.Title == "" {
+		return performance, errors.New("a title is missing")
+	}
+	if performance.Duration < shortestSong {
+		return performance, fmt.Errorf("the duration must be at least %v", shortestSong)
+	}
+	if err := performance.Validate(); err != nil {
+		return performance, err
+	}
+	lighting, err := scene.ComposeLighting(planned.Mood, performance.BeatsPerMinute, performance.Duration)
+	performance.Lighting = lighting
+	return performance, err
+}
+
+func compileSegment(planned PlannedSegment, mode show.Mode, songs map[string]show.Performance) (show.Segment, error) {
+	segment := show.Segment{Kind: planned.Kind, Duration: planned.Duration, StagingMode: planned.StagingMode, IsRequestSlot: planned.IsRequestSlot, Caption: planned.Caption}
+	if planned.Kind != show.SegmentSong {
+		fallback, known := defaultDurations[planned.Kind]
+		if !known {
+			return segment, fmt.Errorf("unknown kind %q", planned.Kind)
+		}
+		if segment.Duration <= 0 {
+			segment.Duration = fallback
+		}
+		if planned.IsRequestSlot || planned.StagingMode != "" || planned.SongKey != "" {
+			return segment, errors.New("only a song can be staged or requested")
+		}
+		return segment, nil
+	}
+	performance, known := songs[planned.SongKey]
+	if !known {
+		return segment, fmt.Errorf("song %q is not defined", planned.SongKey)
+	}
+	if planned.IsRequestSlot && mode == show.ModeLoop {
+		return segment, errors.New("an always-open room has no request slots")
+	}
+	segment.Duration = performance.Duration
+	if segment.StagingMode == "" {
+		segment.StagingMode = performance.PreferredStaging("")
+	}
+	return segment, performance.CheckStaging(segment.StagingMode)
+}

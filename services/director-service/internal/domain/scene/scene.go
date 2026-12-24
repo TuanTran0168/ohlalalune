@@ -1,0 +1,140 @@
+// Package scene turns a scenery, a seed and a date into the exact look of one
+// evening. The same input always gives the same evening.
+package scene
+
+import (
+	"errors"
+	"fmt"
+	"hash/fnv"
+	"math"
+	"math/rand/v2"
+	"slices"
+	"time"
+
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+)
+
+var ErrUnknownScenery = errors.New("unknown scenery")
+
+type weatherChoice struct {
+	kind             string
+	minimum, maximum float64
+}
+
+// profile is the range within which one scenery may vary between evenings.
+type profile struct {
+	weathers     []weatherChoice
+	costumes     []string
+	flowers      []string
+	ambiences    []string
+	accentColors []string
+}
+
+var profiles = map[string]profile{
+	"velvet_room": {
+		weathers:     []weatherChoice{{"smoke", 0.15, 0.4}, {"clear", 0, 0}},
+		costumes:     []string{"crimson_ao_dai", "midnight_gown", "ivory_ao_dai"},
+		flowers:      []string{"red_rose", "white_lotus"},
+		ambiences:    []string{"murmuring_guests"},
+		accentColors: []string{"#e8a96b", "#d98a5b", "#f0c088"},
+	},
+	"moonlit_wharf": {
+		weathers:     []weatherChoice{{"mist", 0.2, 0.5}, {"fireflies", 0.3, 0.7}, {"clear", 0, 0}},
+		costumes:     []string{"ivory_ao_dai", "emerald_gown"},
+		flowers:      []string{"white_lotus", "lavender"},
+		ambiences:    []string{"river_night"},
+		accentColors: []string{"#ffd9a0", "#f5e3b8", "#bcd6ff"},
+	},
+	"pine_hill": {
+		weathers:     []weatherChoice{{"mist", 0.4, 0.8}, {"fireflies", 0.2, 0.5}},
+		costumes:     []string{"emerald_gown", "ivory_ao_dai"},
+		flowers:      []string{"yellow_daisy", "lavender"},
+		ambiences:    []string{"pine_wind"},
+		accentColors: []string{"#ffcf8a", "#e9b872"},
+	},
+	"rainy_rooftop": {
+		weathers:     []weatherChoice{{"rain", 0.3, 0.8}},
+		costumes:     []string{"midnight_gown", "crimson_ao_dai"},
+		flowers:      []string{"red_rose", "lavender"},
+		ambiences:    []string{"city_rain"},
+		accentColors: []string{"#ff9ec7", "#8fd3ff"},
+	},
+	"lantern_porch": {
+		weathers:     []weatherChoice{{"petals", 0.2, 0.6}, {"clear", 0, 0}},
+		costumes:     []string{"crimson_ao_dai", "ivory_ao_dai"},
+		flowers:      []string{"yellow_daisy", "red_rose"},
+		ambiences:    []string{"night_street"},
+		accentColors: []string{"#ffb35c", "#ff8f5c"},
+	},
+	"jazz_cellar": {
+		weathers:     []weatherChoice{{"smoke", 0.3, 0.6}},
+		costumes:     []string{"midnight_gown", "emerald_gown"},
+		flowers:      []string{"red_rose"},
+		ambiences:    []string{"bar_counter"},
+		accentColors: []string{"#7fb2ff", "#c9a2ff", "#f2b36b"},
+	},
+}
+
+const (
+	lowestMoon  = 0.35
+	highestMoon = 0.85
+	// maximumCrowdSeed stays far inside what JavaScript numbers hold exactly.
+	maximumCrowdSeed = 1 << 31
+)
+
+func Compile(sceneryKey string, seed int64, evening time.Time) (show.Scene, error) {
+	chosen, known := profiles[sceneryKey]
+	if !known {
+		return show.Scene{}, fmt.Errorf("%w: %q", ErrUnknownScenery, sceneryKey)
+	}
+	random := rand.New(rand.NewPCG(uint64(seed), hash(sceneryKey)))
+	weather := pick(random, chosen.weathers)
+	return show.Scene{
+		WeatherKind:      weather.kind,
+		WeatherIntensity: round(weather.minimum + random.Float64()*(weather.maximum-weather.minimum)),
+		MoonPhase:        round(MoonPhase(evening)),
+		MoonAltitude:     round(lowestMoon + random.Float64()*(highestMoon-lowestMoon)),
+		CostumeKey:       pick(random, chosen.costumes),
+		FlowerKey:        pick(random, chosen.flowers),
+		AmbienceKey:      pick(random, chosen.ambiences),
+		AccentColor:      pick(random, chosen.accentColors),
+		CrowdSeed:        random.Int64N(maximumCrowdSeed),
+	}, nil
+}
+
+// Keys lists every scenery in a stable order.
+func Keys() []string {
+	keys := make([]string, 0, len(profiles))
+	for key := range profiles {
+		keys = append(keys, key)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+var knownNewMoon = time.Date(2000, 1, 6, 18, 14, 0, 0, time.UTC)
+
+const synodicMonth = 29.530588853 * 24 * float64(time.Hour)
+
+// MoonPhase is 0 at the new moon and 0.5 at the full moon.
+func MoonPhase(at time.Time) float64 {
+	phase := math.Mod(float64(at.Sub(knownNewMoon))/synodicMonth, 1)
+	if phase < 0 {
+		phase++
+	}
+	return phase
+}
+
+func pick[Value any](random *rand.Rand, values []Value) Value {
+	return values[random.IntN(len(values))]
+}
+
+const decimals = 1000
+
+func round(value float64) float64 { return math.Round(value*decimals) / decimals }
+
+func hash(text string) uint64 {
+	hasher := fnv.New64a()
+	_, _ = hasher.Write([]byte(text))
+	return hasher.Sum64()
+}
