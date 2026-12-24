@@ -32,7 +32,7 @@ func (library ComposedLibrary) List(ctx context.Context) ([]ProgrammeEntry, erro
 	if err != nil {
 		return nil, err
 	}
-	archive, err := archiveOf(ctx, library.Work.Direct(), drafts...)
+	archive, err := archiveOf(ctx, library.Work.Direct(), recordingsOf(drafts...))
 	if err != nil {
 		return nil, err
 	}
@@ -54,19 +54,22 @@ func (library ComposedLibrary) Find(ctx context.Context, key string) (programme.
 	if err != nil {
 		return programme.Programme{}, err
 	}
-	archive, err := archiveOf(ctx, library.Work.Direct(), stored)
+	archive, err := archiveOf(ctx, library.Work.Direct(), stored.Draft.RecordingIDs())
 	if err != nil {
 		return programme.Programme{}, err
 	}
 	return stored.Draft.Plan(stored.Seed, archive)
 }
 
-// archiveOf finds the recordings that the drafts need.
-func archiveOf(ctx context.Context, stores Stores, drafts ...StoredDraft) (map[string]recording.Recording, error) {
-	var recordingIDs []string
+func recordingsOf(drafts ...StoredDraft) (recordingIDs []string) {
 	for _, stored := range drafts {
 		recordingIDs = append(recordingIDs, stored.Draft.RecordingIDs()...)
 	}
+	return recordingIDs
+}
+
+// archiveOf finds the recordings by identifier. Unknown ones are left out.
+func archiveOf(ctx context.Context, stores Stores, recordingIDs []string) (map[string]recording.Recording, error) {
 	found, err := stores.Recordings.ListByIDs(ctx, recordingIDs)
 	archive := make(map[string]recording.Recording, len(found))
 	for _, item := range found {
@@ -133,7 +136,7 @@ func (composer Composer) Compose(ctx context.Context, member staff.Member, draft
 }
 
 func (composer Composer) rehearse(ctx context.Context, stores Stores, stored StoredDraft, now time.Time) error {
-	archive, err := archiveOf(ctx, stores, stored)
+	archive, err := archiveOf(ctx, stores, stored.Draft.RecordingIDs())
 	if err != nil {
 		return err
 	}
@@ -142,10 +145,8 @@ func (composer Composer) rehearse(ctx context.Context, stores Stores, stored Sto
 		return err
 	}
 	plan.StartsAt = now
-	if _, err := programme.Compile(plan, composer.Identifiers.NewID); err != nil {
-		return errors.Join(programme.ErrInvalidDraft, err)
-	}
-	return nil
+	_, err = programme.Compile(plan, composer.Identifiers.NewID)
+	return err
 }
 
 // Remove leaves the shows alone that were scheduled from the programme.

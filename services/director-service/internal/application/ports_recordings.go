@@ -32,7 +32,8 @@ type RecordingStore interface {
 	// Hold keeps the recordings from being removed until the transaction ends. It
 	// returns recording.ErrNotReady when one of them cannot be played.
 	Hold(ctx context.Context, recordingIDs []string) error
-	// KeepForShow needs the recordings to be held.
+	// KeepForShow needs the recordings to be held. A show keeps exactly these:
+	// others that it kept before may be removed from now on.
 	KeepForShow(ctx context.Context, showID string, recordingIDs []string) error
 
 	ListOverdue(ctx context.Context, uploadingSince, processingSince time.Time, limit int) ([]string, error)

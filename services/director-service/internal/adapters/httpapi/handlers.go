@@ -87,6 +87,7 @@ type showSummary struct {
 	StartsAtMilliseconds    int64    `json:"startsAtMilliseconds"`
 	DurationMilliseconds    int64    `json:"durationMilliseconds"`
 	SongTitles              []string `json:"songTitles"`
+	CurrentSongTitle        string   `json:"currentSongTitle,omitempty"`  // of an always-open room
 	TicketPricePoints       int64    `json:"ticketPricePoints,omitempty"` // missing when the show is free
 	TicketsRemaining        *int     `json:"ticketsRemaining,omitempty"`
 }
@@ -100,6 +101,9 @@ func summarise(listed application.ListedShow, now time.Time) showSummary {
 		DoorsOpenAtMilliseconds: timeline.DoorsOpenAt.UnixMilli(), StartsAtMilliseconds: timeline.StartsAt.UnixMilli(),
 		DurationMilliseconds: timeline.TotalDuration().Milliseconds(), SongTitles: songTitles(timeline),
 	}
+	if timeline.Mode == show.ModeLoop {
+		summary.CurrentSongTitle = currentSongTitle(timeline, now)
+	}
 	if sale := listed.Sale; sale != nil {
 		remaining := 0
 		if sale.IsOpen {
@@ -110,10 +114,25 @@ func summarise(listed application.ListedShow, now time.Time) showSummary {
 	return summary
 }
 
+// currentSongTitle is the next song during a pause, and empty when nothing follows.
+func currentSongTitle(timeline show.Timeline, now time.Time) string {
+	cue := timeline.Resolve(now)
+	if cue.Current.PerformanceID != "" {
+		return timeline.Performances[cue.Current.PerformanceID].Title
+	}
+	if cue.Next != nil {
+		return timeline.Performances[cue.Next.PerformanceID].Title
+	}
+	return ""
+}
+
+// songTitles names every song once, although a round of a music room has it
+// several times.
 func songTitles(timeline show.Timeline) []string {
-	titles := []string{}
+	titles, known := []string{}, map[string]bool{}
 	for _, segment := range timeline.Segments {
-		if segment.Kind == show.SegmentSong && !segment.IsRequestSlot {
+		if segment.Kind == show.SegmentSong && !segment.IsRequestSlot && !known[segment.PerformanceID] {
+			known[segment.PerformanceID] = true
 			titles = append(titles, timeline.Performances[segment.PerformanceID].Title)
 		}
 	}

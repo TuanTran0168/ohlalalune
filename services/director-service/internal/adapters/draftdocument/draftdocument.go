@@ -28,19 +28,39 @@ type Song struct {
 	CaptionAfter   string `json:"captionAfter,omitempty"`
 }
 
+// Room is RoomDraft of openapi.yaml.
+type Room struct {
+	Title       string   `json:"title"`
+	SceneryKeys []string `json:"sceneryKeys"`
+	Songs       []Song   `json:"songs"`
+}
+
+func OfRoom(draft programme.RoomDraft) Room {
+	return Room{Title: draft.Title, SceneryKeys: draft.SceneryKeys, Songs: songsOf(draft.Songs)}
+}
+
+func ToRoom(document Room) programme.RoomDraft {
+	return programme.RoomDraft{Title: document.Title, SceneryKeys: document.SceneryKeys, Songs: toSongs(document.Songs)}
+}
+
 func Of(draft programme.Draft) Document {
 	document := Document{
 		Title: draft.Title, SceneryKeys: draft.SceneryKeys, OpeningCaption: draft.OpeningCaption, ClosingCaption: draft.ClosingCaption,
-		Songs: make([]Song, len(draft.Songs)),
-	}
-	for index, song := range draft.Songs {
-		document.Songs[index] = songOf(song)
+		Songs: songsOf(draft.Songs),
 	}
 	if draft.Encore != nil {
 		encore := songOf(*draft.Encore)
 		document.Encore = &encore
 	}
 	return document
+}
+
+func songsOf(drafts []programme.DraftSong) []Song {
+	songs := make([]Song, len(drafts))
+	for index, song := range drafts {
+		songs[index] = songOf(song)
+	}
+	return songs
 }
 
 func songOf(song programme.DraftSong) Song {
@@ -53,16 +73,21 @@ func songOf(song programme.DraftSong) Song {
 func ToDraft(document Document) programme.Draft {
 	draft := programme.Draft{
 		Title: document.Title, SceneryKeys: document.SceneryKeys, OpeningCaption: document.OpeningCaption, ClosingCaption: document.ClosingCaption,
-		Songs: make([]programme.DraftSong, len(document.Songs)),
-	}
-	for index, song := range document.Songs {
-		draft.Songs[index] = toSong(song)
+		Songs: toSongs(document.Songs),
 	}
 	if document.Encore != nil {
 		encore := toSong(*document.Encore)
 		draft.Encore = &encore
 	}
 	return draft
+}
+
+func toSongs(songs []Song) []programme.DraftSong {
+	drafts := make([]programme.DraftSong, len(songs))
+	for index, song := range songs {
+		drafts[index] = toSong(song)
+	}
+	return drafts
 }
 
 func toSong(song Song) programme.DraftSong {

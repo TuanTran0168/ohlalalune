@@ -129,7 +129,10 @@ func (store recordingStore) Hold(ctx context.Context, recordingIDs []string) err
 }
 
 func (store recordingStore) KeepForShow(ctx context.Context, showID string, recordingIDs []string) error {
-	_, err := store.connection.Exec(ctx, `INSERT INTO show_recordings (show_id, recording_id) SELECT $1, unnest($2::text[]::uuid[])`, showID, recordingIDs)
+	if _, err := store.connection.Exec(ctx, `DELETE FROM show_recordings WHERE show_id = $1 AND recording_id <> ALL($2::text[]::uuid[])`, showID, recordingIDs); err != nil {
+		return err
+	}
+	_, err := store.connection.Exec(ctx, `INSERT INTO show_recordings (show_id, recording_id) SELECT $1, unnest($2::text[]::uuid[]) ON CONFLICT DO NOTHING`, showID, recordingIDs)
 	return err
 }
 

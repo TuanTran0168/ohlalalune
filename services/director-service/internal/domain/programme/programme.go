@@ -80,7 +80,7 @@ var defaultDurations = map[show.SegmentKind]time.Duration{
 	show.SegmentInterlude: defaultInterlude, show.SegmentFinale: defaultFinale,
 }
 
-// Compile reports every mistake it finds.
+// Compile reports every mistake it finds, all of them as ErrInvalidDraft.
 func Compile(plan Programme, newID func() string) (Evening, error) {
 	var problems []error
 	reject := func(format string, arguments ...any) { problems = append(problems, fmt.Errorf(format, arguments...)) }
@@ -157,7 +157,7 @@ func Compile(plan Programme, newID func() string) (Evening, error) {
 		requestable[identifiers[key]] = performance
 	}
 	if err := errors.Join(problems...); err != nil {
-		return Evening{}, err
+		return Evening{}, fmt.Errorf("%w: %w", ErrInvalidDraft, err)
 	}
 	startsAt := plan.StartsAt.UTC().Truncate(time.Millisecond)
 	timeline := show.Timeline{

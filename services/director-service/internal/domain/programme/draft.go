@@ -51,8 +51,8 @@ const (
 // houseTempos are beats per minute.
 var houseTempos = map[string]int{"rain_waltz": 96, "moon_bolero": 90, "late_ballad": 68}
 
-// ErrInvalidDraft wraps everything that is wrong with a draft.
-var ErrInvalidDraft = errors.New("the evening cannot be performed like this")
+// ErrInvalidDraft wraps everything that is wrong with what a person planned.
+var ErrInvalidDraft = errors.New("this cannot be performed")
 
 // RecordingIDs names every recording once.
 func (draft Draft) RecordingIDs() []string {
@@ -110,6 +110,10 @@ func (draft Draft) check() error {
 	if len(draft.Songs) == 0 || len(draft.Songs) > maximumSongs {
 		return fmt.Errorf("an evening has 1 to %d songs", maximumSongs)
 	}
+	return draft.checkTexts()
+}
+
+func (draft Draft) checkTexts() error {
 	if strings.TrimSpace(draft.Title) == "" || utf8.RuneCountInString(draft.Title) > longestTitle {
 		return errors.New("the title is missing or too long")
 	}

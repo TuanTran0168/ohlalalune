@@ -12,6 +12,7 @@ import (
 const (
 	maintenanceEvery    = time.Hour
 	seatKeptWithoutSign = 12 * time.Hour
+	emptyTableKeptFor   = 24 * time.Hour
 	outboxKeptFor       = 24 * time.Hour
 	maintenanceLimit    = 10 * time.Minute
 )
@@ -54,6 +55,23 @@ func (maintenance Maintenance) Tidy(ctx context.Context) error {
 	for _, seat := range seats {
 		seatsErr = errors.Join(seatsErr, maintenance.Tables.freeSeat(ctx, seat.TableID, seat.GuestID))
 	}
+	tablesErr := maintenance.clearTables(ctx, now.Add(-emptyTableKeptFor))
 	_, guestsErr := maintenance.Work.Direct().Guests.Forget(ctx, now.Add(-guest.ForgetAfter))
-	return errors.Join(outboxErr, seatsErr, guestsErr)
+	return errors.Join(outboxErr, seatsErr, tablesErr, guestsErr)
+}
+
+// clearTables is for rooms that never close: every realtime server remembers
+// each of their tables until somebody tells it to forget.
+func (maintenance Maintenance) clearTables(ctx context.Context, unchangedSince time.Time) error {
+	tables, err := maintenance.Work.Direct().Tables.ListEmpty(ctx, unchangedSince)
+	for _, table := range tables {
+		err = errors.Join(err, maintenance.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
+			isDeleted, err := stores.Tables.DeleteEmpty(ctx, table.TableID)
+			if err != nil || !isDeleted {
+				return err
+			}
+			return stores.Announcer.TableRetired(ctx, table.ShowID, table.TableID)
+		}))
+	}
+	return err
 }
