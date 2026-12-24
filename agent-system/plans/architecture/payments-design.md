@@ -110,8 +110,10 @@ Mỗi lần đổi trạng thái để lại một dòng trong `payment_trail`, 
 |---|---|
 | `domain/payment` | Máy trạng thái và "việc tiếp theo là gì" (`Errand`). Không biết Stripe, không biết database |
 | `application` | `TakePaymentCommand`, `Clerk` (làm các việc với cổng), `Reconciler`; port `Gateway` |
-| `adapters/stripe` | HTTP tới Stripe, kiểm chữ ký |
-| `adapters/postgres`, `kafka`, `httpapi` | Lưu trữ, tin nhắn, cửa nhận tin báo |
+| `adapters/stripe` | HTTP tới Stripe, cửa nhận tin báo và kiểm chữ ký |
+| `adapters/postgres`, `kafka` | Lưu trữ, tin nhắn |
+
+Bên Director, `application/cashier.go` có hai cách trả: `pointCashier` và `cardCashier`. Saga gọi `Charge`, `StopCharge`, `PayBack` mà không biết đang dùng cách nào. Thời gian chờ của từng cách nằm trong một bảng ở `domain/ticketing/method.go`.
 
 Mỗi mẫu thiết kế ở đây chặn một lỗi cụ thể:
 
@@ -167,8 +169,8 @@ stripe listen --forward-to localhost:42300/api/v1/payment-notifications
 | Hàm thuần | Mọi cặp trạng thái và tin; 2.000 lượt trộn ngẫu nhiên: tiền thu trừ tiền hoàn bằng vé đang có |
 | Adapter Stripe | Chạy với máy chủ giả: đúng tham số, mã chống trùng, lỗi tạm và lỗi hẳn, chữ ký sai, tin cũ |
 | Postgres thật | Hai bản cùng nhận việc; tin báo đến giữa lúc đang hỏi; lệnh lặp |
-| Cả stack | Khách trả thẻ và vào phòng; bỏ giữa chừng; hủy đêm |
-| Diễn tập hỏng | Mất mọi tin báo, cổng treo, giết Ví giữa lúc đang trả; rồi đối soát phải bằng 0 lệch |
+| Cả stack | Khách bỏ giữa chừng, thẻ bị từ chối, trả lại bằng thẻ khác, rồi đêm bị hủy và tiền hoàn lại |
+| Diễn tập hỏng, `./run.sh chaos-payments` | Mất mọi tin báo; bỏ vé rồi vẫn trả; giết Ví lúc có đơn; hủy đêm khi cổng sập và giết Director; ngân hàng từ chối nhận lại tiền. Kết thúc phải đếm đúng chỗ và đối soát 0 lệch |
 
 ## 12. Nguồn
 

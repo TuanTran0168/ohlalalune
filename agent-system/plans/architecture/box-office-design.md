@@ -259,11 +259,10 @@ Outbox, relay và bên gửi Kafka giờ có hai người dùng thật (Director
 | Thưởng điểm khi nghe hết bài | Khi quà chào mừng không đủ |
 | Chọn chỗ ngồi khi mua vé | Khi khách hỏi; bàn vẫn chọn sau khi vào |
 | Xác thực hai bước cho quản trị | Trước khi mở công khai |
-| Soạn chương trình trên web | Khi có người vận hành không dùng được file |
 
 ## 15. Khi chuyển sang tiền thật
 
-Hôm nay chỉ dùng điểm. Hướng đã chọn cho sau này là **trả tiền thẳng cho từng vé**, cổng thanh toán nằm sau service Ví. Chưa có dòng code nào cho phần này.
+Từ 25/12/2026 phần này đã có code: xem [Trả tiền thẻ cho vé](payments-design.md). Khách **trả thẳng cho từng vé** qua Stripe ở chế độ thử, cổng nằm sau service Ví. Bảng dưới là dự tính ban đầu, giữ lại để so.
 
 | Phần | Hôm nay | Khi dùng tiền thật |
 |---|---|---|

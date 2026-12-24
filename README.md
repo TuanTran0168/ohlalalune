@@ -8,12 +8,12 @@ Everybody in the room hears the same moment of the same song.
 
 - **Music** from YouTube, from recordings the house uploads, or from a small band played by the browser.
 - **A room that reacts.** Clap, light your phone, throw flowers, raise a glass, share a table, chat and talk.
-- **Whole evenings.** Buy a ticket with points, ask for a song, call the singer back, and live through the night again later.
+- **Whole evenings.** Buy a ticket with points or, in test mode, by card, ask for a song, call the singer back, and live through the night again later.
 - **An office for the staff** to upload recordings, compose evenings and sell tickets.
 
 ## Architecture
 
-![Five layers. App: the guest lounge and the staff office. Entry: Caddy. Service: Director, Realtime, Wallet, Media and LiveKit. Message: Kafka. Database: one storage for each service](docs/images/architecture.svg)
+![Five layers. App: the guest lounge and the staff office. Entry: Caddy. Service: Director, Realtime, Wallet, Media, with LiveKit and Stripe beside them. Message: Kafka. Database: one storage for each service](docs/images/architecture.svg)
 
 Solid lines are calls and messages, dashed lines are a service and its own storage.
 Two lines are left out: the Director keeps its rate limits in Redis, and signs
@@ -25,7 +25,7 @@ uploads so that browsers send files straight to the object store.
 | **Entry** | [Caddy](infra/README.md) | One address, so cookies stay first-party | Nobody gets in |
 | **Service** | [Director](services/director-service/README.md), Go | Decides: shows, tables, tickets, the office | The show goes on, nothing can be changed |
 | | [Realtime](services/realtime-service/README.md), Rust | Tells every guest at the same moment | Guests move to another instance, the music plays on |
-| | [Wallet](services/wallet-service/README.md), Go | Moves points, each order exactly once | Orders wait and are finished later |
+| | [Wallet](services/wallet-service/README.md), Go | Moves points and takes cards, each order exactly once | Orders wait and are finished later |
 | | [Media](services/media-service/README.md), Go, ffmpeg | Makes recordings playable everywhere | New recordings wait |
 | **Message** | Kafka | Carries state and events between services | Changes wait in the database |
 | **Database** | PostgreSQL × 2, Redis, S3 | Each service has its own, nobody reads the tables of another | Its service waits |
@@ -102,6 +102,10 @@ sequenceDiagram
   D->>D: issue the ticket, or free the place
   Note over D,W: No answer in time: the place is freed, and a late payment is paid back
 ```
+
+Paying by card walks the same steps, only slower. The Wallet then asks a payment
+gateway, and [never believes a notification](services/wallet-service/README.md#paying-by-card)
+without asking back.
 
 More of the same: [uploading a recording](services/media-service/README.md),
 [everything that can go wrong with a ticket](services/wallet-service/README.md#buying-a-ticket),
