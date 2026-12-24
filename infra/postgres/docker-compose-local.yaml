@@ -13,5 +13,22 @@ services:
       timeout: 3s
       retries: 30
 
+  # The wallet has its own database and account on this server. An init script
+  # would not do: Postgres runs those only on an empty volume.
+  postgres-wallet-database:
+    image: postgres:17-alpine
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      WALLET_USER: ${WALLET_POSTGRES_USER}
+      WALLET_PASSWORD: ${WALLET_POSTGRES_PASSWORD}
+      WALLET_DATABASE: ${WALLET_POSTGRES_DB}
+    volumes: ["./create-wallet-database.sh:/create-wallet-database.sh:ro"]
+    command: ["sh", "/create-wallet-database.sh"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
 volumes:
   postgres-data:

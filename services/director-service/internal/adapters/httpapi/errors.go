@@ -9,8 +9,11 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/moderation"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/points"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/songrequest"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
 	"github.com/TuanTran0168/ohlalalune/shared/go/resilience"
 )
 
@@ -47,11 +50,36 @@ var problems = []problem{
 	{moderation.ErrUnknownReason, http.StatusBadRequest, "unknown_reason"},
 	{moderation.ErrOwnMessage, http.StatusBadRequest, "own_message"},
 	{moderation.ErrTooManyBlocks, http.StatusConflict, "too_many_blocks"},
+	{show.ErrAlreadyOver, http.StatusConflict, "already_over"},
+	{ticketing.ErrNoSale, http.StatusNotFound, "no_ticket_sale"},
+	{ticketing.ErrTicketRequired, http.StatusForbidden, "ticket_required"},
+	{ticketing.ErrOrderNotFound, http.StatusNotFound, "order_not_found"},
+	{ticketing.ErrAlreadyOrdered, http.StatusConflict, "already_ordered"},
+	{ticketing.ErrSaleClosed, http.StatusConflict, "sale_closed"},
+	{ticketing.ErrSoldOut, http.StatusConflict, "sold_out"},
+	{ticketing.ErrPriceChanged, http.StatusConflict, "price_changed"},
+	{ticketing.ErrTicketTorn, http.StatusConflict, "ticket_torn"},
+	{ticketing.ErrTooLateToReturn, http.StatusConflict, "too_late_to_return"},
+	{ticketing.ErrNothingToReturn, http.StatusConflict, "nothing_to_return"},
+	{ticketing.ErrInvalidSale, http.StatusBadRequest, "invalid_sale"},
+	{ticketing.ErrCapacityTooSmall, http.StatusConflict, "capacity_too_small"},
+	{ticketing.ErrLoopIsFree, http.StatusConflict, "loop_is_free"},
+	{ticketing.ErrSaleTooLate, http.StatusConflict, "sale_too_late"},
+	{ticketing.ErrYouTubeIsFree, http.StatusConflict, "youtube_is_free"},
+	{application.ErrVoucherInvalid, http.StatusNotFound, "voucher_invalid"},
+	{application.ErrVoucherUsed, http.StatusConflict, "voucher_used"},
+	{points.ErrInvalidVoucher, http.StatusBadRequest, "invalid_voucher_terms"},
+	{application.ErrProgrammeNotFound, http.StatusNotFound, "programme_not_found"},
+	{application.ErrInvalidStart, http.StatusBadRequest, "invalid_start"},
+	{application.ErrWrongLogin, http.StatusUnauthorized, "wrong_login"},
+	{application.ErrStaffUnknown, http.StatusUnauthorized, "no_staff_session"},
+	{application.ErrNotPermitted, http.StatusForbidden, "not_permitted"},
 	{application.ErrShowNotFound, http.StatusNotFound, "show_not_found"},
 	{application.ErrTableNotFound, http.StatusNotFound, "table_not_found"},
 	{application.ErrGuestUnknown, http.StatusNotFound, "guest_not_found"},
 	{application.ErrMessageNotFound, http.StatusNotFound, "message_not_found"},
 	{application.ErrShowOver, http.StatusGone, "show_over"},
+	{application.ErrDoorsClosed, http.StatusConflict, "doors_closed"},
 	{application.ErrNotSeated, http.StatusForbidden, "not_seated"},
 	{application.ErrMayNotTalk, http.StatusForbidden, "may_not_talk"},
 	{application.ErrRateLimited, http.StatusTooManyRequests, "rate_limited"},

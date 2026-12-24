@@ -17,6 +17,7 @@ x-director: &director
     LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
     LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
     MEDIA_DIRECTORY: /media
+    PROGRAMME_DIRECTORY: /workspace/programmes
   volumes:
     - ../..:/workspace
     - go-modules:/go/pkg/mod

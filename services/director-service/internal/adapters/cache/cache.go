@@ -4,6 +4,7 @@ package cache
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
 )
 
 const (
@@ -70,6 +72,43 @@ func (loader *Loader[Value]) keep(key string, value Value) {
 		clear(loader.entries)
 	}
 	loader.entries[key] = entry[Value]{value: value, expiresAt: time.Now().Add(Lifetime)}
+}
+
+type Sales struct {
+	single *Loader[saleAnswer]
+	list   *Loader[map[string]ticketing.Sale]
+}
+
+// saleAnswer also remembers that a show sells no tickets: that is the answer
+// for most shows, and every guest at the door asks.
+type saleAnswer struct {
+	sale   ticketing.Sale
+	exists bool
+}
+
+func NewSales(source application.SaleReader) *Sales {
+	return &Sales{
+		single: NewLoader(func(ctx context.Context, showID string) (saleAnswer, error) {
+			sale, err := source.FindSale(ctx, showID)
+			if errors.Is(err, ticketing.ErrNoSale) {
+				return saleAnswer{}, nil
+			}
+			return saleAnswer{sale, err == nil}, err
+		}),
+		list: NewLoader(func(ctx context.Context, _ string) (map[string]ticketing.Sale, error) { return source.ListSales(ctx) }),
+	}
+}
+
+func (sales *Sales) FindSale(ctx context.Context, showID string) (ticketing.Sale, error) {
+	answer, err := sales.single.Get(ctx, showID)
+	if err == nil && !answer.exists {
+		err = ticketing.ErrNoSale
+	}
+	return answer.sale, err
+}
+
+func (sales *Sales) ListSales(ctx context.Context) (map[string]ticketing.Sale, error) {
+	return sales.list.Get(ctx, "")
 }
 
 type Shows struct {

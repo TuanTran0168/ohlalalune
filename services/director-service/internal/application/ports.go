@@ -22,6 +22,7 @@ var (
 	ErrMessageNotFound  = errors.New("the message is no longer available")
 	ErrRevisionConflict = errors.New("somebody else changed this first")
 	ErrShowOver         = errors.New("the show is over")
+	ErrDoorsClosed      = errors.New("the doors are not open yet")
 	ErrMayNotTalk       = errors.New("this guest may not talk")
 	ErrRateLimited      = errors.New("too many attempts, please wait a moment")
 	ErrVoiceUnavailable = errors.New("voice is not available")
@@ -34,6 +35,8 @@ type IdentifierGenerator interface {
 	// NewSecret returns 256 random bits as text.
 	NewSecret() string
 	NewInviteCode() string
+	// NewVoucherCode is short enough to be read out and typed.
+	NewVoucherCode() string
 }
 
 // Stores is every piece of state a use case may touch. Inside UnitOfWork.Run
@@ -46,6 +49,10 @@ type Stores struct {
 	SongRequests SongRequestStore
 	Moderation   ModerationStore
 	Announcer    Announcer
+	Tickets      TicketStore
+	Points       PointStore
+	Wallet       WalletCommander
+	Staff        StaffStore
 }
 
 type UnitOfWork interface {
@@ -112,6 +119,7 @@ type GuestStore interface {
 	MarkSeen(ctx context.Context, guestID string, now time.Time) error
 	// Lock serialises everything one guest does at the same moment.
 	Lock(ctx context.Context, guestID string) error
+	// Forget keeps guests who ordered a ticket since then: buying counts as being here.
 	Forget(ctx context.Context, lastSeenBefore time.Time) (int64, error)
 }
 
@@ -125,6 +133,7 @@ type SongRequest struct {
 type SongRequestStore interface {
 	Put(ctx context.Context, request SongRequest, now time.Time) error
 	Find(ctx context.Context, showID, guestID string) (SongRequest, bool, error)
+	Withdraw(ctx context.Context, showID, guestID string) error
 	Tally(ctx context.Context, showID string) ([]songrequest.Tally, error)
 }
 
@@ -180,6 +189,9 @@ type RateLimit struct {
 	Action string
 	Count  int
 	Per    time.Duration
+	// RefusesWhenUnsure is for limits that protect something: they say no when
+	// the counter all instances share cannot be reached.
+	RefusesWhenUnsure bool
 }
 
 type RateLimiter interface {

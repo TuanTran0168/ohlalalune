@@ -178,6 +178,15 @@ func TestALateDatabaseCostsNobodyTheirIdentity(t *testing.T) {
 	}
 }
 
+func TestNobodyIsAdmittedBeforeTheDoorsOpen(t *testing.T) {
+	store := newMemory(evening())
+	store.now = evening().DoorsOpenAt.Add(-time.Second)
+	_, _, err := AdmitGuest{Work: store, Shows: store.Direct().Shows, Limiter: alwaysAllow{}, Clock: store}.Execute(context.Background(), guest.Guest{ID: "guest"}, "show")
+	if !errors.Is(err, ErrDoorsClosed) {
+		t.Errorf("got %v", err)
+	}
+}
+
 func TestAClosedLoopAdmitsNobody(t *testing.T) {
 	timeline := evening()
 	timeline.Mode, timeline.Status = show.ModeLoop, show.StatusCancelled

@@ -1,17 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
-
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
-const ROOT = resolve(import.meta.dirname, "../../../..");
-const TITLE = "Đêm thử hai khách";
+import { stageManager } from "./stageManager";
 
-function importEvening(startsIn: string): void {
-  const file = "/workspace/apps/ohlalalune-lounge/tests/stack/evening.yaml";
-  const compose = ["compose", "--env-file", ".env.local", "-f", "docker-compose-local.yaml", "exec", "-T", "director-1"];
-  const command = ["go", "run", "./cmd/stage-manager", "import-programme", "--starts-in", startsIn, file];
-  execFileSync("docker", [...compose, ...command], { cwd: ROOT });
-}
+const TITLE = "Đêm thử hai khách";
+const PROGRAMME = "/workspace/apps/ohlalalune-lounge/tests/stack/evening.yaml";
 
 interface ListedShow {
   showId: string;
@@ -42,7 +34,7 @@ const videoTime = (page: Page) =>
     .evaluate((video: HTMLVideoElement) => video.currentTime);
 
 test("two guests spend a whole evening together", async ({ browser, request }, info) => {
-  importEvening("30s");
+  stageManager("import-programme", "--starts-in", "30s", PROGRAMME);
   const { shows } = (await (await request.get("/api/v1/shows")).json()) as { shows: ListedShow[] };
   const show = shows
     .filter((candidate) => candidate.title === TITLE)

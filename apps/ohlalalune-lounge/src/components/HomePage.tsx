@@ -58,6 +58,7 @@ export function HomePage() {
         </>
       )}
       <footer className="pageFooter">
+        <Link href="/wallet">{text.wallet.title}</Link>
         <Link href="/ticket-stubs">{text.home.ticketStubs}</Link>
         <Link href="/backstage">{text.home.backstage}</Link>
         <Link href="/privacy">{text.home.privacy}</Link>
@@ -83,9 +84,10 @@ function ShowCard({ show }: { show: ShowSummary }) {
           )}
         </p>
         <p className="songTitles">{show.songTitles.join(" · ")}</p>
+        {show.ticketsRemaining !== undefined && <p className="tag">{text.home.remaining(show.ticketsRemaining)}</p>}
         <div className="choices">
           <Link className="button primary" href={`/shows/${show.showId}`}>
-            {text.home.enter}
+            {show.ticketPricePoints === undefined ? text.home.enter : text.home.buy(show.ticketPricePoints)}
           </Link>
           {isEvening && (
             <a className="button" href={director.calendarUrl(show.showId)}>

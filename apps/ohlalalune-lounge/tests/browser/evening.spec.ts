@@ -288,8 +288,8 @@ test("a song can be asked for", async ({ page }) => {
 });
 
 test("nobody is let in before the doors open", async ({ page }) => {
-  await openEvening(page, { current: { kind: "closed" } });
-  await expect(page.getByText("Phòng chưa mở cửa")).toBeVisible();
+  await openEvening(page, { current: { kind: "closed", endsAtMilliseconds: Date.parse("2030-01-02T20:10:00+07:00") } });
+  await expect(page.getByText("Mở cửa lúc 20:10")).toBeVisible();
   await expect(page.getByRole("button", { name: "Xé vé vào cửa" })).toHaveCount(0);
 });
 

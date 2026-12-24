@@ -37,6 +37,16 @@ type Analyzer struct {
 	PublicPath      string // where the web server shows OutputDirectory
 }
 
+const (
+	publicPath = "/media/voice"
+	directory  = "voice"
+)
+
+// NewAnalyzer writes where the proxy serves files from.
+func NewAnalyzer(mediaDirectory string) Analyzer {
+	return Analyzer{OutputDirectory: filepath.Join(mediaDirectory, directory), PublicPath: publicPath}
+}
+
 func (analyzer Analyzer) Analyze(ctx context.Context, recordingPath string) (string, error) {
 	command := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-t", longestRecording, "-i", recordingPath,
 		"-vn", "-ac", "1", "-ar", fmt.Sprint(samplesPerSecond), "-f", "s16le", "pipe:1")
