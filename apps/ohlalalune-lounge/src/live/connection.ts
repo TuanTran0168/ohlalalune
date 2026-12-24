@@ -18,7 +18,8 @@ const CLOCK_SAMPLE_EVERY = 150;
 const SILENT_FOR = 75_000;
 const LOOK_EVERY = 5_000;
 /** Trying again cannot help with these. */
-const FINAL_REFUSALS = new Set(["show_not_found", "too_many_connections", "show_over"]);
+const FINAL_REFUSALS = new Set(["too_many_connections", "show_over"]);
+const ASK_AGAIN_AFTER = new Set(["unauthenticated", "show_not_found"]);
 
 /**
  * Keeps one WebSocket open. The admission is kept and used again, so a guest
@@ -122,8 +123,9 @@ export class Connection {
       return;
     }
     if (message.type === "error") {
-      if (message.data.code === "unauthenticated") this.admission = null;
-      if (FINAL_REFUSALS.has(message.data.code)) {
+      // Only the Director knows for certain; it is asked again on the next try.
+      if (ASK_AGAIN_AFTER.has(message.data.code)) this.admission = null;
+      else if (FINAL_REFUSALS.has(message.data.code)) {
         this.refuse(message.data.code);
         return;
       }

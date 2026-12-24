@@ -82,6 +82,8 @@ pub struct Lounge {
 
 const FORGET_QUIET_CHANNELS_EVERY: Duration = Duration::from_secs(60);
 const REPORT_STATUS_EVERY: Duration = Duration::from_secs(5);
+const SHOW_ARRIVES_WITHIN: Duration = Duration::from_secs(5);
+const LOOK_FOR_SHOW_EVERY: Duration = Duration::from_millis(100);
 
 impl Lounge {
     pub fn new(services: Services, maximum_connections: u64) -> Arc<Self> {
@@ -291,6 +293,23 @@ impl Lounge {
                 if !self.has_blocked(&member.guest_id, &gesture.guest_id) {
                     member.offer(&frame);
                 }
+            }
+        }
+    }
+
+    /// The Director signed the admission, so the show exists. If it is not here
+    /// yet, this instance is behind the log and only has to catch up.
+    pub async fn join_when_known(
+        self: &Arc<Self>,
+        admission: Admission,
+    ) -> Result<(Session, ServerEvent), JoinError> {
+        let give_up_at = tokio::time::Instant::now() + SHOW_ARRIVES_WITHIN;
+        loop {
+            match self.join(admission.clone()) {
+                Err(JoinError::ShowNotFound) if tokio::time::Instant::now() < give_up_at => {
+                    tokio::time::sleep(LOOK_FOR_SHOW_EVERY).await;
+                }
+                outcome => return outcome,
             }
         }
     }

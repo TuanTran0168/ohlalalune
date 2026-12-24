@@ -375,7 +375,7 @@ JSON, mỗi tin có `type`, `serverTimeMilliseconds` (tin từ server) và `data
 | Gửi xuống | `client_tuning` | Hệ thống quá tải: giãn nhịp báo vị trí |
 | Gửi xuống | `reconnect_soon` | Bản này sắp tắt |
 
-Thẻ vào cửa đi trong tin đầu tiên, không nằm trong URL, để không lọt vào log.
+Thẻ vào cửa đi trong tin đầu tiên, không nằm trong URL, để không lọt vào log. Thẻ hợp lệ mà bản Realtime chưa biết show nghĩa là bản đó đang đọc Kafka chậm hơn khách: nó chờ tối đa 5 giây rồi mới báo `show_not_found`, và trình duyệt hỏi lại Director thay vì bỏ cuộc.
 
 ### 6.3. Thao tác trong phòng
 

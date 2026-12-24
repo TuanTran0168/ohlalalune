@@ -293,6 +293,29 @@ fn say(scope: ChatScope, text: &str) -> ClientCommand {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_guest_faster_than_the_log_waits_for_the_show() {
+    let lounge = instance("alone", &Arc::default(), Instant::now());
+    lounge.apply_show(&"show".into(), None);
+    let early = tokio::spawn({
+        let lounge = lounge.clone();
+        async move { lounge.join_when_known(admission("early")).await.is_ok() }
+    });
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(!early.is_finished());
+    lounge.apply_show(&"show".into(), Some(show(1, 2)));
+    assert!(early.await.unwrap());
+
+    let nowhere = Admission {
+        show_id: "elsewhere".into(),
+        ..admission("lost")
+    };
+    assert!(matches!(
+        lounge.join_when_known(nowhere).await,
+        Err(JoinError::ShowNotFound)
+    ));
+}
+
+#[tokio::test(start_paused = true)]
 async fn cues_arrive_on_time_and_attendance_is_written_down() {
     let world = Arc::<World>::default();
     let started = Instant::now();

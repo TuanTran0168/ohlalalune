@@ -14,6 +14,8 @@ export interface Evening {
   next?: CueSegment;
   performances?: Record<string, Performance>;
   canChat?: boolean;
+  /** How many connections find an instance that has not heard of the show yet. */
+  instancesBehind?: number;
   /** Makes the pretended player fail with this YouTube error. */
   youTubeError?: number;
   /** Makes the pretended browser refuse to play by itself. */
@@ -166,6 +168,11 @@ export class PretendedBackend {
   private answer(message: ClientMessage): void {
     this.received.push(message);
     const now = Date.now();
+    if (message.type === "authenticate" && this.connections <= (this.evening.instancesBehind ?? 0)) {
+      this.send({ type: "error", serverTimeMilliseconds: now, data: { code: "show_not_found" } });
+      void this.disconnect();
+      return;
+    }
     if (message.type === "authenticate") {
       this.send({
         type: "welcome",

@@ -131,7 +131,7 @@ async fn greet(server: &LiveServer, socket: &mut WebSocket) -> Result<Session, O
         .verify(&admission_token)
         .map_err(|_| Some(ErrorKind::Unauthenticated))?;
     drop(stranger);
-    let (session, welcome) = server.lounge.join(admission).map_err(|error| {
+    let (session, welcome) = server.lounge.join_when_known(admission).await.map_err(|error| {
         Some(match error {
             JoinError::ShowNotFound => ErrorKind::ShowNotFound,
             JoinError::TooManyConnections => ErrorKind::TooManyConnections,

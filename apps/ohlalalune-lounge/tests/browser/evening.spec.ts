@@ -117,6 +117,13 @@ test("the next segment comes in time without a connection", async ({ page }) => 
   expect(backend.requests.filter((request) => request.endsWith("/admissions"))).toHaveLength(1);
 });
 
+test("an instance that has not heard of the show yet is not the end", async ({ page }) => {
+  const backend = await openEvening(page, { instancesBehind: 1 });
+  await goIn(page);
+  await expect(page.getByText("128 khách")).toBeAttached();
+  expect(backend.connections).toBe(2);
+});
+
 test("a video that cannot be embedded is replaced by the band", async ({ page }) => {
   const backend = await openEvening(page, { current: song("youtube", "big_screen"), youTubeError: 150 });
   await goIn(page);
