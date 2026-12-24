@@ -14,7 +14,7 @@ var now = time.Date(2027, 1, 16, 13, 30, 0, 0, time.UTC)
 func points(amount int64) Price { return Price{MethodPoints, amount} }
 
 func order(status Status) Order {
-	return Order{ID: "order", Points: 50, Status: status, ChangedAt: now.Add(-time.Hour)}
+	return Order{ID: "order", Method: MethodPoints, Points: 50, Status: status, ChangedAt: now.Add(-time.Hour)}
 }
 
 func TestADeclinedPaymentSaysWhy(t *testing.T) {

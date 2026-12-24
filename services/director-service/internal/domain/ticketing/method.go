@@ -24,32 +24,28 @@ type Price struct {
 	Amount int64
 }
 
-// PaymentLimit is how long a place is kept for an order nobody paid yet.
-func (method Method) PaymentLimit() time.Duration {
-	if method == MethodCard {
-		return 10 * time.Minute // a person has to find the card first
-	}
-	return 2 * time.Minute
+// patience is how long an order waits for each kind of answer.
+type patience struct {
+	payment time.Duration
+	// answer is how long after that the word of the gateway may still be on its
+	// way. It has to stop taking the money before anybody can say it was not paid.
+	answer time.Duration
+	refund time.Duration
 }
 
-// answerDelay is how long after the limit the answer may still be on its way. The
-// gateway has to stop taking the money before anybody can say it was not paid.
-func (method Method) answerDelay() time.Duration {
-	if method == MethodCard {
-		return 2 * time.Minute
-	}
-	return 0
+var patienceWith = map[Method]patience{
+	MethodPoints: {payment: 2 * time.Minute, refund: 5 * time.Minute},
+	// A person has to find the card first, and banks take their time.
+	MethodCard: {payment: 10 * time.Minute, answer: 2 * time.Minute, refund: time.Hour},
 }
+
+// PaymentLimit is how long a place is kept for an order nobody paid yet.
+func (method Method) PaymentLimit() time.Duration { return patienceWith[method].payment }
 
 // SilenceLimit is after which an order without any answer is given up.
 func (method Method) SilenceLimit() time.Duration {
-	return method.PaymentLimit() + method.answerDelay()
+	return patienceWith[method].payment + patienceWith[method].answer
 }
 
 // RefundPatience is how long a refund may stay unanswered before it is asked for again.
-func (method Method) RefundPatience() time.Duration {
-	if method == MethodCard {
-		return time.Hour
-	}
-	return 5 * time.Minute
-}
+func (method Method) RefundPatience() time.Duration { return patienceWith[method].refund }
