@@ -99,7 +99,8 @@ jobs:
 
   lounge:
     name: Lounge (types, lint, unit, browser)
-    runs-on: ubuntu-latest
+    # Playwright supports only named releases; `latest` moved on before it did.
+    runs-on: ubuntu-24.04
     defaults: { run: { working-directory: apps/ohlalalune-lounge } }
     env: { NEXT_TELEMETRY_DISABLED: "1" }
     steps:
