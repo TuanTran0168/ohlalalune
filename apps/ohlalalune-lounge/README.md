@@ -1,0 +1,45 @@
+# Lounge
+
+What guests see and hear, and the office of the staff. Next.js and TypeScript; the room
+is drawn on a Canvas 2D and the house band is played with Web Audio.
+
+![Six sceneries](../../docs/images/sceneries.jpg)
+
+## It only draws, plays and reports
+
+The backend says what is on stage, where in the song everybody is, and how loud the room
+claps. The lounge never decides any of this. Two rules follow, and tests check both:
+
+- **Everybody sees the same room.** Drawing code uses `createRandom` with the show's seed, never `Math.random()`.
+- **Nothing covers the YouTube player,** at any window size.
+
+A cue also names the next segment, so the show goes on for a while without a connection.
+
+## Find your way
+
+| Folder in `src`                       | What is there                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `app`                                 | Pages: the street, a show, tables, ticket stubs, old evenings, `admin`                                                   |
+| `live`                                | The connection, the server's clock, the cue. `Evening` is what the room needs; a live visit and a memory both provide it |
+| `room`                                | Puts it all together: audience, weather, camera, mood                                                                    |
+| `playback`                            | One class per source: YouTube, own recordings, house band                                                                |
+| `sceneries`, `stagings`, `performers` | How a place, a stage and the people on it are drawn                                                                      |
+| `components`                          | Everything that is not the canvas                                                                                        |
+| `text`                                | All Vietnamese words on screen                                                                                           |
+
+A new scenery is one file in `sceneries` and one entry in
+[`sceneries.json`](../../contracts/sceneries.json).
+
+## Work on it
+
+```sh
+../../run.sh local-up-detached   # the services
+../../run.sh lounge-dev          # this app with hot reload, at http://localhost:42300
+```
+
+| Test                                    | What it covers                                              |
+| --------------------------------------- | ----------------------------------------------------------- |
+| `npm test`                              | The parts without a browser                                 |
+| `npm run build && npm run test:browser` | The room on a desktop and a phone, with a pretended backend |
+| `npm run test:stack`                    | Whole evenings on the running stack                         |
+| `npm run measure`                       | Frame time, darkness and sound in all sceneries             |
