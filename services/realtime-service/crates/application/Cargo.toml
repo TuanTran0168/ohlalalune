@@ -1,8 +1,22 @@
 [package]
 name = "realtime-application"
+description = "Rooms, sessions and the ports they need. Knows Tokio, but not WebSocket, Kafka or Redis."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+bytes.workspace = true
+dashmap.workspace = true
+realtime-domain.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
 
 [lints]
 workspace = true

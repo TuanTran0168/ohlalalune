@@ -2,6 +2,8 @@
 
 use std::collections::VecDeque;
 
+use unicode_normalization::UnicodeNormalization;
+
 use crate::Milliseconds;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,8 +75,11 @@ struct NoRepetition;
 
 impl ModerationRule for NoRepetition {
     fn check(&self, draft: &Draft<'_>) -> Result<(), Rejection> {
-        let text = fold(draft.text);
-        let is_repeated = draft.previous_texts.iter().any(|previous| fold(previous) == text);
+        let text = fold(draft.text, Marks::Removed);
+        let is_repeated = draft
+            .previous_texts
+            .iter()
+            .any(|previous| fold(previous, Marks::Removed) == text);
         if is_repeated {
             Err(Rejection::Repeated)
         } else {
@@ -116,7 +121,7 @@ impl NoBlockedWords {
         Self(
             words
                 .iter()
-                .map(|word| fold(word))
+                .map(|word| fold(word, Marks::Kept))
                 .filter(|word| !word.is_empty())
                 .collect(),
         )
@@ -125,7 +130,7 @@ impl NoBlockedWords {
 
 impl ModerationRule for NoBlockedWords {
     fn check(&self, draft: &Draft<'_>) -> Result<(), Rejection> {
-        let words = fold(draft.text);
+        let words = fold(draft.text, Marks::Kept);
         // Whole words only, because short Vietnamese syllables are part of many
         // innocent ones. Letters written apart ("x y z") are joined for a second look.
         let padded = format!(" {words} ");
@@ -156,20 +161,33 @@ fn join_single_letters(words: &str) -> String {
     joined
 }
 
-/// Lower case without Vietnamese marks, with look-alike digits turned back into
-/// letters and stretched letters shortened: "Nguuuuu" and "ngu" become the same.
-fn fold(text: &str) -> String {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Marks {
+    /// "các" and a vulgar word differ only in their marks, so words are
+    /// compared with them.
+    Kept,
+    Removed,
+}
+
+/// Lower case, with look-alike digits turned back into letters and stretched
+/// letters shortened: "Baaadw0rd" and "badword" become the same.
+fn fold(text: &str, marks: Marks) -> String {
     let mut folded = String::with_capacity(text.len());
     let mut previous = None;
-    for character in text.to_lowercase().chars() {
+    for character in text.to_lowercase().nfc() {
         let Some(plain) = plain_letter(character) else {
             continue;
         };
-        if previous == Some(plain) && plain != ' ' && !plain.is_ascii_digit() {
+        let letter = if marks == Marks::Kept && character.is_alphabetic() {
+            character
+        } else {
+            plain
+        };
+        if previous == Some(letter) && letter != ' ' && !letter.is_ascii_digit() {
             continue;
         }
-        previous = Some(plain);
-        folded.push(plain);
+        previous = Some(letter);
+        folded.push(letter);
     }
     folded
         .split(' ')
@@ -265,11 +283,13 @@ mod tests {
             "baaadword!!",
             "b4dw0rd",
             "đồ xấu",
-            "do xau",
+            "đồ xâ\u{0301}u",
         ] {
             assert_eq!(check(text, &[]), Err(Rejection::BlockedWord), "{text}");
         }
-        assert_eq!(check("Bài này hay quá", &[]), Ok(()));
+        for text in ["Bài này hay quá", "xâu chuỗi", "xau"] {
+            assert_eq!(check(text, &[]), Ok(()), "{text}: other marks make another word");
+        }
         assert_eq!(check("badwords", &[]), Ok(()), "only whole words are blocked");
     }
 

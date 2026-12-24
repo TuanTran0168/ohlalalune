@@ -53,11 +53,13 @@ pub enum PlayerState {
     Failed,
 }
 
+/// `Content` is `StageContent` for whoever reads it. The service that only
+/// passes it on uses already encoded JSON instead.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ServerMessage {
+pub struct ServerMessage<Content = StageContent> {
     #[serde(flatten)]
-    pub body: ServerBody,
+    pub body: ServerBody<Content>,
     pub server_time_milliseconds: i64,
 }
 
@@ -68,14 +70,14 @@ pub struct ServerMessage {
     rename_all = "snake_case",
     rename_all_fields = "camelCase"
 )]
-pub enum ServerBody {
-    Welcome(Box<Welcome>),
+pub enum ServerBody<Content = StageContent> {
+    Welcome(Box<Welcome<Content>>),
     ClockPong {
         client_sent_at_milliseconds: f64,
         server_received_at_milliseconds: i64,
     },
     StageCue(Box<StageCue>),
-    StageContent(Box<StageContent>),
+    StageContent(Box<Content>),
     PlaybackInstruction {
         action: InstructionAction,
         segment_id: String,
@@ -113,12 +115,12 @@ pub enum ServerBody {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Welcome {
+pub struct Welcome<Content = StageContent> {
     pub guest_id: String,
     pub display_name: String,
     pub area_id: String,
     pub cue: StageCue,
-    pub content: StageContent,
+    pub content: Content,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub table: Option<TableView>,
     pub pulse: RoomPulse,
