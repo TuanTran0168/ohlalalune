@@ -12,12 +12,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# This repository uses SHA-256 commit names, which actions/checkout reads from v6.0.3 on.
 jobs:
   contracts:
     name: Contracts (Go, Rust, TypeScript, OpenAPI)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version-file: contracts/go/go.mod, cache-dependency-path: contracts/go/go.sum }
       - uses: actions/setup-node@v4
@@ -34,7 +35,7 @@ jobs:
     name: Shared (Go, Rust)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version-file: shared/go/go.mod, cache: false }
       - run: test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
@@ -63,7 +64,7 @@ jobs:
       TEST_REDIS_URL: redis://localhost:6379
       TEST_KAFKA_BROKERS: localhost:9092
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version-file: services/director-service/go.mod, cache-dependency-path: services/director-service/go.sum }
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
@@ -89,7 +90,7 @@ jobs:
       TEST_REDIS_URL: redis://localhost:6379
       TEST_KAFKA_BROKERS: localhost:9092
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: services/realtime-service }
       - run: cargo fmt --check
@@ -102,7 +103,7 @@ jobs:
     defaults: { run: { working-directory: apps/ohlalalune-lounge } }
     env: { NEXT_TELEMETRY_DISABLED: "1" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/ohlalalune-lounge/package-lock.json }
       - run: npm ci --no-audit --no-fund
@@ -119,7 +120,7 @@ jobs:
     name: Compose file and tools
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version-file: tools/load-test/go.mod, cache-dependency-path: tools/load-test/go.sum }
       - run: docker compose --env-file .env.local -f docker-compose-local.yaml --profile observability config --quiet
@@ -134,5 +135,5 @@ jobs:
       matrix:
         path: [services/director-service, services/realtime-service, apps/ohlalalune-lounge]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -f ${{ matrix.path }}/Dockerfile.prod .
