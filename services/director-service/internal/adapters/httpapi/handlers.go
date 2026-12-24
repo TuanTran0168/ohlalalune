@@ -177,8 +177,8 @@ func (api *API) openTable(response http.ResponseWriter, request *http.Request, v
 	return writeJSON(response, http.StatusCreated, tableBodyOf(table))
 }
 
-func (api *API) readInvitation(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
-	table, err := api.useCases.Tables.FindByInvitation(request.Context(), visitor, request.PathValue("inviteCode"))
+func (api *API) readInvitation(response http.ResponseWriter, request *http.Request) error {
+	table, err := api.useCases.Tables.FindByInvitation(request.Context(), api.networkAddress(request), request.PathValue("inviteCode"))
 	if err != nil {
 		return err
 	}

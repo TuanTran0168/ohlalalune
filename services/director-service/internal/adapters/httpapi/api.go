@@ -75,7 +75,7 @@ var routes = []route{
 	{http.MethodGet, "/api/v1/shows/{showId}/calendar.ics", groupRead, (*API).downloadCalendar},
 	{http.MethodPost, "/api/v1/shows/{showId}/admissions", groupEntrance, asGuest((*API).admitGuest)},
 	{http.MethodPost, "/api/v1/shows/{showId}/tables", groupWrite, asGuest((*API).openTable)},
-	{http.MethodGet, "/api/v1/table-invitations/{inviteCode}", groupRead, asGuest((*API).readInvitation)},
+	{http.MethodGet, "/api/v1/table-invitations/{inviteCode}", groupRead, (*API).readInvitation},
 	{http.MethodPut, "/api/v1/tables/{tableId}/seat", groupWrite, asGuest((*API).takeSeat)},
 	{http.MethodDelete, "/api/v1/tables/{tableId}/seat", groupWrite, asGuest((*API).leaveSeat)},
 	{http.MethodPost, "/api/v1/tables/{tableId}/voice-access", groupWrite, asGuest((*API).openVoice)},

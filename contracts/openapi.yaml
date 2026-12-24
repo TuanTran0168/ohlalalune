@@ -58,6 +58,7 @@ paths:
   /api/v1/table-invitations/{inviteCode}:
     get:
       operationId: readInvitation
+      description: Needs no guest session, because friends open the link before they have one.
       parameters: [{ name: inviteCode, in: path, required: true, schema: { type: string } }]
       responses:
         "200": { description: The table, content: { application/json: { schema: { $ref: "#/components/schemas/Table" } } } }

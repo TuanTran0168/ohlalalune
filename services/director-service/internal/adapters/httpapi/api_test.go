@@ -19,6 +19,7 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 )
 
@@ -77,7 +78,18 @@ func (noGuests) Insert(context.Context, guest.Guest, []byte, time.Time) error { 
 
 type fakeWork struct{ application.UnitOfWork }
 
-func (fakeWork) Read() application.Stores { return application.Stores{Guests: noGuests{}} }
+func (fakeWork) Read() application.Stores {
+	return application.Stores{Guests: noGuests{}, Tables: oneTable{}}
+}
+
+type oneTable struct{ application.TableStore }
+
+func (oneTable) FindByInviteCode(_ context.Context, inviteCode string) (seating.Table, error) {
+	if inviteCode != "code" {
+		return seating.Table{}, application.ErrTableNotFound
+	}
+	return seating.Table{ID: "table", ShowID: "show"}, nil
+}
 
 type fakeIdentifiers struct {
 	application.IdentifierGenerator
@@ -101,6 +113,7 @@ func newTestHandler(isSecure bool) http.Handler {
 	return NewHandler(UseCases{
 		Shows:       application.ShowQueries{Shows: reader, Clock: clock},
 		Sessions:    application.GuestSessions{Work: fakeWork{}, Identifiers: fakeIdentifiers{}, Clock: clock, Limiter: allowAll{}},
+		Tables:      application.Tables{Work: fakeWork{}, Limiter: allowAll{}},
 		Eligibility: guest.NobodyTalks{}, Clock: clock,
 	}, Settings{IsSecure: isSecure, ReadConcurrency: 4, WriteConcurrency: 4, EntranceConcurrency: 4},
 		slog.New(slog.NewTextHandler(io.Discard, nil)), NewMetrics(prometheus.NewRegistry()))
@@ -131,6 +144,8 @@ func TestAnswers(t *testing.T) {
 		"shows":                {"GET", "/api/v1/shows", "", nil, 200, ""},
 		"stage":                {"GET", "/api/v1/shows/show/stage", "", nil, 200, ""},
 		"unknown show":         {"GET", "/api/v1/shows/other/stage", "", nil, 404, "show_not_found"},
+		"invited friend":       {"GET", "/api/v1/table-invitations/code", "", nil, 200, ""},
+		"wrong invitation":     {"GET", "/api/v1/table-invitations/other", "", nil, 404, "table_not_found"},
 		"internal failure":     {"GET", "/api/v1/shows/broken/stage", "", nil, 500, "internal"},
 		"no session":           {"POST", "/api/v1/shows/show/tables", `{"position":"middle"}`, nil, 401, "no_session"},
 		"unknown field":        {"POST", "/api/v1/guest-sessions", `{"displayName":"a","isAdmin":true}`, nil, 400, "invalid_body"},

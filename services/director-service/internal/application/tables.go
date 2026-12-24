@@ -11,7 +11,7 @@ import (
 
 var (
 	limitOpenTables  = RateLimit{Action: "open-table", Count: 5, Per: time.Minute}
-	limitInvitations = RateLimit{Action: "invitation", Count: 30, Per: time.Minute}
+	limitInvitations = RateLimit{Action: "invitation", Count: 120, Per: time.Minute}
 	limitSeatChanges = RateLimit{Action: "seat", Count: 20, Per: time.Minute}
 )
 
@@ -54,8 +54,10 @@ func (tables Tables) Open(ctx context.Context, host guest.Guest, showID, rawPosi
 	return opened, err
 }
 
-func (tables Tables) FindByInvitation(ctx context.Context, visitor guest.Guest, inviteCode string) (seating.Table, error) {
-	if !tables.Limiter.Allow(ctx, limitInvitations, visitor.ID) {
+// FindByInvitation needs no guest session: friends open the link before they
+// have one. The code itself is the secret, too long to be guessed.
+func (tables Tables) FindByInvitation(ctx context.Context, networkAddress, inviteCode string) (seating.Table, error) {
+	if !tables.Limiter.Allow(ctx, limitInvitations, networkAddress) {
 		return seating.Table{}, ErrRateLimited
 	}
 	return tables.Work.Read().Tables.FindByInviteCode(ctx, inviteCode)
