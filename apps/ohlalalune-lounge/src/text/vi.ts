@@ -187,7 +187,7 @@ export const text = {
     show: "Phòng",
     revision: "Bản chương trình",
     conductor: "Bản Director cầm nhịp",
-    nobody: "đang chờ nhận",
+    nobody: "chưa có",
     director: "Director",
     answeredBy: "Bản trả lời trang này",
     outbox: "Tin chờ gửi sang Kafka",
