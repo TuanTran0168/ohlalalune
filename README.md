@@ -109,7 +109,7 @@ sequenceDiagram
   D-->>B: awaiting payment
   D->>K: charge 40 points for this order
   K->>W: charge 40 points for this order
-  W->>W: ledger + answer, one transaction; a repeated command gets the same answer
+  W->>W: ledger + answer, one transaction. A repeated command gets the same answer
   W->>K: charged, or not enough points
   K->>D: charged, or not enough points
   D->>D: ticket issued, or place released
