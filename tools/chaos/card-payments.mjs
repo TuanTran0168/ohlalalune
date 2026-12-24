@@ -119,9 +119,9 @@ async function rehearse() {
   await waitFor(async () => (await order(payers[0])).status === "refunding", QUICKLY);
   await docker("kill", ...DIRECTORS);
   await docker("start", ...DIRECTORS);
-  await makeTrouble();
+  await makeTrouble({ losesNotifications: true });
   check(await become(payers, "refunded", EVENTUALLY), "the show is cancelled, the gateway is down, the Directors die, and everybody is paid back");
-  check(await become([unlucky], "refund_failed", EVENTUALLY), "a refund that the bank rejects days later is not forgotten");
+  check(await become([unlucky], "refund_failed", EVENTUALLY), "a refund that the bank rejects later is noticed, even without a notification");
 
   const listed = async () => {
     const { data } = await callApi("GET", "/api/v1/staff/failed-refunds", { cookie: staff });
