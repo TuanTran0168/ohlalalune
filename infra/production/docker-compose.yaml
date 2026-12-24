@@ -1,0 +1,251 @@
+# The whole lounge on one always-on Linux machine. What the services need comes
+# from the same files as in the local stack; only sizes and addresses differ.
+#
+#   docker compose --env-file .env.production -f infra/production/docker-compose.yaml up --build --detach
+name: ${COMPOSE_PROJECT_NAME:-ohlalalune}
+
+x-instance: &instance
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  stop_grace_period: 25s
+  logging: &logging
+    driver: json-file
+    options: { max-size: 20m, max-file: "3" }
+
+x-readiness: &readiness
+  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/readyz"]
+  interval: 5s
+  timeout: 3s
+  retries: 30
+
+x-object-store: &object-store
+  OBJECT_STORE_ENDPOINT: http://object-store:8333
+  OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY:?}
+  OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY:?}
+  ORIGINALS_BUCKET: ${ORIGINALS_BUCKET:?}
+  PUBLISHED_BUCKET: ${PUBLISHED_BUCKET:?}
+
+x-director: &director
+  <<: *instance
+  image: ohlalalune-director
+  environment:
+    <<: *object-store
+    DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+    KAFKA_BROKERS: kafka:9092
+    REDIS_URL: redis://redis:6379
+    ADMISSION_KEY_ID: production-1
+    ADMISSION_PRIVATE_KEY_FILE: /keys/admission-private.pem
+    CHAT_ELIGIBILITY: ${CHAT_ELIGIBILITY:-disabled}
+    CHAT_INVITATION_CODE: ${CHAT_INVITATION_CODE:-}
+    TRUST_PROXY_HEADERS: "true"
+    LIVEKIT_PUBLIC_URL: wss://${VOICE_DOMAIN:?}
+    LIVEKIT_API_URL: http://livekit:7880
+    LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?}
+    LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?}
+    OBJECT_STORE_PUBLIC_ENDPOINT: ${PUBLIC_ADDRESS:?}
+    RECORDING_LIMIT_BYTES: ${RECORDING_LIMIT_BYTES:-30000000000}
+  volumes: ["admission-keys:/keys"]
+
+services:
+  postgres:
+    extends: { file: ../postgres/docker-compose-local.yaml, service: postgres }
+    restart: unless-stopped
+    logging: *logging
+    command: ["postgres", "-c", "shared_buffers=${POSTGRES_SHARED_BUFFERS:-2GB}", "-c", "effective_cache_size=${POSTGRES_CACHE:-4GB}"]
+    shm_size: 256m
+
+  postgres-wallet-database:
+    extends: { file: ../postgres/docker-compose-local.yaml, service: postgres-wallet-database }
+
+  redis:
+    extends: { file: ../redis/docker-compose-local.yaml, service: redis }
+    restart: unless-stopped
+    logging: *logging
+
+  kafka:
+    extends: { file: ../kafka/docker-compose-local.yaml, service: kafka }
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xms1g -Xmx1g}
+
+  object-store:
+    extends: { file: ../object-store/docker-compose-local.yaml, service: object-store }
+    restart: unless-stopped
+    logging: *logging
+
+  livekit:
+    extends: { file: ../livekit/docker-compose-local.yaml, service: livekit }
+    image: livekit/livekit-server:v1.9
+    restart: unless-stopped
+    logging: *logging
+    # Everything else is started without a way in from outside, but voice
+    # needs one: the address guests see is asked from a public STUN server.
+    command: !override ["--config", "/etc/livekit.yaml"]
+    ports: !override
+      - "${LIVEKIT_TCP_PORT:?}:${LIVEKIT_TCP_PORT:?}"
+      - "${LIVEKIT_UDP_PORT:?}:${LIVEKIT_UDP_PORT:?}/udp"
+    volumes: !override ["./livekit.yaml:/etc/livekit.yaml:ro"]
+
+  proxy:
+    extends: { file: ../proxy/docker-compose-local.yaml, service: proxy }
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      LOUNGE_ADDRESS: ${DOMAIN:?}
+      VOICE_ADDRESS: ${VOICE_DOMAIN:?}
+    ports: !override
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./voice.caddy:/etc/caddy/sites/voice.caddy:ro
+      - certificates:/data
+
+  # A new volume belongs to root, and the services do not run as root.
+  admission-keys-folder:
+    image: alpine:3.22
+    command: ["chown", "10001:10001", "/keys"]
+    volumes: ["admission-keys:/keys"]
+
+  # Each of these runs once, before the services start, and may run again.
+  director-prepare:
+    <<: *director
+    build: { context: ../.., dockerfile: services/director-service/Dockerfile.prod }
+    restart: "no"
+    command: ["sh", "-ec", "stage-manager create-admission-key --directory /keys && migrate"]
+    depends_on:
+      admission-keys-folder: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+
+  director-1: &director-instance
+    <<: *director
+    hostname: director-1
+    healthcheck: *readiness
+    depends_on:
+      director-prepare: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  director-2:
+    <<: *director-instance
+    hostname: director-2
+
+  wallet-prepare: &wallet
+    <<: *instance
+    image: ohlalalune-wallet
+    build: { context: ../.., dockerfile: services/wallet-service/Dockerfile.prod }
+    restart: "no"
+    command: ["migrate"]
+    environment:
+      DATABASE_URL: postgres://${WALLET_POSTGRES_USER:?}:${WALLET_POSTGRES_PASSWORD:?}@postgres:5432/${WALLET_POSTGRES_DB:?}
+      KAFKA_BROKERS: kafka:9092
+    depends_on:
+      postgres-wallet-database: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+
+  wallet-1: &wallet-instance
+    <<: *wallet
+    build: !reset null
+    hostname: wallet-1
+    restart: unless-stopped
+    command: ["service"]
+    healthcheck: *readiness
+    depends_on:
+      wallet-prepare: { condition: service_completed_successfully }
+
+  wallet-2:
+    <<: *wallet-instance
+    hostname: wallet-2
+
+  media-prepare: &media
+    <<: *instance
+    image: ohlalalune-media
+    build: { context: ../.., dockerfile: services/media-service/Dockerfile.prod }
+    restart: "no"
+    command: ["prepare"]
+    environment:
+      <<: *object-store
+      KAFKA_BROKERS: kafka:9092
+    depends_on:
+      object-store: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+
+  # One is enough: converting may wait, the show may not.
+  media-1:
+    <<: *media
+    build: !reset null
+    hostname: media-1
+    restart: unless-stopped
+    command: ["service"]
+    healthcheck: *readiness
+    mem_limit: 1536m
+    cpu_shares: 256
+    depends_on:
+      media-prepare: { condition: service_completed_successfully }
+
+  # The image holds nothing but the program, so there is no tool to ask for its
+  # health; the proxy asks instead.
+  realtime-1: &realtime
+    <<: *instance
+    image: ohlalalune-realtime
+    build: { context: ../.., dockerfile: services/realtime-service/Dockerfile.prod }
+    hostname: realtime-1
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      REDIS_URL: redis://redis:6379
+      ADMISSION_PUBLIC_KEY_FILES: production-1=/keys/admission-public.pem
+      RUST_LOG: info
+    volumes: ["admission-keys:/keys:ro"]
+    ulimits: { nofile: 65536 }
+    depends_on:
+      director-prepare: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  realtime-2:
+    <<: *realtime
+    build: !reset null
+    hostname: realtime-2
+
+  lounge:
+    <<: *instance
+    image: ohlalalune-lounge
+    build:
+      context: ../..
+      dockerfile: apps/ohlalalune-lounge/Dockerfile.prod
+      args: { VOICE_ORIGINS: "wss://${VOICE_DOMAIN:?} https://${VOICE_DOMAIN:?}" }
+    healthcheck:
+      <<: *readiness
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/privacy"]
+
+  # Both databases, every night. Copy the folder to another machine, too.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    entrypoint: ["sh", "/back-up.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:?}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      DATABASES: ${POSTGRES_DB:?} ${WALLET_POSTGRES_DB:?}
+    volumes:
+      - ./back-up.sh:/back-up.sh:ro
+      - ${BACKUP_DIRECTORY:-./backups}:/backups
+    depends_on:
+      director-prepare: { condition: service_completed_successfully }
+      wallet-prepare: { condition: service_completed_successfully }
+
+  prometheus:
+    extends: { file: ../observability/docker-compose-local.yaml, service: prometheus }
+
+  grafana:
+    extends: { file: ../observability/docker-compose-local.yaml, service: grafana }
+
+volumes:
+  postgres-data:
+  kafka-data:
+  object-store-data:
+  admission-keys:
+  certificates:

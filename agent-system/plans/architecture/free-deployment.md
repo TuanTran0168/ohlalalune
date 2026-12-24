@@ -55,4 +55,4 @@ Khoảng **1,1 GB** khi rảnh, chưa kể proxy, kho file và lúc nén video. 
 
 Tên miền là thứ duy nhất nên mua. Chưa mua thì dùng tên miễn phí trỏ theo địa chỉ IP như `sslip.io`; Caddy tự xin chứng chỉ HTTPS.
 
-Cách làm từng bước đi cùng cấu hình chạy thật, ở thư mục `infra/production`.
+Cách làm từng bước đi cùng cấu hình chạy thật, ở [infra/production](../../../infra/production/README.md).
