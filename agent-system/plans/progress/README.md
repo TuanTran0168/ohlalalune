@@ -5,11 +5,11 @@ always on top; the requirements and the system design say why.
 
 | Part | State | Branch |
 |---|---|---|
-| Foundation: show, room, chat, voice, tables | In review, pull request 1 | `feat/repo/foundation` |
+| Foundation: show, room, chat, voice, tables | In review, [pull request 1](https://github.com/TuanTran0168/ohlalalune/pull/1) | `feat/repo/foundation` |
 | Fixes from the three code reviews: Director | Done | `feat/repo/foundation` |
 | Fixes from the three code reviews: Realtime | Done | `feat/repo/foundation` |
 | Fixes from the three code reviews: Lounge | Done | `feat/repo/foundation` |
-| A male singer | In review | `feat/repo/male-singer` |
+| A male singer | In review, [pull request 2](https://github.com/TuanTran0168/ohlalalune/pull/2) | `feat/repo/male-singer` |
 | Tickets paid with points, and the admin area: design | Done | `feat/repo/box-office` |
-| Tickets paid with points: backend | In progress | `feat/repo/box-office` |
-| Tickets paid with points: ticket desk and `/admin` | Planned | `feat/repo/box-office` |
+| Tickets paid with points: backend, wallet service, saga | Done | `feat/repo/box-office` |
+| Tickets paid with points: ticket desk, `/wallet` and `/admin` | Done | `feat/repo/box-office` |

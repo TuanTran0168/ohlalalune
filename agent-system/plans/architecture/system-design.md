@@ -11,7 +11,7 @@
 1. **Server làm đạo diễn, không phát nhạc.** Hình và tiếng đi thẳng từ YouTube hoặc CDN tới trình duyệt.
 2. **Backend tính, trình duyệt vẽ.** Backend quyết định đang ở bài nào, đèn màu gì, thời tiết ra sao, khi nào phải tua lại. Trình duyệt nhận *cue* (lệnh sân khấu) đã tính xong rồi vẽ và phát.
 3. **Trạng thái show được tính ra từ timeline và giờ hiện tại.** Mỗi thay đổi là một bản timeline đầy đủ, có số thứ tự; bản số lớn hơn thắng. Mất, trùng hay đến muộn đều không gây sai.
-4. **Hai service vì hai loại tải khác nhau.** Director (Go) giữ sự thật và quyết định. Realtime (Rust) giữ rất nhiều kết nối và gộp tín hiệu.
+4. **Tách service khi có lý do thật.** Director (Go) giữ sự thật và quyết định. Realtime (Rust) giữ rất nhiều kết nối và gộp tín hiệu. Ví điểm (Go) là một cuốn sổ cái riêng, có database riêng, xem [Quầy vé](box-office-design.md).
 
 ## 2. Tổng quan
 
@@ -22,7 +22,9 @@ flowchart TB
   proxy["Reverse proxy<br/>TLS, định tuyến"]
   director["Director × N<br/>Go"]
   realtime["Realtime × N<br/>Rust"]
+  wallet["Ví × N<br/>Go"]
   postgres[("PostgreSQL<br/>nguồn sự thật")]
+  ledger[("Database của Ví<br/>sổ cái điểm")]
   kafka["Kafka<br/>trạng thái và sự kiện"]
   redis[("Redis<br/>dữ liệu tạm")]
   livekit["LiveKit<br/>voice, WebRTC"]
@@ -37,6 +39,8 @@ flowchart TB
   kafka -->|"timeline, bàn"| realtime
   realtime -->|"ai đã nghe bài nào"| kafka
   kafka -->|"ai đã nghe bài nào"| director
+  kafka <-->|"lệnh trừ, hoàn điểm<br/>và câu trả lời"| wallet
+  wallet <--> ledger
   realtime <-->|"thao tác trong phòng, ai đang online"| redis
   director <-->|"giới hạn tần suất"| redis
   browser <-->|"tiếng nói"| livekit
@@ -45,14 +49,15 @@ flowchart TB
 
 | Thành phần | Trách nhiệm | Mất nó thì sao |
 |---|---|---|
-| **Director** (Go) | API, lịch diễn, dựng khung cảnh và ánh sáng, bàn, xin bài, cầm nhịp, cuống vé | Show đang diễn vẫn chạy; tạm không đổi bài hay chọn ghế được |
+| **Director** (Go) | API, lịch diễn, dựng khung cảnh và ánh sáng, bàn, xin bài, cầm nhịp, cuống vé, bán vé, trang quản lý | Show đang diễn vẫn chạy; tạm không đổi bài hay chọn ghế được |
 | **Realtime** (Rust) | Kết nối WebSocket, tính và phát cue, sửa lệch nhịp cho từng khách, gộp thao tác của cả phòng, ghi nhận ai đang nghe | Nhạc không ngắt; trình duyệt nối sang bản khác |
-| **PostgreSQL** | Nguồn sự thật duy nhất. Chỉ Director được truy cập | Như mất Director |
+| **Ví điểm** (Go) | Giữ điểm của khách, làm mỗi lệnh đúng một lần | Đơn mua vé phải chờ; không ai mất điểm hay mất chỗ. Mọi thứ khác vẫn chạy |
+| **PostgreSQL** | Nguồn sự thật duy nhất. Director và Ví mỗi bên một database và một tài khoản riêng | Như mất Director |
 | **Kafka** | Mang trạng thái mới nhất tới mọi Realtime; mang sự kiện nghe nhạc về Director | Thay đổi bị hoãn và nằm lại trong outbox; Realtime dùng bản đang có |
 | **Redis** | Gộp thao tác giữa các bản Realtime, ai đang online, giới hạn tần suất | Thao tác chỉ còn thấy trong cùng một bản; số khách tạm ẩn |
 | **LiveKit** (có sẵn, tự chạy) | Truyền tiếng nói giữa người cùng bàn | Mất voice; nhạc, chat và thao tác vẫn chạy |
 
-**Khác Myunivokai:** không có API gateway riêng. Chỉ có hai service công khai, nên reverse proxy chia theo đường dẫn là đủ. LiveKit có địa chỉ và cổng riêng.
+**Khác Myunivokai:** không có API gateway riêng. Chỉ có hai service công khai (Ví không mở cổng nào cho bên ngoài), nên reverse proxy chia theo đường dẫn là đủ. LiveKit có địa chỉ và cổng riêng.
 
 ### Việc nào ở đâu
 
@@ -904,7 +909,7 @@ ohlalalune/
 ├── apps/
 │   └── ohlalalune-lounge/             # Next.js
 │       ├── src/
-│       │   ├── app/                 # trang
+│       │   ├── app/                 # trang, gồm /admin và /wallet
 │       │   ├── components/          # bảng, nút, vé
 │       │   ├── api/, live/          # gọi Director; WebSocket, đồng hồ, cue, voice
 │       │   ├── playback/            # YouTube, file nhạc, ban nhạc nhà
@@ -919,10 +924,13 @@ ohlalalune/
 │   ├── director-service/            # Go
 │   │   ├── cmd/{service,migrate,stage-manager}/
 │   │   ├── internal/
-│   │   │   ├── domain/              # show, timeline, table, songrequest, guest
+│   │   │   ├── domain/              # show, table, songrequest, guest, ticketing, points, staff…
 │   │   │   ├── application/         # use case và port
 │   │   │   ├── adapters/            # httpapi, postgres (có migrations), kafka, redis, livekit…
 │   │   │   └── bootstrap/
+│   ├── wallet-service/              # Go, cùng cách chia tầng
+│   │   ├── cmd/{service,migrate,ledger-audit}/
+│   │   └── internal/{domain,application,adapters,bootstrap}/
 │   └── realtime-service/            # Rust, Cargo workspace
 │       └── crates/
 │           ├── domain/              # timeline, cue, sửa nhịp, thao tác
@@ -938,7 +946,7 @@ ohlalalune/
 │   ├── rust/
 │   └── typescript/
 ├── shared/
-│   ├── go/
+│   ├── go/                          # database, outbox, broker, log, máy chủ HTTP
 │   └── rust/
 ├── programmes/                      # chương trình diễn, YAML
 ├── infra/{postgres,redis,kafka,livekit,proxy,observability}/
@@ -955,7 +963,7 @@ ohlalalune/
 
 **Đổi:** Myunivokai chia thư mục theo `handlers`, `services`, `repositories`; ở đây chia theo tầng để luật phụ thuộc kiểm được bằng máy.
 
-**Bỏ:** API gateway, mỗi service một database, và phần lớn `agent-system/`. Chỉ thêm tài liệu khi có nội dung thật.
+**Bỏ:** API gateway và phần lớn `agent-system/`. Chỉ thêm tài liệu khi có nội dung thật.
 
 **Cổng trên máy** tránh trùng để chạy song song với Myunivokai:
 
@@ -974,8 +982,9 @@ ohlalalune/
 | Golden | Cùng `seed` cho cùng khung cảnh và ánh sáng | So từng byte |
 | Tích hợp | Tranh ghế, tranh cầm nhịp, outbox khi sập giữa chừng, Kafka gửi trùng | Máy chủ thật, địa chỉ qua biến `TEST_DATABASE_URL`, `TEST_KAFKA_BROKERS`, `TEST_REDIS_URL`; không có thì bỏ qua |
 | Giao diện | Vào trễ, rớt mạng, video lỗi, không gì đè lên YouTube ở bảy cỡ màn hình | Playwright, backend và trình phát giả |
-| Toàn tuyến | Hai khách trọn một đêm: bàn, voice, YouTube thật, chat, xin bài, cuống vé | `make test-stack`, cần hệ thống đang chạy |
+| Toàn tuyến | Hai khách trọn một đêm: bàn, voice, YouTube thật, chat, xin bài, cuống vé. Một đêm bán đúng một vé: mua, hết chỗ, trả vé, hủy đêm | `make test-stack`, cần hệ thống đang chạy |
 | Hình ảnh và tiếng | Sáng tối đúng pha, 60 hình/giây, có tiếng và không vỡ, ở sáu khung cảnh | `make measure-room` |
+| Tập sự cố | Giết Director, Realtime, Ví giữa buổi diễn và giữa lúc bán vé, rồi đếm lại từng điểm | `make chaos-director`, `make chaos-box-office` |
 | Máy thật | YouTube, quảng cáo, tự phát trên iPhone và Android | Làm tay, có danh sách kiểm |
 
 CI chạy song song một job cho mỗi module, cộng job contracts và job kiểm tra file Compose. CI không gọi YouTube.

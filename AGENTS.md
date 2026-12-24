@@ -1,6 +1,6 @@
 # ohlalalune
 
-A live music lounge for people who are far away. Go (Director), Rust (Realtime),
+A live music lounge for people who are far away. Go (Director, Wallet), Rust (Realtime),
 Next.js (Lounge), PostgreSQL, Kafka, Redis, LiveKit.
 
 ## Read first
@@ -35,4 +35,5 @@ call it.
 
 `make check`, and what applies: `make test` (Rust or lounge),
 `make test-stack` and `make chaos-director` (anything between the services),
+`make chaos-box-office` (tickets and points),
 `make load-test` (the hot path), `make measure-room` (drawing or sound).

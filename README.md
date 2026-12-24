@@ -25,6 +25,8 @@ flowchart TB
   director <-->|"everything<br/>worth keeping"| postgres[("PostgreSQL<br/>the truth")]
   director <-->|"shows, tables,<br/>who heard what"| kafka[["Kafka<br/>state and events"]]
   kafka <-->|"the same,<br/>and chat"| realtime
+  kafka <-->|"charge, refund,<br/>and the answers"| wallet["Wallet × N<br/>Go"]
+  wallet <--> ledger[("Its own database<br/>a ledger of points")]
   realtime <-->|"gestures,<br/>who is online"| redis[("Redis<br/>the passing moment")]
 ```
 
@@ -40,14 +42,15 @@ tells every browser.
 | Part | Its job | If it dies |
 |---|---|---|
 | **Lounge** (Next.js) | Draws the room, plays the song, reports where playback is. Decides nothing | Only that guest is affected |
-| **Director** (Go) | Programmes, tables, invitations, song requests, ticket stubs, moderation. The only one that touches the database | The show goes on; nobody can change it or choose a seat until it is back |
+| **Director** (Go) | Programmes, tables, invitations, song requests, tickets, the office of the staff, moderation. The only one that touches the main database | The show goes on; nobody can change it or choose a seat until it is back |
 | **Realtime** (Rust) | Holds the WebSockets, computes every stage cue, corrects each guest's playback, merges gestures, delivers chat | Guests reconnect to another instance; the music does not stop |
+| **Wallet** (Go) | Keeps the points of the guests and carries out every command exactly once. Speaks only through Kafka | Orders wait and are finished later; nobody loses a point or a place |
 | **PostgreSQL** | The single source of truth | Like losing the Director |
 | **Kafka** | Brings the latest state of every show to all Realtime instances, and events back to the Director. Compacted topics: a new instance reads the log and knows everything | Changes wait in the database until it is back |
 | **Redis** | Gestures and presence shared between Realtime instances. Nothing in it needs saving | People see only the gestures of guests on their own instance |
 | **LiveKit** | Voice between people at one table | No voice; everything else works |
 
-### Three things that happen all evening
+### Four things that happen all evening
 
 **The stage manager skips a song.** The change and its message are written in one
 transaction (outbox), so neither can exist without the other.
@@ -91,9 +94,35 @@ compares it with the timeline and, when it is more than 1.5 seconds off, answers
 with the position to jump to. Browsers never decide this themselves, and a guest
 who paused on purpose is left alone.
 
+**A guest buys a ticket.** The place and the points live in two databases, so no
+transaction can cover both. A saga does: every step is saved, and every step can
+be repeated or taken back.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant D as Director
+  participant K as Kafka
+  participant W as Wallet
+  B->>D: buy, with an order number the browser chose
+  D->>D: hold a place + "charge", one transaction
+  D-->>B: awaiting payment
+  D->>K: charge 40 points for this order
+  K->>W: charge 40 points for this order
+  W->>W: ledger + answer, one transaction; a repeated command gets the same answer
+  W->>K: charged, or not enough points
+  K->>D: charged, or not enough points
+  D->>D: ticket issued, or place released
+  Note over D,W: No answer in two minutes: the place is released, and the charge is refunded if it happened
+```
+
+Points are not money: they are given away and cannot be bought or changed back.
+The details, with everything that can go wrong, are in the
+[box office design](agent-system/plans/architecture/box-office-design.md).
+
 ### Inside a service
 
-Both services are built the same way, and machines check it: one crate per layer
+All services are built the same way, and machines check it: one crate per layer
 in Rust, `depguard` in Go, import rules in ESLint for the lounge.
 
 ```mermaid
@@ -144,12 +173,26 @@ Start another evening:
 docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager import-programme --starts-in 2m ../../programmes/moonlit-wharf.yaml
 ```
 
+### The office of the staff
+
+Shows are scheduled, tickets sold and vouchers made on
+<http://localhost:42300/admin>. Accounts are created on the server; the password
+is shown once:
+
+```sh
+docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager create-staff --username lan --role manager
+```
+
+Only programmes without YouTube videos can sell tickets, such as
+[`velvet-night`](programmes/velvet-night.yaml).
+
 | Command | What it does |
 |---|---|
 | `check` | Types, lint and tests that need neither Docker nor a browser |
 | `test` | The above, the Rust service, and the lounge in a real browser |
-| `test-stack` | Two guests spend a whole evening on the running stack |
+| `test-stack` | Whole evenings on the running stack, one of them with tickets |
 | `chaos-director` | Breaks the stack during a show |
+| `chaos-box-office` | Kills services while a crowd buys tickets, then counts every point |
 | `load-test` | 5,000 guests |
 | `measure-room` | Frame time, darkness and sound in all sceneries |
 | `lounge-dev` | The lounge with hot reload |
@@ -160,12 +203,13 @@ docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager import-prog
 |---|---|
 | [`apps/ohlalalune-lounge`](apps/ohlalalune-lounge) | What guests see and hear |
 | [`services/director-service`](services/director-service) | Go service |
+| [`services/wallet-service`](services/wallet-service) | Go service |
 | [`services/realtime-service`](services/realtime-service) | Rust service |
 | [`contracts`](contracts/README.md) | Everything that crosses a process boundary |
 | [`shared`](shared) | Technical parts without business rules |
 | [`infra`](infra/README.md) | PostgreSQL, Redis, Kafka, LiveKit, proxy, Grafana: one folder each |
 | [`programmes`](programmes) | Evenings, as YAML |
-| [`agent-system/plans`](agent-system/plans) | [Requirements](agent-system/plans/product/product-requirements.md) and [system design](agent-system/plans/architecture/system-design.md), in Vietnamese |
+| [`agent-system/plans`](agent-system/plans) | [Requirements](agent-system/plans/product/product-requirements.md) and [system design](agent-system/plans/architecture/system-design.md), in Vietnamese; [progress](agent-system/plans/progress/README.md) |
 | [`demos/tea-room-show`](demos/tea-room-show) | The demo this grew from |
 
 ## Before opening it to the public
