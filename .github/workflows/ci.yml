@@ -168,6 +168,9 @@ jobs:
       - uses: actions/setup-go@v5
         with: { go-version-file: tools/load-test/go.mod, cache-dependency-path: tools/load-test/go.sum }
       - run: docker compose --env-file .env.local -f docker-compose-local.yaml --profile observability config --quiet
+      - run: |
+          infra/production/create-environment.sh lounge.example.org
+          docker compose --env-file .env.production -f infra/production/docker-compose.yaml config --quiet
       - run: test -z "$(gofmt -l .)" && go vet ./...
         working-directory: tools/load-test
       - run: for script in tools/*/*.mjs demos/*/*.mjs; do node --check "$script"; done
