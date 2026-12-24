@@ -20,6 +20,7 @@ const ERROR_CODES: Record<number, string> = {
   153: "missing_referrer",
 };
 
+const LOUDEST = 100;
 const WATCH_MILLISECONDS = 500;
 /** Our own seeks need a moment to show up in the position. */
 const SETTLE_MILLISECONDS = 3_000;
@@ -47,7 +48,7 @@ export class YouTubeSource implements PlaybackSource {
   private wanted: { position: number; at: number } = { position: 0, at: performance.now() };
   private seen = { position: 0, at: 0 };
   private seekedAt = Number.NEGATIVE_INFINITY;
-  private isMuted = false;
+  private volume = 1;
   private readonly watch = setInterval(() => this.look(), WATCH_MILLISECONDS);
   private readonly blockedTimer = setTimeout(() => this.waitForGuest(), START_WITHIN_MILLISECONDS);
 
@@ -75,11 +76,15 @@ export class YouTubeSource implements PlaybackSource {
     this.player.playVideo();
   }
 
-  setMuted(isMuted: boolean): void {
-    this.isMuted = isMuted;
+  setVolume(volume: number): void {
+    this.volume = volume;
     if (!this.player || !this.isReady) return;
-    if (isMuted) this.player.mute();
-    else this.player.unMute();
+    if (volume === 0) {
+      this.player.mute();
+      return;
+    }
+    this.player.unMute();
+    this.player.setVolume(Math.round(volume * LOUDEST));
   }
 
   dispose(): void {
@@ -118,7 +123,7 @@ export class YouTubeSource implements PlaybackSource {
         onReady: () => {
           if (this.isDisposed) return;
           this.isReady = true;
-          this.setMuted(this.isMuted);
+          this.setVolume(this.volume);
           // The guest may have gone elsewhere while the player was loading.
           if (this.wanted !== opened) this.seekToWanted();
           this.player?.playVideo();

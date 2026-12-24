@@ -9,7 +9,7 @@ interface VoiceTrack {
 /** A licensed recording from our own server, with or without a picture. */
 export class MediaFile implements PlaybackSource {
   state: PlayerState = "buffering";
-  readonly isFollowingShow = true;
+  isFollowingShow = true;
   isWaitingForGuest = false;
 
   private voiceTrack: VoiceTrack | null = null;
@@ -28,6 +28,12 @@ export class MediaFile implements PlaybackSource {
     this.input.connect(desk.stage);
     element.addEventListener("playing", () => this.become("playing"));
     element.addEventListener("waiting", () => this.become("buffering"));
+    // A phone call or another player took the sound. Only the guest brings it back.
+    element.addEventListener("pause", () => {
+      if (this.state === "failed" || element.ended) return;
+      this.isFollowingShow = false;
+      this.become("paused");
+    });
     element.addEventListener("error", () => {
       if (this.state === "failed") return;
       this.become("failed");
@@ -47,6 +53,7 @@ export class MediaFile implements PlaybackSource {
   }
 
   playFrom(position: number): void {
+    this.isFollowingShow = true;
     this.element.currentTime = position / 1000;
     this.element.play().catch((error: DOMException) => {
       if (error.name !== "NotAllowedError") return;
@@ -55,8 +62,8 @@ export class MediaFile implements PlaybackSource {
     });
   }
 
-  setMuted(): void {
-    // The desk mutes everything that goes through it.
+  setVolume(): void {
+    // The desk sets the volume of everything that goes through it.
   }
 
   dispose(): void {

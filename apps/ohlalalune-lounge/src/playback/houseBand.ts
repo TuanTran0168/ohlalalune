@@ -114,8 +114,8 @@ export class HouseBand implements PlaybackSource {
     this.playDue();
   }
 
-  setMuted(): void {
-    // The desk mutes everything that goes through it.
+  setVolume(): void {
+    // The desk sets the volume of everything that goes through it.
   }
 
   dispose(): void {

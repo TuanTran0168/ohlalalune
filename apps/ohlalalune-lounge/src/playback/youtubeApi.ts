@@ -5,6 +5,8 @@ export interface YouTubePlayer {
   getCurrentTime(): number;
   mute(): void;
   unMute(): void;
+  /** From 0 to 100. Phones by Apple ignore it. */
+  setVolume(volume: number): void;
   destroy(): void;
 }
 
