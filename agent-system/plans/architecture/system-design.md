@@ -1,10 +1,10 @@
 # ohlalalune: System Design
 
-> **Trạng thái:** Bản nháp, chờ chủ dự án duyệt. Chưa có code.
+> **Trạng thái:** Đã xây xong các yêu cầu P0 và P1. Phần thiết kế chưa làm nằm ở mục 22.
 > **Ngày viết:** 24/12/2026
 > **Tài liệu đi kèm:** [PRD](../product/product-requirements.md)
 >
-> Con số ghi **(mục tiêu)** hoặc **(ước tính)** chưa được đo. Các hằng số thời gian là giá trị khởi đầu, sẽ chỉnh sau khi thử.
+> Con số ghi **(mục tiêu)** hoặc **(ước tính)** chưa được đo; số đã đo nằm ở [báo cáo thử tải](../../../tools/load-test/latest-report.md). Các hằng số thời gian là giá trị khởi đầu, sẽ chỉnh sau khi thử.
 
 ## 1. Ý chính
 
@@ -236,25 +236,27 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `GET` | `/api/v1/shows/{showId}/calendar.ics` | File lịch để thêm vào lịch cá nhân |
 | `POST` | `/api/v1/shows/{showId}/admissions` | Thẻ vào cửa để mở WebSocket |
 | `POST` | `/api/v1/shows/{showId}/tables` | Mở bàn mới, nhận mã mời |
-| `GET` | `/api/v1/table-invitations/{inviteCode}` | Xem bàn trước khi ngồi |
+| `GET` | `/api/v1/table-invitations/{inviteCode}` | Xem bàn trước khi ngồi; không cần phiên khách vì người được mời bấm link trước khi có phiên |
 | `PUT` | `/api/v1/tables/{tableId}/seat` | Ngồi hoặc đổi ghế |
 | `DELETE` | `/api/v1/tables/{tableId}/seat` | Rời bàn |
+| `GET` | `/api/v1/shows/{showId}/song-request` | Các bài được xin và số người đã xin |
 | `PUT` | `/api/v1/shows/{showId}/song-request` | Gửi hoặc đổi giấy xin bài |
 | `POST` | `/api/v1/tables/{tableId}/voice-access` | Thẻ vào voice của bàn đang ngồi |
-| `PUT` | `/api/v1/blocked-guests/{memberId}` | Chặn một người |
+| `PUT`, `DELETE` | `/api/v1/blocked-guests/{guestId}` | Chặn, bỏ chặn một người |
 | `POST` | `/api/v1/chat-reports` | Báo cáo một tin nhắn |
 | `GET` | `/api/v1/ticket-stubs` | Cuống vé của khách |
 | `GET` | `/api/v1/backstage` | Số liệu cho trang Hậu trường |
 
-Lỗi trả về một dạng thống nhất: `code`, `message`, `details`. Mô tả đầy đủ nằm ở `contracts/openapi.yaml`.
+Lỗi trả về một dạng thống nhất: `code`, `message`. Mô tả đầy đủ nằm ở `contracts/openapi.yaml`.
 
 ### 5.2. Công cụ dòng lệnh
 
 Việc vận hành không có cửa vào công khai. `cmd/stage-manager` chạy cạnh database:
 
 ```txt
-stage-manager import-programme programmes/moonlit-wharf.yaml
-stage-manager check-programme  --show <showId>
+stage-manager check-programme  programmes/moonlit-wharf.yaml
+stage-manager import-programme [--starts-in 2m] programmes/moonlit-wharf.yaml
+stage-manager list-shows
 stage-manager skip-segment     --show <showId>
 stage-manager cancel-show      --show <showId>
 stage-manager list-reports     --show <showId>
@@ -346,11 +348,11 @@ flowchart LR
 
 - **Khởi động:** đọc các topic trạng thái từ đầu tới vị trí cuối đã ghi nhận lúc bật, rồi mới báo `ready`. Không cần gọi Director.
 - **Khách mạng chậm:** gửi qua kênh chỉ giữ giá trị mới nhất. Khách chậm bỏ qua các bản cũ, không làm phình bộ nhớ hay chậm người khác.
-- **Tắt để cập nhật:** ngừng nhận kết nối mới, gửi `reconnect_soon` với độ trễ ngẫu nhiên 0–10 giây, rồi đóng. Tránh cả phòng nối lại cùng lúc.
+- **Tắt để cập nhật:** báo "chưa sẵn sàng" trước 3 giây để proxy ngừng chuyển khách tới, rồi ngừng nhận kết nối mới, gửi `reconnect_soon` với độ trễ ngẫu nhiên 0–10 giây, rồi đóng. Tránh cả phòng nối lại cùng lúc.
 
 ### 6.2. Tin nhắn WebSocket
 
-JSON, mỗi tin có `type`, `serverTime` (tin từ server) và `data`. Tin từ trình duyệt tối đa 2 KB.
+JSON, mỗi tin có `type`, `serverTimeMilliseconds` (tin từ server) và `data`. Tin từ trình duyệt tối đa 2 KB.
 
 | Chiều | `type` | Khi nào |
 |---|---|---|
@@ -404,7 +406,7 @@ Bốn cách gộp, mỗi cách là một Strategy trong Rust:
 
 1. Trình duyệt phản hồi ngay cho chính khách.
 2. Realtime kiểm tra giới hạn và thời điểm được phép, rồi cộng vào bộ đếm. Phần vượt giới hạn bị bỏ, không báo lỗi.
-3. Mỗi 250 ms, bản nào có thay đổi thì gửi **một** tin chứa mọi thao tác lên Redis kênh `pulse:{showId}`. Thêm loại thao tác không làm tăng số tin.
+3. Mỗi 250 ms, bản nào có thay đổi thì gửi **một** tin chứa mọi thao tác, kể cả cử chỉ trong bàn (`tableGestures`, vì người cùng bàn có thể ở hai bản khác nhau), lên Redis kênh `pulse:{showId}`. Thêm loại thao tác không làm tăng số tin.
 4. Mỗi bản cộng số mới nhất từ mọi bản, bỏ số cũ hơn 2 giây.
 5. Gửi xuống phòng một `room_pulse` nếu kết quả đổi đủ nhiều.
 
@@ -422,7 +424,7 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 |---|---|---|---|---|
 | `ohlalalune.show.timeline.v1` | `showId` | Compacted | Director | Mọi bản Realtime |
 | `ohlalalune.table.state.v1` | `showId:tableId` | Compacted | Director | Mọi bản Realtime |
-| `ohlalalune.chat.message.v1` | `showId:areaId` hoặc `showId:tableId` | Giữ 24 giờ | Realtime | Mọi bản Realtime |
+| `ohlalalune.chat.message.v1` | Kênh chat: khu hoặc bàn của một show | Giữ 24 giờ | Realtime | Mọi bản Realtime |
 | `ohlalalune.moderation.state.v1` (tắt tiếng, danh sách chặn) | `guestId` | Compacted | Director | Mọi bản Realtime |
 | `ohlalalune.attendance.recorded.v1` | `showId` | Giữ 7 ngày | Realtime | Director |
 | `ohlalalune.attendance.dead-letter.v1` | `showId` | Giữ 30 ngày | Director | Người vận hành |
@@ -521,8 +523,8 @@ Không có hằng số nào giới hạn số khách, số show hay số máy. K
 | **5. Rất nhiều khách ghi** | Ghi vào Postgres | Partition theo `show_id`, bản đọc riêng, rồi mỗi cell một database |
 | **6. Nhiều khu vực** | Độ trễ mạng | Mỗi khu vực một cụm Realtime, Kafka sao chép giữa các khu vực |
 
-- **Làm ngay:** mức 1 và 2, cùng ba điều kiện để mở mức sau mà không phải viết lại: `showId` có trong mọi khóa và mọi tin, cách gộp giữa các bản nằm sau port `PulseTopology`, và không có trạng thái riêng trên máy nào.
-- **Chưa làm:** mức 3 tới 6. Chỉ làm khi thử tải cho thấy đã chạm điểm nghẽn.
+- **Đã làm:** mức 1, cùng ba điều kiện để mở mức sau mà không phải viết lại: `showId` có trong mọi khóa và mọi tin, cách gộp giữa các bản nằm sau port `PulseTopology`, và không có trạng thái riêng trên máy nào.
+- **Chưa làm:** mức 2 tới 6. Mức 2 chỉ cần một bản hiện thực khác của `PulseTopology`. Chỉ làm khi thử tải cho thấy đã chạm điểm nghẽn.
 - **Nói thẳng:** thiết kế không đặt trần, nhưng giới hạn thật luôn tồn tại và phụ thuộc số máy. Báo cáo thử tải ghi giới hạn đo được ở từng mức đã làm.
 
 ## 9. Chat và voice
@@ -561,7 +563,7 @@ flowchart LR
 - **Giới hạn:** 200 ký tự, một tin mỗi 2 giây. Khu quá nhiều tin thì tự giãn thành một tin mỗi 5 rồi 10 giây.
 - **Kiểm duyệt theo chuỗi:** ký tự lạ, tin lặp, đường link, danh sách từ cấm (đã chuẩn hóa dấu tiếng Việt và cách viết lách). Mỗi luật là một bước riêng.
 - **Chặn:** Realtime không gửi tin của người bị chặn cho người đã chặn. Nếu hai người đang cùng bàn, Director bảo LiveKit ngừng gửi tiếng giữa họ.
-- **Báo cáo:** Director lưu bản chụp tin nhắn. Ba người khác nhau báo cùng một người trong 10 phút thì người đó tạm bị tắt tiếng 15 phút, chờ người vận hành xem. Tắt tiếng có hạn, để nhóm báo cáo ác ý không cấm được ai lâu.
+- **Báo cáo:** Director lưu bản chụp tin nhắn, lấy từ bản Realtime gửi vào Redis (`chat:{id}`), nên người báo cáo không tự bịa được nội dung. Ba người khác nhau báo cùng một người trong 10 phút thì người đó tạm bị tắt tiếng 15 phút, chờ người vận hành xem. Tắt tiếng có hạn, để nhóm báo cáo ác ý không cấm được ai lâu.
 - **Lúc đèn tắt:** ô chat tự thu lại. Trong bài, ô chat mờ đi. Ô chat không bao giờ đè lên khung YouTube.
 
 Giới hạn thật: khách ẩn danh xóa cookie là thành người mới. Giới hạn số khách mới theo địa chỉ mạng giúp giảm, không chặn hết.
@@ -593,7 +595,7 @@ sequenceDiagram
 
 [Nghị định 147/2024](https://vov.vn/xa-hoi/tu-hom-nay-nguoi-dung-mxh-phai-xac-thuc-moi-duoc-dang-bai-binh-luan-post1144421.vov) yêu cầu mạng xã hội xác thực tài khoản bằng số điện thoại Việt Nam thì người dùng mới được đăng bài, bình luận. Tôi chưa xác định được ohlalalune có thuộc diện này không. Thiết kế chuẩn bị sẵn:
 
-- Quyền chat và voice đi qua `ChatEligibilityPolicy`: `invited_only` cho đêm thử, `verified_phone` nếu luật yêu cầu, `disabled` để tắt hẳn.
+- Quyền chat và voice đi qua `ChatEligibility`, đặt bằng biến `CHAT_ELIGIBILITY`: `disabled` (mặc định), `invited_only` với mã mời cho đêm thử, `everyone` cho máy cá nhân. Nếu luật yêu cầu xác thực số điện thoại thì thêm một cách nữa; chưa làm vì chưa biết có cần không.
 - Xem show không bao giờ phụ thuộc quyền này.
 
 ## 10. Clean Architecture
@@ -636,7 +638,7 @@ Bước 3 test được bằng hàm thuần. Bước 2–4 test bằng adapter t
 | Nơi | Cách chặn import sai tầng |
 |---|---|
 | **Rust** | Mỗi tầng một crate. Crate domain không khai báo `tokio`, `rdkafka`, `redis`, nên dùng là không biên dịch được |
-| **Go** | `depguard` trong `golangci-lint`, chạy ở CI |
+| **Go** | `depguard` trong `golangci-lint`, chạy ở CI. Liệt kê từng gói chuẩn được dùng, vì `$gostd` sẽ cho lọt cả `net/http` |
 | **TypeScript** | ESLint `no-restricted-imports` giữa các thư mục |
 
 ### 10.4. Chuẩn hoàn thành
@@ -692,10 +694,13 @@ Go và Rust không dùng chung code được, nên mỗi ngôn ngữ một packa
 | Phần | Go | Rust |
 |---|---|---|
 | Đọc và kiểm tra cấu hình | Có | Có |
-| Log JSON, số đo, dấu vết | Có | Có |
-| Retry có độ trễ ngẫu nhiên, circuit breaker | Có | Có |
+| Log JSON | Có | Có |
+| Retry có độ trễ ngẫu nhiên | Có | Có |
+| Bulkhead | Có | Chưa cần |
+| Circuit breaker | Chưa cần | Có |
 | Health check, bật và tắt êm | Có | Có |
-| Bọc tin Kafka: header, phiên bản, kiểm tra | Có | Có |
+
+Vỏ của tin Kafka (phiên bản, kiểm tra) nằm trong `contracts/`, vì nó là một phần của contract.
 
 **Luật cho `shared/`:**
 
@@ -713,17 +718,17 @@ Go và Rust không dùng chung code được, nên mỗi ngôn ngữ một packa
 | Pattern | Ở đâu | Giải quyết gì |
 |---|---|---|
 | **Strategy** | `SourcePolicy` (Go) cho YouTube, audio, video | Mỗi nguồn có luật ghép và cách kiểm tra riêng |
-| **Strategy** | `DriftPolicy` (Rust) theo nguồn phát | YouTube tua thưa và ngưỡng rộng; audio của mình sửa sát hơn |
+| **Strategy** | `CorrectionPolicy` (Rust) theo nguồn phát | YouTube tua thưa và ngưỡng rộng; audio của mình sửa sát hơn |
 | **Strategy + Registry** | `SceneComposer` (Go), mỗi khung cảnh một bản | Thêm khung cảnh không sửa code cũ |
 | **Strategy** | `GestureAggregator` (Rust): `rate`, `share`, `burst`, `table` | Thêm thao tác không sửa đường xử lý |
-| **Strategy** | `PulseTopology` (Rust): nghe chéo hoặc qua aggregator | Đổi cách gộp khi thêm máy |
+| **Strategy** | `PulseTopology` (Rust): hiện là nghe chéo; aggregator thêm sau cùng port | Đổi cách gộp khi thêm máy |
 | **Strategy** | `PlaybackSource`, `Staging` (TypeScript) | Giao diện đổi nguồn và kiểu sân khấu theo cue |
 | **Ports and Adapters** | Repository, message bus, pulse bus | Logic không biết Postgres, Kafka hay Redis; test bằng bản trong bộ nhớ |
 | **Chain of Responsibility** | Các bước kiểm duyệt tin nhắn | Thêm, bớt, đổi thứ tự luật mà không sửa luật khác |
-| **Strategy** | `ChatEligibilityPolicy` (Go) | Đổi điều kiện được chat theo yêu cầu pháp lý |
+| **Strategy** | `ChatEligibility` (Go) | Đổi điều kiện được chat theo yêu cầu pháp lý |
 | **State machine** | Vòng đời show (Go), vòng đời kết nối (Rust `enum`) | Chuyển trạng thái sai bị chặn; Rust bắt xử lý đủ trường hợp lúc biên dịch |
 | **Actor** | Room coordinator và shard | Mỗi task sở hữu dữ liệu của mình, nói chuyện bằng tin nhắn |
-| **Decorator** | Pulse bus bọc thêm circuit breaker và số đo; middleware HTTP | Thêm chức năng mà không sửa phần lõi |
+| **Decorator** | `cache.Shows` bọc kho show của Postgres (Go); lớp chung quanh mọi handler HTTP lo hạn giờ, số đo và lỗi | Thêm chức năng mà không sửa phần lõi |
 | **Builder** | Dựng timeline từ file chương trình | Kiểm tra đủ và đúng trước khi có một timeline hợp lệ |
 | **Functional core, imperative shell** | `resolveTimeline`, tạo cue, sửa nhịp | Phần khó nhất là hàm thuần, test nhanh và đo benchmark được |
 
@@ -759,10 +764,10 @@ Một database, chỉ Director truy cập.
 
 | Bảng | Cột chính | Ràng buộc đáng chú ý |
 |---|---|---|
-| `performances` | `title`, `source`, `duration_milliseconds`, `beats_per_minute`, `lighting`, `voice_track_url`, `rights_note` | Nguồn phải thuộc loại cho phép |
-| `shows` | `mode`, `status`, `scenery_keys`, `seed`, `doors_open_at`, `starts_at`, `scenes`, `revision`, `timeline` | `revision` chỉ tăng |
-| `show_requestable_performances` | `show_id`, `performance_id` | Danh sách được xin trong đêm |
-| `show_events` | `show_id`, `sequence`, `type`, `payload`, `created_at` | PK `(show_id, sequence)`; chỉ thêm |
+| `shows` | `title`, `mode`, `status`, `starts_at`, `revision`, `timeline`, `retired_at` | `revision` chỉ tăng; `timeline` chứa cả khung cảnh, bài hát và ánh sáng đã dựng |
+| `show_requestable_performances` | `show_id`, `performance_id`, `performance`, `rights_note` | Danh sách được xin trong đêm |
+| `show_events` | `show_id`, `revision`, `kind`, `timeline`, `created_at` | PK `(show_id, revision)`; chỉ thêm |
+| `show_table_counters` | `show_id`, `last_number` | Cấp số bàn liên tục mà không khóa cả show |
 | `show_leases` | `show_id`, `holder_id`, `expires_at` | PK `show_id` |
 | `guests` | `display_name`, `session_token_hash`, `last_seen_at` | Không có email hay IP |
 | `show_tables` | `show_id`, `table_number`, `position`, `invite_code`, `revision` | `UNIQUE (show_id, table_number)`, `UNIQUE (invite_code)` |
@@ -770,12 +775,13 @@ Một database, chỉ Director truy cập.
 | `song_requests` | `show_id`, `guest_id`, `performance_id`, `dedication_key` | PK `(show_id, guest_id)` |
 | `attendances` | `show_id`, `guest_id`, `segment_id` | PK `(show_id, guest_id, segment_id)` |
 | `guest_blocks` | `guest_id`, `blocked_guest_id` | PK cả hai cột |
-| `chat_reports` | `message_id`, `reporter_guest_id`, `message_text`, `reason`, `status` | PK `(message_id, reporter_guest_id)` |
+| `chat_reports` | `message_id`, `reporter_guest_id`, `author_guest_id`, `message_text`, `reason` | PK `(message_id, reporter_guest_id)` |
 | `guest_mutes` | `guest_id`, `muted_until`, `reason` | |
 | `outbox_messages` | `id`, `shard`, `topic`, `message_key`, `payload`, `published_at` | Index một phần `(shard, id)` với `published_at IS NULL` |
 
 - **Cuống vé không có bảng riêng.** Nó được ghép từ `attendances`, `shows` và `seat_assignments`, vì show đã kết thúc thì không đổi nữa.
-- Khung cảnh không có bảng. `scenery_key` là giá trị liệt kê trong contracts; Director dựng số liệu vào `shows.scenes`, frontend giữ phần vẽ.
+- Bài hát và khung cảnh không có bảng riêng: chúng nằm trọn trong `shows.timeline`, nên một bản timeline tự đủ nghĩa. `sceneryKey` là giá trị liệt kê trong contracts; frontend giữ phần vẽ.
+- Bản dựng nằm ở `internal/adapters/postgres/migrations`, nhúng trong chương trình; `cmd/migrate` chạy trước khi bật bản mới.
 - Thời gian lưu bằng `timestamptz`, truyền bằng UTC. Múi giờ chỉ xử lý ở giao diện.
 - Ký tự U+0000 bị chặn khi kiểm tra đầu vào, vì hợp lệ trong JSON nhưng Postgres từ chối.
 
@@ -784,9 +790,14 @@ Một database, chỉ Director truy cập.
 | Khóa | Kiểu | Việc |
 |---|---|---|
 | `pulse:{showId}` | Pub/Sub | Thao tác đã gộp của từng bản |
-| `presence:{showId}:{areaId}` | Sorted set, điểm là giờ hết hạn | Đếm khách không trùng giữa các bản, cả phòng là tổng các khu; ai cùng bàn đang online |
+| `presence:{showId}:areaId` | Sorted set, điểm là giờ hết hạn | Đếm khách không trùng giữa các bản; ai cùng bàn đang online |
+| `area-count:{showId}` | Hash | Số khách mỗi khu, để Director chọn khu còn chỗ |
+| `audience:{showId}` | Bộ nhớ đệm ngắn hạn | Tổng số khách của phòng |
+| `chat:<id>` | Chuỗi, hết hạn sau 24 giờ | Bản gốc của tin nhắn, để kiểm tra báo cáo |
 | `instances:realtime` | Hash có giờ cập nhật | Số liệu cho trang Hậu trường |
-| `rate:{action}:{guestId}` | Bộ đếm có hạn | Giới hạn tần suất dùng chung giữa các bản Director |
+| `rate:…` | Bộ đếm có hạn | Giới hạn tần suất dùng chung giữa các bản Director |
+
+Dấu ngoặc nhọn trong ba khóa đầu là hash tag của Redis Cluster: dữ liệu của một show nằm cùng một chỗ.
 
 Xóa sạch Redis không mất dữ liệu nào cần giữ.
 
@@ -806,7 +817,7 @@ flowchart TB
 ```
 
 - **Giao diện mỏng.** Không có quy tắc nghiệp vụ, không `Math.random()` cho những gì cả phòng phải thấy giống nhau, không ngưỡng đồng bộ. Phép tính duy nhất với show là `giờ server - startsAt`.
-- **React chỉ lo trang và hộp thoại.** Vòng vẽ 60 hình/giây là TypeScript thuần, không đi qua React state.
+- **React chỉ lo trang và bảng bên cạnh.** Không có hộp thoại nổi: chat, bàn, xin bài nằm ở cột bên hoặc nửa dưới màn hình, sân khấu thu lại, nên không bao giờ đè lên YouTube. Vòng vẽ 60 hình/giây là TypeScript thuần, không đi qua React state.
 - **Máy trạng thái của demo được bỏ.** Demo tự quyết định khi nào đổi pha; bản mới làm theo cue. Phần chuyển ánh sáng và phần vẽ dùng lại được.
 - **Mỗi khung cảnh** cung cấp: lớp nền vẽ sẵn, đạo cụ, giàn đèn, thời tiết, tiếng nền và `screenAnchor` (vị trí khung video). Lớp tĩnh chỉ vẽ lại khi đổi kích thước màn hình.
 - **Khung YouTube** là phần tử nằm trên canvas, không có gì đè lên. Lớp tối của demo phải chuyển vào canvas. Khung chỉ được tạo khi tới bài.
@@ -821,8 +832,9 @@ flowchart TB
 | **Danh tính** | Token ngẫu nhiên 256 bit trong cookie `HttpOnly`, `Secure`, `SameSite=Lax`; database chỉ lưu hash |
 | **Thẻ vào cửa** | Token ký Ed25519, chứa `guestId`, `showId`, hạn tới hết show cộng 1 giờ (phòng mở suốt: 12 giờ). Realtime chỉ giữ khóa công khai, nên tự kiểm tra được khi Director sập |
 | **Đổi khóa ký** | Thẻ mang mã khóa; Realtime nhận hai khóa cùng lúc trong thời gian chuyển |
-| **WebSocket** | Kiểm tra `Origin`, giới hạn kích thước tin, tần suất và số kết nối mỗi khách |
-| **Link mời bàn** | Mã ngẫu nhiên, giới hạn số lần thử |
+| **WebSocket** | Không dùng cookie: phải có thẻ vào cửa trong tin đầu tiên, nên trang khác không mượn được phiên của khách và không cần kiểm tra `Origin`. Giới hạn kích thước tin, tần suất, số kết nối mỗi khách và số kết nối chưa xưng danh |
+| **API** | Từ chối yêu cầu ghi do trang khác gửi (`CrossOriginProtection`); tối đa 120 khách mới mỗi phút từ một địa chỉ mạng, đủ cho nhiều người chung mạng di động |
+| **Link mời bàn** | Mã ngẫu nhiên 128 bit, giới hạn số lần thử theo địa chỉ mạng |
 | **Tên hiển thị** | Tối đa 24 ký tự, bỏ ký tự điều khiển, chỉ người cùng bàn thấy |
 | **Trang Hậu trường** | Chỉ số tổng hợp, không có tên hay mã khách |
 | **Kafka** | Director chỉ ghi topic trạng thái, Realtime chỉ ghi topic attendance và chat |
@@ -845,24 +857,25 @@ Thẻ vào cửa không thu hồi được trước hạn. Chấp nhận vì kh�
 | LiveKit chết | Voice ngắt, chat và mọi thứ khác vẫn chạy | Trình duyệt thử nối lại; Director ngừng cấp thẻ voice |
 | Video bị gỡ | Ban nhạc chơi giữa giờ tới bài sau | Ghi nhận lỗi để người vận hành thay bài |
 
-**Phép thử chính:** `make chaos-director` tắt bản đang cầm nhịp giữa bài, rồi kiểm tra trình duyệt không bị tua hay ngắt.
+**Phép thử chính:** `make chaos-director` tắt cả hai Director giữa show 24 khách, bỏ qua một bài khi chúng sống lại, rồi khởi động lại một Realtime. Lần chạy gần nhất: không thiếu cue nào, cue trễ nhất 4 ms, mọi khách của bản Realtime vừa tắt đều vào lại.
 
 ## 17. Quan sát và đo tải
 
 - **Số đo (Prometheus):** số kết nối, độ trễ gửi timeline, tin trong outbox, độ trễ đọc Kafka, độ lệch phát nhạc của khách, tỉ lệ lỗi trình phát, số lần đổi người cầm nhịp.
-- **Dấu vết (OpenTelemetry):** đi theo một thay đổi từ API, qua outbox và Kafka, tới lúc Realtime gửi xuống.
 - **Log:** JSON, có `showId` và `instanceId`; không ghi token hay tên khách.
-- **Grafana:** bảng điều khiển nằm trong repo, bật bằng một profile của Compose.
+- **Grafana:** bảng điều khiển nằm trong repo, bật bằng `make observe`.
 
-| Bài đo | Mục tiêu |
-|---|---|
-| 5.000 kết nối cùng show, hai bản Realtime | Không rớt kết nối; ghi lại CPU và RAM |
-| Từ lúc một người vỗ tới lúc người khác nhận | p95 ≤ 600 ms (hai nhịp 250 ms cộng mạng) |
-| Từ lúc bỏ qua bài tới lúc khách nhận cue | p99 ≤ 2 giây |
-| 5.000 khách nối lại cùng lúc | Tất cả vào lại trong 30 giây |
-| Director chết khi đang cầm nhịp | Bản khác nhận việc trong 15 giây |
+Đo ngày 25/12/2026 bằng `make load-test`, khách và hệ thống chung một máy 32 luồng ([báo cáo đầy đủ](../../../tools/load-test/latest-report.md)):
 
-**Các kiểu thử tải:**
+| Bài đo | Mục tiêu | Đo được |
+|---|---|---|
+| 5.000 kết nối cùng show, hai bản Realtime | Không rớt kết nối | Rớt 0 |
+| Từ lúc một người nâng ly tới lúc người khác nhận | p95 ≤ 600 ms (hai nhịp 250 ms cộng mạng) | p95 473 ms |
+| Từ lúc bỏ qua bài tới lúc khách nhận cue | p99 ≤ 2 giây | p99 35 ms |
+| 5.000 khách nối lại cùng lúc | Tất cả vào lại trong 30 giây | 1,5 giây |
+| RAM Realtime cho mỗi khách | Ghi lại | Khoảng 174 KB ở lúc cao nhất |
+
+**Các kiểu thử tải.** Đã làm "Dồn cục" (15 giây thay vì một phút) và "Phá khi đang tải" cho Director và Realtime với 24 khách. Ba kiểu còn lại chưa chạy:
 
 | Kiểu | Cách làm | Trả lời câu hỏi |
 |---|---|---|
@@ -872,11 +885,9 @@ Thẻ vào cửa không thu hồi được trước hạn. Chấp nhận vì kh�
 | Thêm bản | Cùng cách đo với 1, 2 và 4 bản Realtime | Thêm máy thì sức chịu tăng bao nhiêu |
 | Phá khi đang tải | Tắt Director, Realtime, Redis, Kafka lúc đang đông | Mục 16 có đúng không |
 
-Máy tạo tải phải tách khỏi máy chạy hệ thống, nếu không số đo sẽ sai. Bài kéo dài và bài tăng tới khi gãy chạy riêng, không nằm trong CI.
+Để tìm giới hạn thật, máy tạo tải phải tách khỏi máy chạy hệ thống. Số ở trên là mức thấp nhất đạt được. Bài kéo dài và bài tăng tới khi gãy chạy riêng, không nằm trong CI.
 
 Báo cáo phải ghi cấu hình máy và cách đo. Không đạt thì ghi số thật và nguyên nhân.
-
-Để lựa chọn Rust có căn cứ, đợt 5a đo thêm RAM trên mỗi kết nối và độ trễ p99 lúc cả phòng cùng thao tác.
 
 ## 18. Cấu trúc repo
 
@@ -886,30 +897,34 @@ Theo khuôn Myunivokai, chỉ lấy phần cần dùng:
 ohlalalune/
 ├── apps/
 │   └── ohlalalune-lounge/             # Next.js
-│       └── src/
-│           ├── app/                 # trang
-│           ├── live/                # WebSocket, đồng hồ, nhận cue
-│           ├── room/                # vòng vẽ, ánh sáng, khán giả
-│           ├── sceneries/           # mỗi khung cảnh một thư mục
-│           ├── stagings/            # mỗi kiểu sân khấu một thư mục
-│           └── playback/            # YouTube, audio
+│       ├── src/
+│       │   ├── app/                 # trang
+│       │   ├── components/          # bảng, nút, vé
+│       │   ├── api/, live/          # gọi Director; WebSocket, đồng hồ, cue, voice
+│       │   ├── playback/            # YouTube, file nhạc, ban nhạc nhà
+│       │   ├── room/                # vòng vẽ, bố cục, ánh sáng, khán giả
+│       │   ├── sceneries/           # mỗi khung cảnh một file
+│       │   ├── stagings/            # các kiểu sân khấu
+│       │   ├── performers/          # ca sĩ, ban nhạc
+│       │   ├── drawing/             # màu, cọ, số ngẫu nhiên theo seed
+│       │   └── text/                # chữ tiếng Việt
+│       └── tests/{unit,browser,stack,measure}/
 ├── services/
 │   ├── director-service/            # Go
 │   │   ├── cmd/{service,migrate,stage-manager}/
 │   │   ├── internal/
 │   │   │   ├── domain/              # show, timeline, table, songrequest, guest
 │   │   │   ├── application/         # use case và port
-│   │   │   ├── adapters/            # httpapi, postgres, kafka, redis, ffmpeg, memory
+│   │   │   ├── adapters/            # httpapi, postgres (có migrations), kafka, redis, livekit…
 │   │   │   └── bootstrap/
-│   │   └── migrations/
 │   └── realtime-service/            # Rust, Cargo workspace
 │       └── crates/
 │           ├── domain/              # timeline, cue, sửa nhịp, thao tác
 │           ├── application/         # coordinator, shard, kết nối, port
-│           ├── adapters/            # websocket, kafka, redis, memory
+│           ├── adapters/            # websocket, kafka, redis
 │           └── service/             # bootstrap, main.rs
 ├── contracts/
-│   ├── schemas/{kafka,websocket,pulse}/
+│   ├── schemas/{kafka,websocket,pulse,redis,token,media}/
 │   ├── fixtures/                    # ca mẫu dùng chung ba ngôn ngữ
 │   ├── gestures.json
 │   ├── openapi.yaml
@@ -920,10 +935,10 @@ ohlalalune/
 │   ├── go/
 │   └── rust/
 ├── programmes/                      # chương trình diễn, YAML
-├── infra/                           # Kafka, Postgres, Redis, LiveKit, Prometheus, Grafana
-├── tools/load-test/
+├── infra/                           # Caddy, Kafka, Postgres, Redis, LiveKit, Prometheus, Grafana
+├── tools/{chaos,load-test}/
 ├── demos/tea-room-show/             # demo gốc và BRIEF.md
-├── agent-system/{rules,knowledge,plans,memory}/
+├── agent-system/{rules,plans}/
 ├── docker-compose-local.yaml
 ├── Makefile
 ├── AGENTS.md
@@ -938,23 +953,23 @@ ohlalalune/
 
 **Cổng trên máy** tránh trùng để chạy song song với Myunivokai:
 
-| Web | Director | Realtime | Postgres | Kafka | Redis | Grafana |
-|---|---|---|---|---|---|---|
-| 42300 | 42080 | 42081 | 25432 | 29092 | 26379 | 42030 |
+| Lounge, API và WebSocket (qua Caddy) | Postgres | Kafka | Redis | LiveKit | Grafana |
+|---|---|---|---|---|---|
+| 42300 | 25432 | 29092 | 26379 | 42880–42882 | 42030 |
 
 ## 19. Kiểm thử và CI
 
 | Tầng | Kiểm gì | Công cụ |
 |---|---|---|
-| Tranh chấp | Lỗi đọc ghi cùng lúc | `go test -race`, `loom` cho phần atomic của Rust |
-| Tốc độ | Tạo cue, gộp thao tác, tính timeline | `go test -bench`, `criterion` |
+| Tranh chấp | Lỗi đọc ghi cùng lúc | `go test -race` |
 | Đơn vị | Tính timeline, tạo cue, sửa nhịp, chọn bài khách xin, từng cách gộp thao tác | `go test`, `cargo test`, Vitest |
 | Kiến trúc | Không import sai tầng | `depguard`, ranh giới crate, ESLint |
 | Contract | Ba bước ở mục 11.1; Go và Rust tính timeline ra cùng kết quả | JSON Schema, fixture |
 | Golden | Cùng `seed` cho cùng khung cảnh và ánh sáng | So từng byte |
-| Tích hợp | Tranh ghế, tranh cầm nhịp, outbox khi sập giữa chừng, Kafka gửi trùng | Testcontainers |
-| Toàn tuyến | Hai trình duyệt ở hai bản Realtime; vào trễ; rớt mạng | Playwright, trình phát giả |
-| Hình ảnh | Sáng tối đúng pha, 60 hình/giây | Phát triển từ `measure.mjs` |
+| Tích hợp | Tranh ghế, tranh cầm nhịp, outbox khi sập giữa chừng, Kafka gửi trùng | Máy chủ thật, địa chỉ qua biến `TEST_DATABASE_URL`, `TEST_KAFKA_BROKERS`, `TEST_REDIS_URL`; không có thì bỏ qua |
+| Giao diện | Vào trễ, rớt mạng, video lỗi, không gì đè lên YouTube ở bảy cỡ màn hình | Playwright, backend và trình phát giả |
+| Toàn tuyến | Hai khách trọn một đêm: bàn, voice, YouTube thật, chat, xin bài, cuống vé | `make test-stack`, cần hệ thống đang chạy |
+| Hình ảnh và tiếng | Sáng tối đúng pha, 60 hình/giây, có tiếng và không vỡ, ở sáu khung cảnh | `make measure-room` |
 | Máy thật | YouTube, quảng cáo, tự phát trên iPhone và Android | Làm tay, có danh sách kiểm |
 
 CI chạy song song một job cho mỗi module, cộng job contracts và job kiểm tra file Compose. CI không gọi YouTube.
@@ -985,20 +1000,18 @@ CI chạy song song một job cho mỗi module, cộng job contracts và job ki�
 | Hai service | Một chương trình, hoặc nhiều service | Hai loại tải khác hẳn; vẫn đủ nhỏ để một người vận hành | Có miền nghiệp vụ mới thật sự độc lập |
 | JSON và JSON Schema cho mọi tin | Protobuf, Avro với schema registry | Dễ đọc khi gỡ lỗi, dễ cho người xem repo | Băng thông thành vấn đề khi đo |
 
-## 22. Đợt 1 làm gì
+## 22. Còn lại
 
-Mục tiêu là **một luồng ít tính năng nhưng làm trọn từ đầu tới cuối**, theo chuẩn ở mục 10.4. Chưa có YouTube hay hình ảnh đẹp.
+Mọi yêu cầu P0 và P1 trong PRD đã có code và test. Phần của thiết kế này chưa làm:
 
-1. Khung repo, Compose, quy ước, CI có luật tầng và luật contract.
-2. `contracts/` cho timeline, tin Kafka, tin WebSocket; `shared/` cho phần cả hai service cần ngay.
-3. Director: migration, nạp chương trình, dựng một khung cảnh, tạo khách, thẻ vào cửa, outbox, cầm nhịp.
-4. Realtime: đọc Kafka, WebSocket, đo giờ, tạo cue, sửa nhịp với trình phát giả.
-5. Trang thử: hiện cue đang nhận, vị trí và độ lệch.
-6. `make chaos-director` và kiểm thử toàn tuyến.
+| Việc | Vì sao để lại | Khi nào làm |
+|---|---|---|
+| Dấu vết OpenTelemetry | Log có `showId` và số đo đang đủ để tìm lỗi | Khi có sự cố mà log không trả lời được |
+| Aggregator cho `PulseTopology` | Hai bản nghe chéo nhau chỉ tốn vài tin mỗi giây | Khi chạy từ khoảng mười bản Realtime |
+| `loom` và benchmark | Thử tải đã đo đường nóng từ đầu tới cuối | Khi sửa phần đếm atomic hay tối ưu một hàm |
+| Thử tăng tới khi gãy, chạy hai giờ, thêm bản | Cần máy tạo tải riêng | Trước đợt 6 |
 
-**Xong khi:** hai trình duyệt nối vào hai bản Realtime hiện cùng một đoạn, lệch dưới 200 ms; tắt Director đang cầm nhịp giữa bài thì cả hai chạy tiếp; bỏ qua một bài thì cả hai đổi theo trong 2 giây.
-
-Đợt 1 có sẵn khung chạy song song: shard, kênh có giới hạn, relay chia phần, và một bài thử tải nhỏ để bắt lỗi sớm. Phân tích file nhạc thuộc đợt 3. Bàn, thao tác trong phòng, xin bài, cuống vé và trang Hậu trường thuộc đợt 5a; chat và voice thuộc đợt 5b.
+Phần chỉ con người làm được: xem trên iPhone và Android thật, hai đêm diễn thử, link YouTube thật cho chương trình, hỏi VCPMC và luật sư về Nghị định 147.
 
 ## 23. Điều chưa biết
 
@@ -1006,9 +1019,9 @@ Mục tiêu là **một luồng ít tính năng nhưng làm trọn từ đầu t
 |---|---|
 | `getCurrentTime()` trả về gì khi có quảng cáo? | Đo ở đợt 2 |
 | Bấm vào cửa có đủ để iPhone cho phát tiếng trong iframe không? | Thử máy thật ở đợt 2 |
-| Kafka tốn bao nhiêu RAM trên máy và trên VPS? | Đo ở đợt 1, rồi chọn cỡ VPS |
+| Kafka tốn bao nhiêu RAM trên VPS? | Trên máy cá nhân khoảng 540–630 MB; đo lại khi chọn VPS |
 | iPhone bật mic thì tiếng nhạc trong trang có nhỏ đi hay méo không? | Thử máy thật trước đợt 5b |
 | Khử vọng của trình duyệt có loại được tiếng nhạc phát qua loa không? | Thử máy thật trước đợt 5b |
 | Có chat thì ohlalalune có bị coi là mạng xã hội không? | Hỏi luật sư trước khi mở chat công khai |
-| Một bản Realtime chịu được bao nhiêu khách? | Thử tải ở đợt 5a |
+| Một bản Realtime chịu được tối đa bao nhiêu khách? | 2.500 mỗi bản mới dùng nửa luồng CPU; thử tới khi gãy bằng máy tạo tải riêng |
 | YouTube có chấp nhận việc xem đồng bộ không? | Chính sách không nói tới; hỏi YouTube trước đợt 6 |

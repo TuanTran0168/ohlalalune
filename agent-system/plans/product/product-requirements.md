@@ -1,6 +1,6 @@
 # ohlalalune: Product Requirements (PRD)
 
-> **Trạng thái:** Bản nháp, chờ chủ dự án duyệt. Chưa có code.
+> **Trạng thái:** Các yêu cầu P0 và P1 đã có code. Chưa có đêm diễn thử nào, nên mục 12 chưa có số.
 > **Ngày viết:** 24/12/2026
 > **Tài liệu đi kèm:** [System Design](../architecture/system-design.md)
 >
