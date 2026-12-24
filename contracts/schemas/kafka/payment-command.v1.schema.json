@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/kafka/payment-command.v1.schema.json",
+  "title": "PaymentCommandMessage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messageId",
+    "schemaVersion",
+    "occurredAtMilliseconds",
+    "data"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paymentId",
+        "kind"
+      ],
+      "properties": {
+        "paymentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Chosen by the sender, one for each thing that is paid for. It is what makes a repeated command harmless."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "open",
+            "cancel",
+            "refund"
+          ],
+          "description": "open asks for money, cancel stops asking, refund returns everything that was paid."
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "In the smallest unit of the currency. Vietnamese dong has no smaller unit."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[a-z]{3}$",
+          "description": "ISO 4217, in small letters."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "What the payer reads on the payment page. Never the name of a guest."
+        },
+        "returnPath": {
+          "type": "string",
+          "pattern": "^/[^/\\\\]",
+          "description": "Where the browser goes afterwards, on the address of the lounge."
+        },
+        "expiresAtMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "After this nobody may pay any more."
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "open"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "amount",
+          "currency",
+          "description",
+          "returnPath",
+          "expiresAtMilliseconds"
+        ]
+      }
+    }
+  }
+}
