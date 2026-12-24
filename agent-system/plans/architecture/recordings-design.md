@@ -1,6 +1,6 @@
 # Bản thu: tải lên, xử lý và phát
 
-> **Trạng thái:** Đang làm trên nhánh `feat/repo/recordings`.
+> **Trạng thái:** Đã xây trên nhánh `feat/repo/recordings`.
 > **Ngày viết:** 25/12/2026
 > **Tài liệu đi kèm:** [PRD](../product/product-requirements.md), [System Design](system-design.md), [Quầy vé](box-office-design.md), [Chạy miễn phí](free-deployment.md)
 
@@ -60,17 +60,17 @@ stateDiagram-v2
   uploading --> removed: bỏ, hoặc quá 24 giờ
   processing --> ready: kết quả tốt
   processing --> failed: không phải nhạc hay video, quá dài, hỏng
-  processing --> failed: 1 giờ không có kết quả
+  processing --> failed: 12 giờ không có kết quả
   failed --> processing: thử lại
   ready --> removed: xóa, khi không chương trình nào dùng
   failed --> removed: xóa
   removed --> [*]: file trong kho đã được dọn
 ```
 
-- Câu trả lời đến muộn sau khi đã hỏng vì quá giờ vẫn được nhận: file đã nằm sẵn trong kho.
+- Câu trả lời tốt đến muộn vẫn được nhận: file đã nằm sẵn trong kho. Câu trả lời xấu của một lần thử cũ thì bỏ qua, để không làm hỏng lần đang chạy.
 - **Bản gốc bị xóa ngay khi có bản phát.** Giữ cả hai thì kho miễn phí đầy gấp nhiều lần. Đổi lại, muốn nén kiểu khác sau này thì phải tải lên lại. Hỏng thì bản gốc còn đó để thử lại.
-- **Xóa là hai bước:** ghi `removed` trong database trước, một việc chạy nền dọn file rồi mới xóa dòng. Kho sập giữa chừng thì lần sau dọn tiếp, không có file mồ côi.
-- **Tổng dung lượng có trần** (mặc định 8 GB). File xin tải lên được tính ngay theo cỡ đã khai, nên mười người tải cùng lúc cũng không vượt.
+- **Xóa là hai bước:** ghi `removed` trong database trước, một việc chạy nền dọn file rồi mới xóa dòng. Kho sập giữa chừng thì lần sau dọn tiếp, không có file mồ côi. File đã phát hành được tìm theo mã bản thu, vì service làm ra chúng có thể sập trước khi kịp báo tên. Địa chỉ ký sẵn còn sống một giờ, nên bản ghi được giữ tới hết giờ đó rồi mới quên hẳn.
+- **Tổng dung lượng có trần** (mặc định 8 GB). File xin tải lên được tính ngay theo cỡ đã khai, cộng 300 MB cho bản sẽ được làm ra, nên nhiều người tải cùng lúc cũng không vượt.
 
 ### Tải lên từng phần
 
@@ -84,6 +84,7 @@ stateDiagram-v2
 | Bước | Vì sao |
 |---|---|
 | Đọc thông tin bằng `ffprobe`, không tin tên hay loại file | Người ta có thể đổi tên một file bất kỳ thành `.mp4` |
+| File không ghi độ dài thì đọc hết một lượt để đo | File thu bằng trình duyệt hay phần mềm phát trực tiếp là như vậy; bài thử toàn tuyến đã lộ ra chuyện này |
 | Từ chối file quá 20 phút hoặc 1 GB | Mỗi tiết mục là một bài hát; giữ kho trong hạn mức miễn phí |
 | Video: H.264 và AAC, cao nhất 720p, khung hình khóa mỗi 2 giây | Phát được trên mọi trình duyệt; vào trễ và sửa nhịp phải tua nhanh |
 | Phần mục lục đặt ở đầu file (`faststart`) | Khách tua tới giữa bài mà không phải tải cả file |
@@ -109,7 +110,13 @@ Chương trình trước đây chỉ là file YAML. Giờ người quản lý gh
 
 Hai nguồn, một đường đi: `ProgrammeLibrary` đọc cả file YAML lẫn bảng `programmes`, và cả hai đều qua cùng `programme.Compile`, nên cùng luật, cùng lỗi.
 
-## 8. Đã cân nhắc
+## 8. Kiểm thử
+
+- Tải lên khi mạng đứt giữa chừng, gửi tiếp sau khi đóng trang: trình duyệt thật với backend giả, và test đơn vị cho phần chia, thử lại.
+- `make test-stack`: một người quản lý tải video 49 MB (nhiều phần) qua proxy, ghép chương trình, lên lịch; hai khách xem cùng một khoảnh khắc (lệch dưới 0,3 giây); đang dùng thì không xóa được; xong thì dọn sạch.
+- `ffmpeg` thật trong CI: file có danh sách phát trỏ sang file khác bị từ chối, âm lượng đúng mức, không còn thông tin kèm theo.
+
+## 9. Đã cân nhắc
 
 | Phương án | Vì sao không |
 |---|---|

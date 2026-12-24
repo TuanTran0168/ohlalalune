@@ -13,5 +13,5 @@ always on top; the requirements and the system design say why.
 | Tickets paid with points: wallet service, saga, ticket desk, `/admin` | In review, [pull request 3](https://github.com/TuanTran0168/ohlalalune/pull/3) | `feat/repo/box-office` |
 | Uploaded recordings: [design](../architecture/recordings-design.md) | Done | `feat/repo/recordings` |
 | Uploaded recordings: contracts, object store, media service | Done | `feat/repo/recordings` |
-| Uploaded recordings: Director, programme composer, `/admin` | In progress | `feat/repo/recordings` |
+| Uploaded recordings: Director, programme composer, `/admin` | Done | `feat/repo/recordings` |
 | [Running for free](../architecture/free-deployment.md): research and decision | Done | `feat/repo/recordings` |

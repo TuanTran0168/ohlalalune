@@ -8,21 +8,23 @@
 
 ## 1. Ý chính
 
-1. **Server làm đạo diễn, không phát nhạc.** Hình và tiếng đi thẳng từ YouTube hoặc CDN tới trình duyệt.
+1. **Server làm đạo diễn, không phát nhạc.** Hình và tiếng đi thẳng từ YouTube hoặc kho file tới trình duyệt.
 2. **Backend tính, trình duyệt vẽ.** Backend quyết định đang ở bài nào, đèn màu gì, thời tiết ra sao, khi nào phải tua lại. Trình duyệt nhận *cue* (lệnh sân khấu) đã tính xong rồi vẽ và phát.
 3. **Trạng thái show được tính ra từ timeline và giờ hiện tại.** Mỗi thay đổi là một bản timeline đầy đủ, có số thứ tự; bản số lớn hơn thắng. Mất, trùng hay đến muộn đều không gây sai.
-4. **Tách service khi có lý do thật.** Director (Go) giữ sự thật và quyết định. Realtime (Rust) giữ rất nhiều kết nối và gộp tín hiệu. Ví điểm (Go) là một cuốn sổ cái riêng, có database riêng, xem [Quầy vé](box-office-design.md).
+4. **Tách service khi có lý do thật.** Director (Go) giữ sự thật và quyết định. Realtime (Rust) giữ rất nhiều kết nối và gộp tín hiệu. Ví điểm (Go) là một cuốn sổ cái riêng, có database riêng, xem [Quầy vé](box-office-design.md). Media (Go và ffmpeg) nén và đo các bản thu tải lên, để việc nặng CPU không đụng tới đêm diễn, xem [Bản thu](recordings-design.md).
 
 ## 2. Tổng quan
 
 ```mermaid
 flowchart TB
   browser["Trình duyệt<br/>Next.js, canvas 2D"]
-  media["YouTube / CDN"]
+  media["YouTube"]
   proxy["Reverse proxy<br/>TLS, định tuyến"]
   director["Director × N<br/>Go"]
   realtime["Realtime × N<br/>Rust"]
   wallet["Ví × N<br/>Go"]
+  workshop["Media × N<br/>Go, ffmpeg"]
+  store[("Kho file S3<br/>bản thu")]
   postgres[("PostgreSQL<br/>nguồn sự thật")]
   ledger[("Database của Ví<br/>sổ cái điểm")]
   kafka["Kafka<br/>trạng thái và sự kiện"]
@@ -41,6 +43,9 @@ flowchart TB
   kafka -->|"ai đã nghe bài nào"| director
   kafka <-->|"lệnh trừ, hoàn điểm<br/>và câu trả lời"| wallet
   wallet <--> ledger
+  kafka <-->|"bản thu cần xử lý<br/>và kết quả"| workshop
+  workshop <--> store
+  proxy <-->|"tải lên, phát bản thu"| store
   realtime <-->|"thao tác trong phòng, ai đang online"| redis
   director <-->|"giới hạn tần suất"| redis
   browser <-->|"tiếng nói"| livekit
@@ -52,12 +57,14 @@ flowchart TB
 | **Director** (Go) | API, lịch diễn, dựng khung cảnh và ánh sáng, bàn, xin bài, cầm nhịp, cuống vé, bán vé, trang quản lý | Show đang diễn vẫn chạy; tạm không đổi bài hay chọn ghế được |
 | **Realtime** (Rust) | Kết nối WebSocket, tính và phát cue, sửa lệch nhịp cho từng khách, gộp thao tác của cả phòng, ghi nhận ai đang nghe | Nhạc không ngắt; trình duyệt nối sang bản khác |
 | **Ví điểm** (Go) | Giữ điểm của khách, làm mỗi lệnh đúng một lần | Đơn mua vé phải chờ; không ai mất điểm hay mất chỗ. Mọi thứ khác vẫn chạy |
+| **Media** (Go, ffmpeg) | Kiểm tra, nén, cân âm lượng và đo tiếng hát của bản thu tải lên | Bản thu mới phải chờ; đêm diễn không bị ảnh hưởng |
+| **Kho file** (SeaweedFS, giao thức S3) | Giữ bản thu gốc cho tới khi nén xong, và bản để phát | Bài lấy từ kho được thay bằng ban nhạc nhà |
 | **PostgreSQL** | Nguồn sự thật duy nhất. Director và Ví mỗi bên một database và một tài khoản riêng | Như mất Director |
 | **Kafka** | Mang trạng thái mới nhất tới mọi Realtime; mang sự kiện nghe nhạc về Director | Thay đổi bị hoãn và nằm lại trong outbox; Realtime dùng bản đang có |
 | **Redis** | Gộp thao tác giữa các bản Realtime, ai đang online, giới hạn tần suất | Thao tác chỉ còn thấy trong cùng một bản; số khách tạm ẩn |
 | **LiveKit** (có sẵn, tự chạy) | Truyền tiếng nói giữa người cùng bàn | Mất voice; nhạc, chat và thao tác vẫn chạy |
 
-**Khác Myunivokai:** không có API gateway riêng. Chỉ có hai service công khai (Ví không mở cổng nào cho bên ngoài), nên reverse proxy chia theo đường dẫn là đủ. LiveKit có địa chỉ và cổng riêng.
+**Khác Myunivokai:** không có API gateway riêng. Chỉ có hai service công khai (Ví và Media không mở cổng nào cho bên ngoài), nên reverse proxy chia theo đường dẫn là đủ. LiveKit có địa chỉ và cổng riêng.
 
 ### Việc nào ở đâu
 
@@ -66,7 +73,7 @@ flowchart TB
 | Đang ở đoạn nào, đoạn sau là gì | Realtime tính | Nhận `current` và `next` |
 | Thời tiết, hoa, trang phục, pha trăng | Director dựng một lần cho mỗi show | Vẽ theo số liệu nhận được |
 | Màu đèn, nhịp đèn theo bài | Director dựng khi nạp chương trình | Chuyển màu cho mượt giữa hai mốc |
-| Miệng ca sĩ 2D theo tiếng hát | Director phân tích file nhạc trước | Đọc giá trị tại vị trí đang phát |
+| Miệng ca sĩ 2D theo tiếng hát | Media đo file nhạc trước | Đọc giá trị tại vị trí đang phát |
 | Lệch nhịp: có cần tua không, tua tới đâu | Realtime quyết định | Báo vị trí, làm theo lệnh |
 | Video lỗi thì thay bằng gì | Có sẵn trong cue | Chuyển sang cảnh thay thế |
 | Vỗ tay, đèn, tung hoa và mọi thao tác khác; số khách | Realtime gộp | Phát tiếng và vẽ |
@@ -270,7 +277,7 @@ stage-manager list-reports     --show <showId>
 stage-manager mute-guest       --guest <guestId> --minutes 60
 ```
 
-`import-programme` làm cả phần nặng: kiểm tra cách ghép nguồn nhạc với kiểu sân khấu, dựng khung cảnh và ánh sáng, phân tích file nhạc bằng `ffmpeg`. Làm trước giờ diễn nên lúc diễn không phải tính lại.
+`import-programme` làm cả phần nặng: kiểm tra cách ghép nguồn nhạc với kiểu sân khấu, dựng khung cảnh và ánh sáng. Bản thu thì Media đã đo và nén từ lúc tải lên. Làm trước giờ diễn nên lúc diễn không phải tính lại.
 
 ### 5.3. Cầm nhịp
 
@@ -614,7 +621,7 @@ sequenceDiagram
 ```mermaid
 flowchart LR
   bootstrap["Bootstrap<br/>ghép mọi thứ, cấu hình"] --> adapters
-  adapters["Adapters<br/>HTTP, WebSocket, Postgres,<br/>Kafka, Redis, ffmpeg"] --> application
+  adapters["Adapters<br/>HTTP, WebSocket, Postgres,<br/>Kafka, Redis, kho file"] --> application
   application["Application<br/>use case và port"] --> domain
   domain["Domain<br/>luật của phòng trà"]
 ```
@@ -866,6 +873,8 @@ Thẻ vào cửa không thu hồi được trước hạn, nên chỉ phát từ
 | Redis chết | Thao tác chỉ thấy trong cùng một bản, số khách ẩn | Giới hạn tần suất dùng bộ đếm trong từng bản |
 | PostgreSQL chết | Như mọi Director chết | Realtime không bị ảnh hưởng |
 | Tin trùng hoặc cũ | Không gì cả | Bỏ qua theo `revision` |
+| Media chết giữa chừng | Không gì cả | Kafka giao lại việc; kết quả ghi đè đúng chỗ cũ |
+| Kho file chết | Ban nhạc nhà chơi thay các bài lấy từ kho | Việc tải lên và xử lý chờ tới khi kho sống lại |
 | LiveKit chết | Voice ngắt, chat và mọi thứ khác vẫn chạy | Trình duyệt thử nối lại; Director ngừng cấp thẻ voice |
 | Video bị gỡ | Ban nhạc chơi giữa giờ tới bài sau | Ghi nhận lỗi để người vận hành thay bài |
 
@@ -932,6 +941,9 @@ ohlalalune/
 │   ├── wallet-service/              # Go, cùng cách chia tầng
 │   │   ├── cmd/{service,migrate,ledger-audit}/
 │   │   └── internal/{domain,application,adapters,bootstrap}/
+│   ├── media-service/               # Go và ffmpeg, không có database
+│   │   ├── cmd/{service,prepare}/
+│   │   └── internal/{domain,application,adapters,bootstrap}/
 │   └── realtime-service/            # Rust, Cargo workspace
 │       └── crates/
 │           ├── domain/              # timeline, cue, sửa nhịp, thao tác
@@ -947,10 +959,10 @@ ohlalalune/
 │   ├── rust/
 │   └── typescript/
 ├── shared/
-│   ├── go/                          # database, outbox, broker, log, máy chủ HTTP
+│   ├── go/                          # database, outbox, broker, kho file, log, máy chủ HTTP
 │   └── rust/
 ├── programmes/                      # chương trình diễn, YAML
-├── infra/{postgres,redis,kafka,livekit,proxy,observability}/
+├── infra/{postgres,redis,kafka,object-store,livekit,proxy,observability}/
 ├── tools/{chaos,load-test}/
 ├── demos/tea-room-show/             # demo gốc và BRIEF.md
 ├── agent-system/{rules,plans}/
@@ -968,9 +980,9 @@ ohlalalune/
 
 **Cổng trên máy** tránh trùng để chạy song song với Myunivokai:
 
-| Lounge, API và WebSocket (qua Caddy) | Postgres | Kafka | Redis | LiveKit | Grafana |
-|---|---|---|---|---|---|
-| 42300 | 25432 | 29092 | 26379 | 42880–42882 | 42030 |
+| Lounge, API và WebSocket (qua Caddy) | Postgres | Kafka | Redis | Kho file | LiveKit | Grafana |
+|---|---|---|---|---|---|---|
+| 42300 | 25432 | 29092 | 26379 | 42833 | 42880–42882 | 42030 |
 
 ## 19. Kiểm thử và CI
 
@@ -983,7 +995,7 @@ ohlalalune/
 | Golden | Cùng `seed` cho cùng khung cảnh và ánh sáng | So từng byte |
 | Tích hợp | Tranh ghế, tranh cầm nhịp, outbox khi sập giữa chừng, Kafka gửi trùng | Máy chủ thật, địa chỉ qua biến `TEST_DATABASE_URL`, `TEST_KAFKA_BROKERS`, `TEST_REDIS_URL`; không có thì bỏ qua |
 | Giao diện | Vào trễ, rớt mạng, video lỗi, không gì đè lên YouTube ở bảy cỡ màn hình | Playwright, backend và trình phát giả |
-| Toàn tuyến | Hai khách trọn một đêm: bàn, voice, YouTube thật, chat, xin bài, cuống vé. Một đêm bán đúng một vé: mua, hết chỗ, trả vé, hủy đêm | `make test-stack`, cần hệ thống đang chạy |
+| Toàn tuyến | Hai khách trọn một đêm: bàn, voice, YouTube thật, chat, xin bài, cuống vé. Một đêm bán đúng một vé: mua, hết chỗ, trả vé, hủy đêm. Một video tải lên rồi được xem trong phòng | `make test-stack`, cần hệ thống đang chạy |
 | Hình ảnh và tiếng | Sáng tối đúng pha, 60 hình/giây, có tiếng và không vỡ, ở sáu khung cảnh | `make measure-room` |
 | Tập sự cố | Giết Director, Realtime, Ví giữa buổi diễn và giữa lúc bán vé, rồi đếm lại từng điểm | `make chaos-director`, `make chaos-box-office` |
 | Máy thật | YouTube, quảng cáo, tự phát trên iPhone và Android | Làm tay, có danh sách kiểm |
@@ -1011,6 +1023,7 @@ CI chạy song song một job cho mỗi module, cộng job contracts và job ki�
 | Dòng thuê và `revision` | Advisory lock, etcd | Không thêm hạ tầng; đúng ngay cả khi có hai người cầm nhịp | |
 | Outbox đọc định kỳ, chia 8 phần | Debezium | Ít thành phần hơn; trễ 200 ms là đủ | Outbox thành điểm nghẽn |
 | Clean Architecture, chia theo tầng | Chia theo `handlers`, `services` | Luật nghiệp vụ test nhanh, đổi hạ tầng không đụng tới | |
+| Kho kiểu S3 cho bản thu | MongoDB GridFS, ổ đĩa | Trình duyệt tải lên và tua thẳng với kho; đổi nhà cung cấp bằng cấu hình | Có khách mạng yếu: thêm HLS |
 | Dùng LiveKit cho voice | Tự viết media server, gọi trực tiếp giữa các máy (mesh) | Truyền tiếng qua mạng thật rất khó làm đúng; có sẵn TURN và cách chạy nhiều máy | Chi phí băng thông quá lớn |
 | Chat đi qua Kafka | Redis Pub/Sub, lưu Postgres | Cần đúng thứ tự và cần lịch sử ngắn cho người vào sau; tự xóa sau 24 giờ | Độ trễ đo được quá cao |
 | Ba service: Director, Realtime, Ví | Một chương trình, hoặc nhiều service nhỏ | Director và Realtime có hai loại tải khác hẳn; Ví là miền độc lập có sổ cái riêng | Có miền nghiệp vụ mới thật sự độc lập |
