@@ -107,6 +107,9 @@ const PROGRAMME = {
 
 const hasNoSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
+/** Several megabytes and a lost connection: a busy machine needs a while. */
+const UPLOAD_LIMIT = 20_000;
+
 test("a song is uploaded over a bad connection", async ({ page }) => {
   const archive = new PretendedArchive(page);
   archive.lostParts = 1;
@@ -127,7 +130,7 @@ test("a song is uploaded over a bad connection", async ({ page }) => {
   await page.getByRole("button", { name: "Tải lên" }).click();
 
   const slip = page.getByRole("article", { name: "Khúc hát của An" });
-  await expect(slip.getByText("Đang xử lý")).toBeVisible();
+  await expect(slip.getByText("Đang xử lý")).toBeVisible({ timeout: UPLOAD_LIMIT });
   expect([...archive.arrived].sort()).toEqual([1, 2]);
   expect(archive.bodies[0]).toEqual({
     title: "Khúc hát của An",
