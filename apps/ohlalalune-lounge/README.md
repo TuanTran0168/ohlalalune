@@ -17,15 +17,15 @@ A cue also names the next segment, so the show goes on for a while without a con
 
 ## Find your way
 
-| Folder in `src` | What is there |
-|---|---|
-| `app` | Pages: the street, a show, tables, ticket stubs, old evenings, `admin` |
-| `live` | The connection, the server's clock, the cue. `Evening` is what the room needs; a live visit and a memory both provide it |
-| `room` | Puts it all together: audience, weather, camera, mood |
-| `playback` | One class per source: YouTube, own recordings, house band |
-| `sceneries`, `stagings`, `performers` | How a place, a stage and the people on it are drawn |
-| `components` | Everything that is not the canvas |
-| `text` | All Vietnamese words on screen |
+| Folder in `src`                       | What is there                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `app`                                 | Pages: the street, a show, tables, ticket stubs, old evenings, `admin`                                                   |
+| `live`                                | The connection, the server's clock, the cue. `Evening` is what the room needs; a live visit and a memory both provide it |
+| `room`                                | Puts it all together: audience, weather, camera, mood                                                                    |
+| `playback`                            | One class per source: YouTube, own recordings, house band                                                                |
+| `sceneries`, `stagings`, `performers` | How a place, a stage and the people on it are drawn                                                                      |
+| `components`                          | Everything that is not the canvas                                                                                        |
+| `text`                                | All Vietnamese words on screen                                                                                           |
 
 A new scenery is one file in `sceneries` and one entry in
 [`sceneries.json`](../../contracts/sceneries.json).
@@ -37,9 +37,9 @@ A new scenery is one file in `sceneries` and one entry in
 ../../run.sh lounge-dev          # this app with hot reload, at http://localhost:42300
 ```
 
-| Test | What it covers |
-|---|---|
-| `npm test` | The parts without a browser |
+| Test                                    | What it covers                                              |
+| --------------------------------------- | ----------------------------------------------------------- |
+| `npm test`                              | The parts without a browser                                 |
 | `npm run build && npm run test:browser` | The room on a desktop and a phone, with a pretended backend |
-| `npm run test:stack` | Whole evenings on the running stack |
-| `npm run measure` | Frame time, darkness and sound in all sceneries |
+| `npm run test:stack`                    | Whole evenings on the running stack                         |
+| `npm run measure`                       | Frame time, darkness and sound in all sceneries             |
