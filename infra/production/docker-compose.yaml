@@ -38,6 +38,7 @@ x-director: &director
     ADMISSION_PRIVATE_KEY_FILE: /keys/admission-private.pem
     CHAT_ELIGIBILITY: ${CHAT_ELIGIBILITY:-disabled}
     CHAT_INVITATION_CODE: ${CHAT_INVITATION_CODE:-}
+    CARD_PAYMENTS: ${CARD_PAYMENTS:-false}
     TRUST_PROXY_HEADERS: "true"
     LIVEKIT_PUBLIC_URL: wss://${VOICE_DOMAIN:?}
     LIVEKIT_API_URL: http://livekit:7880
@@ -141,6 +142,9 @@ services:
     environment:
       DATABASE_URL: postgres://${WALLET_POSTGRES_USER:?}:${WALLET_POSTGRES_PASSWORD:?}@postgres:5432/${WALLET_POSTGRES_DB:?}
       KAFKA_BROKERS: kafka:9092
+      PUBLIC_ORIGIN: ${PUBLIC_ADDRESS:?}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     depends_on:
       postgres-wallet-database: { condition: service_completed_successfully }
       kafka: { condition: service_healthy }

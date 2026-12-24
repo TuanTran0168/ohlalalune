@@ -173,6 +173,8 @@ jobs:
           docker compose --env-file .env.production -f infra/production/docker-compose.yaml config --quiet
       - run: test -z "$(gofmt -l .)" && go vet ./...
         working-directory: tools/load-test
+      - run: test -z "$(gofmt -l .)" && go vet ./...
+        working-directory: tools/pretend-stripe
       - run: for script in tools/*/*.mjs demos/*/*.mjs; do node --check "$script"; done
 
   images:

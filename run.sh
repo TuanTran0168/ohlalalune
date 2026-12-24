@@ -49,9 +49,12 @@ needs() {
 }
 
 # --env-file is mandatory: Compose only loads a file named `.env` by itself.
+# The second file is optional and never committed: the keys of a Stripe sandbox.
 compose() {
   needs docker
-  docker compose --env-file .env.local -f docker-compose-local.yaml "$@"
+  local environment=(--env-file .env.local)
+  [ ! -f .env.stripe ] || environment+=(--env-file .env.stripe)
+  docker compose "${environment[@]}" -f docker-compose-local.yaml "$@"
 }
 
 in_folder() {
@@ -70,6 +73,7 @@ check() {
     in_folder "$module" go test ./...
   done
   in_folder tools/load-test go vet ./...
+  in_folder tools/pretend-stripe go vet ./...
   npm --prefix contracts/typescript run check
   npm --prefix contracts/typescript run typecheck
   npm --prefix contracts/typescript test
