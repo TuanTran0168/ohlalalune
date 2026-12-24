@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/kafka/wallet-command.v1.schema.json",
+  "title": "WalletCommandMessage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messageId",
+    "schemaVersion",
+    "occurredAtMilliseconds",
+    "data"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "guestId",
+        "kind",
+        "points",
+        "referenceId"
+      ],
+      "properties": {
+        "commandId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The same command always carries the same identifier, so it is carried out once however often it arrives."
+        },
+        "guestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "charge",
+            "refund",
+            "gift"
+          ],
+          "description": "A refund returns one earlier charge, found by its referenceId."
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "referenceId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the points are for, for example a ticket order. Only the sender knows what it means."
+        }
+      }
+    }
+  }
+}

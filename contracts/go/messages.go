@@ -15,6 +15,9 @@ const (
 	TopicChatMessage          = "ohlalalune.chat.message.v1"
 	TopicAttendanceRecorded   = "ohlalalune.attendance.recorded.v1"
 	TopicAttendanceDeadLetter = "ohlalalune.attendance.dead-letter.v1"
+	TopicWalletCommand        = "ohlalalune.wallet.command.v1"
+	TopicWalletEvent          = "ohlalalune.wallet.event.v1"
+	TopicWalletDeadLetter     = "ohlalalune.wallet.dead-letter.v1"
 )
 
 // MaximumAttendanceGuests is the largest batch attendance-recorded.v1 allows.
@@ -89,4 +92,32 @@ type AttendanceRecorded struct {
 	SegmentID     string   `json:"segmentId"`
 	PerformanceID string   `json:"performanceId"`
 	GuestIDs      []string `json:"guestIds"`
+}
+
+const (
+	WalletCharge = "charge"
+	WalletRefund = "refund"
+	WalletGift   = "gift"
+
+	WalletApplied  = "applied"
+	WalletDeclined = "declined"
+)
+
+// MaximumWalletPoints is the most one wallet-command.v1 may move.
+const MaximumWalletPoints = 1_000_000
+
+type WalletCommand struct {
+	CommandID   string `json:"commandId"`
+	GuestID     string `json:"guestId"`
+	Kind        string `json:"kind"`
+	Points      int64  `json:"points"`
+	ReferenceID string `json:"referenceId"`
+}
+
+type WalletEvent struct {
+	WalletCommand
+	Outcome        string `json:"outcome"`
+	DeclineReason  string `json:"declineReason,omitempty"`
+	Balance        int64  `json:"balance"`
+	WalletRevision int64  `json:"walletRevision"`
 }
