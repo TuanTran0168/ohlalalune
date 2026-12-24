@@ -68,7 +68,7 @@ test("one ticket, two guests and a manager", async ({ browser }, info) => {
 
   await test.step("a returned ticket can be bought by somebody else", async () => {
     await an.getByRole("button", { name: "Trả vé" }).click();
-    await an.getByRole("button", { name: "Bấm lần nữa để trả vé" }).click();
+    await an.getByRole("button", { name: "Bấm lần nữa để trả vé" }).click({ delay: 600 });
     await expect(an.getByText("Điểm của vé đã về lại ví bạn.")).toBeVisible();
     await expect(an.getByText("100 điểm", { exact: true })).toBeVisible();
     await expect(binh.getByRole("button", { name: "Mua vé" })).toBeEnabled({ timeout: 15_000 });
@@ -81,7 +81,7 @@ test("one ticket, two guests and a manager", async ({ browser }, info) => {
 
   await test.step("a cancelled evening gives the points back", async () => {
     await slip.getByRole("button", { name: "Hủy đêm diễn" }).click();
-    await slip.getByRole("button", { name: /Bấm lần nữa/ }).click();
+    await slip.getByRole("button", { name: /Bấm lần nữa/ }).click({ delay: 600 });
     await expect(binh.getByText("Đêm diễn đã được hủy", { exact: false })).toBeVisible();
     await binh.goto("/wallet");
     await expect(async () => {
