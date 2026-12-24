@@ -16,11 +16,13 @@ import (
 )
 
 const (
-	attendanceGroup    = "director-attendance"
 	recordsPerPoll     = 1000
 	attendancesPerSave = 500
 	saveAttempts       = 3
 )
+
+// AttendanceGroup is shared by all Directors, so each partition is read once.
+const AttendanceGroup = "director-attendance"
 
 var saveBackoff = resilience.Backoff{First: 200 * time.Millisecond, Longest: 2 * time.Second}
 
@@ -33,9 +35,9 @@ type AttendanceConsumer struct {
 	logger *slog.Logger
 }
 
-func NewAttendanceConsumer(brokers []string, store application.AttendanceStore, logger *slog.Logger) (*AttendanceConsumer, error) {
+func NewAttendanceConsumer(brokers []string, group string, store application.AttendanceStore, logger *slog.Logger) (*AttendanceConsumer, error) {
 	client, err := NewClient(brokers,
-		kgo.ConsumerGroup(attendanceGroup),
+		kgo.ConsumerGroup(group),
 		kgo.ConsumeTopics(contracts.TopicAttendanceRecorded),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
 		kgo.DisableAutoCommit(),

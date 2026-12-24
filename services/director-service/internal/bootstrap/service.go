@@ -68,7 +68,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 	areas := redis.Areas{Client: redisClient, Clock: clock}
 	tables := application.Tables{Work: work, Shows: shows, Areas: areas, Identifiers: identifiers, Limiter: limiter, Clock: clock}
 	totals := backstage.NewReader(pool, redisClient, clock, configuration.InstanceID)
-	attendance, err := kafka.NewAttendanceConsumer(configuration.KafkaBrokers, history, logger)
+	attendance, err := kafka.NewAttendanceConsumer(configuration.KafkaBrokers, kafka.AttendanceGroup, history, logger)
 	if err != nil {
 		return err
 	}

@@ -91,7 +91,7 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 	}
 	// Four failures are more than one round of retries, so the offsets are reset once.
 	store := &recordingStore{failures: saveAttempts + 1}
-	consumer, err := NewAttendanceConsumer([]string{broker}, store, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	consumer, err := NewAttendanceConsumer([]string{broker}, "test-"+guestID, store, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
