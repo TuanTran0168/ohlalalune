@@ -7,7 +7,13 @@ const PATIENCE_MILLISECONDS = 5_000;
 const READING_MILLISECONDS = 500;
 
 /** For what cannot be undone: the first press only asks. */
-export function ConfirmButton(props: { question: string; onConfirm(): void; children: ReactNode; className?: string }) {
+export function ConfirmButton(props: {
+  question: string;
+  onConfirm(): void;
+  children: ReactNode;
+  className?: string;
+  isDisabled?: boolean;
+}) {
   const [isAsking, setIsAsking] = useState(false);
   const askedAt = useRef(0);
   useEffect(() => {
@@ -26,7 +32,7 @@ export function ConfirmButton(props: { question: string; onConfirm(): void; chil
     props.onConfirm();
   };
   return (
-    <button type="button" className={props.className} onClick={press} aria-live="polite">
+    <button type="button" className={props.className} disabled={props.isDisabled} onClick={press} aria-live="polite">
       {isAsking ? props.question : props.children}
     </button>
   );

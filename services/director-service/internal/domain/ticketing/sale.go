@@ -12,6 +12,9 @@ import (
 const (
 	MaximumPoints   = 10_000
 	MaximumCapacity = 100_000
+	// MinimumVND keeps above the smallest amount gateways accept, about half a dollar.
+	MinimumVND = 20_000
+	MaximumVND = 10_000_000
 )
 
 var (
@@ -29,6 +32,7 @@ var (
 type Sale struct {
 	ShowID   string
 	Points   int64
+	VND      int64 // the price for a card, zero when only points are taken
 	Capacity int
 	Held     int
 	IsOpen   bool
@@ -40,16 +44,28 @@ func (sale Sale) Check() error {
 	if sale.Points < 1 || sale.Points > MaximumPoints || sale.Capacity < 1 || sale.Capacity > MaximumCapacity {
 		return ErrInvalidSale
 	}
+	if sale.VND != 0 && (sale.VND < MinimumVND || sale.VND > MaximumVND) {
+		return ErrInvalidSale
+	}
 	return nil
+}
+
+func (sale Sale) price(method Method) Price {
+	if method == MethodCard {
+		return Price{MethodCard, sale.VND}
+	}
+	return Price{MethodPoints, sale.Points}
 }
 
 // Offer answers a guest who wants to buy for the price they were shown. It is a
 // first, cheap answer; the last word has the row that counts the places.
-func (sale Sale) Offer(agreedPoints int64) error {
+func (sale Sale) Offer(agreed Price) error {
 	switch {
 	case !sale.IsOpen:
 		return ErrSaleClosed
-	case sale.Points != agreedPoints:
+	case agreed.Method == MethodCard && sale.VND == 0:
+		return ErrCardNotAccepted
+	case sale.price(agreed.Method) != agreed:
 		return ErrPriceChanged
 	case sale.Remaining() == 0:
 		return ErrSoldOut

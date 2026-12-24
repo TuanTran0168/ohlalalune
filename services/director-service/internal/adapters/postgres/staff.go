@@ -87,11 +87,12 @@ func (house House) ListHouse(ctx context.Context) ([]application.HouseShow, erro
 		         count(*) FILTER (WHERE status = 'awaiting_payment')::int AS awaiting,
 		         count(*) FILTER (WHERE status = 'issued')::int AS issued,
 		         count(*) FILTER (WHERE status = 'issued' AND admitted_at IS NOT NULL)::int AS admitted,
-		         count(*) FILTER (WHERE status = 'refunding')::int AS refunding
+		         count(*) FILTER (WHERE status = 'refunding')::int AS refunding,
+		         count(*) FILTER (WHERE status = 'refund_failed')::int AS refund_failed
 		     FROM ticket_orders WHERE show_id IN (SELECT id FROM listed) GROUP BY show_id
 		 )
-		 SELECT timeline, price_points, capacity, held, is_open,
-		     coalesce(awaiting, 0), coalesce(issued, 0), coalesce(admitted, 0), coalesce(refunding, 0),
+		 SELECT timeline, price_points, coalesce(price_vnd, 0), capacity, held, is_open,
+		     coalesce(awaiting, 0), coalesce(issued, 0), coalesce(admitted, 0), coalesce(refunding, 0), coalesce(refund_failed, 0),
 		     EXISTS (SELECT FROM show_encores WHERE show_id = listed.id AND performance->'source'->>'kind' = $2)
 		     OR EXISTS (SELECT FROM show_requestable_performances WHERE show_id = listed.id AND performance->'source'->>'kind' = $2)
 		 FROM listed LEFT JOIN ticket_sales ON ticket_sales.show_id = listed.id LEFT JOIN counted ON counted.show_id = listed.id`, maximumHouseShows, show.SourceYouTube)
@@ -103,15 +104,16 @@ func (house House) ListHouse(ctx context.Context) ([]application.HouseShow, erro
 			item           application.HouseShow
 			stored         contracts.Timeline
 			points         *int64
+			vnd            int64
 			capacity, held *int
 			isOpen         *bool
 		)
-		if err := row.Scan(&stored, &points, &capacity, &held, &isOpen, &item.Awaiting, &item.Issued, &item.Admitted, &item.Refunding, &item.HasHiddenVideo); err != nil {
+		if err := row.Scan(&stored, &points, &vnd, &capacity, &held, &isOpen, &item.Awaiting, &item.Issued, &item.Admitted, &item.Refunding, &item.RefundFailed, &item.HasHiddenVideo); err != nil {
 			return item, err
 		}
 		item.Timeline = contractmapping.ToTimeline(stored)
 		if points != nil {
-			item.Sale = &ticketing.Sale{ShowID: stored.ShowID, Points: *points, Capacity: *capacity, Held: *held, IsOpen: *isOpen}
+			item.Sale = &ticketing.Sale{ShowID: stored.ShowID, Points: *points, VND: vnd, Capacity: *capacity, Held: *held, IsOpen: *isOpen}
 		}
 		return item, nil
 	})

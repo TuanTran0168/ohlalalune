@@ -30,6 +30,9 @@ export function formatSpan(milliseconds: number): string {
   return `${(milliseconds / HOUR).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} giờ`;
 }
 
+/** Dong have no smaller part. */
+export const formatMoney = (dong: number) => new Intl.NumberFormat(LOCALE, { style: "currency", currency: "VND" }).format(dong);
+
 const MEGABYTE = 1_000_000;
 const GIGABYTE = 1_000_000_000;
 

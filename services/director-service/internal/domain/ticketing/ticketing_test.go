@@ -11,8 +11,10 @@ import (
 
 var now = time.Date(2027, 1, 16, 13, 30, 0, 0, time.UTC)
 
+func points(amount int64) Price { return Price{MethodPoints, amount} }
+
 func order(status Status) Order {
-	return Order{ID: "order", Points: 50, Status: status, ChangedAt: now.Add(-time.Hour)}
+	return Order{ID: "order", Method: MethodPoints, Points: 50, Status: status, ChangedAt: now.Add(-time.Hour)}
 }
 
 func TestADeclinedPaymentSaysWhy(t *testing.T) {
@@ -41,7 +43,7 @@ func TestEveryAnswerLeadsToOneStep(t *testing.T) {
 		frees   bool
 		refunds bool
 	}
-	everyStatus := []Status{StatusAwaitingPayment, StatusIssued, StatusDeclined, StatusExpired, StatusWithdrawn, StatusRefunding, StatusRefunded}
+	everyStatus := []Status{StatusAwaitingPayment, StatusIssued, StatusDeclined, StatusExpired, StatusWithdrawn, StatusRefunding, StatusRefunded, StatusRefundFailed, StatusRepaid}
 	for name, testCase := range map[string]struct {
 		act   func(Order) Step
 		moves map[Status]expected // the statuses not named here must not move
@@ -56,6 +58,16 @@ func TestEveryAnswerLeadsToOneStep(t *testing.T) {
 		}},
 		"refunded": {func(order Order) Step { return order.Refunded(now) }, map[Status]expected{
 			StatusRefunding: {status: StatusRefunded},
+		}},
+		"lapsed": {func(order Order) Step { return order.PaymentLapsed(now) }, map[Status]expected{
+			StatusAwaitingPayment: {status: StatusExpired, frees: true},
+		}},
+		"refund failed": {func(order Order) Step { return order.RefundFailed(now) }, map[Status]expected{
+			StatusRefunding: {status: StatusRefundFailed},
+			StatusRefunded:  {status: StatusRefundFailed},
+		}},
+		"repaid": {func(order Order) Step { step, _ := order.Repay(now); return step }, map[Status]expected{
+			StatusRefundFailed: {status: StatusRepaid},
 		}},
 		"expire": {func(order Order) Step { return order.Expire(now) }, map[Status]expected{
 			StatusAwaitingPayment: {status: StatusExpired, frees: true},
@@ -75,7 +87,7 @@ func TestEveryAnswerLeadsToOneStep(t *testing.T) {
 				if !moves {
 					want = expected{status: status}
 				}
-				if got := (expected{step.Order.Status, step.FreesPlace, step.RefundsPoints}); got != want || step.IsTaken != moves {
+				if got := (expected{step.Order.Status, step.FreesPlace, step.PaysBack}); got != want || step.IsTaken != moves {
 					t.Errorf("from %s: %+v, wanted %+v", status, got, want)
 				}
 			}
@@ -85,7 +97,7 @@ func TestEveryAnswerLeadsToOneStep(t *testing.T) {
 
 func TestNothingHappensTooEarly(t *testing.T) {
 	fresh := order(StatusAwaitingPayment)
-	fresh.ChangedAt = now.Add(-PaymentLimit + time.Second)
+	fresh.ChangedAt = now.Add(-MethodPoints.PaymentLimit() + time.Second)
 	if fresh.Expire(now).IsTaken {
 		t.Error("the wallet still has time to answer")
 	}
@@ -121,8 +133,9 @@ func TestReturn(t *testing.T) {
 // no place is counted wrongly.
 func TestPointsAndPlacesAddUpInAnyOrder(t *testing.T) {
 	random := rand.New(rand.NewPCG(3, 4))
-	for round := range 2000 {
-		current, clock := NewOrder("order", "guest", Sale{ShowID: "show", Points: 50}, now), now
+	for round := range 4000 {
+		method := EveryMethod[round%len(EveryMethod)]
+		current, clock := NewOrder("order", "guest", Sale{ShowID: "show", Points: 50, VND: 120_000}, method, now), now
 		held, hasCharged, hasRefunded := 1, false, false
 		isAffordable, refundsAsked := random.IntN(4) > 0, 0
 		take := func(step Step) {
@@ -130,7 +143,7 @@ func TestPointsAndPlacesAddUpInAnyOrder(t *testing.T) {
 			if step.FreesPlace {
 				held--
 			}
-			if step.RefundsPoints {
+			if step.PaysBack {
 				refundsAsked++
 			}
 		}
@@ -179,21 +192,31 @@ func TestPointsAndPlacesAddUpInAnyOrder(t *testing.T) {
 
 func TestSale(t *testing.T) {
 	sale := Sale{Points: 50, Capacity: 20, Held: 19, IsOpen: true}
-	if err := errors.Join(sale.Check(), sale.Offer(50)); err != nil {
+	if err := errors.Join(sale.Check(), sale.Offer(points(50))); err != nil {
 		t.Error(err)
 	}
-	if err := sale.Offer(40); !errors.Is(err, ErrPriceChanged) {
+	if err := sale.Offer(points(40)); !errors.Is(err, ErrPriceChanged) {
 		t.Errorf("another price: %v", err)
 	}
+	if err := sale.Offer(Price{MethodCard, 0}); !errors.Is(err, ErrCardNotAccepted) {
+		t.Errorf("no card price: %v", err)
+	}
+	sale.VND = 120_000
+	if err := sale.Offer(Price{MethodCard, 120_000}); err != nil {
+		t.Errorf("by card: %v", err)
+	}
+	if err := sale.Offer(Price{MethodCard, 50}); !errors.Is(err, ErrPriceChanged) {
+		t.Errorf("points are not dong: %v", err)
+	}
 	sale.Held = 20
-	if err := sale.Offer(50); !errors.Is(err, ErrSoldOut) {
+	if err := sale.Offer(points(50)); !errors.Is(err, ErrSoldOut) {
 		t.Errorf("full: %v", err)
 	}
 	sale.IsOpen = false
-	if err := sale.Offer(50); !errors.Is(err, ErrSaleClosed) {
+	if err := sale.Offer(points(50)); !errors.Is(err, ErrSaleClosed) {
 		t.Errorf("closed: %v", err)
 	}
-	for _, wrong := range []Sale{{Points: 0, Capacity: 1}, {Points: 1, Capacity: 0}, {Points: MaximumPoints + 1, Capacity: 1}, {Points: 1, Capacity: MaximumCapacity + 1}} {
+	for _, wrong := range []Sale{{Points: 0, Capacity: 1}, {Points: 1, Capacity: 0}, {Points: MaximumPoints + 1, Capacity: 1}, {Points: 1, Capacity: MaximumCapacity + 1}, {Points: 1, VND: MinimumVND - 1, Capacity: 1}, {Points: 1, VND: MaximumVND + 1, Capacity: 1}} {
 		if !errors.Is(wrong.Check(), ErrInvalidSale) {
 			t.Errorf("%+v was accepted", wrong)
 		}
@@ -216,5 +239,26 @@ func TestOnlyOwnMusicIsSold(t *testing.T) {
 	}
 	if err := CheckSellable(show.Timeline{Mode: show.ModeLoop}, nil); !errors.Is(err, ErrLoopIsFree) {
 		t.Errorf("an open room: %v", err)
+	}
+}
+
+func TestACardTakesItsTime(t *testing.T) {
+	waiting := NewOrder("order", "guest", Sale{Points: 50, VND: 120_000}, MethodCard, now)
+	if waiting.VND != 120_000 || !waiting.PayableUntil().Equal(now.Add(10*time.Minute)) {
+		t.Fatalf("%+v", waiting)
+	}
+	page := waiting.PayableAt("https://pay.example")
+	if !page.IsTaken || !page.Order.PayableUntil().Equal(waiting.PayableUntil()) || page.Order.PayableAt("https://pay.example").IsTaken {
+		t.Errorf("the page: %+v", page)
+	}
+	if waiting.Expire(waiting.PayableUntil()).IsTaken {
+		t.Error("the gateway must have the time to say that it was paid")
+	}
+	if step := waiting.Expire(now.Add(MethodCard.SilenceLimit())); !step.StopsCharge || !step.FreesPlace {
+		t.Errorf("nobody answered: %+v", step)
+	}
+	step, err := waiting.Return(now.Add(time.Hour), now)
+	if err != nil || step.Order.Status != StatusWithdrawn || !step.StopsCharge || !step.FreesPlace {
+		t.Errorf("changed their mind: %+v, %v", step, err)
 	}
 }

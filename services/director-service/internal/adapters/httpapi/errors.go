@@ -63,6 +63,8 @@ var problems = []problem{
 	{ticketing.ErrTicketTorn, http.StatusConflict, "ticket_torn"},
 	{ticketing.ErrTooLateToReturn, http.StatusConflict, "too_late_to_return"},
 	{ticketing.ErrNothingToReturn, http.StatusConflict, "nothing_to_return"},
+	{ticketing.ErrCardNotAccepted, http.StatusConflict, "card_not_accepted"},
+	{ticketing.ErrNothingToRepay, http.StatusConflict, "nothing_to_repay"},
 	{ticketing.ErrInvalidSale, http.StatusBadRequest, "invalid_sale"},
 	{ticketing.ErrCapacityTooSmall, http.StatusConflict, "capacity_too_small"},
 	{ticketing.ErrLoopIsFree, http.StatusConflict, "loop_is_free"},

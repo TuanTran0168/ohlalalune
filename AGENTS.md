@@ -35,5 +35,5 @@ call it.
 
 `make check`, and what applies: `make test` (Rust or lounge),
 `make test-stack` and `make chaos-director` (anything between the services),
-`make chaos-box-office` (tickets and points),
+`make chaos-box-office` (tickets and points), `make chaos-payments` (cards),
 `make load-test` (the hot path), `make measure-room` (drawing or sound).

@@ -744,8 +744,9 @@ Vỏ của tin Kafka (phiên bản, kiểm tra) nằm trong `contracts/`, vì n�
 | **Strategy** | `GestureAggregator` (Rust): `rate`, `share`, `burst`, `table` | Thêm thao tác không sửa đường xử lý |
 | **Strategy** | `PulseTopology` (Rust): hiện là nghe chéo; aggregator thêm sau cùng port | Đổi cách gộp khi thêm máy |
 | **Strategy** | `PlaybackSource`, `Staging` (TypeScript) | Giao diện đổi nguồn và kiểu sân khấu theo cue |
-| **Ports and Adapters** | Repository, message bus, pulse bus | Logic không biết Postgres, Kafka hay Redis; test bằng bản trong bộ nhớ |
+| **Ports and Adapters** | Repository, message bus, pulse bus, cổng thanh toán | Logic không biết Postgres, Kafka hay Redis; test bằng bản trong bộ nhớ |
 | **Chain of Responsibility** | Các bước kiểm duyệt tin nhắn | Thêm, bớt, đổi thứ tự luật mà không sửa luật khác |
+| **Strategy** | `Cashier` (Go): trả bằng điểm hoặc bằng thẻ | Saga mua vé không cần biết khách trả bằng gì |
 | **Strategy** | `ChatEligibility` (Go) | Đổi điều kiện được chat theo yêu cầu pháp lý |
 | **State machine** | Vòng đời show (Go), vòng đời kết nối (Rust `enum`) | Chuyển trạng thái sai bị chặn; Rust bắt xử lý đủ trường hợp lúc biên dịch |
 | **Actor** | Room coordinator và shard | Mỗi task sở hữu dữ liệu của mình, nói chuyện bằng tin nhắn |
@@ -764,7 +765,8 @@ Luật sửa nhịp (`CorrectionPolicy`) không phải Strategy: mọi nguồn p
 | **Transactional outbox** | Director gửi Kafka | Database đã đổi mà tin không đi, hoặc ngược lại |
 | **Idempotent consumer** | Mọi bên nhận | Tin trùng |
 | **Optimistic concurrency** | `revision` của show | Hai bên ghi đè nhau |
-| **Lease** | Cầm nhịp | Nhiều bản làm cùng một việc |
+| **Lease** | Cầm nhịp, việc với cổng thanh toán | Nhiều bản làm cùng một việc |
+| **Đối soát** | Ví so với cổng thanh toán, mỗi giờ | Một câu trả lời sai hoặc không bao giờ đến mà không ai biết |
 | **Event-carried state transfer** | Compacted topic | Realtime phải gọi Director để hỏi trạng thái |
 | **Circuit breaker** | Redis | Redis chậm kéo chậm cả phòng |
 | **Bulkhead** | Nhóm việc trong Director | Một chức năng nghẽn làm nghẽn tất cả |
@@ -883,6 +885,7 @@ Thẻ vào cửa không thu hồi được trước hạn, nên chỉ phát từ
 | Tin trùng hoặc cũ | Không gì cả | Bỏ qua theo `revision` |
 | Media chết giữa chừng | Không gì cả | Kafka giao lại việc; kết quả ghi đè đúng chỗ cũ |
 | Kho file chết | Ban nhạc nhà chơi thay các bài lấy từ kho | Việc tải lên và xử lý chờ tới khi kho sống lại |
+| Cổng thanh toán chết | Không trả thẻ được, trả điểm vẫn được. Vé đã có vẫn vào cửa | Lệnh hoàn tiền nằm chờ và tự gửi lại; đơn mới hết hạn thì nhả chỗ |
 | LiveKit chết | Voice ngắt, chat và mọi thứ khác vẫn chạy | Trình duyệt thử nối lại; Director ngừng cấp thẻ voice |
 | Video bị gỡ | Ban nhạc chơi giữa giờ tới bài sau | Ghi nhận lỗi để người vận hành thay bài |
 
@@ -1005,7 +1008,7 @@ ohlalalune/
 | Giao diện | Vào trễ, rớt mạng, video lỗi, không gì đè lên YouTube ở bảy cỡ màn hình | Playwright, backend và trình phát giả |
 | Toàn tuyến | Hai khách trọn một đêm: bàn, voice, YouTube thật, chat, xin bài, cuống vé. Một đêm bán đúng một vé: mua, hết chỗ, trả vé, hủy đêm. Một video tải lên rồi được xem trong phòng | `make test-stack`, cần hệ thống đang chạy |
 | Hình ảnh và tiếng | Sáng tối đúng pha, 60 hình/giây, có tiếng và không vỡ, ở sáu khung cảnh | `make measure-room` |
-| Tập sự cố | Giết Director, Realtime, Ví giữa buổi diễn và giữa lúc bán vé, rồi đếm lại từng điểm | `make chaos-director`, `make chaos-box-office` |
+| Tập sự cố | Giết Director, Realtime, Ví giữa buổi diễn và giữa lúc bán vé, rồi đếm lại từng điểm | `make chaos-director`, `make chaos-box-office`, `make chaos-payments` |
 | Máy thật | YouTube, quảng cáo, tự phát trên iPhone và Android | Làm tay, có danh sách kiểm |
 
 CI chạy song song một job cho mỗi module, cộng job contracts và job kiểm tra file Compose. CI không gọi YouTube.

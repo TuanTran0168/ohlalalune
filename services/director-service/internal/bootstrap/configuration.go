@@ -36,6 +36,7 @@ type Configuration struct {
 	OriginalsBucket         string
 	PublishedBucket         string
 	RecordingLimitBytes     int64
+	AcceptsCards            bool
 }
 
 const (
@@ -83,6 +84,7 @@ func ReadConfiguration() (Configuration, error) {
 	loaded.AdmissionKeyID = reader.Required("ADMISSION_KEY_ID")
 	loaded.AdmissionPrivateKeyFile = reader.Required("ADMISSION_PRIVATE_KEY_FILE")
 	loaded.InvitationCode = reader.Text("CHAT_INVITATION_CODE", "")
+	loaded.AcceptsCards = reader.Text("CARD_PAYMENTS", "") == yes
 	loaded.IsSecure = reader.Text("IS_SECURE", yes) == yes
 	loaded.TrustsProxyHeaders = reader.Text("TRUST_PROXY_HEADERS", "") == yes
 	loaded.VoicePublicURL = reader.Text("LIVEKIT_PUBLIC_URL", "")

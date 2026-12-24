@@ -4,7 +4,7 @@ import type { SceneryKey } from "@/sceneries";
 import { call } from "./call";
 
 export type Permission =
-  "view_house" | "schedule_shows" | "sell_tickets" | "cancel_shows" | "create_vouchers" | "manage_recordings";
+  "view_house" | "schedule_shows" | "sell_tickets" | "cancel_shows" | "create_vouchers" | "manage_recordings" | "repay_tickets";
 
 export interface StaffMember {
   username: string;
@@ -14,6 +14,8 @@ export interface StaffMember {
 
 export interface SaleTerms {
   pricePoints: number;
+  /** Missing when only points are taken. */
+  priceVnd?: number;
   capacity: number;
   isOpen: boolean;
 }
@@ -25,6 +27,22 @@ export interface HouseSale extends SaleTerms {
   issued: number;
   admitted: number;
   refunding: number;
+  /** The money could not be returned: somebody has to do it by hand. */
+  refundFailed: number;
+}
+
+export interface FailedRefund {
+  orderId: string;
+  showTitle: string;
+  priceVnd: number;
+  failedAtMilliseconds: number;
+}
+
+export interface HouseCalendar {
+  serverTimeMilliseconds: number;
+  /** A payment gateway is connected. */
+  acceptsCards: boolean;
+  shows: HouseShow[];
 }
 
 export interface HouseShow {
@@ -147,7 +165,8 @@ export interface StaffAction {
     | "programme_composed"
     | "programme_removed"
     | "room_opened"
-    | "room_changed";
+    | "room_changed"
+    | "ticket_repaid";
   subject: string;
   details: {
     title?: string;
@@ -155,6 +174,7 @@ export interface StaffAction {
     rightsNote?: string;
     points?: number;
     pricePoints?: number;
+    priceVnd?: number;
     capacity?: number;
     maximumUses?: number;
     isOpen?: boolean;
@@ -169,12 +189,14 @@ export const house = {
   signIn: (username: string, password: string) => call<StaffMember>("POST", "/staff/session", { username, password }),
   whoAmI: () => call<StaffMember>("GET", "/staff/session"),
   signOut: () => call<undefined>("DELETE", "/staff/session"),
-  listShows: () => call<{ serverTimeMilliseconds: number; shows: HouseShow[] }>("GET", "/staff/shows"),
+  listShows: () => call<HouseCalendar>("GET", "/staff/shows"),
   listProgrammes: () => call<{ programmes: PlannedEvening[] }>("GET", "/staff/programmes"),
   schedule: (programmeKey: string, startsAtMilliseconds: number, ticketSale?: SaleTerms) =>
     call<{ showId: string }>("POST", "/staff/shows", { programmeKey, startsAtMilliseconds, ...(ticketSale && { ticketSale }) }),
   sell: (showId: string, terms: SaleTerms) => call<undefined>("PUT", `/staff/shows/${encode(showId)}/ticket-sale`, terms),
   cancel: (showId: string) => call<undefined>("POST", `/staff/shows/${encode(showId)}/cancellation`),
+  listFailedRefunds: () => call<{ failedRefunds: FailedRefund[] }>("GET", "/staff/failed-refunds"),
+  repayTicket: (orderId: string) => call<undefined>("POST", `/staff/failed-refunds/${encode(orderId)}/repayment`),
   listVouchers: () => call<{ vouchers: Voucher[] }>("GET", "/staff/vouchers"),
   createVoucher: (points: number, maximumUses: number, expiresAtMilliseconds: number) =>
     call<Voucher>("POST", "/staff/vouchers", { points, maximumUses, expiresAtMilliseconds }),

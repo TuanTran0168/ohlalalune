@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 774" role="img" aria-labelledby="title description" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif">
   <title id="title">The layers of ohlalalune</title>
-  <desc id="description">Five layers from top to bottom. App: the guest lounge and the staff office, with the YouTube player. Entry: Caddy. Service: Director, Realtime, Wallet, Media and LiveKit. Message: Kafka topics between the services. Database: a PostgreSQL for the Director, Redis for Realtime, a second PostgreSQL for the Wallet and an object store for Media.</desc>
+  <desc id="description">Five layers from top to bottom. App: the guest lounge and the staff office, with the YouTube player. Entry: Caddy. Service: Director, Realtime, Wallet, Media, with LiveKit and Stripe beside them. Message: Kafka topics between the services. Database: a PostgreSQL for the Director, Redis for Realtime, a second PostgreSQL for the Wallet and an object store for Media.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0.8 L9 5 L0 9.2 Z" fill="#6b5a5e" /></marker>
     <style>
@@ -63,7 +63,7 @@
   <text class="detail" x="484.0" y="417.5">Rust</text>
   <rect class="go" x="596" y="324" width="196" height="110" rx="12" />
   <text class="title" x="694.0" y="349.5" font-size="21">Wallet</text>
-  <text class="detail" x="694.0" y="373.5">moves points,</text>
+  <text class="detail" x="694.0" y="373.5">points and cards,</text>
   <text class="detail" x="694.0" y="395.5">each order once</text>
   <text class="detail" x="694.0" y="417.5">Go</text>
   <rect class="go" x="806" y="324" width="196" height="110" rx="12" />
@@ -71,10 +71,12 @@
   <text class="detail" x="904.0" y="373.5">converts uploaded</text>
   <text class="detail" x="904.0" y="395.5">recordings</text>
   <text class="detail" x="904.0" y="417.5">Go, ffmpeg</text>
-  <rect class="outside" x="1016" y="324" width="196" height="110" rx="12" />
-  <text class="title" x="1114.0" y="361.0" font-size="21">LiveKit</text>
-  <text class="detail" x="1114.0" y="385.0">voice at</text>
-  <text class="detail" x="1114.0" y="407.0">the tables</text>
+  <rect class="outside" x="1016" y="324" width="196" height="50" rx="12" />
+  <text class="title" x="1114.0" y="342.5" font-size="18">LiveKit</text>
+  <text class="detail" x="1114.0" y="366.5">voice at the tables</text>
+  <rect class="outside" x="1016" y="384" width="196" height="50" rx="12" />
+  <text class="title" x="1114.0" y="402.5" font-size="18">Stripe, test mode</text>
+  <text class="detail" x="1114.0" y="426.5">cards, for the Wallet</text>
   <rect class="band" x="16" y="494" width="1208" height="104" rx="16" />
   <text class="layer" x="34" y="528">Message layer</text>
   <text class="hint" x="34" y="554">Kafka: state</text>
@@ -107,8 +109,8 @@
   <text class="detail" x="484.0" y="728.0">gestures</text>
   <rect class="store" x="596" y="658" width="196" height="84" rx="12" />
   <text class="title" x="694.0" y="682.0" font-size="20">PostgreSQL</text>
-  <text class="detail" x="694.0" y="706.0">the ledger</text>
-  <text class="detail" x="694.0" y="728.0">of points</text>
+  <text class="detail" x="694.0" y="706.0">points, card</text>
+  <text class="detail" x="694.0" y="728.0">payments</text>
   <rect class="store" x="806" y="658" width="196" height="84" rx="12" />
   <text class="title" x="904.0" y="682.0" font-size="20">Object store</text>
   <text class="detail" x="904.0" y="706.0">original and</text>

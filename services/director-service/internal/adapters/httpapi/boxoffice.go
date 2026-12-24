@@ -50,10 +50,22 @@ type orderBody struct {
 	PricePoints int64  `json:"pricePoints"`
 	Status      string `json:"status"`
 	IsAdmitted  bool   `json:"isAdmitted"`
+	Method      string `json:"method"`
+	// The rest is only for a card.
+	PriceVND                 int64  `json:"priceVnd,omitempty"`
+	PayURL                   string `json:"payUrl,omitempty"`
+	PayableUntilMilliseconds int64  `json:"payableUntilMilliseconds,omitempty"`
 }
 
 func orderBodyOf(order ticketing.Order) orderBody {
-	return orderBody{order.ID, order.ShowID, order.Points, string(order.Status), !order.AdmittedAt.IsZero()}
+	body := orderBody{
+		OrderID: order.ID, ShowID: order.ShowID, PricePoints: order.Points, Status: string(order.Status), IsAdmitted: !order.AdmittedAt.IsZero(),
+		Method: string(order.Method), PriceVND: order.VND,
+	}
+	if order.Status == ticketing.StatusAwaitingPayment && order.Method == ticketing.MethodCard {
+		body.PayURL, body.PayableUntilMilliseconds = order.PayURL, order.PayableUntil().UnixMilli()
+	}
+	return body
 }
 
 func (api *API) readTicketSale(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
@@ -63,11 +75,12 @@ func (api *API) readTicketSale(response http.ResponseWriter, request *http.Reque
 	}
 	body := struct {
 		PricePoints int64      `json:"pricePoints"`
+		PriceVND    int64      `json:"priceVnd,omitempty"`
 		Capacity    int        `json:"capacity"`
 		Remaining   int        `json:"remaining"`
 		IsOpen      bool       `json:"isOpen"`
 		Order       *orderBody `json:"order,omitempty"`
-	}{PricePoints: offer.Sale.Points, Capacity: offer.Sale.Capacity, Remaining: offer.Sale.Remaining(), IsOpen: offer.Sale.IsOpen}
+	}{PricePoints: offer.Sale.Points, PriceVND: offer.Sale.VND, Capacity: offer.Sale.Capacity, Remaining: offer.Sale.Remaining(), IsOpen: offer.Sale.IsOpen}
 	if offer.Order != nil {
 		order := orderBodyOf(*offer.Order)
 		body.Order = &order
@@ -89,15 +102,23 @@ func (api *API) buyTicket(response http.ResponseWriter, request *http.Request, v
 	body, err := readJSON[struct {
 		ShowID      string `json:"showId"`
 		PricePoints int64  `json:"pricePoints"`
+		PriceVND    int64  `json:"priceVnd"`
 	}](request)
 	if err != nil {
 		return err
+	}
+	if body.PricePoints != 0 && body.PriceVND != 0 {
+		return ticketing.ErrPriceChanged // nobody agreed to pay twice
+	}
+	agreed := ticketing.Price{Method: ticketing.MethodPoints, Amount: body.PricePoints}
+	if body.PriceVND != 0 {
+		agreed = ticketing.Price{Method: ticketing.MethodCard, Amount: body.PriceVND}
 	}
 	id, err := orderID(request)
 	if err != nil {
 		return err
 	}
-	order, err := api.useCases.BoxOffice.Buy(request.Context(), visitor, id, body.ShowID, body.PricePoints)
+	order, err := api.useCases.BoxOffice.Buy(request.Context(), visitor, id, body.ShowID, agreed)
 	if err == nil {
 		// The ticket must not outlive the only proof of who bought it.
 		api.setGuestCookie(response, api.sessionSecret(request))

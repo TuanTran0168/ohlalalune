@@ -20,6 +20,9 @@ const (
 	TopicWalletCommand        = "ohlalalune.wallet.command.v1"
 	TopicWalletEvent          = "ohlalalune.wallet.event.v1"
 	TopicWalletDeadLetter     = "ohlalalune.wallet.dead-letter.v1"
+	TopicPaymentCommand       = "ohlalalune.payment.command.v1"
+	TopicPaymentEvent         = "ohlalalune.payment.event.v1"
+	TopicPaymentDeadLetter    = "ohlalalune.payment.dead-letter.v1"
 	TopicMediaCommand         = "ohlalalune.media.command.v1"
 	TopicMediaEvent           = "ohlalalune.media.event.v1"
 	TopicMediaDeadLetter      = "ohlalalune.media.dead-letter.v1"
@@ -131,6 +134,44 @@ type WalletEvent struct {
 	DeclineReason  string `json:"declineReason,omitempty"`
 	Balance        int64  `json:"balance"`
 	WalletRevision int64  `json:"walletRevision"`
+}
+
+const (
+	PaymentOpen   = "open"
+	PaymentCancel = "cancel"
+	PaymentRefund = "refund"
+)
+
+// PaymentCommand names only the payment when it is a cancel or a refund.
+type PaymentCommand struct {
+	PaymentID             string `json:"paymentId"`
+	Kind                  string `json:"kind"`
+	Amount                int64  `json:"amount,omitempty"`
+	Currency              string `json:"currency,omitempty"`
+	Description           string `json:"description,omitempty"`
+	ReturnPath            string `json:"returnPath,omitempty"`
+	ExpiresAtMilliseconds int64  `json:"expiresAtMilliseconds,omitempty"`
+}
+
+const (
+	PaymentIsOpen       = "open"
+	PaymentIsPaid       = "paid"
+	PaymentIsClosed     = "closed"
+	PaymentIsRefunded   = "refunded"
+	PaymentRefundFailed = "refund_failed"
+
+	PaymentTooLate   = "too_late"
+	PaymentCancelled = "cancelled"
+	PaymentRefused   = "refused"
+)
+
+type PaymentEvent struct {
+	PaymentID   string `json:"paymentId"`
+	Status      string `json:"status"`
+	Amount      int64  `json:"amount"`
+	Currency    string `json:"currency"`
+	PayURL      string `json:"payUrl,omitempty"`
+	CloseReason string `json:"closeReason,omitempty"`
 }
 
 const (

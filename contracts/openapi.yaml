@@ -198,7 +198,7 @@ paths:
       summary: Order a ticket
       description: The browser chooses the identifier, a UUID, so sending the same request twice buys one ticket.
       parameters: [{ $ref: "#/components/parameters/orderId" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [showId, pricePoints], properties: { showId: { type: string }, pricePoints: { type: integer, description: The price the guest agreed to } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [showId], description: Exactly one of the two prices; it also says how the guest pays, properties: { showId: { type: string }, pricePoints: { type: integer, description: The price in points the guest agreed to }, priceVnd: { type: integer, description: The price in dong for a card } } } } } }
       responses:
         "202": { description: The order; ask again until its status is no longer awaiting_payment, content: { application/json: { schema: { $ref: "#/components/schemas/TicketOrder" } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -211,10 +211,10 @@ paths:
         default: { $ref: "#/components/responses/Problem" }
     delete:
       operationId: returnTicket
-      summary: Return an unused ticket before the show
+      summary: Return an unused ticket before the show, or give up an order that a card has not paid yet
       parameters: [{ $ref: "#/components/parameters/orderId" }]
       responses:
-        "202": { description: The order; the points come back in a moment, content: { application/json: { schema: { $ref: "#/components/schemas/TicketOrder" } } } }
+        "202": { description: The order; points come back in a moment and money in some days, content: { application/json: { schema: { $ref: "#/components/schemas/TicketOrder" } } } }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/session:
     post:
@@ -245,7 +245,7 @@ paths:
       summary: Every show with its tickets counted
       security: [{ staffSession: [] }]
       responses:
-        "200": { description: Shows, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, shows], properties: { serverTimeMilliseconds: { type: integer }, shows: { type: array, items: { $ref: "#/components/schemas/HouseShow" } } } } } } }
+        "200": { description: Shows, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, acceptsCards, shows], properties: { serverTimeMilliseconds: { type: integer }, acceptsCards: { type: boolean, description: A payment gateway is connected }, shows: { type: array, items: { $ref: "#/components/schemas/HouseShow" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
     post:
       operationId: scheduleShow
@@ -272,7 +272,7 @@ paths:
       security: [{ staffSession: [] }]
       parameters: [{ $ref: "#/components/parameters/showId" }]
       responses:
-        "204": { description: Cancelled; points go back in the minutes after }
+        "204": { description: Cancelled; every ticket is paid back in the minutes after }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/programmes:
     get:
@@ -397,13 +397,30 @@ paths:
       responses:
         "201": { description: The voucher, content: { application/json: { schema: { $ref: "#/components/schemas/Voucher" } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/failed-refunds:
+    get:
+      operationId: listFailedRefunds
+      summary: Tickets whose money the gateway could not return, the oldest first
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Failed refunds, content: { application/json: { schema: { type: object, required: [failedRefunds], properties: { failedRefunds: { type: array, items: { $ref: "#/components/schemas/FailedRefund" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/failed-refunds/{orderId}/repayment:
+    post:
+      operationId: repayTicket
+      summary: Write down that the money was returned by hand
+      security: [{ staffSession: [] }]
+      parameters: [{ $ref: "#/components/parameters/orderId" }]
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/actions:
     get:
       operationId: listActions
       summary: What the staff did, newest first
       security: [{ staffSession: [] }]
       responses:
-        "200": { description: Actions, content: { application/json: { schema: { type: object, required: [actions], properties: { actions: { type: array, items: { type: object, required: [username, action, subject, details, createdAtMilliseconds], properties: { username: { type: string }, action: { enum: [show_scheduled, ticket_sale_changed, show_cancelled, voucher_created, recording_uploaded, recording_retried, recording_removed, programme_composed, programme_removed] }, subject: { type: string }, details: { type: object }, createdAtMilliseconds: { type: integer } } } } } } } } }
+        "200": { description: Actions, content: { application/json: { schema: { type: object, required: [actions], properties: { actions: { type: array, items: { type: object, required: [username, action, subject, details, createdAtMilliseconds], properties: { username: { type: string }, action: { enum: [show_scheduled, ticket_sale_changed, show_cancelled, voucher_created, recording_uploaded, recording_retried, recording_removed, programme_composed, programme_removed, room_opened, room_changed, ticket_repaid] }, subject: { type: string }, details: { type: object }, createdAtMilliseconds: { type: integer } } } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/backstage:
     get:
@@ -460,23 +477,27 @@ components:
     TicketSale:
       type: object
       required: [pricePoints, capacity, remaining, isOpen]
-      properties: { pricePoints: { type: integer }, capacity: { type: integer }, remaining: { type: integer }, isOpen: { type: boolean }, order: { $ref: "#/components/schemas/TicketOrder" } }
+      properties: { pricePoints: { type: integer }, priceVnd: { type: integer, description: Missing when only points are taken }, capacity: { type: integer }, remaining: { type: integer }, isOpen: { type: boolean }, order: { $ref: "#/components/schemas/TicketOrder" } }
     TicketOrder:
       type: object
-      required: [orderId, showId, pricePoints, status, isAdmitted]
-      properties: { orderId: { type: string }, showId: { type: string }, pricePoints: { type: integer }, status: { enum: [awaiting_payment, issued, declined, expired, withdrawn, refunding, refunded] }, isAdmitted: { type: boolean } }
+      required: [orderId, showId, pricePoints, status, isAdmitted, method]
+      properties: { orderId: { type: string }, showId: { type: string }, pricePoints: { type: integer }, status: { enum: [awaiting_payment, issued, declined, expired, withdrawn, refunding, refunded, refund_failed, repaid] }, isAdmitted: { type: boolean }, method: { enum: [points, card] }, priceVnd: { type: integer, description: Only for a card }, payUrl: { type: string, description: The page of the gateway; missing until there is one }, payableUntilMilliseconds: { type: integer, description: Only while a card is waited for } }
     StaffMember:
       type: object
       required: [username, role, permissions]
-      properties: { username: { type: string }, role: { enum: [manager, usher] }, permissions: { type: array, items: { enum: [view_house, schedule_shows, sell_tickets, cancel_shows, create_vouchers, manage_recordings] } } }
+      properties: { username: { type: string }, role: { enum: [manager, usher] }, permissions: { type: array, items: { enum: [view_house, schedule_shows, sell_tickets, cancel_shows, create_vouchers, manage_recordings, repay_tickets] } } }
     SaleTerms:
       type: object
       required: [pricePoints, capacity, isOpen]
-      properties: { pricePoints: { type: integer, minimum: 1, maximum: 10000 }, capacity: { type: integer, minimum: 1, maximum: 100000 }, isOpen: { type: boolean } }
+      properties: { pricePoints: { type: integer, minimum: 1, maximum: 10000 }, priceVnd: { type: integer, minimum: 20000, maximum: 10000000, description: Missing when only points are taken }, capacity: { type: integer, minimum: 1, maximum: 100000 }, isOpen: { type: boolean } }
     HouseShow:
       type: object
       required: [showId, title, mode, status, isOver, startsAtMilliseconds, durationMilliseconds, sceneryKey, canSellTickets]
-      properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, status: { enum: [scheduled, finished, cancelled] }, isOver: { type: boolean }, startsAtMilliseconds: { type: integer }, durationMilliseconds: { type: integer }, sceneryKey: { type: string }, canSellTickets: { type: boolean }, ticketSale: { type: object, required: [pricePoints, capacity, isOpen, held, awaiting, issued, admitted, refunding], properties: { pricePoints: { type: integer }, capacity: { type: integer }, isOpen: { type: boolean }, held: { type: integer }, awaiting: { type: integer }, issued: { type: integer }, admitted: { type: integer }, refunding: { type: integer } } } }
+      properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, status: { enum: [scheduled, finished, cancelled] }, isOver: { type: boolean }, startsAtMilliseconds: { type: integer }, durationMilliseconds: { type: integer }, sceneryKey: { type: string }, canSellTickets: { type: boolean }, ticketSale: { type: object, required: [pricePoints, capacity, isOpen, held, awaiting, issued, admitted, refunding, refundFailed], properties: { pricePoints: { type: integer }, priceVnd: { type: integer }, capacity: { type: integer }, isOpen: { type: boolean }, held: { type: integer }, awaiting: { type: integer }, issued: { type: integer }, admitted: { type: integer }, refunding: { type: integer }, refundFailed: { type: integer, description: To be paid back by hand } } } }
+    FailedRefund:
+      type: object
+      required: [orderId, showTitle, priceVnd, failedAtMilliseconds]
+      properties: { orderId: { type: string }, showTitle: { type: string }, priceVnd: { type: integer }, failedAtMilliseconds: { type: integer } }
     Voucher:
       type: object
       required: [code, points, maximumUses, used, expiresAtMilliseconds]

@@ -24,7 +24,7 @@ export async function openOffice(browser: Browser): Promise<Page> {
 export interface Plan {
   title: string;
   startsAtMilliseconds: number;
-  tickets?: { price: number; capacity: number };
+  tickets?: { price: number; capacity: number; priceVnd?: number };
 }
 
 /** Schedules an evening the way a manager does and returns its number. */
@@ -34,6 +34,10 @@ export async function schedule(office: Page, { startsAtMilliseconds, tickets, ti
   if (tickets) {
     await office.getByLabel("Giá vé (điểm)").fill(String(tickets.price));
     await office.getByLabel("Số chỗ").fill(String(tickets.capacity));
+    if (tickets.priceVnd) {
+      await office.getByLabel("Nhận cả thẻ").check();
+      await office.getByLabel("Giá vé bằng thẻ (đồng)").fill(String(tickets.priceVnd));
+    }
   } else {
     await office.getByLabel("Bán vé đêm này").uncheck();
   }

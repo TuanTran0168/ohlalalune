@@ -10,6 +10,7 @@ x-director: &director
     ADMISSION_KEY_ID: local-1
     ADMISSION_PRIVATE_KEY_FILE: /keys/admission-private.pem
     CHAT_ELIGIBILITY: ${CHAT_ELIGIBILITY}
+    CARD_PAYMENTS: "true"
     IS_SECURE: "false"
     TRUST_PROXY_HEADERS: "true"
     LIVEKIT_PUBLIC_URL: ws://localhost:${LIVEKIT_PORT}
