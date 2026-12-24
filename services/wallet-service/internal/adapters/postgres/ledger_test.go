@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -60,7 +61,7 @@ func runWithDatabase(m *testing.M, address string) int {
 
 func execute(t *testing.T, command wallet.Command) (wallet.Outcome, bool) {
 	t.Helper()
-	outcome, isRepeated, err := application.ExecuteCommand{Work: UnitOfWork{pool}}.Execute(t.Context(), command)
+	outcome, isRepeated, err := application.ExecuteCommand{Work: UnitOfWork{pool}, Now: time.Now}.Execute(t.Context(), command)
 	if err != nil {
 		t.Fatal(err)
 	}

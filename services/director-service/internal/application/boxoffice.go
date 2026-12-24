@@ -108,9 +108,22 @@ func (office BoxOffice) Return(ctx context.Context, visitor guest.Guest, orderID
 	if err != nil {
 		return ticketing.Order{}, err
 	}
-	return office.move(ctx, orderID, func(order ticketing.Order) (ticketing.Step, error) {
+	next := func(order ticketing.Order) (ticketing.Step, error) {
 		return order.Return(timeline.StartsAt, office.Clock.Now())
-	})
+	}
+	return office.move(ctx, orderID, next, giveUpSeat)
+}
+
+// giveUpSeat takes back what came with a ticket: the chair and the song request.
+func giveUpSeat(ctx context.Context, stores Stores, order ticketing.Order) error {
+	if err := stores.SongRequests.Withdraw(ctx, order.ShowID, order.GuestID); err != nil {
+		return err
+	}
+	tableID, err := stores.Tables.SeatedAt(ctx, order.ShowID, order.GuestID)
+	if err != nil || tableID == "" {
+		return err
+	}
+	return removeSeat(ctx, stores, tableID, order.GuestID)
 }
 
 // Settle brings an order forward with an answer of the wallet. Answers may come
@@ -144,9 +157,12 @@ func (office BoxOffice) take(ctx context.Context, orderID string, next func(tick
 	return office.move(ctx, orderID, func(order ticketing.Order) (ticketing.Step, error) { return next(order), nil })
 }
 
+// orderAddition is more work for the transaction in which an order moved.
+type orderAddition func(ctx context.Context, stores Stores, order ticketing.Order) error
+
 // move is the only way an order changes. The step, the place it frees and the
 // refund it asks for are one transaction.
-func (office BoxOffice) move(ctx context.Context, orderID string, next func(ticketing.Order) (ticketing.Step, error)) (moved ticketing.Order, err error) {
+func (office BoxOffice) move(ctx context.Context, orderID string, next func(ticketing.Order) (ticketing.Step, error), alsoDo ...orderAddition) (moved ticketing.Order, err error) {
 	err = office.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
 		order, err := stores.Tickets.LockOrder(ctx, orderID)
 		if err != nil {
@@ -168,6 +184,12 @@ func (office BoxOffice) move(ctx context.Context, orderID string, next func(tick
 				return err
 			}
 		}
+		for _, add := range alsoDo {
+			if err := add(ctx, stores, step.Order); err != nil {
+				return err
+			}
+		}
+		// Last, because everybody who buys waits for this row.
 		if step.FreesPlace {
 			return stores.Tickets.FreePlace(ctx, step.Order.ShowID)
 		}
@@ -177,7 +199,7 @@ func (office BoxOffice) move(ctx context.Context, orderID string, next func(tick
 }
 
 func chargeFor(order ticketing.Order) WalletCommand {
-	return WalletCommand{ID: "charge:" + order.ID, GuestID: order.GuestID, Kind: WalletCharge, Points: order.Points, ReferenceID: order.ID}
+	return WalletCommand{ID: "charge:" + order.ID, GuestID: order.GuestID, Kind: WalletCharge, Points: order.Points, ReferenceID: order.ID, ExpiresAt: order.PayableUntil()}
 }
 
 func refundOf(order ticketing.Order) WalletCommand {

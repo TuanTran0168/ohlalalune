@@ -113,6 +113,11 @@ func (useCase AdmitGuest) Execute(ctx context.Context, visitor guest.Guest, show
 		return Admission{}, "", err
 	}
 	now := useCase.Clock.Now()
+	// An admission cannot be taken back, so none is given for a show that may
+	// still begin to sell tickets.
+	if now.Before(timeline.DoorsOpenAt) {
+		return Admission{}, "", ErrDoorsClosed
+	}
 	expiresAt := timeline.EndsAt().Add(admissionAfterShow)
 	if timeline.Mode == show.ModeLoop {
 		if timeline.IsOver(now) {

@@ -16,6 +16,7 @@ var limitVoiceAccess = RateLimit{Action: "voice", Count: 20, Per: time.Minute}
 
 type Voice struct {
 	Work        UnitOfWork
+	Door        Door
 	Server      VoiceServer
 	Eligibility guest.ChatEligibility
 	Limiter     RateLimiter
@@ -37,6 +38,9 @@ func (voice Voice) IssueAccess(ctx context.Context, visitor guest.Guest, tableID
 	}
 	if table.ChairOf(visitor.ID) == 0 {
 		return VoiceAccess{}, ErrNotSeated
+	}
+	if err := voice.Door.Check(ctx, table.ShowID, visitor.ID); err != nil {
+		return VoiceAccess{}, err
 	}
 	now := voice.Clock.Now()
 	state, err := stores.Moderation.Load(ctx, visitor.ID)

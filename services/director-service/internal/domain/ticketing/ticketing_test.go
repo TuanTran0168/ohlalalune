@@ -15,6 +15,26 @@ func order(status Status) Order {
 	return Order{ID: "order", Points: 50, Status: status, ChangedAt: now.Add(-time.Hour)}
 }
 
+func TestADeclinedPaymentSaysWhy(t *testing.T) {
+	waiting := order(StatusAwaitingPayment)
+	if got := waiting.PaymentDeclined(waiting.PayableUntil().Add(-time.Second)).Order.Status; got != StatusDeclined {
+		t.Errorf("in time: %s", got)
+	}
+	if got := waiting.PaymentDeclined(waiting.PayableUntil()).Order.Status; got != StatusExpired {
+		t.Errorf("too late: %s", got)
+	}
+}
+
+func TestAFreeShowSellsOnlyBeforeAnybodyIsInside(t *testing.T) {
+	timeline := show.Timeline{DoorsOpenAt: now}
+	if err := CheckBeginning(timeline, now.Add(-saleNotice-time.Second)); err != nil {
+		t.Error(err)
+	}
+	if err := CheckBeginning(timeline, now.Add(-saleNotice)); !errors.Is(err, ErrSaleTooLate) {
+		t.Errorf("just before the doors open: %v", err)
+	}
+}
+
 func TestEveryAnswerLeadsToOneStep(t *testing.T) {
 	type expected struct {
 		status  Status
@@ -32,7 +52,7 @@ func TestEveryAnswerLeadsToOneStep(t *testing.T) {
 			StatusWithdrawn:       {status: StatusRefunding, refunds: true},
 		}},
 		"declined": {func(order Order) Step { return order.PaymentDeclined(now) }, map[Status]expected{
-			StatusAwaitingPayment: {status: StatusDeclined, frees: true},
+			StatusAwaitingPayment: {status: StatusExpired, frees: true}, // an hour later
 		}},
 		"refunded": {func(order Order) Step { return order.Refunded(now) }, map[Status]expected{
 			StatusRefunding: {status: StatusRefunded},

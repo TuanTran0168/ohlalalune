@@ -87,7 +87,7 @@ func (ledger ledger) Save(ctx context.Context, changed wallet.Wallet, outcome wa
 
 func (ledger ledger) Announce(ctx context.Context, outcome wallet.Outcome) error {
 	event := contracts.WalletEvent{
-		WalletCommand: contracts.WalletCommand{
+		WalletMovement: contracts.WalletMovement{
 			CommandID: outcome.ID, GuestID: outcome.GuestID, Kind: string(outcome.Kind), Points: outcome.Points, ReferenceID: outcome.ReferenceID,
 		},
 		Outcome: contracts.WalletApplied, Balance: outcome.Balance, WalletRevision: outcome.Revision,

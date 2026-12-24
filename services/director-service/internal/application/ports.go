@@ -22,6 +22,7 @@ var (
 	ErrMessageNotFound  = errors.New("the message is no longer available")
 	ErrRevisionConflict = errors.New("somebody else changed this first")
 	ErrShowOver         = errors.New("the show is over")
+	ErrDoorsClosed      = errors.New("the doors are not open yet")
 	ErrMayNotTalk       = errors.New("this guest may not talk")
 	ErrRateLimited      = errors.New("too many attempts, please wait a moment")
 	ErrVoiceUnavailable = errors.New("voice is not available")
@@ -118,6 +119,7 @@ type GuestStore interface {
 	MarkSeen(ctx context.Context, guestID string, now time.Time) error
 	// Lock serialises everything one guest does at the same moment.
 	Lock(ctx context.Context, guestID string) error
+	// Forget keeps guests who ordered a ticket since then: buying counts as being here.
 	Forget(ctx context.Context, lastSeenBefore time.Time) (int64, error)
 }
 
@@ -131,6 +133,7 @@ type SongRequest struct {
 type SongRequestStore interface {
 	Put(ctx context.Context, request SongRequest, now time.Time) error
 	Find(ctx context.Context, showID, guestID string) (SongRequest, bool, error)
+	Withdraw(ctx context.Context, showID, guestID string) error
 	Tally(ctx context.Context, showID string) ([]songrequest.Tally, error)
 }
 

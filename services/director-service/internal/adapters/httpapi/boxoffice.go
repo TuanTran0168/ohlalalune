@@ -3,6 +3,8 @@ package httpapi
 import (
 	"net/http"
 
+	"github.com/google/uuid"
+
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
 )
@@ -73,6 +75,16 @@ func (api *API) readTicketSale(response http.ResponseWriter, request *http.Reque
 	return writeJSON(response, http.StatusOK, body)
 }
 
+// orderID brings the identifier into its one spelling. The wallet compares it as
+// text, so a refund in another spelling would never find its charge.
+func orderID(request *http.Request) (string, error) {
+	parsed, err := uuid.Parse(request.PathValue("orderId"))
+	if err != nil {
+		return "", ticketing.ErrOrderNotFound
+	}
+	return parsed.String(), nil
+}
+
 func (api *API) buyTicket(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
 	body, err := readJSON[struct {
 		ShowID      string `json:"showId"`
@@ -81,17 +93,33 @@ func (api *API) buyTicket(response http.ResponseWriter, request *http.Request, v
 	if err != nil {
 		return err
 	}
-	order, err := api.useCases.BoxOffice.Buy(request.Context(), visitor, request.PathValue("orderId"), body.ShowID, body.PricePoints)
+	id, err := orderID(request)
+	if err != nil {
+		return err
+	}
+	order, err := api.useCases.BoxOffice.Buy(request.Context(), visitor, id, body.ShowID, body.PricePoints)
+	if err == nil {
+		// The ticket must not outlive the only proof of who bought it.
+		api.setGuestCookie(response, api.sessionSecret(request))
+	}
 	return writeOrder(response, order, err, http.StatusAccepted)
 }
 
 func (api *API) readTicketOrder(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
-	order, err := api.useCases.BoxOffice.FindOrder(request.Context(), visitor, request.PathValue("orderId"))
+	id, err := orderID(request)
+	if err != nil {
+		return err
+	}
+	order, err := api.useCases.BoxOffice.FindOrder(request.Context(), visitor, id)
 	return writeOrder(response, order, err, http.StatusOK)
 }
 
 func (api *API) returnTicket(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
-	order, err := api.useCases.BoxOffice.Return(request.Context(), visitor, request.PathValue("orderId"))
+	id, err := orderID(request)
+	if err != nil {
+		return err
+	}
+	order, err := api.useCases.BoxOffice.Return(request.Context(), visitor, id)
 	return writeOrder(response, order, err, http.StatusAccepted)
 }
 

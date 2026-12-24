@@ -38,6 +38,14 @@ func (api *API) sessionSecret(request *http.Request) string {
 	return cookie.Value
 }
 
+// setGuestCookie also starts the lifetime of a cookie anew.
+func (api *API) setGuestCookie(response http.ResponseWriter, secret string) {
+	http.SetCookie(response, &http.Cookie{
+		Name: api.cookieName(), Value: secret, Path: "/", MaxAge: int(cookieLifetime.Seconds()),
+		HttpOnly: true, Secure: api.settings.IsSecure, SameSite: http.SameSiteLaxMode,
+	})
+}
+
 func (api *API) networkAddress(request *http.Request) string {
 	if address := request.Header.Get("X-Real-IP"); api.settings.TrustsProxyHeaders && address != "" {
 		return address
@@ -61,10 +69,7 @@ func (api *API) openGuestSession(response http.ResponseWriter, request *http.Req
 	if err != nil {
 		return err
 	}
-	http.SetCookie(response, &http.Cookie{
-		Name: api.cookieName(), Value: secret, Path: "/", MaxAge: int(cookieLifetime.Seconds()),
-		HttpOnly: true, Secure: api.settings.IsSecure, SameSite: http.SameSiteLaxMode,
-	})
+	api.setGuestCookie(response, secret)
 	return writeJSON(response, http.StatusOK, struct {
 		GuestID     string `json:"guestId"`
 		DisplayName string `json:"displayName"`
@@ -129,6 +134,14 @@ func (api *API) listShows(response http.ResponseWriter, request *http.Request) e
 		ServerTimeMilliseconds int64         `json:"serverTimeMilliseconds"`
 		Shows                  []showSummary `json:"shows"`
 	}{now.UnixMilli(), summaries})
+}
+
+func (api *API) readShow(response http.ResponseWriter, request *http.Request) error {
+	listed, err := api.useCases.Shows.Announce(request.Context(), request.PathValue("showId"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusOK, summarise(listed, api.useCases.Clock.Now()))
 }
 
 func (api *API) readStage(response http.ResponseWriter, request *http.Request) error {

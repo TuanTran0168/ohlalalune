@@ -28,6 +28,12 @@ func TestCheck(t *testing.T) {
 	}
 }
 
+func TestHintDoesNotGiveTheCodeAway(t *testing.T) {
+	if got := (Voucher{Code: "ABCDEFGH23"}).Hint(); got != "…H23" {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestCleanCode(t *testing.T) {
 	if got := CleanCode(" abcde-fgh23 "); got != "ABCDEFGH23" {
 		t.Errorf("got %q", got)

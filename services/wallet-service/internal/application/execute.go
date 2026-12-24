@@ -3,6 +3,7 @@ package application
 
 import (
 	"context"
+	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/wallet-service/internal/domain/wallet"
 )
@@ -27,7 +28,10 @@ type UnitOfWork interface {
 // ExecuteCommand carries out every command once, however often it arrives. A
 // repeated command is answered again, because the first answer may be what got
 // lost.
-type ExecuteCommand struct{ Work UnitOfWork }
+type ExecuteCommand struct {
+	Work UnitOfWork
+	Now  func() time.Time
+}
 
 func (useCase ExecuteCommand) Execute(ctx context.Context, command wallet.Command) (outcome wallet.Outcome, isRepeated bool, err error) {
 	err = useCase.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
@@ -41,7 +45,7 @@ func (useCase ExecuteCommand) Execute(ctx context.Context, command wallet.Comman
 			return err
 		}
 		if !isRepeated {
-			if outcome, err = decide(ctx, stores, current, command); err != nil {
+			if outcome, err = decide(ctx, stores, current, command, useCase.Now()); err != nil {
 				return err
 			}
 		}
@@ -50,7 +54,7 @@ func (useCase ExecuteCommand) Execute(ctx context.Context, command wallet.Comman
 	return outcome, isRepeated, err
 }
 
-func decide(ctx context.Context, stores Stores, current wallet.Wallet, command wallet.Command) (wallet.Outcome, error) {
+func decide(ctx context.Context, stores Stores, current wallet.Wallet, command wallet.Command, now time.Time) (wallet.Outcome, error) {
 	var open wallet.OpenCharge
 	if command.Kind == wallet.Refund {
 		var err error
@@ -58,6 +62,6 @@ func decide(ctx context.Context, stores Stores, current wallet.Wallet, command w
 			return wallet.Outcome{}, err
 		}
 	}
-	changed, outcome := current.Execute(command, open)
+	changed, outcome := current.Execute(command, open, now)
 	return outcome, stores.Save(ctx, changed, outcome)
 }

@@ -89,6 +89,10 @@ func (order Order) PaymentDeclined(now time.Time) Step {
 	if order.Status != StatusAwaitingPayment {
 		return order.stay()
 	}
+	if order.isUnpaidTooLong(now) {
+		// Declined because it came too late, and not for lack of points.
+		return order.moveTo(StatusExpired, now)
+	}
 	return order.moveTo(StatusDeclined, now)
 }
 
@@ -100,11 +104,16 @@ func (order Order) Refunded(now time.Time) Step {
 }
 
 func (order Order) Expire(now time.Time) Step {
-	if order.Status != StatusAwaitingPayment || now.Sub(order.ChangedAt) < PaymentLimit {
+	if order.Status != StatusAwaitingPayment || !order.isUnpaidTooLong(now) {
 		return order.stay()
 	}
 	return order.moveTo(StatusExpired, now)
 }
+
+// PayableUntil is after which the wallet must not take the points any more.
+func (order Order) PayableUntil() time.Time { return order.ChangedAt.Add(PaymentLimit) }
+
+func (order Order) isUnpaidTooLong(now time.Time) bool { return !now.Before(order.PayableUntil()) }
 
 // Withdraw is for a cancelled show. Torn tickets are paid back as well.
 func (order Order) Withdraw(now time.Time) Step {

@@ -121,7 +121,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 	}
 	if configuration.VoiceAPIURL != "" {
 		voice := application.Voice{
-			Work: work, Eligibility: configuration.Eligibility, Limiter: limiter, Clock: clock, Logger: logger,
+			Work: work, Door: door, Eligibility: configuration.Eligibility, Limiter: limiter, Clock: clock, Logger: logger,
 			Server: livekit.Server{
 				PublicURL: configuration.VoicePublicURL, APIURL: configuration.VoiceAPIURL, APIKey: configuration.VoiceAPIKey, APISecret: configuration.VoiceAPISecret,
 				Client: &http.Client{Timeout: voiceClientTimeout},

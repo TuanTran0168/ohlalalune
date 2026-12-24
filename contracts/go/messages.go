@@ -107,6 +107,12 @@ const (
 const MaximumWalletPoints = 1_000_000
 
 type WalletCommand struct {
+	WalletMovement
+	ExpiresAtMilliseconds int64 `json:"expiresAtMilliseconds,omitempty"`
+}
+
+// WalletMovement is what a command and its answer have in common.
+type WalletMovement struct {
 	CommandID   string `json:"commandId"`
 	GuestID     string `json:"guestId"`
 	Kind        string `json:"kind"`
@@ -115,7 +121,7 @@ type WalletCommand struct {
 }
 
 type WalletEvent struct {
-	WalletCommand
+	WalletMovement
 	Outcome        string `json:"outcome"`
 	DeclineReason  string `json:"declineReason,omitempty"`
 	Balance        int64  `json:"balance"`

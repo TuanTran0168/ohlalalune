@@ -141,7 +141,7 @@ func (api *API) listHouse(response http.ResponseWriter, request *http.Request, _
 		shows[index] = houseShow{
 			ShowID: timeline.ShowID, Title: timeline.Title, Mode: string(timeline.Mode), Status: string(timeline.Status), IsOver: timeline.IsOver(now),
 			StartsAtMilliseconds: timeline.StartsAt.UnixMilli(), DurationMilliseconds: timeline.TotalDuration().Milliseconds(),
-			SceneryKey: timeline.Resolve(now).SceneryKey, CanSellTickets: ticketing.CheckSellable(timeline, nil) == nil,
+			SceneryKey: timeline.Resolve(now).SceneryKey, CanSellTickets: ticketing.CheckSellable(timeline, nil) == nil && (item.Sale != nil || ticketing.CheckBeginning(timeline, now) == nil),
 		}
 		if sale := item.Sale; sale != nil {
 			shows[index].TicketSale = &houseSale{

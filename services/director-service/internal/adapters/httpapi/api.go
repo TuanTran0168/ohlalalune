@@ -78,6 +78,7 @@ type route struct {
 var routes = []route{
 	{http.MethodPost, "/api/v1/guest-sessions", groupEntrance, (*API).openGuestSession},
 	{http.MethodGet, "/api/v1/shows", groupRead, (*API).listShows},
+	{http.MethodGet, "/api/v1/shows/{showId}", groupRead, (*API).readShow},
 	{http.MethodGet, "/api/v1/shows/{showId}/stage", groupRead, (*API).readStage},
 	{http.MethodGet, "/api/v1/shows/{showId}/calendar.ics", groupRead, (*API).downloadCalendar},
 	{http.MethodPost, "/api/v1/shows/{showId}/admissions", groupEntrance, asGuest((*API).admitGuest)},

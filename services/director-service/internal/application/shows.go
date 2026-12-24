@@ -50,6 +50,22 @@ func (queries ShowQueries) List(ctx context.Context) ([]ListedShow, error) {
 	return current, nil
 }
 
+// Announce is one show as it is listed.
+func (queries ShowQueries) Announce(ctx context.Context, showID string) (ListedShow, error) {
+	timeline, err := queries.Shows.Find(ctx, showID)
+	if err != nil {
+		return ListedShow{}, err
+	}
+	if timeline.IsOver(queries.Clock.Now()) {
+		return ListedShow{}, ErrShowOver
+	}
+	sale, err := queries.Sales.FindSale(ctx, showID)
+	if errors.Is(err, ticketing.ErrNoSale) {
+		return ListedShow{Timeline: timeline}, nil
+	}
+	return ListedShow{Timeline: timeline, Sale: &sale}, err
+}
+
 func (queries ShowQueries) Find(ctx context.Context, showID string) (show.Timeline, error) {
 	return queries.Shows.Find(ctx, showID)
 }

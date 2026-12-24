@@ -2,6 +2,8 @@
 // cannot be bought and cannot be paid out.
 package wallet
 
+import "time"
+
 type Kind string
 
 const (
@@ -17,6 +19,7 @@ const (
 	DeclinedInsufficientPoints DeclineReason = "insufficient_points"
 	DeclinedNoSuchCharge       DeclineReason = "no_such_charge"
 	DeclinedBalanceTooHigh     DeclineReason = "balance_too_high"
+	DeclinedTooLate            DeclineReason = "too_late"
 )
 
 // MaximumBalance keeps a mistake in a gift from becoming a fortune.
@@ -28,6 +31,7 @@ type Command struct {
 	Kind        Kind
 	Points      int64
 	ReferenceID string
+	ExpiresAt   time.Time // zero when the command is always welcome
 }
 
 type Wallet struct {
@@ -65,8 +69,8 @@ func (outcome Outcome) Movement() int64 {
 // Execute decides about one command. `open` is the charge a refund speaks of.
 // A refund is never believed blindly: a mistake of the caller must not create
 // points out of nothing.
-func (wallet Wallet) Execute(command Command, open OpenCharge) (Wallet, Outcome) {
-	outcome := Outcome{Command: command, Declined: wallet.objection(command, open)}
+func (wallet Wallet) Execute(command Command, open OpenCharge, now time.Time) (Wallet, Outcome) {
+	outcome := Outcome{Command: command, Declined: wallet.objection(command, open, now)}
 	if outcome.IsApplied() {
 		wallet.Balance += outcome.Movement()
 		wallet.Revision++
@@ -75,9 +79,13 @@ func (wallet Wallet) Execute(command Command, open OpenCharge) (Wallet, Outcome)
 	return wallet, outcome
 }
 
-func (wallet Wallet) objection(command Command, open OpenCharge) DeclineReason {
+func (wallet Wallet) objection(command Command, open OpenCharge, now time.Time) DeclineReason {
 	switch command.Kind {
 	case Charge:
+		// The guest was told that nothing was paid, and may have ordered again.
+		if !command.ExpiresAt.IsZero() && !now.Before(command.ExpiresAt) {
+			return DeclinedTooLate
+		}
 		if command.Points > wallet.Balance {
 			return DeclinedInsufficientPoints
 		}

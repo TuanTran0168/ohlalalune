@@ -76,7 +76,8 @@
           "enum": [
             "insufficient_points",
             "no_such_charge",
-            "balance_too_high"
+            "balance_too_high",
+            "too_late"
           ]
         },
         "balance": {

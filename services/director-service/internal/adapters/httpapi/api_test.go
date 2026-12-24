@@ -155,6 +155,8 @@ func TestAnswers(t *testing.T) {
 		code               string
 	}{
 		"shows":                {"GET", "/api/v1/shows", "", nil, 200, ""},
+		"one show":             {"GET", "/api/v1/shows/show", "", nil, 200, ""},
+		"one unknown show":     {"GET", "/api/v1/shows/other", "", nil, 404, "show_not_found"},
 		"stage":                {"GET", "/api/v1/shows/show/stage", "", nil, 200, ""},
 		"unknown show":         {"GET", "/api/v1/shows/other/stage", "", nil, 404, "show_not_found"},
 		"invited friend":       {"GET", "/api/v1/table-invitations/code", "", nil, 200, ""},

@@ -50,10 +50,18 @@ func (store ticketStore) PutSale(ctx context.Context, sale ticketing.Sale) error
 func (store ticketStore) HoldPlace(ctx context.Context, sale ticketing.Sale) error {
 	result, err := store.connection.Exec(ctx,
 		`UPDATE ticket_sales SET held = held + 1 WHERE show_id = $1 AND price_points = $2 AND is_open AND held < capacity`, sale.ShowID, sale.Points)
-	if err == nil && result.RowsAffected() == 0 {
-		return ticketing.ErrSoldOut
+	if err != nil || result.RowsAffected() > 0 {
+		return err
 	}
-	return err
+	// The caller knew an older sale. This one says why it refused.
+	current, err := store.FindSale(ctx, sale.ShowID)
+	if err != nil {
+		return err
+	}
+	if err := current.Offer(sale.Points); err != nil {
+		return err
+	}
+	return ticketing.ErrSoldOut // a place came back between the two questions
 }
 
 func (store ticketStore) FreePlace(ctx context.Context, showID string) error {

@@ -42,9 +42,13 @@ func (box outboxWriter) ModerationChanged(ctx context.Context, state moderation.
 }
 
 func (box outboxWriter) Command(ctx context.Context, command application.WalletCommand) error {
-	return announce(ctx, box, contracts.TopicWalletCommand, command.GuestID, contracts.WalletCommand{
+	message := contracts.WalletCommand{WalletMovement: contracts.WalletMovement{
 		CommandID: command.ID, GuestID: command.GuestID, Kind: string(command.Kind), Points: command.Points, ReferenceID: command.ReferenceID,
-	})
+	}}
+	if !command.ExpiresAt.IsZero() {
+		message.ExpiresAtMilliseconds = command.ExpiresAt.UnixMilli()
+	}
+	return announce(ctx, box, contracts.TopicWalletCommand, command.GuestID, message)
 }
 
 func tableKey(showID, tableID string) string { return showID + ":" + tableID }

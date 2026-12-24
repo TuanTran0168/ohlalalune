@@ -50,7 +50,9 @@ const forgetBatch = 1000
 
 func (store guestStore) Forget(ctx context.Context, lastSeenBefore time.Time) (int64, error) {
 	result, err := store.connection.Exec(ctx,
-		`DELETE FROM guests WHERE id IN (SELECT id FROM guests WHERE last_seen_at < $1 LIMIT $2)`, lastSeenBefore, forgetBatch)
+		`DELETE FROM guests WHERE id IN (
+		     SELECT id FROM guests WHERE last_seen_at < $1
+		     AND NOT EXISTS (SELECT FROM ticket_orders WHERE guest_id = guests.id AND created_at >= $1) LIMIT $2)`, lastSeenBefore, forgetBatch)
 	return result.RowsAffected(), err
 }
 
@@ -78,6 +80,11 @@ func (store songRequestStore) Find(ctx context.Context, showID, guestID string) 
 		return request, false, nil
 	}
 	return request, err == nil, err
+}
+
+func (store songRequestStore) Withdraw(ctx context.Context, showID, guestID string) error {
+	_, err := store.connection.Exec(ctx, `DELETE FROM song_requests WHERE show_id = $1 AND guest_id = $2`, showID, guestID)
+	return err
 }
 
 func (store songRequestStore) Tally(ctx context.Context, showID string) ([]songrequest.Tally, error) {

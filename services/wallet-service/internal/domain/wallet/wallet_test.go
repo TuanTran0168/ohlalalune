@@ -3,7 +3,10 @@ package wallet
 import (
 	"math/rand/v2"
 	"testing"
+	"time"
 )
+
+var now = time.Date(2027, 1, 16, 13, 30, 0, 0, time.UTC)
 
 func TestExecute(t *testing.T) {
 	for name, testCase := range map[string]struct {
@@ -16,6 +19,8 @@ func TestExecute(t *testing.T) {
 		"a charge takes points":             {balance: 100, command: Command{Kind: Charge, Points: 40}, after: 60},
 		"the last points can be spent":      {balance: 40, command: Command{Kind: Charge, Points: 40}, after: 0},
 		"a charge needs enough points":      {balance: 39, command: Command{Kind: Charge, Points: 40}, declined: DeclinedInsufficientPoints, after: 39},
+		"a charge in time":                  {balance: 40, command: Command{Kind: Charge, Points: 40, ExpiresAt: now.Add(time.Second)}, after: 0},
+		"a charge nobody waits for":         {balance: 40, command: Command{Kind: Charge, Points: 40, ExpiresAt: now}, declined: DeclinedTooLate, after: 40},
 		"a refund returns a charge":         {balance: 0, command: Command{Kind: Refund, Points: 40}, open: OpenCharge{Points: 40}, after: 40},
 		"a refund needs a charge":           {balance: 0, command: Command{Kind: Refund, Points: 40}, declined: DeclinedNoSuchCharge},
 		"a refund returns exactly as much":  {balance: 0, command: Command{Kind: Refund, Points: 41}, open: OpenCharge{Points: 40}, declined: DeclinedNoSuchCharge},
@@ -23,7 +28,7 @@ func TestExecute(t *testing.T) {
 		"a gift cannot overfill the wallet": {balance: 1, command: Command{Kind: Gift, Points: MaximumBalance}, declined: DeclinedBalanceTooHigh, after: 1},
 	} {
 		t.Run(name, func(t *testing.T) {
-			after, outcome := Wallet{Balance: testCase.balance, Revision: 5}.Execute(testCase.command, testCase.open)
+			after, outcome := Wallet{Balance: testCase.balance, Revision: 5}.Execute(testCase.command, testCase.open, now)
 			if outcome.Declined != testCase.declined || after.Balance != testCase.after || outcome.Balance != testCase.after {
 				t.Fatalf("got %q with %d points", outcome.Declined, after.Balance)
 			}
@@ -47,7 +52,7 @@ func TestTheLedgerAlwaysAddsUp(t *testing.T) {
 				command.Points = max(1, open.Points)
 			}
 			var outcome Outcome
-			wallet, outcome = wallet.Execute(command, open)
+			wallet, outcome = wallet.Execute(command, open, now)
 			sum += outcome.Movement()
 			switch {
 			case outcome.IsApplied() && command.Kind == Charge:

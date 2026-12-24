@@ -97,6 +97,9 @@ func decodeCommand(body []byte) (wallet.Command, error) {
 	}
 	data := message.Data
 	command := wallet.Command{ID: data.CommandID, GuestID: data.GuestID, Kind: wallet.Kind(data.Kind), Points: data.Points, ReferenceID: data.ReferenceID}
+	if data.ExpiresAtMilliseconds > 0 {
+		command.ExpiresAt = time.UnixMilli(data.ExpiresAtMilliseconds)
+	}
 	switch command.Kind {
 	case wallet.Charge, wallet.Refund, wallet.Gift:
 	default:

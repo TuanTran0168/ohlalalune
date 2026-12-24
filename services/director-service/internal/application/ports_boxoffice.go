@@ -30,7 +30,7 @@ type TicketStore interface {
 	// ticketing.ErrCapacityTooSmall when more than the new capacity are.
 	PutSale(ctx context.Context, sale ticketing.Sale) error
 	// HoldPlace counts one more place if the sale is still what the order says.
-	// It returns ticketing.ErrSoldOut otherwise.
+	// Otherwise it returns the reason, like ticketing.Sale.Offer.
 	HoldPlace(ctx context.Context, sale ticketing.Sale) error
 	FreePlace(ctx context.Context, showID string) error
 
@@ -85,6 +85,7 @@ type WalletCommand struct {
 	Kind        WalletCommandKind
 	Points      int64
 	ReferenceID string
+	ExpiresAt   time.Time // zero when the command is always welcome
 }
 
 // WalletAnswer is what the wallet did with a command.

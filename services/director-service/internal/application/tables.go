@@ -114,17 +114,21 @@ func (tables Tables) LeaveSeat(ctx context.Context, visitor guest.Guest, tableID
 
 func (tables Tables) freeSeat(ctx context.Context, tableID, guestID string) error {
 	return tables.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
-		if err := stores.Guests.Lock(ctx, guestID); err != nil {
-			return err
-		}
-		if err := stores.Tables.Lock(ctx, tableID); err != nil {
-			return err
-		}
-		if err := stores.Tables.RemoveSeat(ctx, tableID, guestID); err != nil {
-			return err
-		}
-		return announceTables(ctx, stores, tableID)
+		return removeSeat(ctx, stores, tableID, guestID)
 	})
+}
+
+func removeSeat(ctx context.Context, stores Stores, tableID, guestID string) error {
+	if err := stores.Guests.Lock(ctx, guestID); err != nil {
+		return err
+	}
+	if err := stores.Tables.Lock(ctx, tableID); err != nil {
+		return err
+	}
+	if err := stores.Tables.RemoveSeat(ctx, tableID, guestID); err != nil {
+		return err
+	}
+	return announceTables(ctx, stores, tableID)
 }
 
 // moveGuest gives a guest a chair and frees the one they had. When the chair is

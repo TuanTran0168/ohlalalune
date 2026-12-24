@@ -35,6 +35,13 @@ func (voucher Voucher) Check(now time.Time) error {
 	return nil
 }
 
+const visibleCharacters = 3
+
+// Hint is enough to recognise a voucher and too little to use it.
+func (voucher Voucher) Hint() string {
+	return "…" + voucher.Code[max(0, len(voucher.Code)-visibleCharacters):]
+}
+
 // CleanCode forgives what people do when they copy a code by hand.
 func CleanCode(raw string) string {
 	return strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(raw))

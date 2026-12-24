@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 )
@@ -21,6 +22,7 @@ var (
 	ErrInvalidSale      = errors.New("the price or the number of tickets is out of range")
 	ErrCapacityTooSmall = errors.New("more tickets than that are already taken")
 	ErrLoopIsFree       = errors.New("an always-open room does not sell tickets")
+	ErrSaleTooLate      = errors.New("a sale has to begin well before the doors open")
 	ErrYouTubeIsFree    = errors.New("a show with YouTube videos must not sell tickets")
 )
 
@@ -51,6 +53,19 @@ func (sale Sale) Offer(agreedPoints int64) error {
 		return ErrPriceChanged
 	case sale.Remaining() == 0:
 		return ErrSoldOut
+	}
+	return nil
+}
+
+// saleNotice leaves time for every instance to hear that the show is not free
+// any more, before the first guest could walk in without a ticket.
+const saleNotice = time.Minute
+
+// CheckBeginning is for a show that was free so far. Whoever is inside already
+// has an admission that cannot be taken back.
+func CheckBeginning(timeline show.Timeline, now time.Time) error {
+	if !now.Before(timeline.DoorsOpenAt.Add(-saleNotice)) {
+		return ErrSaleTooLate
 	}
 	return nil
 }

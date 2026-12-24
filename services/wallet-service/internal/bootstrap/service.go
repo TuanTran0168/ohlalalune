@@ -75,7 +75,7 @@ func RunService(ctx context.Context, settings Configuration, logger *slog.Logger
 	defer producer.Close()
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
-	execute := application.ExecuteCommand{Work: postgres.UnitOfWork{Pool: pool}}
+	execute := application.ExecuteCommand{Work: postgres.UnitOfWork{Pool: pool}, Now: time.Now}
 	commands, err := kafka.NewCommandConsumer(settings.KafkaBrokers, kafka.CommandGroup, execute, kafka.NewCommandCounter(registry), logger)
 	if err != nil {
 		return err

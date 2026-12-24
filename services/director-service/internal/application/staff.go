@@ -138,6 +138,14 @@ func (house House) Sell(ctx context.Context, member staff.Member, showID string,
 		if timeline.IsOver(house.Clock.Now()) {
 			return ErrShowOver
 		}
+		if _, err := stores.Tickets.FindSale(ctx, showID); errors.Is(err, ticketing.ErrNoSale) {
+			err = ticketing.CheckBeginning(timeline, house.Clock.Now())
+			if err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		}
 		return house.sell(ctx, stores, member, timeline, terms)
 	})
 }
@@ -181,7 +189,7 @@ func (house House) CreateVoucher(ctx context.Context, member staff.Member, amoun
 		if err := stores.Points.InsertVoucher(ctx, voucher); err != nil {
 			return err
 		}
-		return house.record(ctx, stores, member, actionVoucher, voucher.Code, map[string]any{"points": amount, "maximumUses": maximumUses})
+		return house.record(ctx, stores, member, actionVoucher, voucher.Hint(), map[string]any{"points": amount, "maximumUses": maximumUses})
 	})
 	return voucher, err
 }

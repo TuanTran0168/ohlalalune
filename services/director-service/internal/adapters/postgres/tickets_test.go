@@ -13,6 +13,7 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/staff"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
@@ -206,6 +207,69 @@ func TestAnOrderThroughTheDatabase(t *testing.T) {
 		if item.Timeline.ShowID == showID && (item.Sale == nil || item.Sale.Held != 1 || item.Issued != 1 || item.Admitted != 1) {
 			t.Errorf("the staff sees %+v", item)
 		}
+	}
+}
+
+func TestAReturnedTicketGivesUpTheChair(t *testing.T) {
+	showID, _ := newTicketedShow(t, 50, 2)
+	visitor := newGuest(t, "Lan")
+	order, err := buy(t, visitor, showID, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer(t, order, application.WalletCharge, true, 1)
+	stores := work().Direct()
+	table, err := stores.Tables.Create(t.Context(), seating.Table{
+		ID: identifiers.NewID(), ShowID: showID, Position: seating.PositionMiddle, AreaID: "area", InviteCode: identifiers.NewInviteCode(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := stores.Tables.AddSeat(t.Context(), table, 1, visitor.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := office().Return(t.Context(), visitor, order.ID); err != nil {
+		t.Fatal(err)
+	}
+	if tableID, err := stores.Tables.SeatedAt(t.Context(), showID, visitor.ID); err != nil || tableID != "" {
+		t.Errorf("still at table %q, %v", tableID, err)
+	}
+}
+
+func TestARefusedPlaceSaysWhy(t *testing.T) {
+	showID, manager := newTicketedShow(t, 50, 1)
+	old := ticketing.Sale{ShowID: showID, Points: 50}
+	tickets := work().Direct().Tickets
+	if err := house().Sell(t.Context(), manager, showID, application.SaleTerms{Points: 60, Capacity: 1, IsOpen: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tickets.HoldPlace(t.Context(), old); !errors.Is(err, ticketing.ErrPriceChanged) {
+		t.Errorf("another price: %v", err)
+	}
+	if err := house().Sell(t.Context(), manager, showID, application.SaleTerms{Points: 50, Capacity: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tickets.HoldPlace(t.Context(), old); !errors.Is(err, ticketing.ErrSaleClosed) {
+		t.Errorf("closed: %v", err)
+	}
+}
+
+func TestSomebodyWithATicketIsNotForgotten(t *testing.T) {
+	showID, _ := newTicketedShow(t, 50, 1)
+	visitor := newGuest(t, "Lan")
+	lastSeen := time.Now().AddDate(-10, 0, 0)
+	if err := work().Direct().Guests.MarkSeen(t.Context(), visitor.ID, lastSeen); err != nil {
+		t.Fatal(err)
+	}
+	order, err := buy(t, visitor, showID, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := work().Direct().Guests.Forget(t.Context(), lastSeen.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := office().FindOrder(t.Context(), visitor, order.ID); err != nil {
+		t.Errorf("the ticket is gone: %v", err)
 	}
 }
 
