@@ -1,5 +1,5 @@
 import type { DedicationKey, ReportReason, TablePosition } from "@/api/director";
-import type { GestureKey } from "@/live/visit";
+import type { GestureKey } from "@/live/evening";
 
 const formatPoints = (points: number) => `${points.toLocaleString("vi-VN")} điểm`;
 
@@ -15,7 +15,7 @@ export const text = {
         title: "Chúng tôi giữ gì",
         paragraphs: [
           "Bạn không cần tài khoản. Trình duyệt giữ một cookie ngẫu nhiên để nhận ra bạn khi quay lại. Chúng tôi không hỏi email, số điện thoại hay vị trí.",
-          "Chúng tôi giữ tên bạn tự đặt, bàn bạn ngồi, bài bạn xin và những bài bạn đã nghe, để làm cuống vé. Chúng tôi cũng giữ số điểm và vé bạn đã mua. Khách không quay lại trong 12 tháng thì các thông tin này bị xóa.",
+          "Chúng tôi giữ tên bạn tự đặt, bàn bạn ngồi, bài bạn xin và những bài bạn đã nghe, để làm cuống vé. Chúng tôi cũng giữ số điểm và vé bạn đã mua. Phòng ghi lại nhịp chung như tiếng vỗ tay hay số khách bật đèn để nghe lại đêm cũ, không ghi ai đã làm gì. Khách không quay lại trong 12 tháng thì các thông tin này bị xóa.",
         ],
       },
       {
@@ -128,6 +128,7 @@ export const text = {
     toss_flower: "Tung hoa",
     raise_glass: "Nâng ly",
     clink_glass: "Cụng ly",
+    encore: "Hát nữa đi!",
   } satisfies Record<GestureKey, string>,
   tableGestures: {
     clap: "vỗ tay",
@@ -137,7 +138,21 @@ export const text = {
     toss_flower: "tung hoa",
     raise_glass: "nâng ly",
     clink_glass: "cụng ly với cả bàn",
+    encore: "xin hát thêm",
   } satisfies Record<GestureKey, string>,
+  encore: {
+    invite: "Muốn nghe thêm một bài? Nửa phòng cùng xin thì ca sĩ quay lại.",
+    progress: (percent: number, needed: number) => `${percent}% phòng đang xin hát thêm, cần ${needed}%`,
+    meter: "Số khách xin hát thêm",
+  },
+  memory: {
+    title: "Nghe lại đêm này",
+    loading: "Đang tìm lại đêm đó…",
+    promise: "Cùng căn phòng, cùng những bài hát, và tiếng vỗ tay của đêm đó ở đúng chỗ nó vang lên.",
+    enter: "Ngồi lại bàn cũ",
+    audience: (count: number) => `${count.toLocaleString("vi-VN")} khách đêm đó`,
+    jump: "Đi tới một lúc khác trong đêm",
+  },
   table: {
     none: "Bạn đang ngồi một mình. Mở một bàn để rủ bạn bè, tối đa bốn người.",
     open: "Mở bàn",
@@ -267,6 +282,9 @@ export const text = {
     too_many_blocks: "Bạn đã chặn tối đa số người cho phép.",
     may_not_talk: "Đêm nay chỉ khách có mã mời được nói chuyện.",
     voice_unavailable: "Voice đang tạm nghỉ. Mọi thứ khác vẫn chạy.",
+    memory_not_found: "Đêm này chưa khép lại, hoặc đã bị hủy nên không có gì để nghe lại.",
+    not_attended: "Chỉ ai đã nghe ít nhất một bài đêm đó mới nghe lại được.",
+    no_session: "Trình duyệt này chưa giữ cuống vé nào.",
     doors_closed: "Phòng chưa mở cửa. Chờ một chút nhé.",
     already_over: "Đêm diễn đã khép lại.",
     ticket_required: "Đêm nay cần có vé. Mua vé ở quầy trước nhé.",

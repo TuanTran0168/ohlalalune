@@ -10,12 +10,13 @@ import { Visit } from "@/live/visit";
 import { VoiceCall } from "@/live/voiceCall";
 import { TicketCounter } from "@/live/ticketCounter";
 import { Wallet } from "@/live/wallet";
-import { Room } from "@/room/room";
+import type { Room } from "@/room/room";
 import { nameOfScenery } from "@/sceneries";
 import { explain } from "@/text/format";
 import { text } from "@/text/vi";
 
 import { rememberName } from "./guestName";
+import { openRoom } from "./openRoom";
 import { remember } from "./remembered";
 import { RoomInterior } from "./RoomInterior";
 import { inviteKey } from "./TablePanel";
@@ -48,27 +49,16 @@ export function ShowVisit({ invitation = null, showId }: { showId: string; invit
 
   useEffect(() => {
     if (!canvas.current || !screen.current || !stage.current) return;
-    const element = stage.current;
     const visit = new Visit(showId, director);
-    const room = new Room(canvas.current, screen.current, visit);
+    const { close, room } = openRoom({ canvas: canvas.current, screen: screen.current, stage: stage.current }, visit);
     const call = new VoiceCall(director.openVoice);
     const wallet = new Wallet(director);
     const counter = new TicketCounter(showId, director, wallet);
-    const resize = () => {
-      const { actionBarHeight, headerHeight } = room.resize(element.clientWidth, element.clientHeight);
-      element.parentElement?.style.setProperty("--bar", `${actionBarHeight}px`);
-      element.parentElement?.style.setProperty("--header", `${headerHeight}px`);
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(element);
-    // The signs outside are written with a font that may still be loading.
-    void document.fonts.load("40px Playball", text.tagline).then(resize);
     setStay({ visit, room, call, wallet, counter });
     return () => {
-      observer.disconnect();
       counter.close();
       call.leave();
-      room.dispose();
+      close();
       visit.leave();
     };
   }, [showId]);

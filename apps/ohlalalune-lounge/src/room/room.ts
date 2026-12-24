@@ -3,7 +3,7 @@ import type { CueSegment, Performance, RoomPulse } from "@ohlalalune/contracts";
 import { clamp } from "@/drawing/numbers";
 import { segmentAt } from "@/live/cue";
 import { Store } from "@/live/store";
-import type { GestureKey, Visit } from "@/live/visit";
+import type { Evening, GestureKey } from "@/live/evening";
 import { Performer, type PerformerState } from "@/playback/performer";
 import { SoundDesk } from "@/playback/soundDesk";
 import { isOutdoor } from "@/sceneries";
@@ -27,6 +27,7 @@ export interface RoomView {
   isMuted: boolean;
   isPhoneLit: boolean;
   isSwaying: boolean;
+  isAskingForEncore: boolean;
 }
 
 const WALK_SECONDS = 3.2;
@@ -72,6 +73,7 @@ export class Room {
     isMuted: false,
     isPhoneLit: false,
     isSwaying: false,
+    isAskingForEncore: false,
   });
 
   private readonly camera: RoomCamera;
@@ -90,10 +92,10 @@ export class Room {
   constructor(
     canvas: HTMLCanvasElement,
     private readonly screen: HTMLElement,
-    private readonly visit: Visit,
+    private readonly evening: Evening,
   ) {
     this.camera = new RoomCamera(canvas);
-    this.stopListening = visit.listen({
+    this.stopListening = evening.listen({
       onSeek: ({ atServerTimeMilliseconds, positionMilliseconds, segmentId }) =>
         this.performer?.seek(segmentId, positionMilliseconds, atServerTimeMilliseconds),
       onPulse: (pulse, sentAt) => this.feel(pulse, sentAt),
@@ -121,11 +123,11 @@ export class Room {
     if (this.isDisposed || this.view.read().phase !== "outside") return;
     this.desk ??= new SoundDesk();
     this.performer = new Performer(
-      { desk: this.desk, screen: this.screen, serverNow: () => this.visit.clock.serverNow() },
-      (report) => this.visit.report(report),
+      { desk: this.desk, screen: this.screen, serverNow: () => this.evening.serverNow() },
+      (report) => this.evening.report(report),
       (state) => this.handlePerformer(state),
     );
-    const { cue, content } = this.visit.store.read();
+    const { cue, content } = this.evening.store.read();
     const scene = cue && content?.scenes[cue.sceneryKey];
     if (scene) {
       this.desk.setAmbience(scene.ambienceKey);
@@ -137,19 +139,24 @@ export class Room {
   }
 
   gesture(key: GestureKey): void {
-    const { isPhoneLit, isSwaying } = this.view.read();
+    const { isAskingForEncore, isPhoneLit, isSwaying } = this.view.read();
     if (key === "phone_light") {
       this.camera.lightPhone(!isPhoneLit);
       this.view.change({ isPhoneLit: !isPhoneLit });
-      this.visit.gesture(key, !isPhoneLit);
+      this.evening.gesture(key, !isPhoneLit);
       return;
     }
     if (key === "sway") {
       this.view.change({ isSwaying: !isSwaying });
-      this.visit.gesture(key, !isSwaying);
+      this.evening.gesture(key, !isSwaying);
       return;
     }
-    this.visit.gesture(key);
+    if (key === "encore") {
+      this.view.change({ isAskingForEncore: !isAskingForEncore });
+      this.evening.gesture(key, !isAskingForEncore);
+      return;
+    }
+    this.evening.gesture(key);
     // The guest sees their own gesture at once; the room hears it a moment later.
     if (key === "clap") {
       this.camera.clap();
@@ -157,15 +164,15 @@ export class Room {
     } else if (key === "cheer") {
       this.desk?.applaud(0.5, 3);
     } else if (key === "toss_flower") {
-      this.camera.tossOwnFlower(this.visit.clock.serverNow());
+      this.camera.tossOwnFlower(this.evening.serverNow());
     } else {
       this.desk?.clink();
-      this.camera.sip(this.visit.clock.serverNow());
+      this.camera.sip(this.evening.serverNow());
     }
   }
 
   sip(): void {
-    if (this.camera.sip(this.visit.clock.serverNow())) setTimeout(() => this.desk?.clink(), 2_300);
+    if (this.camera.sip(this.evening.serverNow())) setTimeout(() => this.desk?.clink(), 2_300);
   }
 
   toggleMute(): void {
@@ -201,7 +208,7 @@ export class Room {
   /** What has to happen whether or not anybody is looking. */
   private look(): void {
     this.follow();
-    const { reportIntervalMilliseconds } = this.visit.store.read();
+    const { reportIntervalMilliseconds } = this.evening.store.read();
     const now = performance.now();
     if (!this.performer || now - this.reportedAt < reportIntervalMilliseconds) return;
     this.reportedAt = now;
@@ -210,7 +217,7 @@ export class Room {
 
   /** Brings the room in line with the cue that is held. */
   private follow(): void {
-    const { cue, content } = this.visit.store.read();
+    const { cue, content } = this.evening.store.read();
     if (!cue || !content) return;
     const scene = content.scenes[cue.sceneryKey];
     if (scene && this.camera.moveTo({ sceneryKey: cue.sceneryKey, scene }) && this.view.read().phase === "inside") {
@@ -218,7 +225,7 @@ export class Room {
       this.desk?.setAmbience(scene.ambienceKey);
       this.desk?.enterRoom(isOutdoor(cue.sceneryKey));
     }
-    const segment = segmentAt(cue, this.visit.clock.serverNow());
+    const segment = segmentAt(cue, this.evening.serverNow());
     const view = this.view.read();
     const performance = segment.performanceId ? (content.performances[segment.performanceId] ?? null) : null;
     const isSameSegment = view.segment?.segmentId === segment.segmentId && view.segment.kind === segment.kind;
@@ -226,7 +233,14 @@ export class Room {
     const isContentLate = performance !== null && view.performance === null;
     const isNew = !isSameSegment || isContentLate;
     if (isNew) {
-      this.view.change({ segment, performance, stagingMode: segment.stagingMode, isPhoneLit: false, isSwaying: false });
+      this.view.change({
+        segment,
+        performance,
+        stagingMode: segment.stagingMode,
+        isPhoneLit: false,
+        isSwaying: false,
+        isAskingForEncore: false,
+      });
       this.camera.lightPhone(false);
     }
     if (view.phase === "walking_in" && this.walked(globalThis.performance.now()) >= 1) {
@@ -246,7 +260,7 @@ export class Room {
     const crowd = CROWD[segment.kind];
     this.desk?.setCrowd(crowd.level, crowd.seconds);
     const applause = APPLAUDED[segment.kind];
-    const isJustNow = this.visit.clock.serverNow() - segment.startsAtMilliseconds < APPLAUSE_WITHIN_MILLISECONDS;
+    const isJustNow = this.evening.serverNow() - segment.startsAtMilliseconds < APPLAUSE_WITHIN_MILLISECONDS;
     if (applause && isJustNow) this.desk?.applaud(applause.loudness, applause.seconds);
     this.performer?.perform(segment, performance);
     this.arrangeStage();
@@ -280,7 +294,7 @@ export class Room {
       this.camera.drawEntrance(now, phase === "outside" ? null : this.walked(now));
       return;
     }
-    const { cue, content } = this.visit.store.read();
+    const { cue, content } = this.evening.store.read();
     if (!segment || !cue || !content) return;
     this.camera.drawRoom({
       cue,
@@ -288,7 +302,7 @@ export class Room {
       segment,
       performance: song,
       stagingMode,
-      serverNow: this.visit.clock.serverNow(),
+      serverNow: this.evening.serverNow(),
       deltaSeconds,
       pulse: this.pulse,
       energy: stagingMode === "singer_beside_screen" ? null : (this.performer?.energy ?? 0),

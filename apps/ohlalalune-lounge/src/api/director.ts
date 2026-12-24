@@ -1,4 +1,4 @@
-import type { StageContent, StageCue, TableView } from "@ohlalalune/contracts";
+import type { RoomPulse, StageContent, StageCue, TableView } from "@ohlalalune/contracts";
 
 import { call } from "./call";
 
@@ -73,7 +73,22 @@ export interface TicketStub {
   accentColor: string;
   tableNumber?: number;
   chairNumber?: number;
+  /** The evening can be lived through again. */
+  isRemembered: boolean;
   songs: { title: string; artist: string }[];
+}
+
+/** What the whole room did during a few seconds. */
+export interface Moment {
+  atMilliseconds: number;
+  pulse: RoomPulse;
+}
+
+export interface ShowMemory {
+  content: StageContent;
+  /** One for each part of the evening, in order; the last one is its end. */
+  cues: StageCue[];
+  moments: Moment[];
 }
 
 export interface Admission {
@@ -135,6 +150,7 @@ export const director = {
   reportMessage: (chatMessageId: string, reason: ReportReason) =>
     call<undefined>("POST", "/chat-reports", { chatMessageId, reason }),
   listTicketStubs: () => call<{ ticketStubs: TicketStub[] }>("GET", "/ticket-stubs"),
+  readMemory: (showId: string) => call<ShowMemory>("GET", `/shows/${encode(showId)}/memory`),
   readWallet: () => call<WalletBalance>("GET", "/wallet"),
   takeWelcomeGift: () => call<undefined>("POST", "/wallet/welcome-gift"),
   redeemVoucher: (code: string) => call<{ points: number }>("POST", "/wallet/voucher-redemptions", { code }),
