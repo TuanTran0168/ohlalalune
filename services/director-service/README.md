@@ -1,0 +1,117 @@
+# Director
+
+Decides everything that happens in the lounge and is the only one that writes to
+the main database. Written in Go.
+
+It looks after programmes and shows, tables and invitations, song requests,
+tickets, recordings, moderation, old evenings, and the office of the staff.
+
+## How a show changes
+
+```mermaid
+sequenceDiagram
+  participant D as Director
+  participant P as PostgreSQL
+  participant K as Kafka
+  participant R as Realtime × N
+  D->>P: new timeline + message, one transaction
+  P-->>D: message waiting in the outbox
+  D->>K: whole timeline, revision 8
+  K->>R: whole timeline, revision 8
+```
+
+- **One conductor per show.** All instances run; a lease in PostgreSQL says which one
+  conducts. It is renewed every 3 seconds and ends after 10, so another takes over by itself.
+- **The highest revision wins.** Two people changing a show at once cannot overwrite each other.
+- **A crowd asks once.** What every guest asks at the door is cached for a second, so
+  thousands of guests share one trip to the database.
+
+## One more song
+
+A programme may keep one song secret. During the goodbye the guests can ask for it.
+
+```mermaid
+sequenceDiagram
+  participant B as Browsers
+  participant R as Realtime × N
+  participant K as Kafka
+  participant D as Director
+  participant P as PostgreSQL
+  B->>R: one more song!
+  R->>B: a quarter of the room is asking
+  R->>K: every two seconds, what the whole room did
+  K->>D: the same
+  D->>P: remember it once, however many instances told it
+  D->>P: half of the room asked? add the secret song
+```
+
+The same record lets guests live through the evening again later. Why it works this way:
+[room memory design](../../agent-system/plans/architecture/room-memory-design.md).
+Tickets are explained at the [wallet](../wallet-service/README.md#buying-a-ticket),
+uploads at [media](../media-service/README.md).
+
+## The office of the staff
+
+At <http://localhost:42300/admin> recordings are uploaded, evenings composed and
+scheduled, tickets sold and vouchers made. Accounts are created on the server, and
+the password is shown once:
+
+```sh
+docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager create-staff --username lan --role manager
+```
+
+Only programmes without YouTube videos can sell tickets, such as
+[`velvet-night`](../../programmes/velvet-night.yaml). `stage-manager` also starts an
+evening from a file, skips a song, cancels a show and mutes a guest; without a
+command it lists what it can do:
+
+```sh
+docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager import-programme --starts-in 2m ../../programmes/moonlit-wharf.yaml
+```
+
+## If it fails
+
+| What is away | What guests notice |
+|---|---|
+| Every Director | The show goes on. Nobody can choose a seat or change the show until one is back |
+| Kafka | Changes wait in the outbox |
+| Redis | Rate limits are looser |
+| LiveKit | No voice |
+
+`./run.sh chaos-director` breaks these on purpose during a show.
+
+## Find your way
+
+| Folder | What is there |
+|---|---|
+| `internal/domain` | The rules: `show`, `programme`, `seating`, `ticketing`, `songrequest`, `recording`, `staff`, `moderation` and others |
+| `internal/application` | Use cases, and the ports they need |
+| `internal/adapters` | HTTP, PostgreSQL with its migrations, Kafka, Redis, LiveKit, object store |
+| `internal/bootstrap` | Reads the settings and puts everything together |
+| `cmd` | `service`, `migrate`, `stage-manager` |
+
+The HTTP interface is described in [`openapi.yaml`](../../contracts/openapi.yaml).
+Port 8080 serves it. Port 9090 has `/readyz` and `/metrics`, for the inside only.
+
+## Settings
+
+| Variable | Default | |
+|---|---|---|
+| `DATABASE_URL`, `KAFKA_BROKERS`, `REDIS_URL` | required | |
+| `ADMISSION_KEY_ID`, `ADMISSION_PRIVATE_KEY_FILE` | required | Signs the admissions that Realtime checks |
+| `OBJECT_STORE_ENDPOINT`, `OBJECT_STORE_PUBLIC_ENDPOINT`, `OBJECT_STORE_ACCESS_KEY`, `OBJECT_STORE_SECRET_KEY`, `ORIGINALS_BUCKET`, `PUBLISHED_BUCKET` | see [compose](docker-compose-local.yaml) | |
+| `RECORDING_LIMIT_BYTES` | 8 GB | All recordings together |
+| `CHAT_ELIGIBILITY` | `disabled` | Or `invited_only` with `CHAT_INVITATION_CODE`, or `everyone` |
+| `LIVEKIT_PUBLIC_URL`, `LIVEKIT_API_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | empty | Without them there is no voice |
+| `IS_SECURE` | `true` | `false` only without HTTPS |
+
+All of them: [`configuration.go`](internal/bootstrap/configuration.go).
+
+## Test
+
+```sh
+go test ./...
+```
+
+Tests that need PostgreSQL, Kafka, Redis, LiveKit or the object store are skipped unless
+`TEST_DATABASE_URL`, `TEST_KAFKA_BROKERS`, `TEST_REDIS_URL` and the like are set. CI sets them.
