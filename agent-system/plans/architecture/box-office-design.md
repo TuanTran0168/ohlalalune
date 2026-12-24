@@ -70,7 +70,7 @@ stateDiagram-v2
   [*] --> awaiting_payment: giữ chỗ
   awaiting_payment --> issued: Ví đã trừ điểm
   awaiting_payment --> declined: không đủ điểm, nhả chỗ
-  awaiting_payment --> expired: quá 2 phút, nhả chỗ
+  awaiting_payment --> expired: quá 2 phút hoặc Ví nhận lệnh quá muộn, nhả chỗ
   awaiting_payment --> withdrawn: đêm diễn bị hủy
   issued --> refunding: khách trả vé hoặc đêm diễn bị hủy, nhả chỗ
   expired --> refunding: Ví trả lời muộn là đã trừ
@@ -89,8 +89,8 @@ Mỗi đơn đang giữ hoặc đã có vé chiếm đúng một chỗ. Mọi tr
 | Giá đổi đúng lúc khách bấm mua | Trình duyệt gửi kèm giá khách đã thấy; khác giá thì từ chối, không trừ nhiều hơn |
 | Nhiều người giành chỗ cuối | `UPDATE … WHERE held < capacity` khóa một dòng; `CHECK (held <= capacity)` là lớp chặn thứ hai. Không bán quá |
 | Director sập sau khi giữ chỗ | Lệnh đã nằm trong outbox cùng giao dịch, bản khác gửi tiếp |
-| Ví sập | Lệnh nằm chờ trong Kafka. Quá 2 phút thì đơn hết hạn và nhả chỗ |
-| Ví trừ điểm rồi, nhưng đơn đã hết hạn | Câu trả lời tới muộn; Director thấy đơn đã đóng nên gửi lệnh hoàn. **Đây là bước bù quan trọng nhất** |
+| Ví sập | Lệnh nằm chờ trong Kafka. Quá 2 phút thì đơn hết hạn và nhả chỗ. Lệnh trừ điểm mang theo hạn đó, nên khi sống lại Ví bỏ qua các lệnh đã quá hạn thay vì trừ rồi hoàn; đơn mua lại của khách không bị thiếu điểm oan |
+| Ví trừ điểm rồi, nhưng đơn đã hết hạn | Câu trả lời tới muộn; Director thấy đơn đã đóng nên gửi lệnh hoàn. Xảy ra khi Ví trừ ngay trước hạn. **Đây là bước bù quan trọng nhất** |
 | Một lệnh tới Ví hai lần | Bảng `processed_commands` nhớ câu trả lời cũ và gửi lại y nguyên, không trừ lần hai |
 | Một câu trả lời tới Director hai lần | Chuyển trạng thái chỉ chạy từ trạng thái trước đó; lần hai không làm gì |
 | Lệnh hoàn không thấy trả lời | Bộ quét gửi lại sau 5 phút, với cùng mã lệnh |
@@ -116,7 +116,7 @@ Ba loại lệnh:
 
 | `kind` | Việc | Bị từ chối khi |
 |---|---|---|
-| `charge` | Trừ điểm | Không đủ điểm |
+| `charge` | Trừ điểm | Không đủ điểm, hoặc tới sau `expiresAtMilliseconds` |
 | `refund` | Trả lại một lần trừ, tìm bằng `referenceId` | Lần trừ đó không có, đã được trả, hoặc khác số điểm |
 | `gift` | Cộng điểm | Vượt số dư tối đa |
 
@@ -154,7 +154,9 @@ Câu trả lời mang theo số dư mới và số bản của ví. Director gi�
 
 - Đêm diễn **có dòng `ticket_sales`** thì cần vé để: lấy thẻ vào cửa, đọc nội dung sân khấu, mở bàn, xin bài. Thiếu vé nhận mã `ticket_required`.
 - Lần vào đầu tiên **xé vé** (`admitted_at`). Vé đã xé không trả được, vì thẻ vào cửa không thu hồi được. Đêm diễn bị hủy thì vé đã xé vẫn được hoàn.
-- Trả vé được tới giờ diễn, nếu chưa xé.
+- Trả vé được tới giờ diễn, nếu chưa xé. Ghế ở bàn và giấy xin bài được trả lại trong cùng giao dịch, và voice của bàn cũng kiểm tra vé.
+- **Chưa tới giờ mở cửa thì không ai lấy được thẻ vào cửa.** Nhờ vậy một đêm đang miễn phí có thể chuyển sang bán vé, miễn là trước giờ mở cửa ít nhất một phút. Sau đó thì từ chối (`sale_too_late`), vì có thể đã có người vào không cần vé.
+- Khách mua vé thì phiên của họ được gia hạn, và khách có đơn trong 12 tháng gần nhất không bị xóa.
 - Đóng bán không ảnh hưởng vé đã xuất.
 
 **Đêm diễn có video YouTube thì không được bán vé.** Quy định của YouTube không cho bắt làm gì ngoài bấm phát để xem. Điểm không phải tiền, nhưng vé vẫn là một cánh cửa đặt trước video. Director từ chối mở bán các đêm này; đêm bán vé dùng nhạc và video tự có quyền. Phòng mở suốt cũng không bán vé, vì luôn phải có một nơi vào thẳng được.
@@ -200,6 +202,8 @@ Chọn trong Lounge. Muốn chặn mạng thì proxy chặn hai đường `/admi
 
 Mỗi đường API nêu quyền nó cần ngay trong bảng đường đi, nên không thể thêm một đường mà quên kiểm tra. Giao diện ẩn nút không được phép, nhưng đó chỉ là cho dễ nhìn.
 
+Nhật ký chỉ ghi ba ký tự cuối của phiếu điểm: ai xem được nhật ký cũng không dùng được phiếu.
+
 ### Lên lịch đêm diễn
 
 Quản trị chọn một **chương trình có sẵn** trong thư mục `programmes/` rồi đặt giờ. Soạn chương trình ngay trên web chưa làm: file YAML đi qua review và được kiểm tra trong CI, an toàn hơn một biểu mẫu dài.
@@ -211,6 +215,7 @@ Quản trị chọn một **chương trình có sẵn** trong thư mục `progra
 | `GET` | `/api/v1/wallet` | Số dư và đã nhận quà chào mừng chưa |
 | `POST` | `/api/v1/wallet/welcome-gift` | Nhận quà chào mừng |
 | `POST` | `/api/v1/wallet/voucher-redemptions` | Dùng một phiếu điểm |
+| `GET` | `/api/v1/shows/{showId}` | Một đêm diễn như trên lịch, kể cả giá vé |
 | `GET` | `/api/v1/shows/{showId}/ticket-sale` | Giá, số vé còn, đơn của khách |
 | `PUT` | `/api/v1/ticket-orders/{orderId}` | Mua vé |
 | `GET` | `/api/v1/ticket-orders/{orderId}` | Đơn đang ở bước nào |
