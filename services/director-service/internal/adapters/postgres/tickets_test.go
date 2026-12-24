@@ -54,6 +54,25 @@ func buy(t *testing.T, visitor guest.Guest, showID string, points int64) (ticket
 	return office().Buy(t.Context(), visitor, identifiers.NewID(), showID, ticketing.Price{Method: ticketing.MethodPoints, Amount: points})
 }
 
+func TestNobodyPaysForAnEveningThatIsOverByThen(t *testing.T) {
+	timeline, _ := newShow(t, show.ModeOnce)
+	if err := house().Sell(t.Context(), newManager(t), timeline.ShowID, application.SaleTerms{Points: 5, VND: 50_000, Capacity: 5, IsOpen: true}); err != nil {
+		t.Fatal(err)
+	}
+	office := office()
+	office.Clock = stubClock{timeline.EndsAt().Add(-5 * time.Minute)}
+	order := func(method ticketing.Method, amount int64) error {
+		_, err := office.Buy(t.Context(), newGuest(t, "late"), identifiers.NewID(), timeline.ShowID, ticketing.Price{Method: method, Amount: amount})
+		return err
+	}
+	if err := order(ticketing.MethodCard, 50_000); !errors.Is(err, application.ErrShowOver) {
+		t.Errorf("with a card: %v", err)
+	}
+	if err := order(ticketing.MethodPoints, 5); err != nil {
+		t.Errorf("with points, which take a second: %v", err)
+	}
+}
+
 func answer(t *testing.T, order ticketing.Order, kind application.WalletCommandKind, isApplied bool, revision int64) {
 	t.Helper()
 	if err := office().Settle(t.Context(), application.WalletAnswer{
