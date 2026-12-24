@@ -117,7 +117,7 @@ func (store tableStore) ListAbandonedSeats(ctx context.Context, lastSeenBefore t
 	rows, err := store.database.Query(ctx,
 		`SELECT table_id::text, guest_id::text FROM seat_assignments
 		 JOIN shows ON shows.id = show_id JOIN guests ON guests.id = guest_id
-		 WHERE mode = 'loop' AND last_seen_at < $1 LIMIT $2`, lastSeenBefore, maximumAbandonedSeats)
+		 WHERE mode = 'loop' AND retired_at IS NULL AND last_seen_at < $1 LIMIT $2`, lastSeenBefore, maximumAbandonedSeats)
 	if err != nil {
 		return nil, err
 	}

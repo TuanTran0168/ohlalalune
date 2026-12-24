@@ -39,7 +39,7 @@ func newMemory(timelines ...show.Timeline) *memory {
 
 func (store *memory) Now() time.Time { return store.now }
 
-func (store *memory) Read() Stores {
+func (store *memory) Direct() Stores {
 	return Stores{
 		Shows: memoryShows{memory: store}, SongRequests: memoryRequests{memory: store}, Tables: memoryTables{},
 		Guests: memoryGuests{}, Moderation: memoryModeration{memory: store}, Announcer: memoryAnnouncer{store},
@@ -48,7 +48,7 @@ func (store *memory) Read() Stores {
 
 func (store *memory) Run(ctx context.Context, work func(context.Context, Stores) error) error {
 	shows, announced := maps.Clone(store.shows), len(store.announced)
-	err := work(ctx, store.Read())
+	err := work(ctx, store.Direct())
 	if err != nil {
 		store.shows, store.announced = shows, store.announced[:announced]
 	}
@@ -117,13 +117,25 @@ func (store memoryModeration) Load(_ context.Context, guestID string) (moderatio
 	return state, nil
 }
 
-func (store memoryModeration) Save(_ context.Context, state moderation.State, _ string) (moderation.State, error) {
-	state.Revision++
-	store.states[state.GuestID] = state
-	return state, nil
+func (store memoryModeration) SaveMute(_ context.Context, guestID string, until time.Time, _ string) error {
+	state := store.states[guestID]
+	state.MutedUntil = until
+	store.states[guestID] = state
+	return nil
 }
 
-func (memoryModeration) SetBlocked(context.Context, string, string, bool) error { return nil }
+func (store memoryModeration) RaiseRevision(_ context.Context, guestID string) (int64, error) {
+	state := store.states[guestID]
+	state.Revision++
+	store.states[guestID] = state
+	return state.Revision, nil
+}
+
+func (store memoryModeration) SetBlocked(_ context.Context, guestID, otherID string, isBlocked bool) error {
+	state, _, err := store.states[guestID].SetBlocked(otherID, isBlocked)
+	store.states[guestID] = state
+	return err
+}
 
 func (store memoryModeration) InsertReport(_ context.Context, report Report, _ time.Time) error {
 	if store.reports[report.Message.AuthorID] == nil {

@@ -63,7 +63,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 
 	work := postgres.NewUnitOfWork(pool, identifiers, clock)
 	history := postgres.History{Pool: pool}
-	shows := cache.NewShows(work.Read().Shows)
+	shows := cache.NewShows(work.Direct().Shows)
 	limiter := redis.NewRateLimiter(redisClient)
 	areas := redis.Areas{Client: redisClient, Clock: clock}
 	tables := application.Tables{Work: work, Shows: shows, Areas: areas, Identifiers: identifiers, Limiter: limiter, Clock: clock}

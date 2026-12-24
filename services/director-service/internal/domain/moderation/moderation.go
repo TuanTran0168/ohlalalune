@@ -41,6 +41,25 @@ type State struct {
 
 func (state State) IsMuted(now time.Time) bool { return now.Before(state.MutedUntil) }
 
+// SetBlocked blocks or unblocks somebody, and tells whether that changed anything.
+func (state State) SetBlocked(otherID string, isBlocked bool) (changed State, isChanged bool, err error) {
+	if otherID == state.GuestID {
+		return state, false, ErrOwnMessage
+	}
+	if slices.Contains(state.BlockedGuestIDs, otherID) == isBlocked {
+		return state, false, nil
+	}
+	if !isBlocked {
+		state.BlockedGuestIDs = slices.DeleteFunc(slices.Clone(state.BlockedGuestIDs), func(id string) bool { return id == otherID })
+		return state, true, nil
+	}
+	if len(state.BlockedGuestIDs) >= MaximumBlocks {
+		return state, false, ErrTooManyBlocks
+	}
+	state.BlockedGuestIDs = append(slices.Clone(state.BlockedGuestIDs), otherID)
+	return state, true, nil
+}
+
 // MuteAfterReport extends a mute, and never shortens one an operator set.
 func (state State) MuteAfterReport(recentReporters int, now time.Time) (State, bool) {
 	until := now.Add(AutomaticMute)

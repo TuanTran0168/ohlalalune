@@ -116,6 +116,8 @@ func (timeline Timeline) NextDecision(now time.Time, settledSlots map[string]boo
 		return Decision{Kind: DecisionNone}
 	}
 	if timeline.Status != StatusScheduled {
+		// For an always-open room this is long past. It gets a conductor only when
+		// it has been closed for RetireAfter, see ShowStore.ListConducted.
 		return Decision{Kind: DecisionRetireStates, At: timeline.EndsAt().Add(RetireAfter)}
 	}
 	for index, segment := range timeline.Segments {

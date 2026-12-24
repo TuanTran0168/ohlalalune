@@ -30,7 +30,7 @@ func (voice Voice) IssueAccess(ctx context.Context, visitor guest.Guest, tableID
 	if !voice.Limiter.Allow(ctx, limitVoiceAccess, visitor.ID) {
 		return VoiceAccess{}, ErrRateLimited
 	}
-	stores := voice.Work.Read()
+	stores := voice.Work.Direct()
 	table, err := stores.Tables.Find(ctx, tableID)
 	if err != nil {
 		return VoiceAccess{}, err
@@ -82,7 +82,7 @@ func (voice Voice) Reconcile(ctx context.Context) error {
 }
 
 func (voice Voice) reconcileRoom(ctx context.Context, room VoiceRoom) error {
-	stores := voice.Work.Read()
+	stores := voice.Work.Direct()
 	table, err := stores.Tables.Find(ctx, room.TableID)
 	if err != nil && !errors.Is(err, ErrTableNotFound) {
 		return err

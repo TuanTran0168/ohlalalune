@@ -201,7 +201,7 @@ func (api *API) takeSeat(response http.ResponseWriter, request *http.Request, vi
 }
 
 func (api *API) leaveSeat(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
-	if err := api.useCases.Tables.LeaveSeat(request.Context(), request.PathValue("tableId"), visitor.ID); err != nil {
+	if err := api.useCases.Tables.LeaveSeat(request.Context(), visitor, request.PathValue("tableId")); err != nil {
 		return err
 	}
 	writeNothing(response)

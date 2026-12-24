@@ -6,7 +6,6 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
-	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 )
 
 var (
@@ -36,7 +35,7 @@ func (tables Tables) Open(ctx context.Context, host guest.Guest, showID, rawPosi
 	if err := tables.requireOpenShow(ctx, showID); err != nil {
 		return seating.Table{}, err
 	}
-	areaID, err := areaOf(ctx, tables.Work.Read(), tables.Areas, showID, host.ID)
+	areaID, err := areaOf(ctx, tables.Work.Direct(), tables.Areas, showID, host.ID)
 	if err != nil {
 		return seating.Table{}, err
 	}
@@ -60,7 +59,7 @@ func (tables Tables) FindByInvitation(ctx context.Context, networkAddress, invit
 	if !tables.Limiter.Allow(ctx, limitInvitations, networkAddress) {
 		return seating.Table{}, ErrRateLimited
 	}
-	return tables.Work.Read().Tables.FindByInviteCode(ctx, inviteCode)
+	return tables.Work.Direct().Tables.FindByInviteCode(ctx, inviteCode)
 }
 
 // TakeSeat needs the invite code, because knowing a table's identifier is not
@@ -69,7 +68,7 @@ func (tables Tables) TakeSeat(ctx context.Context, visitor guest.Guest, tableID,
 	if !tables.Limiter.Allow(ctx, limitSeatChanges, visitor.ID) {
 		return seating.Table{}, ErrRateLimited
 	}
-	table, err := tables.Work.Read().Tables.Find(ctx, tableID)
+	table, err := tables.Work.Direct().Tables.Find(ctx, tableID)
 	if err != nil {
 		return seating.Table{}, err
 	}
@@ -87,7 +86,26 @@ func (tables Tables) TakeSeat(ctx context.Context, visitor guest.Guest, tableID,
 	return changed, err
 }
 
-func (tables Tables) LeaveSeat(ctx context.Context, tableID, guestID string) error {
+// LeaveSeat does nothing for a guest who has no seat there. After a show nobody
+// leaves: the seat is part of the ticket stub.
+func (tables Tables) LeaveSeat(ctx context.Context, visitor guest.Guest, tableID string) error {
+	if !tables.Limiter.Allow(ctx, limitSeatChanges, visitor.ID) {
+		return ErrRateLimited
+	}
+	table, err := tables.Work.Direct().Tables.Find(ctx, tableID)
+	if err != nil {
+		return err
+	}
+	if table.ChairOf(visitor.ID) == 0 {
+		return nil
+	}
+	if err := tables.requireOpenShow(ctx, table.ShowID); err != nil {
+		return err
+	}
+	return tables.freeSeat(ctx, tableID, visitor.ID)
+}
+
+func (tables Tables) freeSeat(ctx context.Context, tableID, guestID string) error {
 	return tables.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
 		if err := stores.Guests.Lock(ctx, guestID); err != nil {
 			return err
@@ -166,8 +184,7 @@ func (tables Tables) requireOpenShow(ctx context.Context, showID string) error {
 	if err != nil {
 		return err
 	}
-	isOver := timeline.Mode == show.ModeOnce && !tables.Clock.Now().Before(timeline.EndsAt())
-	if timeline.Status != show.StatusScheduled || isOver {
+	if timeline.IsOver(tables.Clock.Now()) {
 		return ErrShowOver
 	}
 	return nil

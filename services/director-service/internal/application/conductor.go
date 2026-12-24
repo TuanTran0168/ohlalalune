@@ -19,6 +19,8 @@ const (
 	conductAhead      = time.Hour
 	conductorPause    = 500 * time.Millisecond
 	leaseReleaseLimit = 2 * time.Second
+	// A step that takes longer than the lease may already be done by somebody else.
+	stepLimit = LeaseDuration
 )
 
 // LeaseStore keeps two instances from doing the same work. It is only about
@@ -48,7 +50,7 @@ func (conductor Conductor) Run(ctx context.Context) error {
 	ticker := time.NewTicker(discoverShowEvery)
 	defer ticker.Stop()
 	for {
-		showIDs, err := conductor.Work.Read().Shows.ListConducted(ctx, conductor.Clock.Now().Add(conductAhead))
+		showIDs, err := conductor.discover(ctx)
 		if err != nil && ctx.Err() == nil {
 			conductor.Logger.Warn("cannot look for shows to conduct", "error", err)
 		}
@@ -72,6 +74,13 @@ func (conductor Conductor) Run(ctx context.Context) error {
 		case <-ticker.C:
 		}
 	}
+}
+
+func (conductor Conductor) discover(ctx context.Context) ([]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, stepLimit)
+	defer cancel()
+	now := conductor.Clock.Now()
+	return conductor.Work.Direct().Shows.ListConducted(ctx, now.Add(conductAhead), now.Add(-show.RetireAfter))
 }
 
 func (conductor Conductor) conduct(ctx context.Context, showID string) {
@@ -106,11 +115,13 @@ func (conductor Conductor) conduct(ctx context.Context, showID string) {
 // Step makes at most one decision and tells how long to wait before the next
 // look. It reads the show again each time, so a skipped song is noticed.
 func (conductor Conductor) Step(ctx context.Context, showID string, settledSlots map[string]bool) (wait time.Duration, isDone bool, err error) {
+	ctx, cancel := context.WithTimeout(ctx, stepLimit)
+	defer cancel()
 	isHolder, err := conductor.Leases.Acquire(ctx, showID, conductor.HolderID, LeaseDuration)
 	if err != nil || !isHolder {
 		return leaseRenewEvery, false, err
 	}
-	timeline, err := conductor.Work.Read().Shows.Find(ctx, showID)
+	timeline, err := conductor.Work.Direct().Shows.Find(ctx, showID)
 	if err != nil {
 		return leaseRenewEvery, errors.Is(err, ErrShowNotFound), err
 	}

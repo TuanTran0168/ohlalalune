@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/outbox"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
@@ -105,7 +106,7 @@ func newShow(t *testing.T, mode show.Mode) (show.Timeline, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	songs, err := work().Read().Shows.ListRequestable(t.Context(), timeline.ShowID)
+	songs, err := work().Direct().Shows.ListRequestable(t.Context(), timeline.ShowID)
 	if err != nil || len(songs) != 1 || songs[0].Performance.Duration != time.Minute {
 		t.Fatalf("requestable songs: %+v, %v", songs, err)
 	}
@@ -115,19 +116,19 @@ func newShow(t *testing.T, mode show.Mode) (show.Timeline, string) {
 func newGuest(t *testing.T, name string) guest.Guest {
 	t.Helper()
 	newcomer := guest.Guest{ID: identifiers.NewID(), DisplayName: name}
-	if err := work().Read().Guests.Insert(t.Context(), newcomer, []byte(newcomer.ID), time.Now()); err != nil {
+	if err := work().Direct().Guests.Insert(t.Context(), newcomer, []byte(newcomer.ID), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	return newcomer
 }
 
 func tables() application.Tables {
-	return application.Tables{Work: work(), Shows: work().Read().Shows, Areas: oneArea{}, Identifiers: identifiers, Limiter: allowAll{}, Clock: system.Clock{}}
+	return application.Tables{Work: work(), Shows: work().Direct().Shows, Areas: oneArea{}, Identifiers: identifiers, Limiter: allowAll{}, Clock: system.Clock{}}
 }
 
 func TestShowSurvivesTheRoundTrip(t *testing.T) {
 	timeline, _ := newShow(t, show.ModeOnce)
-	stored, err := work().Read().Shows.Find(t.Context(), timeline.ShowID)
+	stored, err := work().Direct().Shows.Find(t.Context(), timeline.ShowID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +136,7 @@ func TestShowSurvivesTheRoundTrip(t *testing.T) {
 		t.Errorf("stored %+v", stored)
 	}
 	for _, unknown := range []string{identifiers.NewID(), "not-an-identifier"} {
-		if _, err := work().Read().Shows.Find(t.Context(), unknown); !errors.Is(err, application.ErrShowNotFound) {
+		if _, err := work().Direct().Shows.Find(t.Context(), unknown); !errors.Is(err, application.ErrShowNotFound) {
 			t.Errorf("%q: %v", unknown, err)
 		}
 	}
@@ -192,7 +193,7 @@ func TestAChairIsNeverSharedUnderContention(t *testing.T) {
 		})
 	}
 	waitGroup.Wait()
-	final, err := work().Read().Tables.Find(t.Context(), table.ID)
+	final, err := work().Direct().Tables.Find(t.Context(), table.ID)
 	if err != nil || len(final.Seats) != seating.ChairsPerTable || seated.Load() != 3 || refused.Load() != 57 {
 		t.Errorf("%d seats, %d seated, %d refused, %v", len(final.Seats), seated.Load(), refused.Load(), err)
 	}
@@ -221,8 +222,8 @@ func TestGuestsSwappingTablesDoNotDeadlock(t *testing.T) {
 		})
 	}
 	waitGroup.Wait()
-	finalA, _ := work().Read().Tables.Find(t.Context(), tableA.ID)
-	finalB, _ := work().Read().Tables.Find(t.Context(), tableB.ID)
+	finalA, _ := work().Direct().Tables.Find(t.Context(), tableA.ID)
+	finalB, _ := work().Direct().Tables.Find(t.Context(), tableB.ID)
 	if len(finalA.Seats)+len(finalB.Seats) != 2 {
 		t.Errorf("%d and %d seats for two people", len(finalA.Seats), len(finalB.Seats))
 	}
@@ -236,7 +237,7 @@ func TestATakenChairLeavesTheGuestWhereTheyWere(t *testing.T) {
 	if _, err := tables().TakeSeat(t.Context(), visitor, target.ID, target.InviteCode, 1); !errors.Is(err, seating.ErrChairTaken) {
 		t.Fatal(err)
 	}
-	if seatedAt, _ := work().Read().Tables.SeatedAt(t.Context(), timeline.ShowID, visitor.ID); seatedAt != own.ID {
+	if seatedAt, _ := work().Direct().Tables.SeatedAt(t.Context(), timeline.ShowID, visitor.ID); seatedAt != own.ID {
 		t.Errorf("the guest lost their chair, now at %q", seatedAt)
 	}
 	if _, err := tables().TakeSeat(t.Context(), visitor, target.ID, "wrong code", 2); !errors.Is(err, application.ErrTableNotFound) {
@@ -269,11 +270,11 @@ func TestLeasesMoveOnlyWhenReleasedOrExpired(t *testing.T) {
 
 type recordingPublisher struct {
 	mutex    sync.Mutex
-	messages []OutboxMessage
+	messages []outbox.Message
 	failures int
 }
 
-func (publisher *recordingPublisher) Publish(_ context.Context, messages []OutboxMessage) error {
+func (publisher *recordingPublisher) Publish(_ context.Context, messages []outbox.Message) error {
 	publisher.mutex.Lock()
 	defer publisher.mutex.Unlock()
 	if publisher.failures > 0 {
@@ -289,7 +290,7 @@ func TestRelaysKeepTheOrderOfEveryKeyThroughFailures(t *testing.T) {
 		t.Fatal(err)
 	}
 	for index := range 300 {
-		if err := (outbox{pool, identifiers, system.Clock{}}).insert(t.Context(), "topic", fmt.Sprintf("key-%d", index%20), map[string]int{"index": index}); err != nil {
+		if err := (outboxWriter{pool, identifiers, system.Clock{}}).insert(t.Context(), "topic", fmt.Sprintf("key-%d", index%20), map[string]int{"index": index}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -348,7 +349,7 @@ func TestAnEveningFromRequestToTicketStub(t *testing.T) {
 	if _, err := tables().Open(t.Context(), visitor, timeline.ShowID, "bar_counter"); err != nil {
 		t.Fatal(err)
 	}
-	requests := application.SongRequests{Work: work(), Shows: work().Read().Shows, Limiter: allowAll{}, Clock: system.Clock{}}
+	requests := application.SongRequests{Work: work(), Shows: work().Direct().Shows, Limiter: allowAll{}, Clock: system.Clock{}}
 	request := application.SongRequest{ShowID: timeline.ShowID, GuestID: visitor.ID, PerformanceID: wanted, DedicationKey: "for_my_friends"}
 	for range 2 {
 		if err := requests.Put(t.Context(), request); err != nil {
@@ -370,7 +371,7 @@ func TestAnEveningFromRequestToTicketStub(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	finished, _ := work().Read().Shows.Find(t.Context(), timeline.ShowID)
+	finished, _ := work().Direct().Shows.Find(t.Context(), timeline.ShowID)
 	heard := []application.Attendance{}
 	for _, segment := range finished.Segments {
 		heard = append(heard, application.Attendance{ShowID: timeline.ShowID, GuestID: visitor.ID, SegmentID: segment.ID, PerformanceID: segment.PerformanceID})
@@ -405,7 +406,7 @@ func TestModerationState(t *testing.T) {
 	if err := useCase.Mute(t.Context(), author.ID, time.Hour); err != nil {
 		t.Fatal(err)
 	}
-	stores := work().Read()
+	stores := work().Direct()
 	state, err := stores.Moderation.Load(t.Context(), author.ID)
 	if err != nil || !state.IsMuted(time.Now()) || state.Revision != 1 {
 		t.Errorf("%+v, %v", state, err)
@@ -435,7 +436,7 @@ func TestForgettingAGuestRemovesEverythingAboutThem(t *testing.T) {
 		t.Fatal(err)
 	}
 	longAgo := time.Now().Add(-2 * guest.ForgetAfter)
-	stores := work().Read()
+	stores := work().Direct()
 	if err := errors.Join(
 		stores.Guests.MarkSeen(t.Context(), visitor.ID, longAgo),
 		(History{pool}).Record(t.Context(), []application.Attendance{{ShowID: timeline.ShowID, GuestID: visitor.ID, SegmentID: "s1", PerformanceID: wanted}}),
@@ -450,6 +451,58 @@ func TestForgettingAGuestRemovesEverythingAboutThem(t *testing.T) {
 	if err := pool.QueryRow(t.Context(),
 		`SELECT (SELECT count(*) FROM guests WHERE id = $1) + (SELECT count(*) FROM seat_assignments WHERE guest_id = $1) + (SELECT count(*) FROM attendances WHERE guest_id = $1)`, visitor.ID).Scan(&left); err != nil || left != 0 {
 		t.Errorf("%d rows are left, %v", left, err)
+	}
+}
+
+func TestAClosedLoopIsRetiredAfterAWhile(t *testing.T) {
+	timeline, _ := newShow(t, show.ModeLoop)
+	isConducted := func(closedBefore time.Time) bool {
+		showIDs, err := work().Direct().Shows.ListConducted(t.Context(), time.Now(), closedBefore)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.Contains(showIDs, timeline.ShowID)
+	}
+	later := time.Now().Add(time.Hour)
+	if isConducted(later) {
+		t.Fatal("an open room needs no conductor")
+	}
+	if _, err := (application.ChangeShow{Work: work(), Clock: system.Clock{}}).Cancel(t.Context(), timeline.ShowID); err != nil {
+		t.Fatal(err)
+	}
+	if isConducted(time.Now().Add(-time.Hour)) || !isConducted(later) {
+		t.Error("a closed room is conducted once it has been closed long enough")
+	}
+	seatChange := tables()
+	if _, err := seatChange.Open(t.Context(), newGuest(t, "late"), timeline.ShowID, "middle"); !errors.Is(err, application.ErrShowOver) {
+		t.Errorf("a closed room has no new tables: %v", err)
+	}
+}
+
+func TestLeavingASeat(t *testing.T) {
+	timeline, _ := newShow(t, show.ModeOnce)
+	host, stranger := newGuest(t, "host"), newGuest(t, "stranger")
+	table, err := tables().Open(t.Context(), host, timeline.ShowID, "middle")
+	if err != nil {
+		t.Fatal(err)
+	}
+	announced := func() (count int) {
+		if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM outbox_messages`).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+	before := announced()
+	if err := tables().LeaveSeat(t.Context(), stranger, table.ID); err != nil || announced() != before {
+		t.Errorf("a stranger changes nothing: %v", err)
+	}
+	afterTheShow := tables()
+	afterTheShow.Clock = stubClock{timeline.EndsAt()}
+	if err := afterTheShow.LeaveSeat(t.Context(), host, table.ID); !errors.Is(err, application.ErrShowOver) {
+		t.Errorf("the seat belongs to the ticket stub: %v", err)
+	}
+	if err := tables().LeaveSeat(t.Context(), host, table.ID); err != nil || announced() == before {
+		t.Errorf("the host may leave: %v", err)
 	}
 }
 

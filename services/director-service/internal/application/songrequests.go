@@ -30,7 +30,7 @@ func (requests SongRequests) Book(ctx context.Context, visitor guest.Guest, show
 	if err != nil {
 		return RequestBook{}, err
 	}
-	stores := requests.Work.Read()
+	stores := requests.Work.Direct()
 	songs, err := stores.Shows.ListRequestable(ctx, showID)
 	if err != nil {
 		return RequestBook{}, err
@@ -72,7 +72,7 @@ func (requests SongRequests) Put(ctx context.Context, request SongRequest) error
 	if _, isOpen := timeline.NextRequestSlot(now); !isOpen {
 		return songrequest.ErrRequestsClosed
 	}
-	stores := requests.Work.Read()
+	stores := requests.Work.Direct()
 	songs, err := stores.Shows.ListRequestable(ctx, request.ShowID)
 	if err != nil {
 		return err

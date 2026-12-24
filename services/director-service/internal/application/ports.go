@@ -51,7 +51,7 @@ type Stores struct {
 type UnitOfWork interface {
 	Run(ctx context.Context, work func(ctx context.Context, stores Stores) error) error
 	// Read gives stores outside any transaction.
-	Read() Stores
+	Direct() Stores
 }
 
 type ShowEventKind string
@@ -76,8 +76,9 @@ type ShowStore interface {
 	// one before it. Otherwise it returns ErrRevisionConflict.
 	Save(ctx context.Context, changed show.Timeline, event ShowEventKind) error
 	ListScheduled(ctx context.Context) ([]show.Timeline, error)
-	// ListConducted returns the shows that need a conductor before the deadline.
-	ListConducted(ctx context.Context, startingBefore time.Time) ([]string, error)
+	// ListConducted returns the shows that need a conductor: those that start
+	// before the first moment, and always-open rooms closed before the second.
+	ListConducted(ctx context.Context, startingBefore, closedBefore time.Time) ([]string, error)
 	ListRequestable(ctx context.Context, showID string) ([]RequestableSong, error)
 	MarkRetired(ctx context.Context, showID string) error
 	Count(ctx context.Context) (int, error)
@@ -148,8 +149,9 @@ type ReportSummary struct {
 type ModerationStore interface {
 	// Load returns an empty state for a guest nobody ever moderated.
 	Load(ctx context.Context, guestID string) (moderation.State, error)
-	// Save raises the revision and returns the stored state.
-	Save(ctx context.Context, state moderation.State, reason string) (moderation.State, error)
+	SaveMute(ctx context.Context, guestID string, until time.Time, reason string) error
+	// RaiseRevision marks that something about the guest changed.
+	RaiseRevision(ctx context.Context, guestID string) (revision int64, err error)
 	SetBlocked(ctx context.Context, guestID, otherID string, isBlocked bool) error
 	InsertReport(ctx context.Context, report Report, now time.Time) error
 	CountRecentReporters(ctx context.Context, authorID string, since time.Time) (int, error)

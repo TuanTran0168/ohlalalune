@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
+	"errors"
 	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
@@ -14,6 +15,7 @@ var (
 	// Mobile carriers put many people behind one address, and before a show they
 	// all arrive together.
 	limitNewGuests  = RateLimit{Action: "new-guest", Count: 120, Per: time.Minute}
+	limitRenames    = RateLimit{Action: "rename", Count: 10, Per: time.Minute}
 	limitAdmissions = RateLimit{Action: "admission", Count: 20, Per: time.Minute}
 )
 
@@ -34,28 +36,37 @@ func (sessions GuestSessions) Open(ctx context.Context, currentSecret, rawName, 
 	}
 	isInvited := sessions.InvitationCode != "" &&
 		subtle.ConstantTimeCompare([]byte(invitationCode), []byte(sessions.InvitationCode)) == 1
-	if existing, err := sessions.Authenticate(ctx, currentSecret); err == nil {
+	existing, err := sessions.Authenticate(ctx, currentSecret)
+	if err == nil {
 		existing.IsInvited = existing.IsInvited || isInvited
 		return existing, currentSecret, sessions.rename(ctx, &existing, name)
+	}
+	// Only a guest nobody knows is a newcomer. When the database is late, a new
+	// identity would cost this one their seat and their ticket stubs.
+	if !errors.Is(err, ErrGuestUnknown) {
+		return guest.Guest{}, "", err
 	}
 	if !sessions.Limiter.Allow(ctx, limitNewGuests, networkAddress) {
 		return guest.Guest{}, "", ErrRateLimited
 	}
 	newcomer := guest.Guest{ID: sessions.Identifiers.NewID(), DisplayName: name, IsInvited: isInvited}
 	secret := sessions.Identifiers.NewSecret()
-	return newcomer, secret, sessions.Work.Read().Guests.Insert(ctx, newcomer, hashSecret(secret), sessions.Clock.Now())
+	return newcomer, secret, sessions.Work.Direct().Guests.Insert(ctx, newcomer, hashSecret(secret), sessions.Clock.Now())
 }
 
 func (sessions GuestSessions) Authenticate(ctx context.Context, secret string) (guest.Guest, error) {
 	if secret == "" {
 		return guest.Guest{}, ErrGuestUnknown
 	}
-	return sessions.Work.Read().Guests.FindByTokenHash(ctx, hashSecret(secret))
+	return sessions.Work.Direct().Guests.FindByTokenHash(ctx, hashSecret(secret))
 }
 
 // rename also refreshes the tables where other people can see the name.
 func (sessions GuestSessions) rename(ctx context.Context, existing *guest.Guest, name string) error {
 	isRenamed := existing.DisplayName != name
+	if isRenamed && !sessions.Limiter.Allow(ctx, limitRenames, existing.ID) {
+		return ErrRateLimited
+	}
 	existing.DisplayName = name
 	return sessions.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
 		if err := stores.Guests.Update(ctx, *existing, sessions.Clock.Now()); err != nil || !isRenamed {
@@ -103,12 +114,15 @@ func (useCase AdmitGuest) Execute(ctx context.Context, visitor guest.Guest, show
 	now := useCase.Clock.Now()
 	expiresAt := timeline.EndsAt().Add(admissionAfterShow)
 	if timeline.Mode == show.ModeLoop {
+		if timeline.IsOver(now) {
+			return Admission{}, "", ErrShowOver
+		}
 		expiresAt = now.Add(admissionToLoop)
 	}
 	if !now.Before(expiresAt) {
 		return Admission{}, "", ErrShowOver
 	}
-	stores := useCase.Work.Read()
+	stores := useCase.Work.Direct()
 	areaID, err := areaOf(ctx, stores, useCase.Areas, showID, visitor.ID)
 	if err != nil {
 		return Admission{}, "", err

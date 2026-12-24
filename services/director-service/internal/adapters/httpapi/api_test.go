@@ -78,7 +78,7 @@ func (noGuests) Insert(context.Context, guest.Guest, []byte, time.Time) error { 
 
 type fakeWork struct{ application.UnitOfWork }
 
-func (fakeWork) Read() application.Stores {
+func (fakeWork) Direct() application.Stores {
 	return application.Stores{Guests: noGuests{}, Tables: oneTable{}}
 }
 

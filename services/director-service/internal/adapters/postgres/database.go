@@ -87,13 +87,13 @@ func (unit *UnitOfWork) Run(ctx context.Context, work func(ctx context.Context, 
 	})
 }
 
-func (unit *UnitOfWork) Read() application.Stores { return unit.stores(unit.pool) }
+func (unit *UnitOfWork) Direct() application.Stores { return unit.stores(unit.pool) }
 
 func (unit *UnitOfWork) stores(database queryer) application.Stores {
 	return application.Stores{
 		Shows: showStore{database}, Tables: tableStore{database}, Guests: guestStore{database},
 		SongRequests: songRequestStore{database}, Moderation: moderationStore{database},
-		Announcer: outbox{database, unit.identifiers, unit.clock},
+		Announcer: outboxWriter{database, unit.identifiers, unit.clock},
 	}
 }
 

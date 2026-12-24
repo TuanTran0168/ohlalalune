@@ -19,6 +19,7 @@ const (
 	recordsPerPoll     = 1000
 	attendancesPerSave = 500
 	saveAttempts       = 3
+	saveLimit          = 10 * time.Second
 )
 
 // AttendanceGroup is shared by all Directors, so each partition is read once.
@@ -135,17 +136,25 @@ func (consumer *AttendanceConsumer) savePartition(ctx context.Context, records [
 
 func (consumer *AttendanceConsumer) saveWithRetry(ctx context.Context, attendances []application.Attendance) (err error) {
 	for attempt := range saveAttempts {
-		if err = consumer.store.Record(ctx, attendances); err == nil || !saveBackoff.Wait(ctx, attempt) {
+		if err = consumer.record(ctx, attendances); err == nil || !saveBackoff.Wait(ctx, attempt) {
 			return err
 		}
 	}
 	return err
 }
 
+func (consumer *AttendanceConsumer) record(ctx context.Context, attendances []application.Attendance) error {
+	ctx, cancel := context.WithTimeout(ctx, saveLimit)
+	defer cancel()
+	return consumer.store.Record(ctx, attendances)
+}
+
 // setAside keeps a message nobody can read for an operator, so that it does not
 // block the ones behind it.
 func (consumer *AttendanceConsumer) setAside(ctx context.Context, record *kgo.Record, reason error) error {
 	consumer.logger.Error("an attendance message was set aside", "partition", record.Partition, "offset", record.Offset, "error", reason)
+	ctx, cancel := context.WithTimeout(ctx, saveLimit)
+	defer cancel()
 	return consumer.client.ProduceSync(ctx, &kgo.Record{
 		Topic: contracts.TopicAttendanceDeadLetter, Key: record.Key, Value: record.Value,
 		Headers: []kgo.RecordHeader{{Key: "reason", Value: []byte(reason.Error())}},

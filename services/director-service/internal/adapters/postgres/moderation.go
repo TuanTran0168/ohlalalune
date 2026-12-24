@@ -26,18 +26,17 @@ func (store moderationStore) Load(ctx context.Context, guestID string) (moderati
 	return state, orNotFound(err, application.ErrGuestUnknown)
 }
 
-func (store moderationStore) Save(ctx context.Context, state moderation.State, reason string) (moderation.State, error) {
-	if !state.MutedUntil.IsZero() && reason != "" {
-		if _, err := store.database.Exec(ctx,
-			`INSERT INTO guest_mutes (guest_id, muted_until, reason) VALUES ($1, $2, $3)
-			 ON CONFLICT (guest_id) DO UPDATE SET muted_until = EXCLUDED.muted_until, reason = EXCLUDED.reason`,
-			state.GuestID, state.MutedUntil, reason); err != nil {
-			return state, err
-		}
-	}
-	err := store.database.QueryRow(ctx, `UPDATE guests SET moderation_revision = moderation_revision + 1 WHERE id = $1 RETURNING moderation_revision`, state.GuestID).
-		Scan(&state.Revision)
-	return state, err
+func (store moderationStore) SaveMute(ctx context.Context, guestID string, until time.Time, reason string) error {
+	_, err := store.database.Exec(ctx,
+		`INSERT INTO guest_mutes (guest_id, muted_until, reason) VALUES ($1, $2, $3)
+		 ON CONFLICT (guest_id) DO UPDATE SET muted_until = EXCLUDED.muted_until, reason = EXCLUDED.reason`, guestID, until, reason)
+	return err
+}
+
+func (store moderationStore) RaiseRevision(ctx context.Context, guestID string) (revision int64, err error) {
+	err = store.database.QueryRow(ctx, `UPDATE guests SET moderation_revision = moderation_revision + 1 WHERE id = $1 RETURNING moderation_revision`, guestID).
+		Scan(&revision)
+	return revision, err
 }
 
 func (store moderationStore) SetBlocked(ctx context.Context, guestID, otherID string, isBlocked bool) error {

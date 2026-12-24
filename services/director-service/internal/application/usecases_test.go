@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/moderation"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/songrequest"
@@ -157,5 +158,33 @@ func TestBlockingTwiceAnnouncesOnce(t *testing.T) {
 	}
 	if len(store.announced) != 1 || !slices.Equal(store.states["a"].BlockedGuestIDs, []string{"b"}) {
 		t.Errorf("announced %v, blocked %v", store.announced, store.states["a"].BlockedGuestIDs)
+	}
+}
+
+type lateDatabase struct{ GuestStore }
+
+func (lateDatabase) FindByTokenHash(context.Context, []byte) (guest.Guest, error) {
+	return guest.Guest{}, context.DeadlineExceeded
+}
+
+type workWithLateDatabase struct{ UnitOfWork }
+
+func (workWithLateDatabase) Direct() Stores { return Stores{Guests: lateDatabase{}} }
+
+func TestALateDatabaseCostsNobodyTheirIdentity(t *testing.T) {
+	sessions := GuestSessions{Work: workWithLateDatabase{}, Limiter: alwaysAllow{}, Clock: newMemory()}
+	if _, secret, err := sessions.Open(context.Background(), "a known secret", "Lan", "", "address"); !errors.Is(err, context.DeadlineExceeded) || secret != "" {
+		t.Errorf("secret %q, %v", secret, err)
+	}
+}
+
+func TestAClosedLoopAdmitsNobody(t *testing.T) {
+	timeline := evening()
+	timeline.Mode, timeline.Status = show.ModeLoop, show.StatusCancelled
+	store := newMemory(timeline)
+	store.now = startsAt
+	_, _, err := AdmitGuest{Work: store, Shows: store.Direct().Shows, Limiter: alwaysAllow{}, Clock: store}.Execute(context.Background(), guest.Guest{ID: "guest"}, "show")
+	if !errors.Is(err, ErrShowOver) {
+		t.Errorf("got %v", err)
 	}
 }

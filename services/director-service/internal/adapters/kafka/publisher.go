@@ -6,7 +6,7 @@ import (
 
 	"github.com/twmb/franz-go/pkg/kgo"
 
-	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/postgres"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/outbox"
 )
 
 const deliveryTimeout = 4 * time.Second // shorter than an idle database transaction may be
@@ -23,7 +23,7 @@ func NewClient(brokers []string, options ...kgo.Opt) (*kgo.Client, error) {
 
 type Publisher struct{ Client *kgo.Client }
 
-func (publisher Publisher) Publish(ctx context.Context, messages []postgres.OutboxMessage) error {
+func (publisher Publisher) Publish(ctx context.Context, messages []outbox.Message) error {
 	records := make([]*kgo.Record, len(messages))
 	for index, message := range messages {
 		records[index] = &kgo.Record{Topic: message.Topic, Key: []byte(message.Key), Value: message.Payload}

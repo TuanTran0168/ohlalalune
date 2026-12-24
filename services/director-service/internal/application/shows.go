@@ -25,7 +25,7 @@ func (queries ShowQueries) List(ctx context.Context) ([]show.Timeline, error) {
 	now := queries.Clock.Now()
 	current := make([]show.Timeline, 0, len(timelines))
 	for _, timeline := range timelines {
-		if timeline.Mode == show.ModeLoop || now.Before(timeline.EndsAt()) {
+		if !timeline.IsOver(now) {
 			current = append(current, timeline)
 		}
 	}

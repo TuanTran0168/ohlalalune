@@ -11,6 +11,7 @@ import (
 
 	contracts "github.com/TuanTran0168/ohlalalune/contracts/go"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/contractmapping"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/outbox"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/moderation"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
@@ -22,44 +23,44 @@ import (
 // shard they were written with.
 const OutboxShards = 8
 
-// outbox writes announcements next to the change they announce, in the same
+// outboxWriter writes announcements next to the change they announce, in the same
 // transaction. A Relay sends them to Kafka afterwards.
-type outbox struct {
+type outboxWriter struct {
 	database    queryer
 	identifiers application.IdentifierGenerator
 	clock       application.Clock
 }
 
-func (box outbox) ShowChanged(ctx context.Context, timeline show.Timeline) error {
+func (box outboxWriter) ShowChanged(ctx context.Context, timeline show.Timeline) error {
 	return announce(ctx, box, contracts.TopicShowTimeline, timeline.ShowID, contractmapping.Timeline(timeline))
 }
 
-func (box outbox) ShowRetired(ctx context.Context, showID string) error {
+func (box outboxWriter) ShowRetired(ctx context.Context, showID string) error {
 	return box.insert(ctx, contracts.TopicShowTimeline, showID, nil)
 }
 
-func (box outbox) TableChanged(ctx context.Context, table seating.Table) error {
+func (box outboxWriter) TableChanged(ctx context.Context, table seating.Table) error {
 	return announce(ctx, box, contracts.TopicTableState, tableKey(table.ShowID, table.ID), contractmapping.Table(table))
 }
 
-func (box outbox) TableRetired(ctx context.Context, showID, tableID string) error {
+func (box outboxWriter) TableRetired(ctx context.Context, showID, tableID string) error {
 	return box.insert(ctx, contracts.TopicTableState, tableKey(showID, tableID), nil)
 }
 
-func (box outbox) ModerationChanged(ctx context.Context, state moderation.State) error {
+func (box outboxWriter) ModerationChanged(ctx context.Context, state moderation.State) error {
 	return announce(ctx, box, contracts.TopicModerationState, state.GuestID, contractmapping.Moderation(state))
 }
 
 func tableKey(showID, tableID string) string { return showID + ":" + tableID }
 
-func announce[Data any](ctx context.Context, box outbox, topic, key string, data Data) error {
+func announce[Data any](ctx context.Context, box outboxWriter, topic, key string, data Data) error {
 	return box.insert(ctx, topic, key, contracts.Message[Data]{
 		MessageID: box.identifiers.NewID(), SchemaVersion: contracts.SchemaVersion,
 		OccurredAtMilliseconds: box.clock.Now().UnixMilli(), Data: data,
 	})
 }
 
-func (box outbox) insert(ctx context.Context, topic, key string, payload any) error {
+func (box outboxWriter) insert(ctx context.Context, topic, key string, payload any) error {
 	_, err := box.database.Exec(ctx, `INSERT INTO outbox_messages (shard, topic, message_key, payload) VALUES ($1, $2, $3, $4)`,
 		shardOf(key), topic, key, payload)
 	return err
@@ -71,21 +72,10 @@ func shardOf(key string) int {
 	return int(hasher.Sum32() % OutboxShards)
 }
 
-type OutboxMessage struct {
-	ID      int64
-	Topic   string
-	Key     string
-	Payload []byte // nil removes the key
-}
-
-// Publisher returns only after every message is stored by the broker.
-type Publisher interface {
-	Publish(ctx context.Context, messages []OutboxMessage) error
-}
-
 const (
 	relayPollEvery = 200 * time.Millisecond
 	relayBatch     = 200
+	relayLimit     = 15 * time.Second
 	// relayLockSpace keeps these advisory locks apart from any other use.
 	relayLockSpace = 0x6F686C61
 )
@@ -97,7 +87,7 @@ var relayBackoff = resilience.Backoff{First: relayPollEvery, Longest: 5 * time.S
 // older state overwrite a newer one.
 type Relay struct {
 	Pool      *pgxpool.Pool
-	Publisher Publisher
+	Publisher outbox.Publisher
 	Logger    *slog.Logger
 	Shard     int
 }
@@ -125,6 +115,8 @@ func (relay Relay) Run(ctx context.Context) error {
 }
 
 func (relay Relay) SendBatch(ctx context.Context) (sent int, err error) {
+	ctx, cancel := context.WithTimeout(ctx, relayLimit)
+	defer cancel()
 	err = pgx.BeginFunc(ctx, relay.Pool, func(transaction pgx.Tx) error {
 		var isMine bool
 		if err := transaction.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock($1, $2)`, relayLockSpace, relay.Shard).Scan(&isMine); err != nil || !isMine {
@@ -135,7 +127,7 @@ func (relay Relay) SendBatch(ctx context.Context) (sent int, err error) {
 		if err != nil {
 			return err
 		}
-		messages, err := pgx.CollectRows(rows, pgx.RowToStructByPos[OutboxMessage])
+		messages, err := pgx.CollectRows(rows, pgx.RowToStructByPos[outbox.Message])
 		if err != nil || len(messages) == 0 {
 			return err
 		}

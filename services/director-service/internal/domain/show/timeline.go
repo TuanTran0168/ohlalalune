@@ -118,6 +118,12 @@ func (timeline Timeline) TotalDuration() time.Duration {
 
 func (timeline Timeline) EndsAt() time.Time { return timeline.StartsAt.Add(timeline.TotalDuration()) }
 
+// IsOver tells whether nothing more will happen: an always-open room ends only
+// when somebody closes it.
+func (timeline Timeline) IsOver(now time.Time) bool {
+	return timeline.Status != StatusScheduled || (timeline.Mode == ModeOnce && !now.Before(timeline.EndsAt()))
+}
+
 // Resolve answers "what is happening at this moment". The Rust realtime service
 // has the same function; contracts/fixtures/timeline keeps the two identical.
 func (timeline Timeline) Resolve(now time.Time) Cue {

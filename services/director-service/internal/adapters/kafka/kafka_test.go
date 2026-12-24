@@ -14,7 +14,7 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 
 	contracts "github.com/TuanTran0168/ohlalalune/contracts/go"
-	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/postgres"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/outbox"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 )
@@ -83,7 +83,7 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 		MessageID: "m", SchemaVersion: contracts.SchemaVersion, OccurredAtMilliseconds: 1,
 		Data: contracts.AttendanceRecorded{ShowID: showID, SegmentID: "s1", PerformanceID: showID, GuestIDs: []string{guestID}},
 	})
-	if err := (Publisher{client}).Publish(t.Context(), []postgres.OutboxMessage{
+	if err := (Publisher{client}).Publish(t.Context(), []outbox.Message{
 		{Topic: contracts.TopicAttendanceRecorded, Key: showID, Payload: []byte("broken " + guestID)},
 		{Topic: contracts.TopicAttendanceRecorded, Key: showID, Payload: good},
 	}); err != nil {
