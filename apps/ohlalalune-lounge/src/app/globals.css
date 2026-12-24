@@ -1028,10 +1028,18 @@ button.ticketStub:disabled {
 
 @media (max-width: 480px) {
   /* The title of the song matters more than how many people are here. */
-  .roomHeader:has(.inHeader) .count,
-  /* Beside two buttons there is no space for it. */
-  .status .count:has(~ button ~ button) {
+  .roomHeader:has(.inHeader) .count {
     display: none;
+  }
+
+  /* An old evening has one button more than the room of tonight. */
+  .status:has(.count ~ button ~ button) {
+    gap: 4px;
+    font-size: 13px;
+
+    > * {
+      padding: 0 9px;
+    }
   }
 
   .ticketStub {
