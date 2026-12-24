@@ -92,9 +92,10 @@ type ShowStore interface {
 	// one before it. Otherwise it returns ErrRevisionConflict.
 	Save(ctx context.Context, changed show.Timeline, event ShowEventKind) error
 	ListScheduled(ctx context.Context) ([]show.Timeline, error)
-	// ListConducted returns the shows that need a conductor: those that start
-	// before the first moment, and always-open rooms closed before the second.
-	ListConducted(ctx context.Context, startingBefore, closedBefore time.Time) ([]string, error)
+	// ListConducted returns the shows that need a conductor: evenings that start
+	// before the first moment, and whatever ended before the second. In between
+	// there is nothing to decide.
+	ListConducted(ctx context.Context, startingBefore, endedBefore time.Time) ([]ConductedShow, error)
 	ListRequestable(ctx context.Context, showID string) ([]RequestableSong, error)
 	// FindEncore returns show.ErrNoEncore when none was prepared.
 	FindEncore(ctx context.Context, showID string) (show.Encore, error)

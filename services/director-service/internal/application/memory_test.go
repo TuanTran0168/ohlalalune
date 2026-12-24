@@ -186,14 +186,6 @@ func (announcer memoryAnnouncer) ModerationChanged(context.Context, moderation.S
 	return announcer.add("moderation changed")
 }
 
-func (store *memory) Acquire(_ context.Context, _, holderID string, _ time.Duration) (bool, error) {
-	if store.holder == "" {
-		store.holder = holderID
-	}
-	return store.holder == holderID, nil
-}
-func (store *memory) Release(context.Context, string, string) error { store.holder = ""; return nil }
-
 type alwaysAllow struct{}
 
 func (alwaysAllow) Allow(context.Context, RateLimit, string) bool { return true }

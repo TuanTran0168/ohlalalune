@@ -107,16 +107,16 @@ func (store showStore) ListScheduled(ctx context.Context) ([]show.Timeline, erro
 	})
 }
 
-func (store showStore) ListConducted(ctx context.Context, startingBefore, closedBefore time.Time) ([]string, error) {
+func (store showStore) ListConducted(ctx context.Context, startingBefore, endedBefore time.Time) ([]application.ConductedShow, error) {
 	rows, err := store.connection.Query(ctx,
-		`SELECT id::text FROM shows WHERE retired_at IS NULL AND mode = 'once' AND starts_at < $1
+		`SELECT id::text, revision FROM shows WHERE status = 'scheduled' AND mode = 'once' AND starts_at < $1
 		 UNION ALL
-		 SELECT id::text FROM shows JOIN show_events ON show_events.show_id = shows.id AND show_events.revision = shows.revision
-		 WHERE retired_at IS NULL AND mode = 'loop' AND status = 'cancelled' AND show_events.created_at < $2`, startingBefore, closedBefore)
+		 SELECT id::text, shows.revision FROM shows JOIN show_events ON show_events.show_id = shows.id AND show_events.revision = shows.revision
+		 WHERE retired_at IS NULL AND status <> 'scheduled' AND show_events.created_at < $2`, startingBefore, endedBefore)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[application.ConductedShow])
 }
 
 func (store showStore) ListRequestable(ctx context.Context, showID string) ([]application.RequestableSong, error) {

@@ -247,25 +247,62 @@ func TestATakenChairLeavesTheGuestWhereTheyWere(t *testing.T) {
 }
 
 func TestLeasesMoveOnlyWhenReleasedOrExpired(t *testing.T) {
-	timeline, _ := newShow(t, show.ModeOnce)
+	one, _ := newShow(t, show.ModeOnce)
+	two, _ := newShow(t, show.ModeOnce)
 	leases := Leases{pool}
-	acquire := func(holder string, duration time.Duration) bool {
+	holds := func(holder string, duration time.Duration, timelines ...show.Timeline) int {
 		t.Helper()
-		isHolder, err := leases.Acquire(t.Context(), timeline.ShowID, holder, duration)
+		showIDs := []string{}
+		for _, timeline := range timelines {
+			showIDs = append(showIDs, timeline.ShowID)
+		}
+		held, err := leases.Hold(t.Context(), showIDs, holder, duration)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return isHolder
+		return len(held)
 	}
-	if !acquire("a", time.Minute) || acquire("b", time.Minute) || !acquire("a", 50*time.Millisecond) {
+	if holds("a", time.Minute, one) != 1 || holds("b", time.Minute, one, two) != 1 || holds("a", 50*time.Millisecond, one, two) != 1 {
 		t.Fatal("a lease belongs to its first holder, who may renew it")
 	}
 	time.Sleep(60 * time.Millisecond)
-	if !acquire("b", time.Minute) || acquire("a", time.Minute) {
+	if holds("b", time.Minute, one, two) != 2 || holds("a", time.Minute, one, two) != 0 {
 		t.Fatal("an expired lease must move")
 	}
-	if err := leases.Release(t.Context(), timeline.ShowID, "b"); err != nil || !acquire("a", time.Minute) {
-		t.Fatal("a released lease must move at once", err)
+	if err := leases.Release(t.Context(), "b"); err != nil || holds("a", time.Minute, one, two) != 2 {
+		t.Fatal("released leases must move at once", err)
+	}
+}
+
+func TestInstancesShareTheShowsWithoutGettingInEachOthersWay(t *testing.T) {
+	const instances, shows = 4, 30
+	showIDs := make([]string, shows)
+	for index := range showIDs {
+		timeline, _ := newShow(t, show.ModeOnce)
+		showIDs[index] = timeline.ShowID
+	}
+	holders := make(chan string, instances*shows)
+	var waitGroup sync.WaitGroup
+	for instance := range instances {
+		waitGroup.Go(func() {
+			for range 10 {
+				held, err := Leases{pool}.Hold(t.Context(), showIDs, fmt.Sprint(instance), time.Minute)
+				if err != nil {
+					t.Error(err)
+				}
+				for _, showID := range held {
+					holders <- fmt.Sprint(showID, " ", instance)
+				}
+			}
+		})
+	}
+	go func() { waitGroup.Wait(); close(holders) }()
+	found := map[string]bool{}
+	for holder := range holders {
+		found[holder] = true
+	}
+	if len(found) != shows {
+		t.Errorf("%d pairs of a show and its holder for %d shows", len(found), shows)
 	}
 }
 
@@ -458,11 +495,11 @@ func TestForgettingAGuestRemovesEverythingAboutThem(t *testing.T) {
 func TestAClosedLoopIsRetiredAfterAWhile(t *testing.T) {
 	timeline, _ := newShow(t, show.ModeLoop)
 	isConducted := func(closedBefore time.Time) bool {
-		showIDs, err := work().Direct().Shows.ListConducted(t.Context(), time.Now(), closedBefore)
+		conducted, err := work().Direct().Shows.ListConducted(t.Context(), time.Now(), closedBefore)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return slices.Contains(showIDs, timeline.ShowID)
+		return slices.Contains(conducted, application.ConductedShow{ShowID: timeline.ShowID, Revision: 2})
 	}
 	later := time.Now().Add(time.Hour)
 	if isConducted(later) {

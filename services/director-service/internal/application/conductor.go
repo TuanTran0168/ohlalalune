@@ -5,7 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"maps"
-	"sync"
+	"slices"
 	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
@@ -14,8 +14,7 @@ import (
 
 const (
 	LeaseDuration     = 10 * time.Second
-	leaseRenewEvery   = 3 * time.Second
-	discoverShowEvery = 2 * time.Second
+	holdEvery         = 2 * time.Second
 	conductAhead      = time.Hour
 	conductorPause    = 500 * time.Millisecond
 	leaseReleaseLimit = 2 * time.Second
@@ -23,13 +22,24 @@ const (
 	stepLimit = LeaseDuration
 	// A room that asks for more is looked at this often.
 	weighEncoreEvery = time.Second
+	// A show is read again at least this often, in case a clock was corrected.
+	lookAgainWithin = time.Minute
 )
 
 // LeaseStore keeps two instances from doing the same work. It is only about
 // efficiency: the revision check in ShowStore.Save is what keeps shows correct.
 type LeaseStore interface {
-	Acquire(ctx context.Context, showID, holderID string, duration time.Duration) (isHolder bool, err error)
-	Release(ctx context.Context, showID, holderID string) error
+	// Hold renews the leases of this holder and takes those nobody has, for all
+	// shows with one question. It returns the shows this holder has now.
+	Hold(ctx context.Context, showIDs []string, holderID string, duration time.Duration) (held []string, err error)
+	// Release gives up everything, so the next instance need not wait for the end of the leases.
+	Release(ctx context.Context, holderID string) error
+}
+
+// ConductedShow is a show that needs decisions, and the version it is in.
+type ConductedShow struct {
+	ShowID   string
+	Revision int64
 }
 
 // Conductor makes the decisions of every show at the moment they are due.
@@ -41,35 +51,31 @@ type Conductor struct {
 	HolderID string
 }
 
-// Run watches for shows and gives each one its own goroutine.
+// Run gives every show this instance holds a goroutine that sleeps until the
+// next decision. Asking for the leases and noticing changes is one round for all
+// of them: a thousand shows cost the database as much as one.
 func (conductor Conductor) Run(ctx context.Context) error {
-	var (
-		waitGroup sync.WaitGroup
-		mutex     sync.Mutex
-		running   = map[string]bool{}
-	)
-	defer waitGroup.Wait()
-	ticker := time.NewTicker(discoverShowEvery)
+	podium := podium{running: map[string]performance{}}
+	defer func() {
+		podium.leaveAll()
+		// The next instance takes over at once instead of waiting for the leases to end.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), leaseReleaseLimit)
+		defer cancel()
+		if err := conductor.Leases.Release(ctx, conductor.HolderID); err != nil {
+			conductor.Logger.Warn("cannot release the shows", "error", err)
+		}
+	}()
+	ticker := time.NewTicker(holdEvery)
 	defer ticker.Stop()
 	for {
-		showIDs, err := conductor.discover(ctx)
-		if err != nil && ctx.Err() == nil {
+		held, err := conductor.holdShows(ctx)
+		switch {
+		case err == nil:
+			podium.keepOnly(held, func(show ConductedShow) performance { return conductor.begin(ctx, show) })
+		case ctx.Err() == nil:
+			// Whoever is conducting goes on: only the revision decides who is right.
 			conductor.Logger.Warn("cannot look for shows to conduct", "error", err)
 		}
-		mutex.Lock()
-		for _, showID := range showIDs {
-			if running[showID] {
-				continue
-			}
-			running[showID] = true
-			waitGroup.Go(func() {
-				conductor.conduct(ctx, showID)
-				mutex.Lock()
-				defer mutex.Unlock()
-				delete(running, showID)
-			})
-		}
-		mutex.Unlock()
 		select {
 		case <-ctx.Done():
 			return nil
@@ -78,22 +84,40 @@ func (conductor Conductor) Run(ctx context.Context) error {
 	}
 }
 
-func (conductor Conductor) discover(ctx context.Context) ([]string, error) {
+func (conductor Conductor) holdShows(ctx context.Context) ([]ConductedShow, error) {
 	ctx, cancel := context.WithTimeout(ctx, stepLimit)
 	defer cancel()
 	now := conductor.Clock.Now()
-	return conductor.Work.Direct().Shows.ListConducted(ctx, now.Add(conductAhead), now.Add(-show.RetireAfter))
+	due, err := conductor.Work.Direct().Shows.ListConducted(ctx, now.Add(conductAhead), now.Add(-show.RetireAfter))
+	if err != nil || len(due) == 0 {
+		return nil, err
+	}
+	showIDs := make([]string, len(due))
+	for index, conducted := range due {
+		showIDs[index] = conducted.ShowID
+	}
+	held, err := conductor.Leases.Hold(ctx, showIDs, conductor.HolderID, LeaseDuration)
+	if err != nil {
+		return nil, err
+	}
+	isHeld := make(map[string]bool, len(held))
+	for _, showID := range held {
+		isHeld[showID] = true
+	}
+	return slices.DeleteFunc(due, func(conducted ConductedShow) bool { return !isHeld[conducted.ShowID] }), nil
 }
 
-func (conductor Conductor) conduct(ctx context.Context, showID string) {
-	defer func() {
-		// The next instance takes over at once instead of waiting for the lease to end.
-		releaseContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), leaseReleaseLimit)
-		defer cancel()
-		if err := conductor.Leases.Release(releaseContext, showID, conductor.HolderID); err != nil {
-			conductor.Logger.Warn("cannot release a show", "showId", showID, "error", err)
-		}
+func (conductor Conductor) begin(ctx context.Context, conducted ConductedShow) performance {
+	ctx, leave := context.WithCancel(ctx)
+	begun := performance{revision: conducted.Revision, hasChanged: make(chan struct{}, 1), leave: leave, isOver: make(chan struct{})}
+	go func() {
+		defer close(begun.isOver)
+		conductor.conduct(ctx, conducted.ShowID, begun.hasChanged)
 	}()
+	return begun
+}
+
+func (conductor Conductor) conduct(ctx context.Context, showID string, hasChanged <-chan struct{}) {
 	settledSlots := map[string]bool{}
 	for {
 		wait, isDone, err := conductor.Step(ctx, showID, settledSlots)
@@ -107,10 +131,10 @@ func (conductor Conductor) conduct(ctx context.Context, showID string) {
 		timer := time.NewTimer(wait)
 		select {
 		case <-ctx.Done():
-			timer.Stop()
-			return
+		case <-hasChanged: // a skipped song moves every decision after it
 		case <-timer.C:
 		}
+		timer.Stop()
 	}
 }
 
@@ -119,13 +143,9 @@ func (conductor Conductor) conduct(ctx context.Context, showID string) {
 func (conductor Conductor) Step(ctx context.Context, showID string, settledSlots map[string]bool) (wait time.Duration, isDone bool, err error) {
 	ctx, cancel := context.WithTimeout(ctx, stepLimit)
 	defer cancel()
-	isHolder, err := conductor.Leases.Acquire(ctx, showID, conductor.HolderID, LeaseDuration)
-	if err != nil || !isHolder {
-		return leaseRenewEvery, false, err
-	}
 	timeline, err := conductor.Work.Direct().Shows.Find(ctx, showID)
 	if err != nil {
-		return leaseRenewEvery, errors.Is(err, ErrShowNotFound), err
+		return conductorPause, errors.Is(err, ErrShowNotFound), err
 	}
 	now := conductor.Clock.Now()
 	decision := timeline.NextDecision(now, maps.Clone(settledSlots))
@@ -133,7 +153,7 @@ func (conductor Conductor) Step(ctx context.Context, showID string, settledSlots
 		return 0, true, nil
 	}
 	if remaining := decision.At.Sub(now); remaining > 0 {
-		return min(remaining, leaseRenewEvery), false, nil
+		return min(remaining, lookAgainWithin), false, nil
 	}
 	switch decision.Kind {
 	case show.DecisionNone: // handled above
