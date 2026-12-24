@@ -21,6 +21,15 @@ export function formatLength(milliseconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+/** Roughly how long, for what nobody measures in seconds. */
+export function formatSpan(milliseconds: number): string {
+  if (milliseconds < HOUR) return `${Math.max(1, Math.round(milliseconds / MINUTE))} phút`;
+  return `${(milliseconds / HOUR).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} giờ`;
+}
+
 const MEGABYTE = 1_000_000;
 const GIGABYTE = 1_000_000_000;
 

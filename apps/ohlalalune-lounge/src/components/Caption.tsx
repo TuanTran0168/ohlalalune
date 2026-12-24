@@ -15,7 +15,7 @@ interface Words {
   line: string;
 }
 
-function wordsFor({ performance, segment, stagingMode }: RoomView, startsAt: number | null): Words {
+function wordsFor({ performance, segment, stagingMode }: RoomView, { isEvening = true, startsAt }: CaptionProps): Words {
   const title = performance?.title ?? "";
   if (!segment) return { title, line: "" };
   if (stagingMode === "band_interlude" && segment.stagingMode !== "band_interlude") return { title, line: text.room.bandFills };
@@ -23,13 +23,22 @@ function wordsFor({ performance, segment, stagingMode }: RoomView, startsAt: num
   if (performance) return { title, line: performance.artist };
   if (segment.kind === "waiting")
     return { title, line: startsAt ? text.room.waitingUntil(formatTime(startsAt)) : text.room.waiting };
+  if (segment.kind === "cancelled" && !isEvening) return { title, line: text.room.roomClosed };
   if (segment.kind === "closed" || segment.kind === "finished" || segment.kind === "cancelled")
     return { title, line: text.room[segment.kind] };
   return { title, line: "" };
 }
 
+interface CaptionProps {
+  view: RoomView;
+  startsAt: number | null;
+  /** False in a room that is open around the clock. */
+  isEvening?: boolean;
+}
+
 /** Beside a player the words move up to the header: nothing may cover it. */
-export function Caption({ startsAt, view }: { view: RoomView; startsAt: number | null }) {
+export function Caption(props: CaptionProps) {
+  const { view } = props;
   const key = `${view.segment?.segmentId}/${view.stagingMode}`;
   const [hiddenKey, setHiddenKey] = useState("");
   useEffect(() => {
@@ -37,7 +46,7 @@ export function Caption({ startsAt, view }: { view: RoomView; startsAt: number |
     return () => clearTimeout(timer);
   }, [key]);
 
-  const { line, title } = wordsFor(view, startsAt);
+  const { line, title } = wordsFor(view, props);
   const isLasting = LASTING.has(view.segment?.kind ?? "") || view.screen !== null;
   const isHidden = (!title && !line) || (!isLasting && hiddenKey === key);
   return (

@@ -13,6 +13,7 @@ import { ActionLog } from "./ActionLog";
 import { Composer, EMPTY_EVENING } from "./Composer";
 import { HouseShows } from "./HouseShows";
 import { Recordings } from "./Recordings";
+import { NEW_ROOM, Rooms } from "./Rooms";
 import { ScheduleForm } from "./ScheduleForm";
 import { SignIn } from "./SignIn";
 import { isSignedOut, useFresh } from "./useHouse";
@@ -22,6 +23,7 @@ type TabKey = keyof typeof houseText.tabs;
 const TAB_KEYS = Object.keys(houseText.tabs) as TabKey[];
 /** Tabs that would be empty for an account without this permission. */
 const NEEDED_PERMISSIONS: Partial<Record<TabKey, Permission>> = {
+  rooms: "schedule_shows",
   composer: "schedule_shows",
   recordings: "manage_recordings",
 };
@@ -39,6 +41,7 @@ export function HouseOffice() {
   // Kept here, so that an upload goes on while other tabs are open.
   const [desk] = useState(() => new UploadDesk(house, sendPart));
   const [draft, setDraft] = useState(EMPTY_EVENING);
+  const [room, setRoom] = useState(NEW_ROOM);
   useUploadGuard(desk);
   const forget = useCallback(() => {
     desk.stopAll();
@@ -75,6 +78,7 @@ export function HouseOffice() {
       () => {
         setIsUnavailable(false);
         setDraft(EMPTY_EVENING);
+        setRoom(NEW_ROOM);
         setTab("shows");
         forget();
       },
@@ -111,9 +115,16 @@ export function HouseOffice() {
               </button>
             ))}
           </div>
-          {shownTab === "composer" ? (
-            <Composer draft={draft} onDraft={setDraft} onSignedOut={forget} />
-          ) : (
+          {shownTab === "composer" && <Composer draft={draft} onDraft={setDraft} onSignedOut={forget} />}
+          {shownTab === "rooms" && (
+            <Rooms
+              room={room}
+              onRoom={setRoom}
+              may={(permission) => member.permissions.includes(permission)}
+              onSignedOut={forget}
+            />
+          )}
+          {shownTab !== "composer" && shownTab !== "rooms" && (
             <OpenTab tab={shownTab} desk={desk} member={member} onSignedOut={forget} />
           )}
         </>

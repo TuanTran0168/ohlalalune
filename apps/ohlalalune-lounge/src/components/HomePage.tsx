@@ -10,6 +10,7 @@ import { formatDate, formatTime, formatTimeZone } from "@/text/format";
 import { text } from "@/text/vi";
 
 const REFRESH_EVERY = 60_000;
+const SHOWN_SONGS = 6;
 
 export function HomePage() {
   const [shows, setShows] = useState<ShowSummary[] | null>(null);
@@ -69,6 +70,7 @@ export function HomePage() {
 
 function ShowCard({ show }: { show: ShowSummary }) {
   const isEvening = show.mode === "once";
+  const hiddenSongs = show.songTitles.length - SHOWN_SONGS;
   return (
     <article className="showCard">
       <SceneryPicture sceneryKey={show.sceneryKey} accentColor={show.accentColor} />
@@ -83,7 +85,11 @@ function ShowCard({ show }: { show: ShowSummary }) {
             </>
           )}
         </p>
-        <p className="songTitles">{show.songTitles.join(" · ")}</p>
+        {show.currentSongTitle && <p className="tag">{text.home.playing(show.currentSongTitle)}</p>}
+        <p className="songTitles">
+          {show.songTitles.slice(0, SHOWN_SONGS).join(" · ")}
+          {hiddenSongs > 0 && ` ${text.home.moreSongs(hiddenSongs)}`}
+        </p>
         {show.ticketsRemaining !== undefined && <p className="tag">{text.home.remaining(show.ticketsRemaining)}</p>}
         <div className="choices">
           <Link className="button primary" href={`/shows/${show.showId}`}>
