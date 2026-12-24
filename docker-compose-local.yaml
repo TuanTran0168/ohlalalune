@@ -7,3 +7,5 @@ include:
     env_file: ./.env.local
   - path: ./services/director-service/docker-compose-local.yaml
     env_file: ./.env.local
+  - path: ./services/realtime-service/docker-compose-local.yaml
+    env_file: ./.env.local

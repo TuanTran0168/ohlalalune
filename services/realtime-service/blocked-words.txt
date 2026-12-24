@@ -1,0 +1,24 @@
+# One word or phrase per line. Marks count: the Vietnamese words here differ
+# from ordinary ones only in their marks. Replace this file with
+# BLOCKED_WORDS_FILE to change the list without a release.
+địt
+địt mẹ
+đụ
+đụ má
+lồn
+cặc
+buồi
+đĩ
+đéo
+đcm
+đmm
+dmm
+vcl
+vkl
+clgt
+cmm
+óc chó
+fuck
+fucking
+bitch
+nigger
