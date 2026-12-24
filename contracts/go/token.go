@@ -13,3 +13,9 @@ type AdmissionClaims struct {
 	AreaID      string `json:"areaId"`
 	CanChat     bool   `json:"canChat"`
 }
+
+// VoiceTrack is how loud a licensed recording is over time, from 0 to 100.
+type VoiceTrack struct {
+	FrameMilliseconds int   `json:"frameMilliseconds"`
+	Levels            []int `json:"levels"`
+}

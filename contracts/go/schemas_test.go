@@ -131,6 +131,7 @@ func TestTokenAndRedisFixturesMatchSchemasAndTypes(t *testing.T) {
 		"token/admission-claims.v1": assertRoundTrip[AdmissionClaims],
 		"redis/archived-chat.v1":    assertRoundTrip[ArchivedChat],
 		"redis/instance-status.v1":  assertRoundTrip[InstanceStatus],
+		"media/voice-track.v1":      assertRoundTrip[VoiceTrack],
 	} {
 		body := readFile(t, filepath.Join(fixtureRoot, name+".json"))
 		if err := schemas(name).Validate(decodeAny(t, body)); err != nil {
