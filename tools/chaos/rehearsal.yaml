@@ -1,0 +1,41 @@
+# A change every few seconds, then a long finale: made to break things during.
+# Nobody is admitted to a show that is over, so it must outlast the rehearsal.
+title: Buổi diễn tập
+mode: once
+sceneries: [velvet_room]
+seed: 7
+startsAt: 2027-01-01T20:00:00+07:00
+doorsOpenBefore: 10m
+
+songs:
+  - key: first
+    title: Bài thử một
+    artist: Ban nhạc nhà
+    duration: 10s
+    beatsPerMinute: 90
+    mood: dreamy
+    source: { kind: synthesized, arrangement: moon_bolero }
+  - key: second
+    title: Bài thử hai
+    artist: Ban nhạc nhà
+    duration: 10s
+    beatsPerMinute: 96
+    mood: melancholy
+    source: { kind: synthesized, arrangement: rain_waltz }
+  - key: third
+    title: Bài thử ba
+    artist: Ban nhạc nhà
+    duration: 10s
+    beatsPerMinute: 68
+    mood: warm
+    source: { kind: synthesized, arrangement: late_ballad }
+
+runningOrder:
+  - { kind: blackout }
+  - { kind: walk_on }
+  - { kind: song, song: first, staging: singer_solo }
+  - { kind: interlude, duration: 5s }
+  - { kind: song, song: second, staging: singer_solo }
+  - { kind: interlude, duration: 5s }
+  - { kind: song, song: third, staging: singer_solo }
+  - { kind: finale, duration: 90s }
