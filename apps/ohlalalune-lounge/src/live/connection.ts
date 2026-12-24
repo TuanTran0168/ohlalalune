@@ -20,7 +20,7 @@ const SILENT_FOR = 75_000;
 const WELCOMED_WITHIN = 15_000;
 const LOOK_EVERY = 5_000;
 /** Trying again cannot help with these. */
-const FINAL_REFUSALS = new Set(["too_many_connections", "show_over"]);
+const FINAL_REFUSALS = new Set(["too_many_connections", "show_over", "ticket_required"]);
 const ASK_AGAIN_AFTER = new Set(["unauthenticated", "show_not_found"]);
 
 /**

@@ -92,6 +92,24 @@ test("an order that was under way is found again after a reload", async () => {
   expect(await finish(office.counter.refresh())).toMatchObject({ orderId: "earlier", status: "issued" });
 });
 
+test("everybody who asks waits for the same answers", async () => {
+  const office = new PretendedOffice();
+  office.order = { orderId: "earlier", showId: SHOW_ID, pricePoints: 40, status: "awaiting_payment", isAdmitted: false };
+  const waiting = Promise.all([office.counter.refresh(), office.counter.refresh(), office.counter.refresh()]);
+  expect(await finish(waiting)).toHaveLength(3);
+  expect(office.asked).toBe(3);
+});
+
+test("a page that was left asks no more", async () => {
+  const office = new PretendedOffice();
+  office.outcome = "awaiting_payment";
+  await office.counter.refresh();
+  const buying = finish(office.counter.buy());
+  office.counter.close();
+  await expect(buying).rejects.toMatchObject({ name: "AbortError" });
+  expect(office.asked).toBeLessThan(3);
+});
+
 test("the gift is taken once, and waited for", async () => {
   let points = 0;
   let isStranger = true;

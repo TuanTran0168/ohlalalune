@@ -84,6 +84,7 @@ export const houseText = {
     already_over: "Đêm diễn này đã kết thúc hoặc đã hủy.",
     invalid_sale: "Giá từ 1 đến 10.000 điểm, số chỗ từ 1 đến 100.000.",
     capacity_too_small: "Số chỗ không thể ít hơn số vé đã giữ.",
+    sale_too_late: "Đêm này đang mở miễn phí và cửa sắp mở, nên không bán vé được nữa.",
     loop_is_free: "Phòng mở suốt không bán vé.",
     youtube_is_free: "Đêm có video YouTube không được bán vé.",
     invalid_voucher_terms: "Phiếu từ 1 đến 10.000 điểm, tối đa 100.000 lượt, hạn trong vòng một năm.",

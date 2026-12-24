@@ -101,8 +101,9 @@ export const text = {
     reconnecting: "Đang nối lại, nhạc vẫn chạy",
     refused: {
       too_many_connections: "Bạn đang mở phòng này ở quá nhiều nơi. Đóng bớt rồi tải lại trang nhé.",
+      ticket_required: "Vé của bạn đã được trả lại. Ra quầy mua vé mới để vào lại nhé.",
       other: "Phòng này không còn mở.",
-    },
+    } as Record<string, string>,
     mute: "Tắt tiếng",
     unmute: "Bật tiếng",
     leave: "Ra về",
@@ -266,6 +267,7 @@ export const text = {
     too_many_blocks: "Bạn đã chặn tối đa số người cho phép.",
     may_not_talk: "Đêm nay chỉ khách có mã mời được nói chuyện.",
     voice_unavailable: "Voice đang tạm nghỉ. Mọi thứ khác vẫn chạy.",
+    doors_closed: "Phòng chưa mở cửa. Chờ một chút nhé.",
     already_over: "Đêm diễn đã khép lại.",
     ticket_required: "Đêm nay cần có vé. Mua vé ở quầy trước nhé.",
     already_ordered: "Bạn đã có vé đêm này rồi.",

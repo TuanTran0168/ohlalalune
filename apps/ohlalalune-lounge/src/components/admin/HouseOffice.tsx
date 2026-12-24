@@ -19,6 +19,7 @@ const TAB_KEYS = Object.keys(houseText.tabs) as TabKey[];
 /** Often enough to watch tickets being sold. */
 const SHOWS_EVERY = 2_000;
 const PROGRAMMES_EVERY = 60_000;
+const RECOGNISE_AGAIN_AFTER = 5_000;
 
 /** The office behind the lounge. What each account may do is decided by the Director. */
 export function HouseOffice() {
@@ -28,13 +29,39 @@ export function HouseOffice() {
   const [tab, setTab] = useState<TabKey>("shows");
   const forget = useCallback(() => setMember(null), []);
   useEffect(() => {
-    house
-      .whoAmI()
-      .then(setMember)
-      .catch((error: unknown) => setIsUnavailable(!isSignedOut(error)))
-      .finally(() => setIsKnown(true));
+    let retry: ReturnType<typeof setTimeout>;
+    let isGone = false;
+    const recognise = async () => {
+      let known: StaffMember | null = null;
+      let isAnswered = true;
+      try {
+        known = await house.whoAmI();
+      } catch (error) {
+        isAnswered = isSignedOut(error);
+      }
+      if (isGone) return;
+      setIsUnavailable(!isAnswered);
+      if (!isAnswered) {
+        retry = setTimeout(() => void recognise(), RECOGNISE_AGAIN_AFTER);
+        return;
+      }
+      setMember(known);
+      setIsKnown(true);
+    };
+    void recognise();
+    return () => {
+      isGone = true;
+      clearTimeout(retry);
+    };
   }, []);
-  const signOut = () => void house.signOut().then(forget, () => setIsUnavailable(true));
+  const signOut = () =>
+    void house.signOut().then(
+      () => {
+        setIsUnavailable(false);
+        forget();
+      },
+      () => setIsUnavailable(true),
+    );
 
   return (
     <main className="page office">
@@ -51,7 +78,7 @@ export function HouseOffice() {
         </p>
       </header>
       {isUnavailable && <p role="alert">{houseText.unavailable}</p>}
-      {!isKnown && <p role="status">{houseText.signIn.checking}</p>}
+      {!isKnown && !isUnavailable && <p role="status">{houseText.signIn.checking}</p>}
       {isKnown && !member && <SignIn onSignedIn={setMember} />}
       {member && (
         <>

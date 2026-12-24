@@ -26,6 +26,8 @@ import { useStore } from "./useStore";
 /** The ticket is torn first, then the guest walks in. */
 const TEAR_MILLISECONDS = 700;
 const LOOK_EVERY = 10_000;
+/** The show does not exist, or not any more. */
+const GONE_STATUSES = new Set([404, 410]);
 /** An instance of the Director may hear of a new show a second later. */
 const LISTING = { every: 1_000, within: 4_000 };
 
@@ -64,6 +66,7 @@ export function ShowVisit({ invitation = null, showId }: { showId: string; invit
     setStay({ visit, room, call, wallet, counter });
     return () => {
       observer.disconnect();
+      counter.close();
       call.leave();
       room.dispose();
       visit.leave();
@@ -123,7 +126,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
   useEffect(() => {
     let isGone = false;
     const look = async () => {
-      const find = async () => (await director.listShows()).shows.find((candidate) => candidate.showId === visit.showId);
+      const find = () => director.readShow(visit.showId).catch(asMissing);
       const listed = await askUntil(find, (found) => found !== undefined, LISTING);
       if (isGone) return;
       setShow(listed ?? null);
@@ -214,6 +217,11 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
       onGiveBack={canGiveBack ? giveBack : undefined}
     />
   );
+}
+
+function asMissing(error: unknown): undefined {
+  if (error instanceof RefusedError && GONE_STATUSES.has(error.status)) return undefined;
+  throw error;
 }
 
 /** Known only before the show, while waiting is what the room does. */

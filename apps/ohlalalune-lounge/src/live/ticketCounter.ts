@@ -19,6 +19,11 @@ const isSettled = ({ status }: TicketOrder) => status !== "awaiting_payment" && 
  */
 export class TicketCounter {
   readonly store = new Store<TicketCounterState>({ sale: null });
+  private readonly leaving = new AbortController();
+  /** The order that is being watched, once for everybody who asks. */
+  private watched: { orderId: string; settled: Promise<TicketOrder> } | null = null;
+  /** Raised by every step of an order, to recognise answers from before it. */
+  private step = 0;
 
   constructor(
     private readonly showId: string,
@@ -28,9 +33,16 @@ export class TicketCounter {
 
   /** Resolves when the guest's order, if there is one, has come to an end. */
   async refresh(): Promise<TicketOrder | undefined> {
+    const { step } = this;
     const sale = await this.director.readTicketSale(this.showId);
-    this.store.change({ sale });
-    return sale.order && !isSettled(sale.order) ? this.follow(sale.order) : sale.order;
+    if (step === this.step) this.store.change({ sale });
+    const order = this.store.read().sale?.order;
+    return order && !isSettled(order) ? this.follow(order) : order;
+  }
+
+  /** Stops asking. The order itself goes on without the page. */
+  close(): void {
+    this.leaving.abort();
   }
 
   async buy(): Promise<TicketOrder | undefined> {
@@ -40,7 +52,7 @@ export class TicketCounter {
     const orderId = crypto.randomUUID();
     const send = () => this.director.buyTicket(orderId, this.showId, sale.pricePoints).catch(refusal);
     try {
-      const answer = await askUntil(send, () => true, SENDING);
+      const answer = await askUntil(send, () => true, { ...SENDING, signal: this.leaving.signal });
       if (answer instanceof RefusedError) throw answer;
       return await this.follow(answer);
     } catch (error) {
@@ -55,17 +67,27 @@ export class TicketCounter {
     return order && this.follow(await this.director.returnTicket(order.orderId));
   }
 
-  private async follow(order: TicketOrder): Promise<TicketOrder> {
+  private follow(order: TicketOrder): Promise<TicketOrder> {
+    if (this.watched?.orderId === order.orderId) return this.watched.settled;
     this.holdOrder(order);
-    const settled = isSettled(order)
-      ? order
-      : await askUntil(() => this.director.readTicketOrder(order.orderId), isSettled, SETTLEMENT);
-    this.holdOrder(settled);
+    const settled = this.settle(order).finally(() => {
+      if (this.watched?.settled === settled) this.watched = null;
+    });
+    this.watched = { orderId: order.orderId, settled };
+    return settled;
+  }
+
+  private async settle(order: TicketOrder): Promise<TicketOrder> {
+    const ask = () => this.director.readTicketOrder(order.orderId);
+    const settled = isSettled(order) ? order : await askUntil(ask, isSettled, { ...SETTLEMENT, signal: this.leaving.signal });
+    // A newer order may have taken its place, for example from another tab.
+    if (this.store.read().sale?.order?.orderId === settled.orderId) this.holdOrder(settled);
     await this.wallet.refresh();
     return settled;
   }
 
   private holdOrder(order: TicketOrder): void {
+    this.step += 1;
     const { sale } = this.store.read();
     if (sale) this.store.change({ sale: { ...sale, order } });
   }

@@ -118,6 +118,7 @@ export const director = {
   listShows: () => call<{ serverTimeMilliseconds: number; shows: ShowSummary[] }>("GET", "/shows"),
   readStage: (showId: string) =>
     call<{ serverTimeMilliseconds: number; cue: StageCue; content: StageContent }>("GET", `/shows/${encode(showId)}/stage`),
+  readShow: (showId: string) => call<ShowSummary>("GET", `/shows/${encode(showId)}`),
   calendarUrl: (showId: string) => `/api/v1/shows/${encode(showId)}/calendar.ics`,
   admit: (showId: string) => call<Admission>("POST", `/shows/${encode(showId)}/admissions`),
   openTable: (showId: string, position: TablePosition) => call<Table>("POST", `/shows/${encode(showId)}/tables`, { position }),

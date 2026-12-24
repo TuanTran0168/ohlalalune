@@ -131,7 +131,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
       )}
       {(toast ?? state.refusal) && (
         <p className="toast" role="status">
-          {toast ?? (state.refusal === "too_many_connections" ? text.room.refused.too_many_connections : text.room.refused.other)}
+          {toast ?? text.room.refused[state.refusal ?? ""] ?? text.room.refused.other}
         </p>
       )}
       <ActionBar
