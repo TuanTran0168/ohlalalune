@@ -5,3 +5,5 @@ name: ohlalalune-local
 include:
   - path: ./infra/docker-compose-local.yaml
     env_file: ./.env.local
+  - path: ./services/director-service/docker-compose-local.yaml
+    env_file: ./.env.local
