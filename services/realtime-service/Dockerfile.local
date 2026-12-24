@@ -1,0 +1,10 @@
+# Local image: the toolchain and the C dependencies of librdkafka are baked in,
+# the source is bind-mounted, and the caches are named volumes.
+FROM rust:1-slim-bookworm
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends build-essential cmake pkg-config libssl-dev \
+    && rm --recursive --force /var/lib/apt/lists/* \
+    && rustup component add clippy rustfmt
+ENV CARGO_TARGET_DIR=/cargo-target
+WORKDIR /workspace/services/realtime-service
+CMD ["cargo", "run", "--release", "--locked"]

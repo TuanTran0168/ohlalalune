@@ -1,0 +1,205 @@
+openapi: 3.1.0
+info:
+  title: Ohlalalune Director API
+  version: 1.0.0
+  description: >
+    Every time is an integer number of milliseconds since the Unix epoch. A
+    guest is identified by an HttpOnly cookie; requests that change something
+    must come from the lounge itself (Origin is checked) and carry JSON.
+servers:
+  - url: /
+security:
+  - guestSession: []
+paths:
+  /api/v1/guest-sessions:
+    post:
+      operationId: openGuestSession
+      summary: Create an anonymous guest, or rename the current one
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/GuestSession" }
+      responses:
+        "200": { description: The guest. The cookie is set., content: { application/json: { schema: { $ref: "#/components/schemas/Guest" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows:
+    get:
+      operationId: listShows
+      summary: Upcoming shows and always-open rooms
+      security: []
+      responses:
+        "200": { description: Shows, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, shows], properties: { serverTimeMilliseconds: { type: integer }, shows: { type: array, items: { $ref: "#/components/schemas/ShowSummary" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/stage:
+    get:
+      operationId: readStage
+      summary: The current cue, for browsers without a WebSocket
+      security: []
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200": { description: The stage, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, cue, content], properties: { serverTimeMilliseconds: { type: integer }, cue: { $ref: "./schemas/common/stage-cue.schema.json" }, content: { $ref: "./schemas/common/stage-content.schema.json" } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/calendar.ics:
+    get:
+      operationId: downloadCalendar
+      summary: The evening as a calendar file
+      security: []
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200": { description: An iCalendar file, content: { text/calendar: { schema: { type: string } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/admissions:
+    post:
+      operationId: admitGuest
+      summary: A signed token that opens the WebSocket
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200": { description: The admission, content: { application/json: { schema: { type: object, required: [admissionToken, expiresAtMilliseconds, canChat], properties: { admissionToken: { type: string }, expiresAtMilliseconds: { type: integer }, canChat: { type: boolean } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/tables:
+    post:
+      operationId: openTable
+      summary: Open a table and sit down at it
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [position], properties: { position: { enum: [near_stage, middle, bar_counter] } } } } } }
+      responses:
+        "201": { description: The table with its invite code, content: { application/json: { schema: { $ref: "#/components/schemas/Table" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/table-invitations/{inviteCode}:
+    get:
+      operationId: readInvitation
+      summary: The table an invitation leads to
+      security: []
+      description: Needs no guest session, because friends open the link before they have one.
+      parameters: [{ name: inviteCode, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: The table, content: { application/json: { schema: { $ref: "#/components/schemas/Table" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/tables/{tableId}/seat:
+    put:
+      operationId: takeSeat
+      summary: Take or change a chair
+      parameters: [{ $ref: "#/components/parameters/tableId" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { inviteCode: { type: string }, chairNumber: { type: integer, minimum: 0, maximum: 4, description: 0 takes the first free chair } } } } } }
+      responses:
+        "200": { description: The table, content: { application/json: { schema: { $ref: "#/components/schemas/Table" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: leaveSeat
+      summary: Leave the table
+      parameters: [{ $ref: "#/components/parameters/tableId" }]
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/tables/{tableId}/voice-access:
+    post:
+      operationId: openVoice
+      summary: Access to the voice room of the table
+      parameters: [{ $ref: "#/components/parameters/tableId" }]
+      responses:
+        "200": { description: A short-lived LiveKit token for this table only, content: { application/json: { schema: { type: object, required: [url, token, expiresAtMilliseconds], properties: { url: { type: string }, token: { type: string }, expiresAtMilliseconds: { type: integer } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/song-request:
+    get:
+      operationId: readRequestBook
+      summary: Songs that may be asked for, and how many ask
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200": { description: Songs that can be requested, content: { application/json: { schema: { $ref: "#/components/schemas/RequestBook" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: requestSong
+      summary: Ask for a song, or change the request
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [performanceId], properties: { performanceId: { type: string }, dedicationKey: { enum: ["", for_my_love, for_my_friends, for_my_parents, for_someone_far_away, for_myself] } } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/blocked-guests/{guestId}:
+    put:
+      operationId: blockGuest
+      summary: Stop hearing and reading a guest
+      parameters: [{ $ref: "#/components/parameters/guestId" }]
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: unblockGuest
+      summary: Hear and read a guest again
+      parameters: [{ $ref: "#/components/parameters/guestId" }]
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/chat-reports:
+    post:
+      operationId: reportMessage
+      summary: Report a chat message
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [chatMessageId, reason], properties: { chatMessageId: { type: string }, reason: { enum: [insult, harassment, spam, sexual, other] } } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/ticket-stubs:
+    get:
+      operationId: listTicketStubs
+      summary: The evenings this guest attended
+      responses:
+        "200": { description: The shows this guest attended, content: { application/json: { schema: { type: object, required: [ticketStubs], properties: { ticketStubs: { type: array, items: { $ref: "#/components/schemas/TicketStub" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/backstage:
+    get:
+      operationId: readBackstage
+      summary: Totals for the operations page; no guest data
+      security: []
+      responses:
+        "200": { description: Totals, content: { application/json: { schema: { $ref: "#/components/schemas/Backstage" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    guestSession: { type: apiKey, in: cookie, name: __Host-ohlalalune_guest, description: Called ohlalalune_guest without HTTPS }
+  parameters:
+    showId: { name: showId, in: path, required: true, schema: { type: string } }
+    tableId: { name: tableId, in: path, required: true, schema: { type: string } }
+    guestId: { name: guestId, in: path, required: true, schema: { type: string } }
+  requestBodies:
+    GuestSession:
+      required: true
+      content: { application/json: { schema: { type: object, required: [displayName], properties: { displayName: { type: string, minLength: 1, maxLength: 24 }, invitationCode: { type: string } } } } }
+  responses:
+    Problem:
+      description: Something could not be done
+      content: { application/json: { schema: { $ref: "#/components/schemas/Problem" } } }
+  schemas:
+    Problem:
+      type: object
+      required: [code, message]
+      properties: { code: { type: string }, message: { type: string } }
+    Guest:
+      type: object
+      required: [guestId, displayName, canChat]
+      properties: { guestId: { type: string }, displayName: { type: string }, canChat: { type: boolean } }
+    ShowSummary:
+      type: object
+      required: [showId, title, mode, sceneryKey, accentColor, doorsOpenAtMilliseconds, startsAtMilliseconds, durationMilliseconds, songTitles]
+      properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, sceneryKey: { type: string }, accentColor: { type: string }, doorsOpenAtMilliseconds: { type: integer }, startsAtMilliseconds: { type: integer }, durationMilliseconds: { type: integer }, songTitles: { type: array, items: { type: string } } }
+    Table:
+      type: object
+      required: [showId, tableId, tableNumber, position, inviteCode, seats]
+      properties: { showId: { type: string }, tableId: { type: string }, tableNumber: { type: integer }, position: { type: string }, inviteCode: { type: string }, seats: { type: array, items: { type: object, required: [chairNumber, guestId, displayName], properties: { chairNumber: { type: integer }, guestId: { type: string }, displayName: { type: string } } } } }
+    RequestBook:
+      type: object
+      required: [songs]
+      properties: { closesAtMilliseconds: { type: integer }, ownPerformanceId: { type: string }, ownDedicationKey: { type: string }, songs: { type: array, items: { type: object, required: [performanceId, title, artist, requestCount], properties: { performanceId: { type: string }, title: { type: string }, artist: { type: string }, requestCount: { type: integer } } } } }
+    TicketStub:
+      type: object
+      required: [showId, showTitle, startsAtMilliseconds, sceneryKey, accentColor, songs]
+      properties: { showId: { type: string }, showTitle: { type: string }, startsAtMilliseconds: { type: integer }, sceneryKey: { type: string }, accentColor: { type: string }, tableNumber: { type: integer }, chairNumber: { type: integer }, songs: { type: array, items: { type: object, required: [title, artist], properties: { title: { type: string }, artist: { type: string } } } } }
+    Backstage:
+      type: object
+      required: [measuredAtMilliseconds, directorInstance, isRealtimeKnown, outboxBacklog, oldestUnsentMilliseconds, databaseLatencyMilliseconds, shows, realtimeServers]
+      properties:
+        measuredAtMilliseconds: { type: integer }
+        directorInstance: { type: string }
+        isRealtimeKnown: { type: boolean }
+        outboxBacklog: { type: integer }
+        oldestUnsentMilliseconds: { type: integer }
+        databaseLatencyMilliseconds: { type: number }
+        shows: { type: array, items: { type: object, required: [showId, title, revision, conductedBy], properties: { showId: { type: string }, title: { type: string }, revision: { type: integer }, conductedBy: { type: string } } } }
+        realtimeServers: { type: array, items: { $ref: "./schemas/redis/instance-status.v1.schema.json" } }

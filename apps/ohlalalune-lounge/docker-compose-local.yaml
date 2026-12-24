@@ -1,0 +1,15 @@
+services:
+  # The same image as in production. To work on the lounge itself, run
+  # `make lounge-dev`: the proxy then talks to `next dev` on this machine.
+  lounge:
+    build:
+      context: ../..
+      dockerfile: apps/ohlalalune-lounge/Dockerfile.prod
+      args:
+        VOICE_ORIGINS: ws://localhost:${LIVEKIT_PORT} http://localhost:${LIVEKIT_PORT}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/privacy"]
+      interval: 3s
+      timeout: 3s
+      retries: 20

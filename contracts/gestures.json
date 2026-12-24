@@ -1,0 +1,11 @@
+{
+  "gestures": [
+    { "key": "clap", "aggregations": ["rate"], "limit": { "count": 8, "perMilliseconds": 1000 }, "availableIn": ["walk_on", "song", "interlude", "finale", "finished"] },
+    { "key": "cheer", "aggregations": ["rate"], "limit": { "count": 1, "perMilliseconds": 2000 }, "availableIn": ["walk_on", "song", "interlude", "finale", "finished"] },
+    { "key": "phone_light", "aggregations": ["share"], "limit": { "count": 2, "perMilliseconds": 1000 }, "availableIn": ["song", "finale"] },
+    { "key": "sway", "aggregations": ["share"], "limit": { "count": 2, "perMilliseconds": 1000 }, "availableIn": ["song", "finale"] },
+    { "key": "toss_flower", "aggregations": ["burst"], "limit": { "count": 1, "perMilliseconds": 3000 }, "availableIn": ["interlude", "finale", "finished"] },
+    { "key": "raise_glass", "aggregations": ["burst", "table"], "limit": { "count": 1, "perMilliseconds": 2000 }, "availableIn": ["waiting", "walk_on", "song", "interlude", "finale", "finished"] },
+    { "key": "clink_glass", "aggregations": ["table"], "limit": { "count": 1, "perMilliseconds": 1000 }, "availableIn": ["waiting", "walk_on", "song", "interlude", "finale", "finished"] }
+  ]
+}

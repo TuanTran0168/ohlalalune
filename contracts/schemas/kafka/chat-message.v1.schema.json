@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/kafka/chat-message.v1.schema.json",
+  "title": "ChatMessage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messageId",
+    "schemaVersion",
+    "occurredAtMilliseconds",
+    "data"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "showId",
+        "channelId",
+        "entry"
+      ],
+      "properties": {
+        "showId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "channelId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entry": {
+          "$ref": "../common/chat-entry.schema.json"
+        }
+      }
+    }
+  }
+}

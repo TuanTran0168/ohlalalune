@@ -1,0 +1,13 @@
+[package]
+name = "realtime-domain"
+description = "The rules of the live room. No I/O, no clock, no async runtime, no JSON."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+unicode-normalization = "0.1"
+
+[lints]
+workspace = true

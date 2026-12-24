@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/kafka/table-state.v1.schema.json",
+  "title": "TableStateMessage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messageId",
+    "schemaVersion",
+    "occurredAtMilliseconds",
+    "data"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "showId",
+        "tableId",
+        "revision",
+        "tableNumber",
+        "position",
+        "areaId",
+        "seats"
+      ],
+      "properties": {
+        "showId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tableId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tableNumber": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "near_stage",
+            "middle",
+            "bar_counter"
+          ]
+        },
+        "areaId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "chairNumber",
+              "guestId",
+              "displayName"
+            ],
+            "properties": {
+              "chairNumber": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "guestId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "displayName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24
+              }
+            }
+          },
+          "maxItems": 4
+        }
+      }
+    }
+  }
+}

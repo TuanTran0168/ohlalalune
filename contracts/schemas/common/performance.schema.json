@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/common/performance.schema.json",
+  "title": "Performance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "artist",
+    "source",
+    "beatsPerMinute",
+    "fallbackStagingMode",
+    "lighting"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "artist": {
+      "type": "string"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "videoId",
+            "startMilliseconds"
+          ],
+          "properties": {
+            "kind": {
+              "const": "youtube"
+            },
+            "videoId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{6,20}$"
+            },
+            "startMilliseconds": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "url"
+          ],
+          "properties": {
+            "kind": {
+              "const": "licensed_audio"
+            },
+            "url": {
+              "type": "string",
+              "minLength": 1
+            },
+            "voiceTrackUrl": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "url"
+          ],
+          "properties": {
+            "kind": {
+              "const": "licensed_video"
+            },
+            "url": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "arrangementKey"
+          ],
+          "properties": {
+            "kind": {
+              "const": "synthesized"
+            },
+            "arrangementKey": {
+              "type": "string",
+              "enum": [
+                "rain_waltz",
+                "moon_bolero",
+                "late_ballad"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "beatsPerMinute": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 240
+    },
+    "fallbackStagingMode": {
+      "const": "band_interlude"
+    },
+    "lighting": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "atMilliseconds",
+          "colors",
+          "intensity",
+          "pulseMilliseconds"
+        ],
+        "properties": {
+          "atMilliseconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "intensity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "pulseMilliseconds": {
+            "type": "integer",
+            "minimum": 334
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

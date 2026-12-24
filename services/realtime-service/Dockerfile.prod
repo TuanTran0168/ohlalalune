@@ -1,0 +1,15 @@
+# Build from the repository root:
+#   docker build -f services/realtime-service/Dockerfile.prod .
+FROM rust:1-slim-bookworm AS build
+RUN apt-get update && apt-get install --yes --no-install-recommends build-essential cmake pkg-config
+WORKDIR /workspace
+COPY contracts contracts
+COPY shared/rust shared/rust
+COPY services/realtime-service services/realtime-service
+WORKDIR /workspace/services/realtime-service
+RUN cargo build --release --locked
+
+FROM gcr.io/distroless/cc-debian12:nonroot
+COPY --from=build /workspace/services/realtime-service/target/release/realtime-service /realtime-service
+EXPOSE 8081 9090
+ENTRYPOINT ["/realtime-service"]

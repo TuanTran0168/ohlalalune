@@ -1,0 +1,39 @@
+# The room that never closes: it plays the house band and changes scenery every
+# time the programme starts again.
+title: Phòng trà mở suốt đêm
+mode: loop
+sceneries: [velvet_room, moonlit_wharf, pine_hill, rainy_rooftop, lantern_porch, jazz_cellar]
+seed: 7
+startsAt: 2026-01-01T00:00:00+07:00
+
+songs:
+  - key: moon_bolero
+    title: Điệu bolero dưới trăng
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 90
+    mood: dreamy
+    source: { kind: synthesized, arrangement: moon_bolero }
+  - key: rain_waltz
+    title: Điệu valse ngày mưa
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 96
+    mood: melancholy
+    source: { kind: synthesized, arrangement: rain_waltz }
+  - key: late_ballad
+    title: Khúc ballad khuya
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 68
+    mood: warm
+    source: { kind: synthesized, arrangement: late_ballad }
+
+runningOrder:
+  - { kind: walk_on }
+  - { kind: song, song: moon_bolero }
+  - { kind: interlude }
+  - { kind: song, song: rain_waltz }
+  - { kind: interlude }
+  - { kind: song, song: late_ballad }
+  - { kind: finale }

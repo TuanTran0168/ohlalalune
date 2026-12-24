@@ -1,0 +1,279 @@
+# ohlalalune: Product Requirements (PRD)
+
+> **Trạng thái:** Các yêu cầu P0 và P1 đã có code. Chưa có đêm diễn thử nào, nên mục 12 chưa có số.
+> **Ngày viết:** 24/12/2026
+> **Tài liệu đi kèm:** [System Design](../architecture/system-design.md)
+>
+> Mục đánh dấu **(đề xuất)** là con số hoặc lựa chọn tôi tạm đặt, chủ dự án chưa xác nhận.
+
+## 1. Tóm tắt
+
+ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn bước vào từ ngoài phố, ngồi vào bàn, chờ đèn tắt, rồi nghe ca sĩ hát trên sân khấu. Mọi người trong phòng nghe cùng một đoạn nhạc cùng lúc. Mỗi show diễn ở một khung cảnh khác nhau.
+
+**Câu hỏi để quyết định mọi tính năng:** nó có làm người dùng thấy mình đang ngồi trong phòng không?
+
+## 2. Vấn đề và cơ hội
+
+- Đi phòng trà cần đúng thành phố, đúng tối và có người đi cùng. Người ở xa hoặc bận thì bỏ lỡ.
+- Video live trên mạng rất nhiều, nhưng xem một mình trên trang video thì mất phần chờ đợi, bóng tối, tiếng vỗ tay và người ngồi cạnh.
+- Các trang xem chung hiện có thường giải quyết việc *xem cùng lúc*, không tạo cảm giác *đi đến một nơi*.
+
+## 3. Người dùng
+
+| Nhóm | Họ cần gì | Dấu hiệu thành công |
+|---|---|---|
+| **Người hay đi phòng trà** | Không khí thật, bài hay, đúng giờ | Quay lại đêm sau |
+| **Nhóm bạn ở xa nhau** | Ngồi cùng bàn, nghe cùng lúc | Rủ thêm người bằng link bàn |
+| **Người ghé ngang** | Vào là có nhạc, không phải đăng ký | Ở lại hết ít nhất một bài |
+| **Nhà tuyển dụng xem portfolio** | Hiểu nhanh hệ thống và thấy nó chạy thật | Xem được trang Hậu trường và chạy được repo |
+
+## 4. Mục tiêu và phạm vi
+
+### Mục tiêu
+
+1. Tái hiện trọn một đêm đi nghe nhạc, từ ngoài phố đến lúc cầm cuống vé ra về.
+2. Mỗi show là một nơi khác; mỗi bài có thể có cách dàn dựng khác.
+3. Nhiều người ở xa nghe cùng nhịp và cảm nhận được nhau.
+4. Backend xử lý song song, chịu tải cao và scale được bằng cách chạy thêm bản, chứng minh bằng số đo.
+
+### Không làm ở bản đầu
+
+- Thu tiền dưới mọi hình thức. Tấm vé chỉ để tạo cảm giác.
+- 3D, gọi video, ứng dụng điện thoại.
+- Voice mở tự do cho cả phòng, vì sẽ át tiếng ca sĩ.
+- Trang quản trị. Lịch diễn được nạp bằng file và công cụ dòng lệnh.
+- Người dùng tự tổ chức show công khai.
+- Đăng ký tài khoản bằng email hoặc mạng xã hội.
+
+## 5. Nguyên tắc sản phẩm
+
+1. **Căn phòng trước, giao diện sau.** Ưu tiên cử chỉ trong phòng hơn nút bấm và bảng số.
+2. **Bóng tối là một tính năng.** Khoảnh khắc đèn tắt không bị chèn thông báo hay hộp thoại.
+3. **Luôn vào được.** Hết bàn, đến trễ hay rớt mạng đều vẫn được nghe.
+4. **Không giả làm người thật.** Bóng khán giả là trang trí. Mọi con số về số người phải là số thật.
+5. **Im lặng thì ẩn danh.** Người lạ chỉ thấy nghệ danh của bạn khi bạn chủ động nhắn tin. Cùng bàn thì luôn thấy tên nhau.
+6. **Nói chuyện không lấn át âm nhạc.** Chat tự thu lại lúc đèn tắt; tiếng nói nhỏ đi khi có bài.
+7. **Hỏng nhẹ nhàng.** Một video lỗi không được làm hỏng cả đêm.
+
+## 6. Hai loại phòng
+
+| | Đêm diễn hẹn giờ | Phòng mở suốt |
+|---|---|---|
+| **Khi nào** | Theo lịch, có giờ mở cửa và giờ diễn | Lúc nào cũng mở |
+| **Nội dung** | 4–5 bài, có mở màn, lời dẫn và kết **(đề xuất)** | Danh sách bài chạy lặp lại |
+| **Khung cảnh** | Một cảnh cho cả đêm | Đổi cảnh sau mỗi vòng |
+| **Xin bài** | Có | Không ở bản đầu |
+| **Cuống vé** | Có | Không ở bản đầu |
+| **Đồng bộ giờ** | Có | Có |
+
+## 7. Hành trình một đêm
+
+| Bước | Khách thấy và nghe | Khách làm được |
+|---|---|---|
+| 1. Ngoài phố | Cảnh bên ngoài theo khung cảnh đêm đó, tấm vé | Xé vé, hoặc bấm **Vào thẳng** |
+| 2. Vào bàn | Tiếng bên ngoài nhỏ dần, tiếng trong phòng rõ lên | Chọn vị trí, mời bạn bằng link bàn |
+| 3. Chờ diễn | Ánh sáng ấm, đồ uống trên bàn | Nhấp môi, viết giấy xin bài |
+| 4. Đèn tắt | Phòng im và tối vài giây | Chờ |
+| 5. Mở màn | Vỗ tay, đèn rọi, ca sĩ hoặc màn hình hiện ra | Vỗ tay |
+| 6. Trong bài | Đèn đổi theo bài, khán giả lắc lư | Vỗ tay, bật đèn điện thoại, lắc lư, cụng ly |
+| 7. Giữa các bài | Vỗ tay, vài câu dẫn | Viết giấy xin bài |
+| 8. Ra về | Đèn sáng lại | Giữ cuống vé |
+
+Người đến trễ vào thẳng đúng đoạn đang diễn, sau một lượt chuyển cảnh ngắn. Không phát lại từ đầu.
+
+## 8. Yêu cầu chức năng
+
+Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở công khai, **P2** làm sau.
+
+### Vào phòng
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| ENT-1 | Vào phòng không cần tài khoản | P0 | Từ trang đầu đến chỗ ngồi tối đa hai lần bấm |
+| ENT-2 | Luôn có lối **Vào thẳng** cạnh tấm vé | P0 | Không hành động nào khác là bắt buộc để xem |
+| ENT-3 | Vào trễ thì đúng đoạn đang diễn | P0 | Lệch không quá 2 giây sau khi ổn định, không tính lúc có quảng cáo |
+| ENT-4 | Trang đầu cho biết đêm diễn gần nhất và giờ diễn theo múi giờ của khách | P0 | Đúng ở ít nhất hai múi giờ |
+| ENT-5 | Thêm đêm diễn vào lịch cá nhân bằng file `.ics` | P1 | Mở được bằng Google Calendar và Apple Calendar |
+
+### Sân khấu và phát nhạc
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| STG-1 | Kiểu **Màn chiếu lớn** với khung YouTube | P0 | Không có gì đè lên khung phát, kể cả lớp tối và chữ |
+| STG-2 | Kiểu **Ca sĩ 2D và màn hình** | P0 | Khung YouTube và ca sĩ cùng thấy rõ trên máy tính và điện thoại |
+| STG-3 | Kiểu **Ca sĩ 2D hát** bằng nhạc được phép dùng | P0 | Miệng và đèn chạy theo tiếng hát |
+| STG-4 | Kiểu **Video hòa vào phòng** bằng video được phép dùng | P2 | Viền mờ, đèn đổi theo màu video |
+| STG-5 | Bài sau tự phát tiếp sau lần bấm đầu tiên | P0 | Trọn đêm không cần bấm thêm khi trình duyệt cho phép |
+| STG-6 | Trình duyệt chặn tự phát thì hiện nút phát trên sân khấu | P0 | Bấm xong vào đúng đoạn đang diễn |
+| STG-7 | Khách tự dừng hoặc tua thì hệ thống không ép tua lại | P0 | Hiện nút **Quay lại đêm diễn** |
+| STG-8 | Video không phát được thì ban nhạc 2D lấp chỗ tới bài sau | P0 | Khách không gặp màn hình lỗi, các bài sau vẫn đúng giờ |
+| STG-9 | Khách mở file trên máy mình, xem một mình | P2 | File không rời khỏi máy khách |
+
+### Khung cảnh
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| SCN-1 | Mỗi show khai báo một khung cảnh | P0 | Đổi cảnh bằng dữ liệu show, không sửa code |
+| SCN-2 | Hai khung cảnh cho đêm diễn thử, bốn cho lúc mở công khai | P0/P1 | Mỗi cảnh chạy được với mọi kiểu sân khấu đang có |
+| SCN-3 | Biến tấu theo show: thời tiết, hoa, màu rèm, trang phục | P1 | Mọi khách trong cùng show thấy giống nhau |
+| SCN-4 | Bên ngoài, tấm vé và cách tắt đèn đổi theo khung cảnh | P1 | Có đủ ở mọi khung cảnh |
+| SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu |
+
+### Cùng nhau
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| TOG-1 | Thao tác cho cả phòng: vỗ tay, hò reo, bật đèn, lắc lư, tung hoa, nâng ly | P1 | Khách thấy ngay thao tác của mình; cả phòng nhận được trong khoảng nửa giây |
+| TOG-2 | Thêm thao tác mới bằng khai báo | P1 | Thêm một thao tác dùng cách gộp có sẵn mà không sửa logic backend |
+| TOG-8 | Thao tác riêng trong bàn: cụng ly | P1 | Chỉ người cùng bàn thấy, có tên người làm |
+| TOG-9 | Xin hát thêm lúc kết đêm | P2 | Đủ tỉ lệ khách cùng xin thì thêm một bài đã chuẩn bị |
+| TOG-3 | Bàn tối đa bốn người, mời bằng link | P1 | Hai người chọn cùng ghế thì chỉ một người được, người kia được báo ngay |
+| TOG-4 | Người cùng bàn thấy tên và cử chỉ của nhau | P1 | Người ngoài bàn không thấy tên, trừ khi người đó nhắn tin trong khu |
+| TOG-5 | Không giới hạn số bàn | P1 | Không ai bị từ chối vì hết chỗ |
+| TOG-6 | Xin bài từ danh sách có sẵn, mỗi người một bài mỗi đêm | P1 | Bài được xin nhiều nhất vào đúng chỗ dành sẵn |
+| TOG-7 | Lời đề tặng chọn từ mẫu câu | P1 | Không có chữ tự do hiện cho người lạ |
+
+### Trò chuyện
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| TLK-1 | Chat trong bàn | P1 | Bốn người thấy tin theo cùng thứ tự |
+| TLK-2 | Chat với những người ngồi quanh, theo khu khoảng 200 người | P1 | Phòng ít người thì cả phòng chung một khu |
+| TLK-3 | Voice trong bàn, mic tắt sẵn, giữ nút để nói | P1 | Bốn người ở bốn mạng khác nhau nghe được nhau |
+| TLK-4 | Chặn, báo cáo, lọc nội dung, giới hạn tần suất | P1, bắt buộc có cùng lúc với TLK-2 | Người bị chặn không gửi được tin hay tiếng tới người chặn |
+| TLK-5 | Tắt chat và voice cho riêng mình | P1 | Một lần bấm, nhớ cho lần sau |
+| TLK-6 | Chat thu lại lúc đèn tắt, mờ đi trong bài | P1 | Không đè lên khung YouTube ở mọi cỡ màn hình |
+| TLK-7 | Giơ tay xin nói với cả phòng, giữa các bài | P2 | Người vận hành duyệt trước khi mở mic |
+
+Chat tự xóa sau 24 giờ; voice không ghi âm.
+
+### Ra về
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| STB-1 | Cuống vé ghi ngày, bàn, khung cảnh và các bài đã nghe | P1 | Chỉ ghi bài khách có mặt ít nhất nửa bài |
+| STB-2 | Bộ sưu tập cuống vé trên cùng trình duyệt | P1 | Còn sau khi đóng và mở lại trình duyệt |
+| STB-3 | Lưu cuống vé thành ảnh | P2 | Tải được ảnh PNG |
+
+### Vận hành và portfolio
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| OPS-1 | Nạp chương trình diễn từ file, có kiểm tra lỗi | P0 | File sai bị từ chối và báo đúng dòng sai |
+| OPS-2 | Bỏ qua một bài hoặc hủy show khi đang diễn | P0 | Mọi khách nhận thay đổi trong 2 giây |
+| OPS-3 | Trang **Hậu trường** công khai: số kết nối, bản đang cầm nhịp, độ lệch giờ | P1 | Số thật, cập nhật mỗi vài giây, không lộ dữ liệu cá nhân |
+| OPS-4 | Chạy cả hệ thống trên máy cá nhân bằng một lệnh | P0 | Máy chỉ có Docker và Make vẫn chạy được |
+
+## 9. Khung cảnh và kiểu sân khấu
+
+### Sáu khung cảnh
+
+| Khung cảnh | Không khí | Khung video nằm ở | Đợt |
+|---|---|---|---|
+| **Phòng nhung đỏ** | Rèm đỏ, nến, đèn vàng (đã có trong demo) | Khung viền vàng giữa rèm | Diễn thử |
+| **Bến trăng** | Sân khấu nổi trên sông, trăng theo ngày thật | Cánh buồm căng trên thuyền | Diễn thử **(đề xuất)** |
+| **Đồi thông đêm sương** | Ngoài trời, dây đèn, sương trôi | Vải trắng giữa hai thân thông | Mở công khai |
+| **Sân thượng mưa** | Mái hiên, đèn thành phố nhòe xa | Biển quảng cáo cũ | Mở công khai |
+| **Hiên phố đèn lồng** | Tường vàng, đèn lồng, giàn hoa | Khung cửa gỗ mở | Sau đó |
+| **Hầm jazz** | Tường gạch, khói mỏng, đèn xanh | Tivi cổ cỡ lớn | Sau đó |
+
+Tất cả vẽ 2D bằng code như demo, không phụ thuộc asset bên ngoài.
+
+### Kiểu sân khấu và nguồn nhạc được phép ghép
+
+| Kiểu | YouTube | Âm thanh được phép dùng | Video được phép dùng |
+|---|---|---|---|
+| Màn chiếu lớn | Có | Không | Có |
+| Ca sĩ 2D và màn hình | Có | Không | Có |
+| Ca sĩ 2D hát | **Không** | Có | Không |
+| Video hòa vào phòng | **Không** | Không | Có |
+
+YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung phát, nên hai ô **Không** ở cột YouTube là bắt buộc. Backend từ chối chương trình ghép sai.
+
+## 10. Yêu cầu phi chức năng
+
+| Nhóm | Yêu cầu |
+|---|---|
+| **Độ mượt** | 60 hình/giây trên máy của chủ dự án. Trên điện thoại tầm trung: đo ở đợt 2 rồi mới đặt mức |
+| **Đồng bộ** | Độ lệch so với giờ chuẩn: trung vị ≤ 1 giây, p95 ≤ 2 giây, không tính lúc có quảng cáo **(đề xuất)** |
+| **Bền** | Tắt bất kỳ một bản service nào giữa bài thì nhạc của khách không ngắt |
+| **Backend lo phần khó** | Trình duyệt chỉ vẽ, phát và gửi thao tác. Bài đang diễn, khung cảnh, ánh sáng và việc sửa lệch nhịp do backend tính |
+| **Quy mô** | 5.000 khách cùng một show với hai bản Realtime **(mục tiêu cần đo, chưa phải cam kết)**. Thiết kế không đặt trần: thêm máy thì chịu thêm khách. Thử tăng tới khi gãy để biết giới hạn thật |
+| **Quá tải** | Giảm tương tác trước; bài đang diễn luôn đúng và khách mới vẫn xem được |
+| **Thiết bị** | Chrome, Edge, Safari, Firefox bản hiện hành; điện thoại từ 360 px |
+| **Trợ năng** | Tôn trọng cài đặt giảm chuyển động; không nháy quá ba lần mỗi giây; dùng được bằng bàn phím |
+| **Riêng tư** | Không thu email, số điện thoại hay vị trí để xem show. Riêng chat có thể phải xác thực số điện thoại nếu luật yêu cầu. Xóa khách không quay lại sau 12 tháng **(đề xuất)** |
+| **Ngôn ngữ** | Tiếng Việt ở bản đầu; chữ giao diện tách riêng để thêm tiếng Anh |
+
+## 11. Ràng buộc pháp lý
+
+### YouTube
+
+Nguồn, đọc ngày 24/12/2026: [chức năng tối thiểu](https://developers.google.com/youtube/terms/required-minimum-functionality), [chính sách nhà phát triển](https://developers.google.com/youtube/terms/developer-policies), [hướng dẫn tuân thủ](https://developers.google.com/youtube/terms/developer-policies-guide).
+
+| Quy định | Hệ quả cho sản phẩm |
+|---|---|
+| Không đặt gì trước khung phát | Lớp tối, chữ, khói, đầu khán giả nằm ngoài khung |
+| Khung tối thiểu 200×200 px, 16:9 nên từ 480×270 px | Điện thoại hẹp: khung tràn hết chiều ngang |
+| Chỉ tự phát khi hơn nửa khung đang hiện, mỗi trang một khung tự phát | Khung chỉ xuất hiện khi tới bài, không nạp sẵn khung thứ hai để tự phát |
+| Không bắt làm gì ngoài bấm phát | Có lối Vào thẳng; ghế không quyết định quyền xem |
+| Không cản chức năng chuẩn của trình phát | Tôn trọng khi khách dừng hoặc tua |
+| Không chặn quảng cáo | Chấp nhận quảng cáo, đồng bộ lại sau đó |
+| Có link điều khoản YouTube và chính sách riêng tư | Hai trang này phải có trước khi mở cho người ngoài |
+
+Các trang trên không nói gì về việc nhiều người xem đồng bộ. Đây là vùng chưa rõ, không phải điều đã được cho phép.
+
+### Tại Việt Nam
+
+- **Chưa rõ:** nhúng YouTube trên trang miễn phí có cần xin phép tác quyền không. Tôi chưa tìm được nguồn trả lời trực tiếp. Cần hỏi VCPMC trước khi mở công khai.
+- **Chat và voice:** [Nghị định 147/2024](https://vov.vn/xa-hoi/tu-hom-nay-nguoi-dung-mxh-phai-xac-thuc-moi-duoc-dang-bai-binh-luan-post1144421.vov) yêu cầu mạng xã hội xác thực số điện thoại thì người dùng mới được đăng bài, bình luận. Chưa rõ ohlalalune có thuộc diện này không; cần hỏi luật sư trước khi mở chat cho công chúng. Đêm thử chỉ mở cho khách mời.
+- Không dùng tên, hình ảnh hay nét nhận diện của ca sĩ, phòng trà thật khi chưa được phép. Ca sĩ 2D là nhân vật hư cấu.
+- Nhạc cho kiểu Ca sĩ 2D hát phải có quyền với **cả bài hát lẫn bản thu**. Bản diễn thử có thể dùng nhạc tự tạo trong demo.
+
+## 12. Đo thành công
+
+| Câu hỏi | Chỉ số | Ngưỡng đi tiếp (đề xuất) |
+|---|---|---|
+| Có giống đi phòng trà không? | Hỏi trực tiếp sau đêm thử | Đa số khách thử nói có, hoặc nêu được điều còn thiếu |
+| Có ở lại không? | Tỉ lệ khách có mặt tới bài cuối | ≥ 50% |
+| Có quay lại không? | Tỉ lệ khách đêm một có mặt đêm hai | ≥ 30% |
+| Có rủ bạn không? | Tỉ lệ bàn có từ hai người | Chỉ theo dõi |
+| Kỹ thuật có ổn không? | Tỉ lệ bài phát được, độ lệch giờ | ≥ 95% lượt phát thành công |
+
+Với 5–10 khách ở đêm thử, các tỉ lệ chỉ để gợi ý. Lời khách nói quan trọng hơn con số.
+
+## 13. Các đợt làm
+
+| Đợt | Kết quả | Điều kiện qua đợt |
+|---|---|---|
+| **1. Nền backend** | Một show giả đi trọn từ Director tới hai trình duyệt | Hai trình duyệt ở hai bản Realtime cùng nhịp; tắt Director giữa bài, show vẫn chạy |
+| **2. Thử sân khấu** | Ba kiểu sân khấu P0 và hai khung cảnh, video YouTube thật | Chủ dự án thấy ra không khí, đã thử trên iPhone và Android thật |
+| **3. Căn phòng** | Trọn hành trình P0 bằng Next.js, có phòng mở suốt | Xem trọn một đêm trên máy tính và điện thoại |
+| **4. Đêm diễn thử** | Hai đêm, 5–10 khách mời, hai khung cảnh khác nhau | Trả lời được các câu ở mục 12 |
+| **5a. Cùng nhau** | Các yêu cầu TOG, STB và trang Hậu trường | Có báo cáo thử tải |
+| **5b. Trò chuyện** | Các yêu cầu TLK mức P1 | Voice chạy tốt trên iPhone và Android thật; đã thử báo cáo và chặn |
+| **6. Mở công khai** | Bốn khung cảnh, trang pháp lý, máy chủ luôn bật | Đã rõ tác quyền, nhãn hiệu, quy định YouTube và quy định về chat |
+
+**Điểm dừng:** nếu đợt 2 hoặc 4 không ra không khí, sửa trải nghiệm hoặc đổi nguồn nhạc trước khi làm đợt 5a.
+
+## 14. Rủi ro
+
+| Rủi ro | Mức | Cách xử lý |
+|---|---|---|
+| Quảng cáo YouTube phá khoảnh khắc mở màn | Cao | Đo ở đợt 2. Nếu quá tệ: mở màn bằng kiểu Ca sĩ 2D hát, để YouTube cho các bài sau |
+| iPhone chặn tự phát có tiếng | Cao | Thử máy thật ở đợt 2; đã có STG-6 dự phòng |
+| Tác quyền chưa rõ | Cao | Hỏi VCPMC sớm; song song tìm một ca sĩ hoặc phòng trà nhỏ hợp tác |
+| Video bị gỡ hoặc tắt nhúng trước giờ diễn | Trung bình | Kiểm tra lại chương trình trong ngày diễn; STG-8 khi đang diễn |
+| Người lạ quấy rối qua chat hoặc voice | Cao | TLK-4 phải có từ ngày đầu; voice chỉ trong bàn mời nhau |
+| Chat và voice làm mất không khí nghe nhạc | Trung bình | TLK-5, TLK-6; hỏi riêng về việc này sau đêm thử |
+| Phòng vắng, mất không khí | Trung bình | Dồn khách vào ít đêm hẹn giờ; phòng mở suốt cho người ghé ngang |
+| Làm backend quá lâu trước khi biết sản phẩm có hay không | Trung bình | Đợt 1 chỉ làm một luồng xuyên suốt, tương tác để đợt 5a, chat và voice để đợt 5b |
+
+## 15. Cần chủ dự án quyết định
+
+| # | Câu hỏi | Tôi đang tạm chọn | Cần trước |
+|---|---|---|---|
+| 1 | Khung cảnh thứ hai cho đêm thử? | Bến trăng | Đợt 2 |
+| 2 | 2–3 link YouTube đúng chất phòng trà? | Chưa có | Đợt 2 |
+| 3 | Mở chat cho công chúng ngay, hay chờ hỏi xong về Nghị định 147? | Chờ; đêm thử vẫn dùng được | Đợt 6 |
+| 4 | Thuê máy chủ luôn bật khi mở công khai? | Có | Đợt 6 |

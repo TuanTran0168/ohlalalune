@@ -1,0 +1,31 @@
+# Infrastructure
+
+Everything the services need but we did not write. One folder each; the root
+[`docker-compose-local.yaml`](../docker-compose-local.yaml) puts them together
+with the services.
+
+| Folder | What it is | What it holds here | Kept after a restart |
+|---|---|---|---|
+| [`postgres`](postgres/docker-compose-local.yaml) | PostgreSQL 17 | The truth: shows, tables, song requests, who heard what | Yes, volume `postgres-data` |
+| [`redis`](redis/docker-compose-local.yaml) | Redis 7.4 | The passing moment: gestures, who is online, rate limits | No, on purpose |
+| [`kafka`](kafka/docker-compose-local.yaml) | Kafka 4.1, one broker, no ZooKeeper | The latest state of every show, and events between the services | Yes, volume `kafka-data` |
+| [`livekit`](livekit) | LiveKit | Voice between people at one table | Nothing to keep |
+| [`proxy`](proxy/Caddyfile) | Caddy | One address for the lounge, the API and the WebSocket | Nothing to keep |
+| [`observability`](observability) | Prometheus and Grafana | Numbers and one dashboard; started by `run.sh observe` | No |
+
+The database schema is not here: it belongs to the only service that may use the
+database, in
+[`director-service/internal/adapters/postgres/migrations`](../services/director-service/internal/adapters/postgres/migrations).
+The Kafka topics are created by the Director from
+[`contracts`](../contracts/README.md).
+
+## Look inside
+
+Addresses for a database client are `localhost` with the ports, name and password
+of [`.env.local`](../.env.local). Or without installing anything:
+
+```sh
+docker exec -it ohlalalune-local-postgres-1 psql -U ohlalalune -d ohlalalune
+docker exec -it ohlalalune-local-redis-1 redis-cli
+docker exec -it ohlalalune-local-kafka-1 bash -c "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"
+```

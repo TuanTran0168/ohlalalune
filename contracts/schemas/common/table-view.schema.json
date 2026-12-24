@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/common/table-view.schema.json",
+  "title": "TableView",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tableId",
+    "tableNumber",
+    "position",
+    "seats"
+  ],
+  "properties": {
+    "tableId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tableNumber": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "position": {
+      "type": "string",
+      "enum": [
+        "near_stage",
+        "middle",
+        "bar_counter"
+      ]
+    },
+    "seats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "chairNumber",
+          "guestId",
+          "displayName"
+        ],
+        "properties": {
+          "chairNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "guestId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          }
+        }
+      },
+      "maxItems": 4
+    }
+  }
+}

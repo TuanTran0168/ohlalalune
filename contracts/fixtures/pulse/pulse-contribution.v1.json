@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "instanceId": "realtime-1",
+  "showId": "0194a1f0-0000-7000-8000-000000000001",
+  "sentAtMilliseconds": 1800106200000,
+  "gestures": {
+    "clap": {
+      "count": 14,
+      "activeGuests": 0
+    },
+    "phone_light": {
+      "count": 0,
+      "activeGuests": 22
+    }
+  },
+  "tableGestures": [
+    {
+      "tableId": "0194a1f0-0000-7000-8000-0000000000b1",
+      "key": "clink_glass",
+      "guestId": "0194a1f0-0000-7000-8000-0000000000a2",
+      "displayName": "Mây"
+    }
+  ]
+}

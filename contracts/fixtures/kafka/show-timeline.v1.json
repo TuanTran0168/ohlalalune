@@ -1,0 +1,133 @@
+{
+  "messageId": "0194a1f0-0000-7000-8000-0000000000c1",
+  "schemaVersion": 1,
+  "occurredAtMilliseconds": 1800106200000,
+  "data": {
+    "showId": "0194a1f0-0000-7000-8000-000000000001",
+    "revision": 7,
+    "title": "Đêm trên bến trăng",
+    "status": "scheduled",
+    "mode": "once",
+    "sceneryKeys": [
+      "moonlit_wharf"
+    ],
+    "scenes": {
+      "moonlit_wharf": {
+        "weather": {
+          "kind": "mist",
+          "intensity": 0.35
+        },
+        "moon": {
+          "phase": 0.27,
+          "altitude": 0.62
+        },
+        "costumeKey": "ivory_ao_dai",
+        "flowerKey": "white_lotus",
+        "ambienceKey": "river_night",
+        "accentColor": "#ffd9a0",
+        "crowdSeed": 482113
+      }
+    },
+    "doorsOpenAtMilliseconds": 1800105000000,
+    "startsAtMilliseconds": 1800106200000,
+    "totalDurationMilliseconds": 517000,
+    "segments": [
+      {
+        "id": "s1",
+        "kind": "blackout",
+        "offsetMilliseconds": 0,
+        "durationMilliseconds": 4000
+      },
+      {
+        "id": "s2",
+        "kind": "walk_on",
+        "offsetMilliseconds": 4000,
+        "durationMilliseconds": 6000,
+        "caption": "Chào mừng bạn đến với đêm nay."
+      },
+      {
+        "id": "s3",
+        "kind": "song",
+        "offsetMilliseconds": 10000,
+        "durationMilliseconds": 245000,
+        "performanceId": "p1",
+        "stagingMode": "big_screen"
+      },
+      {
+        "id": "s4",
+        "kind": "interlude",
+        "offsetMilliseconds": 255000,
+        "durationMilliseconds": 12000
+      },
+      {
+        "id": "s5",
+        "kind": "song",
+        "offsetMilliseconds": 267000,
+        "durationMilliseconds": 230000,
+        "performanceId": "p2",
+        "stagingMode": "singer_solo",
+        "isRequestSlot": true
+      },
+      {
+        "id": "s6",
+        "kind": "finale",
+        "offsetMilliseconds": 497000,
+        "durationMilliseconds": 20000
+      }
+    ],
+    "performances": {
+      "p1": {
+        "title": "Bài thứ nhất",
+        "artist": "",
+        "source": {
+          "kind": "youtube",
+          "videoId": "dQw4w9WgXcQ",
+          "startMilliseconds": 0
+        },
+        "beatsPerMinute": 72,
+        "fallbackStagingMode": "band_interlude",
+        "lighting": [
+          {
+            "atMilliseconds": 0,
+            "colors": [
+              "#ff9a5c",
+              "#b3202e"
+            ],
+            "intensity": 0.6,
+            "pulseMilliseconds": 833
+          },
+          {
+            "atMilliseconds": 92000,
+            "colors": [
+              "#ffd9a0",
+              "#b3202e"
+            ],
+            "intensity": 0.9,
+            "pulseMilliseconds": 833
+          }
+        ]
+      },
+      "p2": {
+        "title": "Điệu bolero dưới trăng",
+        "artist": "Ban nhạc nhà",
+        "source": {
+          "kind": "synthesized",
+          "arrangementKey": "moon_bolero"
+        },
+        "beatsPerMinute": 90,
+        "fallbackStagingMode": "band_interlude",
+        "lighting": [
+          {
+            "atMilliseconds": 0,
+            "colors": [
+              "#7fa6ff",
+              "#2b3f8f"
+            ],
+            "intensity": 0.5,
+            "pulseMilliseconds": 667
+          }
+        ]
+      }
+    }
+  }
+}

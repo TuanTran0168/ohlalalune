@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/common/stage-cue.schema.json",
+  "title": "StageCue",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "order",
+    "sceneryKey",
+    "current"
+  ],
+  "properties": {
+    "order": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "sceneryKey": {
+      "type": "string",
+      "enum": [
+        "velvet_room",
+        "moonlit_wharf",
+        "pine_hill",
+        "rainy_rooftop",
+        "lantern_porch",
+        "jazz_cellar"
+      ]
+    },
+    "current": {
+      "$ref": "#/$defs/segment"
+    },
+    "next": {
+      "$ref": "#/$defs/segment"
+    }
+  },
+  "$defs": {
+    "segment": {
+      "title": "CueSegment",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "segmentId",
+        "kind",
+        "startsAtMilliseconds"
+      ],
+      "properties": {
+        "segmentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "closed",
+            "waiting",
+            "blackout",
+            "walk_on",
+            "song",
+            "interlude",
+            "finale",
+            "finished",
+            "cancelled"
+          ]
+        },
+        "startsAtMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endsAtMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "performanceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stagingMode": {
+          "type": "string",
+          "enum": [
+            "big_screen",
+            "singer_beside_screen",
+            "singer_solo",
+            "blended_video",
+            "band_interlude"
+          ]
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

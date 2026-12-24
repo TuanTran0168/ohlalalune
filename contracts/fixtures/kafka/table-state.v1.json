@@ -1,0 +1,25 @@
+{
+  "messageId": "0194a1f0-0000-7000-8000-0000000000c1",
+  "schemaVersion": 1,
+  "occurredAtMilliseconds": 1800106200000,
+  "data": {
+    "showId": "0194a1f0-0000-7000-8000-000000000001",
+    "tableId": "0194a1f0-0000-7000-8000-0000000000b1",
+    "revision": 3,
+    "tableNumber": 7,
+    "position": "near_stage",
+    "areaId": "area-1",
+    "seats": [
+      {
+        "chairNumber": 1,
+        "guestId": "0194a1f0-0000-7000-8000-0000000000a1",
+        "displayName": "Trăng"
+      },
+      {
+        "chairNumber": 3,
+        "guestId": "0194a1f0-0000-7000-8000-0000000000a2",
+        "displayName": "Mây"
+      }
+    ]
+  }
+}

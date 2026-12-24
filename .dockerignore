@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.next
+**/target
+**/bin
+**/test-results
+**/playwright-report
+demos
+agent-system
+.env*

@@ -1,0 +1,276 @@
+import type { Scene } from "@ohlalalune/contracts";
+
+import { Brush, createLayer, type Paint } from "@/drawing/brush";
+import { mix, WHITE } from "@/drawing/color";
+import { clamp, smooth } from "@/drawing/numbers";
+import { createRandom } from "@/drawing/random";
+import { drawBand } from "@/performers/band";
+import { drawSinger } from "@/performers/singer";
+import { findScenery, type SceneryKey } from "@/sceneries";
+import type { Canvas, Scenery } from "@/sceneries/scenery";
+import { paintSign } from "@/sceneries/sign";
+
+import { Audience } from "./audience";
+import { BlendedVideo } from "./blendedVideo";
+import { Flowers } from "./flowers";
+import type { Frame } from "./frame";
+import { type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
+import type { Mood } from "./mood";
+import { drawOwnTable, type OwnTable } from "./ownTable";
+import { drawBeams, drawFloor, drawHouseLight, drawLamps, drawLip } from "./stageFloor";
+import { drawWeather } from "./weather";
+
+const MAXIMUM_PIXEL_RATIO = 2;
+const REFLECTION_STRIP = 3;
+const ENTRANCE_ZOOM = 3.2;
+
+export interface Place {
+  sceneryKey: SceneryKey;
+  scene: Scene;
+}
+
+export interface RoomPicture {
+  mood: Mood;
+  places: StagePlaces;
+  seconds: number;
+  ownTable: OwnTable;
+  /** Darkness over the whole room, from 0 to 1. The player is never covered. */
+  veil: number;
+  /** A framed screen is waiting for the player, or a recording is blended in. */
+  isScreenVisible: boolean;
+  blendedVideo: HTMLVideoElement | null;
+}
+
+/** Draws one place. It knows nothing about shows, sockets or React. */
+export class RoomPainter {
+  readonly flowers = new Flowers();
+  layout: Layout = layOut(1, 1);
+
+  private readonly paint: Paint;
+  private readonly brush: Brush;
+  private readonly audience = new Audience();
+  private readonly blendedVideo = new BlendedVideo();
+  private readonly isMotionReduced = matchMedia("(prefers-reduced-motion: reduce)");
+  private place: Place | null = null;
+  private pixelRatio = 1;
+  private layers: {
+    backdrop: HTMLCanvasElement;
+    foreground: HTMLCanvasElement | null;
+    entrance: HTMLCanvasElement;
+    vignette: HTMLCanvasElement;
+  } | null = null;
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    const paint = canvas.getContext("2d", { alpha: false });
+    if (!paint) throw new Error("this browser cannot draw");
+    this.paint = paint;
+    this.brush = new Brush(paint);
+  }
+
+  resize(width: number, height: number): void {
+    this.pixelRatio = Math.min(devicePixelRatio || 1, MAXIMUM_PIXEL_RATIO);
+    this.canvas.width = Math.round(width * this.pixelRatio);
+    this.canvas.height = Math.round(height * this.pixelRatio);
+    this.layout = layOut(width, height);
+    this.paintLayers();
+  }
+
+  /** Returns true when the guest arrives somewhere else. */
+  moveTo(place: Place): boolean {
+    if (this.place?.sceneryKey === place.sceneryKey && this.place.scene.crowdSeed === place.scene.crowdSeed) return false;
+    this.place = place;
+    this.paintLayers();
+    return true;
+  }
+
+  drawRoom(picture: RoomPicture): void {
+    if (!this.place || !this.layers) return;
+    const scenery = findScenery(this.place.sceneryKey);
+    const frame = this.frame(picture, this.place.scene);
+    const { brush, paint } = this;
+    const { centerX, halfStage, height, singerSize, stageY, usable, width } = this.layout;
+    const { mood, places } = picture;
+
+    this.reset();
+    paint.fillStyle = scenery.ground;
+    paint.fillRect(0, 0, width, height);
+    paint.globalAlpha = clamp(scenery.backdropGlow + mood.house * 0.34 + mood.stage * 0.4, 0, 1);
+    paint.drawImage(this.layers.backdrop, 0, 0, width, stageY + 4);
+    paint.globalAlpha = 1;
+    scenery.drawProps?.(frame);
+    drawFloor(frame, scenery.floor);
+    drawBeams(frame);
+    if (places.band) drawBand(frame, places.band.size);
+    if (picture.isScreenVisible && places.screen) this.drawScreen(frame, scenery, places.screen, picture.blendedVideo);
+    if (places.singer && mood.singer > 0.01) {
+      const { size, x } = places.singer;
+      const walked = x + (1 - smooth(mood.walk)) * halfStage * 1.05;
+      drawSinger(frame, walked - size * 0.05, stageY + usable * 0.012, size);
+      brush.addLight(() => {
+        brush.beam(
+          centerX + halfStage * 0.2,
+          0,
+          walked,
+          stageY + 6,
+          singerSize * 0.34,
+          mix(mood.light, WHITE, 0.55),
+          0.3 * mood.spot,
+        );
+        brush.glow(
+          walked,
+          stageY - size * 0.62,
+          size * 0.5,
+          size * 0.6,
+          mix(mood.light, WHITE, 0.3),
+          0.2 * mood.spot * mood.singer,
+        );
+      });
+    }
+    this.flowers.draw(frame);
+    drawWeather(frame);
+    if (this.layers.foreground) {
+      paint.globalAlpha = clamp(0.18 + scenery.backdropGlow + mood.house * 0.5 + mood.stage * 0.5, 0, 1);
+      paint.drawImage(this.layers.foreground, 0, 0, width, stageY);
+      paint.globalAlpha = 1;
+    }
+    drawLamps(frame);
+    drawLip(frame, scenery.floor, scenery.ground);
+    drawHouseLight(frame, scenery.houseLight);
+    this.audience.draw(frame);
+    drawOwnTable(frame, picture.ownTable, scenery.ground);
+    paint.drawImage(this.layers.vignette, 0, 0, width, height);
+    this.drawVeil(picture.veil);
+  }
+
+  /** `progress` goes from standing outside (0) to walking in (1). */
+  drawEntrance(seconds: number, progress: number, veil: number): void {
+    if (!this.place || !this.layers) return;
+    const { height, width } = this.layout;
+    const { entrance, ground: dark } = findScenery(this.place.sceneryKey);
+    const { paint } = this;
+    const ground = height * entrance.ground;
+    const isStill = this.isMotionReduced.matches;
+    const walked = smooth(progress);
+    const zoom = isStill ? 1 : 1 + walked * walked * (ENTRANCE_ZOOM - 1);
+    const focusY = ground * 0.8;
+
+    this.reset();
+    paint.fillStyle = dark;
+    paint.fillRect(0, 0, width, height);
+    paint.save();
+    paint.translate(width / 2, focusY + (height / 2 - focusY) * walked);
+    paint.scale(zoom, zoom);
+    paint.translate(-width / 2, -focusY);
+    paint.drawImage(this.layers.entrance, 0, 0, width, ground);
+    this.drawReflection(this.layers.entrance, ground, isStill ? 0 : seconds);
+    paint.restore();
+    this.drawVeil(veil);
+  }
+
+  private frame({ mood, places, seconds }: RoomPicture, scene: Scene): Frame {
+    const isMotionReduced = this.isMotionReduced.matches;
+    return {
+      brush: this.brush,
+      layout: this.layout,
+      places,
+      scene,
+      mood,
+      seconds,
+      drift: isMotionReduced ? 0 : seconds,
+      isMotionReduced,
+    };
+  }
+
+  private drawScreen(frame: Frame, scenery: Scenery, screen: Rectangle, video: HTMLVideoElement | null): void {
+    if (video) {
+      this.blendedVideo.draw(frame, video, screen);
+      return;
+    }
+    scenery.drawScreenFrame(frame, screen);
+    this.paint.fillStyle = "#050305";
+    this.paint.fillRect(screen.x, screen.y, screen.width, screen.height);
+  }
+
+  private drawVeil(veil: number): void {
+    if (veil <= 0.002) return;
+    this.paint.fillStyle = `rgba(7,2,4,${clamp(veil, 0, 1).toFixed(3)})`;
+    this.paint.fillRect(0, 0, this.layout.width, this.layout.height);
+  }
+
+  /** The wet ground mirrors the entrance in strips that shift slowly. */
+  private drawReflection(source: HTMLCanvasElement, ground: number, seconds: number): void {
+    const { height, width } = this.layout;
+    const { paint } = this;
+    const strips = Math.ceil((height - ground) / REFLECTION_STRIP);
+    const strip = (height - ground) / strips;
+    const scale = source.height / ground;
+    for (let index = 0; index < strips; index += 1) {
+      const sourceY = ground - (index + 1) * strip * 1.25;
+      if (sourceY < 0) break;
+      const offset = seconds ? Math.sin(seconds * 1.7 + index * 0.32) * (0.6 + (index / strips) * 7) : 0;
+      paint.globalAlpha = 0.5 * (1 - index / strips);
+      paint.drawImage(
+        source,
+        0,
+        sourceY * scale,
+        source.width,
+        strip * 1.25 * scale,
+        offset,
+        ground + index * strip,
+        width,
+        strip + 1,
+      );
+    }
+    paint.globalAlpha = 1;
+    paint.fillStyle = "#050a0b";
+    paint.fillRect(0, ground - 1, width, 4);
+  }
+
+  private reset(): void {
+    this.paint.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    this.paint.globalAlpha = 1;
+    this.paint.globalCompositeOperation = "source-over";
+  }
+
+  private paintLayers(): void {
+    if (!this.place || this.layout.width <= 1) return;
+    const { height, stageY, width } = this.layout;
+    const { scene, sceneryKey } = this.place;
+    const scenery = findScenery(sceneryKey);
+    const paintLayer = (layerHeight: number, draw: (canvas: Canvas) => void) => {
+      const { canvas, paint } = createLayer(width, layerHeight, this.pixelRatio);
+      draw({ paint, layout: this.layout, scene, random: createRandom(scene.crowdSeed) });
+      return canvas;
+    };
+    const { paintForeground } = scenery;
+    this.layers = {
+      backdrop: paintLayer(stageY + 4, scenery.paintBackdrop),
+      foreground: paintForeground ? paintLayer(stageY, paintForeground) : null,
+      entrance: paintLayer(height * scenery.entrance.ground, (canvas) => {
+        scenery.entrance.paint(canvas);
+        paintSign(canvas, scenery.entrance.sign);
+      }),
+      vignette: this.paintVignette(),
+    };
+    this.audience.seat(this.layout, scene.crowdSeed);
+  }
+
+  private paintVignette(): HTMLCanvasElement {
+    const { height, width } = this.layout;
+    const { canvas, paint } = createLayer(width, height, 0.5);
+    const y = height * 0.45;
+    const shade = paint.createRadialGradient(
+      width / 2,
+      y,
+      Math.min(width, height) * 0.3,
+      width / 2,
+      y,
+      Math.max(width, height) * 0.75,
+    );
+    shade.addColorStop(0, "#0000");
+    shade.addColorStop(1, "#070204d9");
+    paint.fillStyle = shade;
+    paint.fillRect(0, 0, width, height);
+    return canvas;
+  }
+}

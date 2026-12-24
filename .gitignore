@@ -32,3 +32,25 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Local environment files; the committed .env.local holds local-only defaults
+.env.*
+!.env.example
+!.env.local
+
+# Node / Next.js
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# Rust
+target/
+
+# Go build output
+bin/
+
+# Test and measurement output
+test-results/
+playwright-report/
+tools/load-test/results/

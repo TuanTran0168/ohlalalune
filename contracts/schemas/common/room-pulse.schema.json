@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/common/room-pulse.schema.json",
+  "title": "RoomPulse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "gestures"
+  ],
+  "properties": {
+    "audienceCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "gestures": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "clap",
+          "cheer",
+          "phone_light",
+          "sway",
+          "toss_flower",
+          "raise_glass",
+          "clink_glass"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "share": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "burst": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/redis/archived-chat.v1.schema.json",
+  "title": "ArchivedChat",
+  "description": "Written by the realtime service for 30 minutes, so that a report never depends on what the reporter claims to have seen.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "showId",
+    "entry"
+  ],
+  "properties": {
+    "showId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entry": {
+      "$ref": "../common/chat-entry.schema.json"
+    }
+  }
+}

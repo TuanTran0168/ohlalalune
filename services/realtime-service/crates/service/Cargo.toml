@@ -1,0 +1,19 @@
+[package]
+name = "realtime-service"
+description = "Reads the configuration and connects the parts."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+ohlalalune-shared.workspace = true
+realtime-adapters.workspace = true
+realtime-application.workspace = true
+realtime-domain.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

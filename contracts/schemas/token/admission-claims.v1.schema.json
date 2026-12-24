@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/token/admission-claims.v1.schema.json",
+  "title": "AdmissionClaims",
+  "description": "Claims of the EdDSA token a guest shows to the realtime service. The header carries the key id as kid.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "aud",
+    "sub",
+    "iat",
+    "exp",
+    "showId",
+    "displayName",
+    "areaId",
+    "canChat"
+  ],
+  "properties": {
+    "aud": {
+      "const": "ohlalalune-realtime"
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "showId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+    },
+    "areaId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "canChat": {
+      "type": "boolean"
+    }
+  }
+}

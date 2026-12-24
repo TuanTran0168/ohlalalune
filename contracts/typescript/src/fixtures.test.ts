@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { Ajv2020 } from "ajv/dist/2020.js";
+
+const contracts = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const readJson = (path: string) => JSON.parse(readFileSync(join(contracts, path), "utf8"));
+const ajv = new Ajv2020({ strict: false });
+for (const folder of ["common", "websocket", "kafka", "pulse"])
+  for (const file of readdirSync(join(contracts, "schemas", folder))) ajv.addSchema(readJson(`schemas/${folder}/${file}`));
+
+const schemaOf = (path: string) => {
+  const validate = ajv.getSchema(`https://ohlalalune.local/contracts/${path}.schema.json`);
+  assert.ok(validate, `schema ${path} is missing`);
+  return validate;
+};
+
+for (const [fixture, schema] of [
+  ["websocket/client-messages.v1", "websocket/client-message.v1"],
+  ["websocket/server-messages.v1", "websocket/server-message.v1"],
+] as const) {
+  test(`${fixture} matches its schema and covers every message type`, () => {
+    const messages = readJson(`fixtures/${fixture}.json`) as { type: string }[];
+    const validate = schemaOf(schema);
+    for (const message of messages) assert.ok(validate(message), `${message.type}: ${ajv.errorsText(validate.errors)}`);
+    const declared = readJson(`schemas/${schema}.schema.json`).oneOf.map((variant: { properties: { type: { const: string } } }) => variant.properties.type.const);
+    assert.deepEqual(new Set(messages.map((message) => message.type)), new Set(declared));
+  });
+}
+
+test("the gesture catalogue and the schema name the same gestures", () => {
+  const catalogue = readJson("gestures.json").gestures.map((gesture: { key: string }) => gesture.key);
+  const pulse = readJson("schemas/common/room-pulse.schema.json");
+  assert.deepEqual(catalogue, pulse.properties.gestures.propertyNames.enum);
+});
+
+test("the scenery catalogue and the schema name the same sceneries", () => {
+  const catalogue = readJson("sceneries.json").sceneries.map((scenery: { key: string }) => scenery.key);
+  assert.deepEqual(catalogue, readJson("schemas/common/timeline.schema.json").properties.sceneryKeys.items.enum);
+});

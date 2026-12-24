@@ -1,0 +1,11 @@
+services:
+  redis:
+    image: redis:7.4-alpine
+    # Nothing in Redis has to survive a restart, so nothing is written to disk.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-ttl"]
+    ports: ["127.0.0.1:${REDIS_PORT}:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

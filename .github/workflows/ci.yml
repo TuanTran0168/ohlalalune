@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# This repository uses SHA-256 commit names, which actions/checkout reads from v6.0.3 on.
+jobs:
+  contracts:
+    name: Contracts (Go, Rust, TypeScript, OpenAPI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v5
+        with: { go-version-file: contracts/go/go.mod, cache-dependency-path: contracts/go/go.sum }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: go vet ./... && go test ./...
+        working-directory: contracts/go
+      - run: cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
+        working-directory: contracts/rust
+      - run: npm ci && npm run check && npm run typecheck && npm test
+        working-directory: contracts/typescript
+      - run: npx --yes @redocly/cli@2.20.0 lint contracts/openapi.yaml
+
+  shared:
+    name: Shared (Go, Rust)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v5
+        with: { go-version-file: shared/go/go.mod, cache: false }
+      - run: test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
+        working-directory: shared/go
+      - run: cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
+        working-directory: shared/rust
+
+  director:
+    name: Director (layers, lint, race, integration)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: services/director-service } }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: test, POSTGRES_PASSWORD: test, POSTGRES_DB: test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready --username test" --health-interval 2s --health-retries 30
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+      kafka:
+        image: apache/kafka:4.1.0
+        ports: ["9092:9092"]
+    env:
+      TEST_DATABASE_URL: postgres://test:test@localhost:5432/test
+      TEST_REDIS_URL: redis://localhost:6379
+      TEST_KAFKA_BROKERS: localhost:9092
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v5
+        with: { go-version-file: services/director-service/go.mod, cache-dependency-path: services/director-service/go.sum }
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
+      # The layer rules of .golangci.yaml are part of the design, not of taste.
+      - uses: golangci/golangci-lint-action@v8
+        with: { version: v2.16, working-directory: services/director-service }
+      - run: go mod verify
+      - run: go test -race ./...
+      - run: go run ./cmd/stage-manager check-programme ../../programmes/*.yaml ../../tools/*/*.yaml ../../apps/ohlalalune-lounge/tests/stack/*.yaml
+
+  realtime:
+    name: Realtime (lint, integration)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: services/realtime-service } }
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+      kafka:
+        image: apache/kafka:4.1.0
+        ports: ["9092:9092"]
+    env:
+      TEST_REDIS_URL: redis://localhost:6379
+      TEST_KAFKA_BROKERS: localhost:9092
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: services/realtime-service }
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  lounge:
+    name: Lounge (types, lint, unit, browser)
+    # Playwright supports only named releases; `latest` moved on before it did.
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: apps/ohlalalune-lounge } }
+    env: { NEXT_TELEMETRY_DISABLED: "1" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/ohlalalune-lounge/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      # The first also writes next-env.d.ts, which the type check needs.
+      - run: npm run build
+      - run: npm run typecheck && npm run lint && npm run format:check && npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-tests, path: apps/ohlalalune-lounge/playwright-report }
+
+  tools:
+    name: Compose file and tools
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v5
+        with: { go-version-file: tools/load-test/go.mod, cache-dependency-path: tools/load-test/go.sum }
+      - run: docker compose --env-file .env.local -f docker-compose-local.yaml --profile observability config --quiet
+      - run: test -z "$(gofmt -l .)" && go vet ./...
+        working-directory: tools/load-test
+      - run: for script in tools/*/*.mjs demos/*/*.mjs; do node --check "$script"; done
+
+  images:
+    name: Production images
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        path: [services/director-service, services/realtime-service, apps/ohlalalune-lounge]
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f ${{ matrix.path }}/Dockerfile.prod .

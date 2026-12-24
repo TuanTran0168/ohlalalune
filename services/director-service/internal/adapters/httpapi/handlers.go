@@ -1,0 +1,374 @@
+package httpapi
+
+import (
+	"net"
+	"net/http"
+	"slices"
+	"time"
+
+	contracts "github.com/TuanTran0168/ohlalalune/contracts/go"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/contractmapping"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+)
+
+const (
+	cookieName = "ohlalalune_guest"
+	// secureCookieName uses a prefix with which browsers refuse the cookie when
+	// it was not set over HTTPS by this exact host.
+	secureCookieName = "__Host-ohlalalune_guest"
+	cookieLifetime   = 365 * 24 * time.Hour
+)
+
+func (api *API) cookieName() string {
+	if api.settings.IsSecure {
+		return secureCookieName
+	}
+	return cookieName
+}
+
+func (api *API) sessionSecret(request *http.Request) string {
+	cookie, err := request.Cookie(api.cookieName())
+	if err != nil {
+		return ""
+	}
+	return cookie.Value
+}
+
+func (api *API) networkAddress(request *http.Request) string {
+	if address := request.Header.Get("X-Real-IP"); api.settings.TrustsProxyHeaders && address != "" {
+		return address
+	}
+	host, _, err := net.SplitHostPort(request.RemoteAddr)
+	if err != nil {
+		return request.RemoteAddr
+	}
+	return host
+}
+
+func (api *API) openGuestSession(response http.ResponseWriter, request *http.Request) error {
+	body, err := readJSON[struct {
+		DisplayName    string `json:"displayName"`
+		InvitationCode string `json:"invitationCode"`
+	}](request)
+	if err != nil {
+		return err
+	}
+	visitor, secret, err := api.useCases.Sessions.Open(request.Context(), api.sessionSecret(request), body.DisplayName, body.InvitationCode, api.networkAddress(request))
+	if err != nil {
+		return err
+	}
+	http.SetCookie(response, &http.Cookie{
+		Name: api.cookieName(), Value: secret, Path: "/", MaxAge: int(cookieLifetime.Seconds()),
+		HttpOnly: true, Secure: api.settings.IsSecure, SameSite: http.SameSiteLaxMode,
+	})
+	return writeJSON(response, http.StatusOK, struct {
+		GuestID     string `json:"guestId"`
+		DisplayName string `json:"displayName"`
+		CanChat     bool   `json:"canChat"`
+	}{visitor.ID, visitor.DisplayName, api.useCases.Eligibility.MayTalk(visitor)})
+}
+
+type showSummary struct {
+	ShowID                  string   `json:"showId"`
+	Title                   string   `json:"title"`
+	Mode                    string   `json:"mode"`
+	SceneryKey              string   `json:"sceneryKey"`
+	AccentColor             string   `json:"accentColor"`
+	DoorsOpenAtMilliseconds int64    `json:"doorsOpenAtMilliseconds"`
+	StartsAtMilliseconds    int64    `json:"startsAtMilliseconds"`
+	DurationMilliseconds    int64    `json:"durationMilliseconds"`
+	SongTitles              []string `json:"songTitles"`
+}
+
+func summarise(timeline show.Timeline, now time.Time) showSummary {
+	sceneryKey := timeline.Resolve(now).SceneryKey
+	summary := showSummary{
+		ShowID: timeline.ShowID, Title: timeline.Title, Mode: string(timeline.Mode),
+		SceneryKey: sceneryKey, AccentColor: timeline.Scenes[sceneryKey].AccentColor,
+		DoorsOpenAtMilliseconds: timeline.DoorsOpenAt.UnixMilli(), StartsAtMilliseconds: timeline.StartsAt.UnixMilli(),
+		DurationMilliseconds: timeline.TotalDuration().Milliseconds(), SongTitles: []string{},
+	}
+	for _, segment := range timeline.Segments {
+		if segment.Kind == show.SegmentSong && !segment.IsRequestSlot {
+			summary.SongTitles = append(summary.SongTitles, timeline.Performances[segment.PerformanceID].Title)
+		}
+	}
+	return summary
+}
+
+func (api *API) listShows(response http.ResponseWriter, request *http.Request) error {
+	timelines, err := api.useCases.Shows.List(request.Context())
+	if err != nil {
+		return err
+	}
+	now := api.useCases.Clock.Now()
+	summaries := make([]showSummary, len(timelines))
+	for index, timeline := range timelines {
+		summaries[index] = summarise(timeline, now)
+	}
+	return writeJSON(response, http.StatusOK, struct {
+		ServerTimeMilliseconds int64         `json:"serverTimeMilliseconds"`
+		Shows                  []showSummary `json:"shows"`
+	}{now.UnixMilli(), summaries})
+}
+
+func (api *API) readStage(response http.ResponseWriter, request *http.Request) error {
+	timeline, cue, err := api.useCases.Shows.Stage(request.Context(), request.PathValue("showId"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusOK, struct {
+		ServerTimeMilliseconds int64                  `json:"serverTimeMilliseconds"`
+		Cue                    contracts.StageCue     `json:"cue"`
+		Content                contracts.StageContent `json:"content"`
+	}{api.useCases.Clock.Now().UnixMilli(), contractmapping.Cue(cue), contractmapping.Content(timeline)})
+}
+
+func (api *API) downloadCalendar(response http.ResponseWriter, request *http.Request) error {
+	timeline, _, err := api.useCases.Shows.Stage(request.Context(), request.PathValue("showId"))
+	if err != nil {
+		return err
+	}
+	response.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+	response.Header().Set("Content-Disposition", `attachment; filename="ohlalalune.ics"`)
+	_, _ = response.Write([]byte(calendar(timeline, api.useCases.Clock.Now())))
+	return nil
+}
+
+func (api *API) admitGuest(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	admission, token, err := api.useCases.Admissions.Execute(request.Context(), visitor, request.PathValue("showId"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusOK, struct {
+		AdmissionToken        string `json:"admissionToken"`
+		ExpiresAtMilliseconds int64  `json:"expiresAtMilliseconds"`
+		CanChat               bool   `json:"canChat"`
+	}{token, admission.ExpiresAt.UnixMilli(), admission.CanChat})
+}
+
+type tableBody struct {
+	ShowID      string           `json:"showId"`
+	TableID     string           `json:"tableId"`
+	TableNumber int              `json:"tableNumber"`
+	Position    string           `json:"position"`
+	InviteCode  string           `json:"inviteCode"`
+	Seats       []contracts.Seat `json:"seats"`
+}
+
+func tableBodyOf(table seating.Table) tableBody {
+	return tableBody{table.ShowID, table.ID, table.Number, string(table.Position), table.InviteCode, contractmapping.Seats(table.Seats)}
+}
+
+func (api *API) openTable(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	body, err := readJSON[struct {
+		Position string `json:"position"`
+	}](request)
+	if err != nil {
+		return err
+	}
+	table, err := api.useCases.Tables.Open(request.Context(), visitor, request.PathValue("showId"), body.Position)
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusCreated, tableBodyOf(table))
+}
+
+func (api *API) readInvitation(response http.ResponseWriter, request *http.Request) error {
+	table, err := api.useCases.Tables.FindByInvitation(request.Context(), api.networkAddress(request), request.PathValue("inviteCode"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusOK, tableBodyOf(table))
+}
+
+func (api *API) takeSeat(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	body, err := readJSON[struct {
+		InviteCode  string `json:"inviteCode"`
+		ChairNumber int    `json:"chairNumber"`
+	}](request)
+	if err != nil {
+		return err
+	}
+	table, err := api.useCases.Tables.TakeSeat(request.Context(), visitor, request.PathValue("tableId"), body.InviteCode, body.ChairNumber)
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusOK, tableBodyOf(table))
+}
+
+func (api *API) leaveSeat(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	if err := api.useCases.Tables.LeaveSeat(request.Context(), visitor, request.PathValue("tableId")); err != nil {
+		return err
+	}
+	writeNothing(response)
+	return nil
+}
+
+func (api *API) openVoice(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	if api.useCases.Voice == nil {
+		return application.ErrVoiceUnavailable
+	}
+	access, err := api.useCases.Voice.IssueAccess(request.Context(), visitor, request.PathValue("tableId"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusOK, struct {
+		URL                   string `json:"url"`
+		Token                 string `json:"token"`
+		ExpiresAtMilliseconds int64  `json:"expiresAtMilliseconds"`
+	}{access.URL, access.Token, access.ExpiresAt.UnixMilli()})
+}
+
+type requestableSong struct {
+	PerformanceID string `json:"performanceId"`
+	Title         string `json:"title"`
+	Artist        string `json:"artist"`
+	RequestCount  int    `json:"requestCount"`
+}
+
+func (api *API) readRequestBook(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	book, err := api.useCases.Requests.Book(request.Context(), visitor, request.PathValue("showId"))
+	if err != nil {
+		return err
+	}
+	body := struct {
+		ClosesAtMilliseconds int64             `json:"closesAtMilliseconds,omitempty"`
+		OwnPerformanceID     string            `json:"ownPerformanceId,omitempty"`
+		OwnDedicationKey     string            `json:"ownDedicationKey,omitempty"`
+		Songs                []requestableSong `json:"songs"`
+	}{Songs: []requestableSong{}}
+	if !book.ClosesAt.IsZero() {
+		body.ClosesAtMilliseconds = book.ClosesAt.UnixMilli()
+	}
+	if book.Own != nil {
+		body.OwnPerformanceID, body.OwnDedicationKey = book.Own.PerformanceID, book.Own.DedicationKey
+	}
+	for _, song := range book.Songs {
+		body.Songs = append(body.Songs, requestableSong{song.PerformanceID, song.Performance.Title, song.Performance.Artist, book.Counts[song.PerformanceID]})
+	}
+	return writeJSON(response, http.StatusOK, body)
+}
+
+func (api *API) requestSong(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	body, err := readJSON[struct {
+		PerformanceID string `json:"performanceId"`
+		DedicationKey string `json:"dedicationKey"`
+	}](request)
+	if err != nil {
+		return err
+	}
+	if err := api.useCases.Requests.Put(request.Context(), application.SongRequest{
+		ShowID: request.PathValue("showId"), GuestID: visitor.ID, PerformanceID: body.PerformanceID, DedicationKey: body.DedicationKey,
+	}); err != nil {
+		return err
+	}
+	writeNothing(response)
+	return nil
+}
+
+func (api *API) blockGuest(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	return api.setBlocked(response, request, visitor, true)
+}
+
+func (api *API) unblockGuest(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	return api.setBlocked(response, request, visitor, false)
+}
+
+func (api *API) setBlocked(response http.ResponseWriter, request *http.Request, visitor guest.Guest, isBlocked bool) error {
+	if err := api.useCases.Moderation.SetBlocked(request.Context(), visitor.ID, request.PathValue("guestId"), isBlocked); err != nil {
+		return err
+	}
+	writeNothing(response)
+	return nil
+}
+
+func (api *API) reportMessage(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	body, err := readJSON[struct {
+		ChatMessageID string `json:"chatMessageId"`
+		Reason        string `json:"reason"`
+	}](request)
+	if err != nil {
+		return err
+	}
+	if err := api.useCases.Moderation.Report(request.Context(), visitor.ID, body.ChatMessageID, body.Reason); err != nil {
+		return err
+	}
+	writeNothing(response)
+	return nil
+}
+
+type ticketStub struct {
+	ShowID               string      `json:"showId"`
+	ShowTitle            string      `json:"showTitle"`
+	StartsAtMilliseconds int64       `json:"startsAtMilliseconds"`
+	SceneryKey           string      `json:"sceneryKey"`
+	AccentColor          string      `json:"accentColor"`
+	TableNumber          int         `json:"tableNumber,omitempty"`
+	ChairNumber          int         `json:"chairNumber,omitempty"`
+	Songs                []heardSong `json:"songs"`
+}
+
+type heardSong struct {
+	Title  string `json:"title"`
+	Artist string `json:"artist"`
+}
+
+func (api *API) listTicketStubs(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	stubs, err := api.useCases.TicketStubs.ListFor(request.Context(), visitor.ID)
+	if err != nil {
+		return err
+	}
+	bodies := make([]ticketStub, len(stubs))
+	for index, stub := range stubs {
+		songs := make([]heardSong, len(stub.Songs))
+		for position, song := range stub.Songs {
+			songs[position] = heardSong(song)
+		}
+		bodies[index] = ticketStub{stub.ShowID, stub.ShowTitle, stub.StartsAt.UnixMilli(), stub.SceneryKey, stub.AccentColor, stub.TableNumber, stub.ChairNumber, songs}
+	}
+	return writeJSON(response, http.StatusOK, struct {
+		TicketStubs []ticketStub `json:"ticketStubs"`
+	}{bodies})
+}
+
+type backstageShow struct {
+	ShowID      string `json:"showId"`
+	Title       string `json:"title"`
+	Revision    int64  `json:"revision"`
+	ConductedBy string `json:"conductedBy"`
+}
+
+func (api *API) readBackstage(response http.ResponseWriter, request *http.Request) error {
+	totals, err := api.useCases.Backstage.Read(request.Context())
+	if err != nil {
+		return err
+	}
+	shows := slices.Grow([]backstageShow{}, len(totals.Shows))
+	for _, item := range totals.Shows {
+		shows = append(shows, backstageShow(item))
+	}
+	servers := slices.Grow([]contracts.InstanceStatus{}, len(totals.RealtimeServers))
+	for _, server := range totals.RealtimeServers {
+		servers = append(servers, contracts.InstanceStatus{
+			InstanceID: server.InstanceID, Connections: server.Connections, MessagesPerSecond: server.MessagesPerSec,
+			DriftP95Milliseconds: server.DriftP95.Milliseconds(), LoadLevel: server.LoadSheddingStep, ReportedAtMilliseconds: server.ReportedAt.UnixMilli(),
+		})
+	}
+	return writeJSON(response, http.StatusOK, struct {
+		MeasuredAtMilliseconds      int64                      `json:"measuredAtMilliseconds"`
+		DirectorInstance            string                     `json:"directorInstance"`
+		IsRealtimeKnown             bool                       `json:"isRealtimeKnown"`
+		OutboxBacklog               int64                      `json:"outboxBacklog"`
+		OldestUnsentMilliseconds    int64                      `json:"oldestUnsentMilliseconds"`
+		DatabaseLatencyMilliseconds float64                    `json:"databaseLatencyMilliseconds"`
+		Shows                       []backstageShow            `json:"shows"`
+		RealtimeServers             []contracts.InstanceStatus `json:"realtimeServers"`
+	}{
+		totals.MeasuredAt.UnixMilli(), totals.DirectorInstance, totals.IsRealtimeKnown, totals.OutboxBacklog,
+		totals.OldestUnsentAge.Milliseconds(), float64(totals.DatabaseLatency.Microseconds()) / 1000, shows, servers,
+	})
+}

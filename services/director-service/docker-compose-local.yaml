@@ -1,0 +1,66 @@
+x-director: &director
+  image: ohlalalune-local-director-toolchain
+  build:
+    context: .
+    dockerfile: Dockerfile.local
+  environment: &director-environment
+    DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    KAFKA_BROKERS: kafka:9092
+    REDIS_URL: redis://redis:6379
+    ADMISSION_KEY_ID: local-1
+    ADMISSION_PRIVATE_KEY_FILE: /keys/admission-private.pem
+    CHAT_ELIGIBILITY: ${CHAT_ELIGIBILITY}
+    IS_SECURE: "false"
+    TRUST_PROXY_HEADERS: "true"
+    LIVEKIT_PUBLIC_URL: ws://localhost:${LIVEKIT_PORT}
+    LIVEKIT_API_URL: http://livekit:7880
+    LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+    LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+    MEDIA_DIRECTORY: /media
+  volumes:
+    - ../..:/workspace
+    - go-modules:/go/pkg/mod
+    - go-build:/root/.cache/go-build
+    - admission-keys:/keys
+    - media:/media
+
+services:
+  # Runs once: schema, topics, the signing key and, on an empty database, the
+  # two example programmes.
+  director-prepare:
+    <<: *director
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        go build -o /tmp/ ./cmd/migrate ./cmd/stage-manager
+        /tmp/stage-manager create-admission-key --directory /keys
+        /tmp/migrate
+        /tmp/stage-manager import-programme --only-if-empty --starts-in 3m /workspace/programmes/moonlit-wharf.yaml /workspace/programmes/always-open-room.yaml
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+
+  director-1: &director-instance
+    <<: *director
+    hostname: director-1
+    restart: unless-stopped
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+    depends_on:
+      director-prepare: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  director-2:
+    <<: *director-instance
+    hostname: director-2
+
+volumes:
+  go-modules:
+  go-build:
+  admission-keys:
+  media:

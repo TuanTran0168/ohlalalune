@@ -1,0 +1,381 @@
+[
+  {
+    "type": "welcome",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "guestId": "0194a1f0-0000-7000-8000-0000000000a1",
+      "displayName": "Trăng",
+      "areaId": "area-1",
+      "cue": {
+        "order": [
+          7,
+          0,
+          2
+        ],
+        "sceneryKey": "moonlit_wharf",
+        "current": {
+          "segmentId": "s3",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106210000,
+          "endsAtMilliseconds": 1800106455000,
+          "performanceId": "p1",
+          "stagingMode": "big_screen"
+        },
+        "next": {
+          "segmentId": "s4",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106455000,
+          "endsAtMilliseconds": 1800106467000
+        }
+      },
+      "content": {
+        "showId": "0194a1f0-0000-7000-8000-000000000001",
+        "title": "Đêm trên bến trăng",
+        "mode": "once",
+        "scenes": {
+          "moonlit_wharf": {
+            "weather": {
+              "kind": "mist",
+              "intensity": 0.35
+            },
+            "moon": {
+              "phase": 0.27,
+              "altitude": 0.62
+            },
+            "costumeKey": "ivory_ao_dai",
+            "flowerKey": "white_lotus",
+            "ambienceKey": "river_night",
+            "accentColor": "#ffd9a0",
+            "crowdSeed": 482113
+          }
+        },
+        "performances": {
+          "p1": {
+            "title": "Bài thứ nhất",
+            "artist": "",
+            "source": {
+              "kind": "youtube",
+              "videoId": "dQw4w9WgXcQ",
+              "startMilliseconds": 0
+            },
+            "beatsPerMinute": 72,
+            "fallbackStagingMode": "band_interlude",
+            "lighting": [
+              {
+                "atMilliseconds": 0,
+                "colors": [
+                  "#ff9a5c",
+                  "#b3202e"
+                ],
+                "intensity": 0.6,
+                "pulseMilliseconds": 833
+              },
+              {
+                "atMilliseconds": 92000,
+                "colors": [
+                  "#ffd9a0",
+                  "#b3202e"
+                ],
+                "intensity": 0.9,
+                "pulseMilliseconds": 833
+              }
+            ]
+          },
+          "p2": {
+            "title": "Điệu bolero dưới trăng",
+            "artist": "Ban nhạc nhà",
+            "source": {
+              "kind": "synthesized",
+              "arrangementKey": "moon_bolero"
+            },
+            "beatsPerMinute": 90,
+            "fallbackStagingMode": "band_interlude",
+            "lighting": [
+              {
+                "atMilliseconds": 0,
+                "colors": [
+                  "#7fa6ff",
+                  "#2b3f8f"
+                ],
+                "intensity": 0.5,
+                "pulseMilliseconds": 667
+              }
+            ]
+          }
+        }
+      },
+      "table": {
+        "tableId": "0194a1f0-0000-7000-8000-0000000000b1",
+        "tableNumber": 7,
+        "position": "near_stage",
+        "seats": [
+          {
+            "chairNumber": 1,
+            "guestId": "0194a1f0-0000-7000-8000-0000000000a1",
+            "displayName": "Trăng"
+          },
+          {
+            "chairNumber": 3,
+            "guestId": "0194a1f0-0000-7000-8000-0000000000a2",
+            "displayName": "Mây"
+          }
+        ]
+      },
+      "pulse": {
+        "audienceCount": 54,
+        "gestures": {
+          "clap": {
+            "rate": 0.7
+          },
+          "phone_light": {
+            "share": 0.4
+          },
+          "toss_flower": {
+            "burst": 3
+          }
+        }
+      },
+      "recentChat": [
+        {
+          "chatMessageId": "0194a1f0-0000-7000-8000-0000000000c1",
+          "scope": "area",
+          "guestId": "0194a1f0-0000-7000-8000-0000000000a1",
+          "displayName": "Trăng",
+          "text": "Bài này hay quá",
+          "sentAtMilliseconds": 1800106220000
+        }
+      ],
+      "canChat": true,
+      "reportIntervalMilliseconds": 5000
+    }
+  },
+  {
+    "type": "clock_pong",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "clientSentAtMilliseconds": 1800106200000.5,
+      "serverReceivedAtMilliseconds": 1800106200010
+    }
+  },
+  {
+    "type": "stage_cue",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "order": [
+        7,
+        0,
+        2
+      ],
+      "sceneryKey": "moonlit_wharf",
+      "current": {
+        "segmentId": "s3",
+        "kind": "song",
+        "startsAtMilliseconds": 1800106210000,
+        "endsAtMilliseconds": 1800106455000,
+        "performanceId": "p1",
+        "stagingMode": "big_screen"
+      },
+      "next": {
+        "segmentId": "s4",
+        "kind": "interlude",
+        "startsAtMilliseconds": 1800106455000,
+        "endsAtMilliseconds": 1800106467000
+      }
+    }
+  },
+  {
+    "type": "stage_content",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "showId": "0194a1f0-0000-7000-8000-000000000001",
+      "title": "Đêm trên bến trăng",
+      "mode": "once",
+      "scenes": {
+        "moonlit_wharf": {
+          "weather": {
+            "kind": "mist",
+            "intensity": 0.35
+          },
+          "moon": {
+            "phase": 0.27,
+            "altitude": 0.62
+          },
+          "costumeKey": "ivory_ao_dai",
+          "flowerKey": "white_lotus",
+          "ambienceKey": "river_night",
+          "accentColor": "#ffd9a0",
+          "crowdSeed": 482113
+        }
+      },
+      "performances": {
+        "p1": {
+          "title": "Bài thứ nhất",
+          "artist": "",
+          "source": {
+            "kind": "youtube",
+            "videoId": "dQw4w9WgXcQ",
+            "startMilliseconds": 0
+          },
+          "beatsPerMinute": 72,
+          "fallbackStagingMode": "band_interlude",
+          "lighting": [
+            {
+              "atMilliseconds": 0,
+              "colors": [
+                "#ff9a5c",
+                "#b3202e"
+              ],
+              "intensity": 0.6,
+              "pulseMilliseconds": 833
+            },
+            {
+              "atMilliseconds": 92000,
+              "colors": [
+                "#ffd9a0",
+                "#b3202e"
+              ],
+              "intensity": 0.9,
+              "pulseMilliseconds": 833
+            }
+          ]
+        },
+        "p2": {
+          "title": "Điệu bolero dưới trăng",
+          "artist": "Ban nhạc nhà",
+          "source": {
+            "kind": "synthesized",
+            "arrangementKey": "moon_bolero"
+          },
+          "beatsPerMinute": 90,
+          "fallbackStagingMode": "band_interlude",
+          "lighting": [
+            {
+              "atMilliseconds": 0,
+              "colors": [
+                "#7fa6ff",
+                "#2b3f8f"
+              ],
+              "intensity": 0.5,
+              "pulseMilliseconds": 667
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "playback_instruction",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "action": "seek",
+      "segmentId": "s3",
+      "positionMilliseconds": 21000,
+      "atServerTimeMilliseconds": 1800106231000
+    }
+  },
+  {
+    "type": "table",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "table": {
+        "tableId": "0194a1f0-0000-7000-8000-0000000000b1",
+        "tableNumber": 7,
+        "position": "near_stage",
+        "seats": [
+          {
+            "chairNumber": 1,
+            "guestId": "0194a1f0-0000-7000-8000-0000000000a1",
+            "displayName": "Trăng"
+          },
+          {
+            "chairNumber": 3,
+            "guestId": "0194a1f0-0000-7000-8000-0000000000a2",
+            "displayName": "Mây"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "table",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {}
+  },
+  {
+    "type": "room_pulse",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "audienceCount": 54,
+      "gestures": {
+        "clap": {
+          "rate": 0.7
+        },
+        "phone_light": {
+          "share": 0.4
+        },
+        "toss_flower": {
+          "burst": 3
+        }
+      }
+    }
+  },
+  {
+    "type": "table_gesture",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "key": "clink_glass",
+      "guestId": "0194a1f0-0000-7000-8000-0000000000a2",
+      "displayName": "Mây"
+    }
+  },
+  {
+    "type": "chat_message",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "chatMessageId": "0194a1f0-0000-7000-8000-0000000000c1",
+      "scope": "area",
+      "guestId": "0194a1f0-0000-7000-8000-0000000000a1",
+      "displayName": "Trăng",
+      "text": "Bài này hay quá",
+      "sentAtMilliseconds": 1800106220000
+    }
+  },
+  {
+    "type": "chat_rejected",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "clientMessageId": "local-1",
+      "reason": "too_fast"
+    }
+  },
+  {
+    "type": "chat_removed",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "chatMessageIds": [
+        "0194a1f0-0000-7000-8000-0000000000c1"
+      ]
+    }
+  },
+  {
+    "type": "client_tuning",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "reportIntervalMilliseconds": 15000
+    }
+  },
+  {
+    "type": "reconnect_soon",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "afterMilliseconds": 4200
+    }
+  },
+  {
+    "type": "error",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "code": "invalid_message"
+    }
+  }
+]

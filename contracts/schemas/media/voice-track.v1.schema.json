@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/media/voice-track.v1.schema.json",
+  "title": "VoiceTrack",
+  "description": "How loud a licensed recording is over time, measured once at import. The 2D singer moves with it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "frameMilliseconds",
+    "levels"
+  ],
+  "properties": {
+    "frameMilliseconds": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 200
+    },
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+      }
+    }
+  }
+}

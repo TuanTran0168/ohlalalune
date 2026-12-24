@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/common/scene.schema.json",
+  "title": "Scene",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "weather",
+    "moon",
+    "costumeKey",
+    "flowerKey",
+    "ambienceKey",
+    "accentColor",
+    "crowdSeed"
+  ],
+  "properties": {
+    "weather": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "intensity"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "clear",
+            "mist",
+            "rain",
+            "fireflies",
+            "petals",
+            "smoke"
+          ]
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "moon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "altitude"
+      ],
+      "properties": {
+        "phase": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "altitude": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "costumeKey": {
+      "type": "string",
+      "enum": [
+        "ivory_ao_dai",
+        "crimson_ao_dai",
+        "midnight_gown",
+        "emerald_gown"
+      ]
+    },
+    "flowerKey": {
+      "type": "string",
+      "enum": [
+        "white_lotus",
+        "red_rose",
+        "yellow_daisy",
+        "lavender"
+      ]
+    },
+    "ambienceKey": {
+      "type": "string",
+      "enum": [
+        "murmuring_guests",
+        "river_night",
+        "pine_wind",
+        "city_rain",
+        "night_street",
+        "bar_counter"
+      ]
+    },
+    "accentColor": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$"
+    },
+    "crowdSeed": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

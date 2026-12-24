@@ -1,0 +1,38 @@
+version: "2"
+linters:
+  enable: [bodyclose, depguard, errorlint, exhaustive, gocritic, misspell, noctx, revive, sqlclosecheck, unparam]
+  settings:
+    # Dependencies only point inwards: domain <- application <- adapters <- bootstrap.
+    depguard:
+      rules:
+        domain:
+          files: ["**/internal/domain/**", "!$test"]
+          list-mode: strict
+          # Named one by one, because $gostd would also let in HTTP, SQL and files.
+          # The domain performs no I/O and never waits, so no `context` either.
+          allow: [cmp$, errors$, fmt$, hash/fnv$, maps$, math$, math/rand/v2$, net/url$, regexp$, slices$, strings$, time$, unicode$, unicode/utf8$, github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain]
+        application:
+          files: ["**/internal/application/**", "!$test"]
+          list-mode: strict
+          # HTTP, SQL and JSON belong to the adapters.
+          allow: [context$, crypto/sha256$, crypto/subtle$, errors$, fmt$, log/slog$, maps$, runtime$, slices$, sync$, time$, golang.org/x/sync, github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain]
+        adapters:
+          files: ["**/internal/adapters/**"]
+          deny:
+            - { pkg: github.com/TuanTran0168/ohlalalune/services/director-service/internal/bootstrap, desc: bootstrap knows the adapters and not the other way round }
+    errcheck:
+      # Closing after the work is done has no error anybody could act on.
+      exclude-functions:
+        - (io.Closer).Close
+        - (*database/sql.DB).Close
+        - (*github.com/redis/go-redis/v9.Client).Close
+        - (*github.com/jackc/pgx/v5.Conn).Close
+        - (*os.File).Close
+    exhaustive:
+      default-signifies-exhaustive: true
+    revive:
+      rules:
+        - { name: exported, disabled: true }
+        - { name: package-comments, disabled: true }
+formatters:
+  enable: [gofmt]

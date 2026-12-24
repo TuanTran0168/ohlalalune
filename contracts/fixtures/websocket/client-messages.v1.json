@@ -1,0 +1,56 @@
+[
+  {
+    "type": "authenticate",
+    "data": {
+      "admissionToken": "header.payload.signature"
+    }
+  },
+  {
+    "type": "clock_ping",
+    "data": {
+      "clientSentAtMilliseconds": 1800106200000.5
+    }
+  },
+  {
+    "type": "gesture",
+    "data": {
+      "key": "clap"
+    }
+  },
+  {
+    "type": "gesture",
+    "data": {
+      "key": "phone_light",
+      "isActive": true
+    }
+  },
+  {
+    "type": "chat_message",
+    "data": {
+      "clientMessageId": "local-1",
+      "scope": "table",
+      "text": "Cụng ly nào"
+    }
+  },
+  {
+    "type": "playback_report",
+    "data": {
+      "segmentId": "s3",
+      "positionMilliseconds": 20000,
+      "measuredAtMilliseconds": 1800106230000,
+      "playerState": "playing",
+      "isFollowingShow": true
+    }
+  },
+  {
+    "type": "playback_report",
+    "data": {
+      "segmentId": "s3",
+      "positionMilliseconds": 0,
+      "measuredAtMilliseconds": 1800106230000,
+      "playerState": "failed",
+      "isFollowingShow": true,
+      "errorCode": "embed_disabled"
+    }
+  }
+]

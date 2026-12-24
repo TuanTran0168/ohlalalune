@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/common/timeline.schema.json",
+  "title": "Timeline",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "showId",
+    "revision",
+    "title",
+    "status",
+    "mode",
+    "sceneryKeys",
+    "scenes",
+    "doorsOpenAtMilliseconds",
+    "startsAtMilliseconds",
+    "totalDurationMilliseconds",
+    "segments",
+    "performances"
+  ],
+  "properties": {
+    "showId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "finished",
+        "cancelled"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "once",
+        "loop"
+      ]
+    },
+    "sceneryKeys": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "velvet_room",
+          "moonlit_wharf",
+          "pine_hill",
+          "rainy_rooftop",
+          "lantern_porch",
+          "jazz_cellar"
+        ]
+      },
+      "minItems": 1
+    },
+    "scenes": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "velvet_room",
+          "moonlit_wharf",
+          "pine_hill",
+          "rainy_rooftop",
+          "lantern_porch",
+          "jazz_cellar"
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "scene.schema.json"
+      }
+    },
+    "doorsOpenAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "startsAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totalDurationMilliseconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "offsetMilliseconds",
+          "durationMilliseconds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "blackout",
+              "walk_on",
+              "song",
+              "interlude",
+              "finale"
+            ]
+          },
+          "offsetMilliseconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "durationMilliseconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "performanceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stagingMode": {
+            "type": "string",
+            "enum": [
+              "big_screen",
+              "singer_beside_screen",
+              "singer_solo",
+              "blended_video",
+              "band_interlude"
+            ]
+          },
+          "isRequestSlot": {
+            "type": "boolean"
+          },
+          "caption": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "performances": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "performance.schema.json"
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+
+import { ARRANGEMENTS, readNote } from "@/playback/arrangements";
+import { secondsPerRound } from "@/playback/houseBand";
+import { isGuestJump } from "@/playback/youtubeSource";
+
+describe("arrangements", () => {
+  it("reads notes", () => {
+    expect(readNote("A4:1")).toEqual({ midi: 69, beats: 1 });
+    expect(readNote("C5:1.5")).toEqual({ midi: 72, beats: 1.5 });
+    expect(readNote("G#4:.5")).toEqual({ midi: 68, beats: 0.5 });
+    expect(() => readNote("H4:1")).toThrow();
+  });
+
+  it.each(Object.entries(ARRANGEMENTS))("%s: the tune is as long as its chords", (_, arrangement) => {
+    const beats = arrangement.melody.reduce((sum, note) => sum + note.beats, 0);
+    expect(beats).toBe(arrangement.chords.length * arrangement.beatsPerBar);
+  });
+
+  it("knows how long one round takes", () => {
+    const song = { arrangement: ARRANGEMENTS.moon_bolero, beatsPerMinute: 60, durationMilliseconds: 0, hasSinger: true };
+    expect(secondsPerRound(song)).toBe((16 + 2) * 4);
+  });
+});
+
+describe("isGuestJump", () => {
+  it("tells a guest's seek from playing, buffering and advertisements", () => {
+    expect(isGuestJump(500, 500)).toBe(false);
+    expect(isGuestJump(0, 30_000)).toBe(false);
+    expect(isGuestJump(20_000, 500)).toBe(true);
+    expect(isGuestJump(-20_000, 500)).toBe(true);
+  });
+});

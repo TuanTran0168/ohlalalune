@@ -1,0 +1,305 @@
+import type { CueSegment } from "@ohlalalune/contracts";
+import { expect, type Page, test } from "@playwright/test";
+
+import { goIn, GUEST_ID, HOUSE_SONG, openEvening, SHOW_ID, YOUTUBE_SONG } from "./pretendedBackend";
+
+const song = (performanceId: string, stagingMode: CueSegment["stagingMode"], startedAgo = 20_000): CueSegment => ({
+  segmentId: `song-${performanceId}`,
+  kind: "song",
+  performanceId,
+  stagingMode,
+  startsAtMilliseconds: Date.now() - startedAgo,
+  endsAtMilliseconds: Date.now() + 90_000,
+});
+
+interface PretendedPlayer {
+  calls: string[];
+  press(isPlaying: boolean): void;
+  seekTo(seconds: number): void;
+  getCurrentTime(): number;
+}
+const player = <Answer>(page: Page, use: (player: PretendedPlayer) => Answer) =>
+  page.evaluate(`(${use.toString()})(window.player)`) as Promise<Answer>;
+
+/** Looks through the page at a grid of points inside the player. */
+const coveredBy = (page: Page) =>
+  page.evaluate(() => {
+    const screen = document.querySelector(".screen");
+    const area = screen?.getBoundingClientRect();
+    if (!screen || !area || area.width < 200 || area.height < 200) return ["the player is missing or too small"];
+    if (area.left < 0 || area.top < 0 || area.right > innerWidth || area.bottom > innerHeight) return ["the player is cut off"];
+    const others = new Set<string>();
+    for (let row = 0; row <= 12; row += 1) {
+      for (let column = 0; column <= 12; column += 1) {
+        const x = area.left + 1 + ((area.width - 2) * column) / 12;
+        const y = area.top + 1 + ((area.height - 2) * row) / 12;
+        // Elements that ignore the pointer would be missed, so all are asked for.
+        for (const element of document.querySelectorAll<HTMLElement>("main *")) {
+          if (screen.contains(element) || element.contains(screen) || element.tagName === "CANVAS") continue;
+          const box = element.getBoundingClientRect();
+          if (x > box.left && x < box.right && y > box.top && y < box.bottom) others.add(element.className || element.tagName);
+        }
+      }
+    }
+    return [...others];
+  });
+
+test.beforeEach(({ page }) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+});
+
+test("a guest goes in with one click and the show follows the cue", async ({ page }) => {
+  const backend = await openEvening(page);
+  await expect(page.getByRole("heading", { name: "Đêm thử giọng" })).toBeVisible();
+  await goIn(page);
+  await expect(page.getByText(/Khách đang vào bàn/)).toBeVisible();
+  await expect(page.locator(".screen")).toBeHidden();
+
+  backend.change(song("youtube", "big_screen"));
+  await expect(page.locator(".screen iframe")).toBeVisible();
+  await expect(page.getByRole("heading", { name: YOUTUBE_SONG.title })).toBeVisible();
+  // It starts where the room is: 20 s into the song, which starts at 10 s.
+  expect(await player(page, (current) => current.getCurrentTime())).toBeGreaterThanOrEqual(29);
+
+  backend.change({ segmentId: "talk", kind: "interlude", startsAtMilliseconds: Date.now(), caption: "Nâng ly nhé" });
+  await expect(page.getByText("Nâng ly nhé")).toBeVisible();
+  await expect(page.locator(".screen iframe")).toHaveCount(0);
+});
+
+test("the show goes on in a tab nobody looks at", async ({ page }) => {
+  // A hidden tab gets no animation frames at all.
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = () => 0;
+  });
+  const backend = await openEvening(page);
+  await goIn(page);
+  backend.change(song("youtube", "big_screen"));
+  await expect(page.locator(".screen iframe")).toBeVisible();
+  await expect(page.getByRole("heading", { name: YOUTUBE_SONG.title })).toBeVisible();
+});
+
+test("the chat opens at the newest message and does not disturb who reads older ones", async ({ page }) => {
+  const backend = await openEvening(page);
+  await goIn(page);
+  const say = (index: number) =>
+    backend.send({
+      type: "chat_message",
+      serverTimeMilliseconds: Date.now(),
+      data: {
+        chatMessageId: `m${index}`,
+        scope: "area",
+        guestId: "b",
+        displayName: "Bình",
+        text: `câu số ${index}`,
+        sentAtMilliseconds: index,
+      },
+    });
+  for (let index = 1; index <= 40; index += 1) say(index);
+  await page.getByRole("button", { name: "Trò chuyện" }).click();
+  await expect(page.getByText("câu số 40")).toBeInViewport();
+  say(41);
+  await expect(page.getByText("câu số 41")).toBeInViewport();
+  await page.locator(".chat ul").evaluate((list) => (list.scrollTop = 0));
+  await expect(page.getByText("Bình câu số 1", { exact: true })).toBeInViewport();
+  say(42);
+  await expect(page.getByText("câu số 42")).toBeAttached();
+  await expect(page.getByText("Bình câu số 1", { exact: true })).toBeInViewport();
+});
+
+test("tearing the ticket walks into the room", async ({ page }) => {
+  await openEvening(page);
+  await page.getByLabel("Tên của bạn").fill("An");
+  await page.getByRole("button", { name: "Xé vé vào cửa" }).click();
+  await expect(page.getByRole("button", { name: "Tắt tiếng" })).toBeVisible({ timeout: 8_000 });
+});
+
+for (const [width, height] of [
+  [360, 640],
+  [320, 568],
+  [740, 360],
+  [568, 320],
+  [768, 1024],
+  [1280, 720],
+  [1920, 1080],
+] as const) {
+  test(`nothing covers the YouTube player at ${width} x ${height}`, async ({ page }, info) => {
+    test.skip(info.project.name === "phone", "the window sizes are set here");
+    await page.setViewportSize({ width, height });
+    const backend = await openEvening(page, { current: song("youtube", "singer_beside_screen"), isAutoplayBlocked: true });
+    await goIn(page);
+    await expect(page.locator(".screen iframe")).toBeVisible();
+    await expect(page.getByText(/Bấm nút phát/)).toBeVisible();
+    backend.send({
+      type: "table_gesture",
+      serverTimeMilliseconds: Date.now(),
+      data: { key: "raise_glass", guestId: "b", displayName: "Bình" },
+    });
+    await expect(page.getByText("Bình nâng ly")).toBeVisible();
+    expect(await coveredBy(page)).toEqual([]);
+    for (const name of ["Trò chuyện", "Bàn", "Xin bài"]) {
+      await page.locator(".actions").getByRole("button", { name }).click();
+      await expect(page.getByRole("complementary")).toBeVisible();
+      await expect.poll(() => coveredBy(page)).toEqual([]);
+    }
+  });
+}
+
+test("the next segment comes in time without a connection", async ({ page }) => {
+  const next = { ...song("house", "singer_solo", -4_000) };
+  const backend = await openEvening(page, { next });
+  await goIn(page);
+  await backend.disconnect();
+  await expect(page.getByRole("heading", { name: HOUSE_SONG.title })).toBeVisible({ timeout: 8_000 });
+  // By then the browser has come back on its own, with the same admission.
+  await expect.poll(() => backend.connections).toBeGreaterThan(1);
+  expect(backend.requests.filter((request) => request.endsWith("/admissions"))).toHaveLength(1);
+});
+
+test("an instance that has not heard of the show yet is not the end", async ({ page }) => {
+  const backend = await openEvening(page, { instancesBehind: 1 });
+  await goIn(page);
+  await expect(page.getByText("128 khách")).toBeAttached();
+  expect(backend.connections).toBe(2);
+});
+
+test("a video that cannot be embedded is replaced by the band", async ({ page }) => {
+  const backend = await openEvening(page, { current: song("youtube", "big_screen"), youTubeError: 150 });
+  await goIn(page);
+  await expect(page.getByText(/ban nhạc chơi thay/)).toBeVisible();
+  await expect(page.locator(".screen")).toBeHidden();
+  const failures = () => backend.messages("playback_report").filter((report) => report.data.playerState === "failed");
+  await expect.poll(() => failures()[0]?.data.errorCode).toBe("embed_disabled");
+});
+
+test("a guest may pause, and come back to the show", async ({ page }) => {
+  const backend = await openEvening(page, { current: song("youtube", "big_screen") });
+  await goIn(page);
+  await expect.poll(() => backend.messages("playback_report").at(-1)?.data.playerState).toBe("playing");
+  await player(page, (current) => current.press(false));
+  const back = page.getByRole("button", { name: "Quay lại đêm diễn" });
+  await expect(back).toBeVisible();
+  await expect
+    .poll(() => backend.messages("playback_report").at(-1)?.data)
+    .toMatchObject({ playerState: "paused", isFollowingShow: false });
+  expect(await player(page, (current) => current.calls.filter((call) => call.startsWith("seek")).length)).toBe(0);
+  await back.click();
+  await expect(back).toBeHidden();
+  await expect
+    .poll(() => backend.messages("playback_report").at(-1)?.data)
+    .toMatchObject({ playerState: "playing", isFollowingShow: true });
+});
+
+test("a guest may look around in the song without being pulled back", async ({ page }) => {
+  await openEvening(page, { current: song("youtube", "big_screen") });
+  await goIn(page);
+  await page.waitForTimeout(3_500);
+  await player(page, (current) => current.seekTo(100));
+  await expect(page.getByRole("button", { name: "Quay lại đêm diễn" })).toBeVisible();
+});
+
+test("a correction from the backend moves the player to the right place", async ({ page }) => {
+  const backend = await openEvening(page, { current: song("youtube", "big_screen") });
+  await goIn(page);
+  await expect.poll(() => backend.messages("playback_report").length).toBeGreaterThan(1);
+  const now = Date.now();
+  backend.send({
+    type: "playback_instruction",
+    serverTimeMilliseconds: now,
+    data: { action: "seek", segmentId: "song-youtube", positionMilliseconds: 40_000, atServerTimeMilliseconds: now - 1_000 },
+  });
+  await expect.poll(() => player(page, (current) => current.calls.at(-1) ?? "")).toMatch(/^seek 51/);
+  await expect(page.getByRole("button", { name: "Quay lại đêm diễn" })).toBeHidden();
+});
+
+test("gestures reach the backend, and the light stays on until pressed again", async ({ page }) => {
+  const backend = await openEvening(page, { current: song("house", "singer_solo") });
+  await goIn(page);
+  await page.getByRole("button", { name: "Vỗ tay" }).click();
+  const light = page.getByRole("button", { name: "Bật đèn" });
+  await light.click();
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await light.click();
+  await expect
+    .poll(() => backend.messages("gesture").map(({ data }) => data))
+    .toEqual([{ key: "clap" }, { key: "phone_light", isActive: true }, { key: "phone_light", isActive: false }]);
+  // Clinking glasses needs somebody to clink with.
+  await expect(page.getByRole("button", { name: "Cụng ly" })).toHaveCount(0);
+});
+
+test("chat: say, hear, be refused, report, and silence in the dark", async ({ page }) => {
+  const backend = await openEvening(page);
+  await goIn(page);
+  await page.getByRole("button", { name: "Trò chuyện" }).click();
+  await page.getByPlaceholder("Nhắn vài lời…").fill("Chào cả nhà");
+  await page.getByRole("button", { name: "Gửi" }).click();
+  await expect.poll(() => backend.messages("chat_message")[0]?.data).toMatchObject({ scope: "area", text: "Chào cả nhà" });
+
+  const time = () => ({ serverTimeMilliseconds: Date.now() });
+  const entry = {
+    chatMessageId: "m1",
+    scope: "area",
+    guestId: "b",
+    displayName: "Bình",
+    text: "<b>Bài này hay quá</b>",
+    sentAtMilliseconds: 1,
+  } as const;
+  backend.send({ type: "chat_message", ...time(), data: entry });
+  backend.send({
+    type: "chat_message",
+    ...time(),
+    data: { ...entry, chatMessageId: "m2", guestId: GUEST_ID, displayName: "An", text: "Ừ" },
+  });
+  // The words are shown as they are, never as markup.
+  await expect(page.getByText("<b>Bài này hay quá</b>")).toBeVisible();
+  await expect(page.getByLabel(/Tùy chọn cho tin của/)).toHaveCount(1);
+
+  await page.getByLabel("Tùy chọn cho tin của Bình").click();
+  await page.getByRole("button", { name: "Báo cáo: Quấy rối" }).click();
+  await expect.poll(() => backend.requests).toContain("POST /chat-reports");
+
+  backend.send({ type: "chat_rejected", ...time(), data: { clientMessageId: "x", reason: "contains_link" } });
+  backend.send({ type: "chat_removed", ...time(), data: { chatMessageIds: ["m1"] } });
+  await expect(page.getByText("<b>Bài này hay quá</b>")).toHaveCount(0);
+
+  backend.change({ segmentId: "dark", kind: "blackout", startsAtMilliseconds: Date.now() });
+  await expect(page.getByRole("complementary")).toBeHidden();
+  backend.change({ segmentId: "talk", kind: "interlude", startsAtMilliseconds: Date.now() });
+  await expect(page.getByRole("complementary")).toBeVisible();
+});
+
+test("a guest without the right to chat is asked for a code", async ({ page }) => {
+  await openEvening(page, { canChat: false });
+  await goIn(page);
+  await page.getByRole("button", { name: "Trò chuyện" }).click();
+  await expect(page.getByPlaceholder("Mã mời")).toBeVisible();
+  await expect(page.getByPlaceholder("Nhắn vài lời…")).toHaveCount(0);
+});
+
+test("a song can be asked for", async ({ page }) => {
+  const backend = await openEvening(page);
+  await goIn(page);
+  await page.getByRole("button", { name: "Xin bài" }).click();
+  await expect(page.getByText("2 người xin")).toBeVisible();
+  await page.getByLabel("Đề tặng").selectOption({ label: "Gửi bạn bè" });
+  await page.getByRole("button", { name: "Xin bài này" }).click();
+  await expect.poll(() => backend.requests).toContain(`PUT /shows/${SHOW_ID}/song-request`);
+});
+
+test("nobody is let in before the doors open", async ({ page }) => {
+  await openEvening(page, { current: { kind: "closed" } });
+  await expect(page.getByText("Phòng chưa mở cửa")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Xé vé vào cửa" })).toHaveCount(0);
+});
+
+test("the room can be used with the keyboard and with less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const backend = await openEvening(page, { current: song("house", "singer_solo") });
+  await page.getByLabel("Tên của bạn").focus();
+  await page.keyboard.press("Enter");
+  const clap = page.getByRole("button", { name: "Vỗ tay" });
+  await clap.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => backend.messages("gesture").length).toBe(1);
+});

@@ -1,0 +1,46 @@
+import type { Scene } from "@ohlalalune/contracts";
+
+import type { Paint } from "@/drawing/brush";
+import type { Color } from "@/drawing/color";
+import type { Random } from "@/drawing/random";
+import type { Frame } from "@/room/frame";
+import type { Layout, Rectangle } from "@/room/layout";
+import type { FloorColors } from "@/room/stageFloor";
+
+/** What a scenery needs to paint a layer that does not move. */
+export interface Canvas {
+  paint: Paint;
+  layout: Layout;
+  scene: Scene;
+  random: Random;
+}
+
+/** The street, the river bank or the hill in front of the entrance. */
+export interface Entrance {
+  /** Where the ground starts, as a share of the height. */
+  ground: number;
+  paint(canvas: Canvas): void;
+  sign: { color: string; glow: string; light: string };
+}
+
+/**
+ * One place where a show can happen. Layers that stand still are painted once
+ * and only again when the window changes size.
+ */
+export interface Scenery {
+  houseLight: Color;
+  floor: FloorColors;
+  /** The colour under the tables. */
+  ground: string;
+  /** What is behind the stage, painted once. */
+  paintBackdrop(canvas: Canvas): void;
+  /** How bright the backdrop is while the house and the stage are dark. */
+  backdropGlow: number;
+  /** What hangs in front of the stage, painted once. */
+  paintForeground?(canvas: Canvas): void;
+  /** Things that move, between the backdrop and the band. */
+  drawProps?(frame: Frame): void;
+  /** What the screen hangs on. It must stay outside `screen`. */
+  drawScreenFrame(frame: Frame, screen: Rectangle): void;
+  entrance: Entrance;
+}

@@ -1,0 +1,8 @@
+{
+  "instanceId": "realtime-1",
+  "connections": 812,
+  "messagesPerSecond": 3310.5,
+  "driftP95Milliseconds": 240,
+  "loadLevel": 0,
+  "reportedAtMilliseconds": 1800106200000
+}

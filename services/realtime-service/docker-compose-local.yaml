@@ -1,0 +1,48 @@
+# Compiled once and shared by both instances. The old program is replaced, not
+# overwritten, because a running program cannot be.
+services:
+  realtime-build: &realtime
+    image: ohlalalune-local-realtime-toolchain
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    command: ["sh", "-ec", "cargo build --release --locked && cp --remove-destination /cargo-target/release/realtime-service /programs/"]
+    volumes: &realtime-volumes
+      - ../..:/workspace
+      - cargo-registry:/usr/local/cargo/registry
+      - cargo-target:/cargo-target
+      - realtime-programs:/programs
+      - admission-keys:/keys:ro
+
+  realtime-1: &realtime-instance
+    <<: *realtime
+    hostname: realtime-1
+    command: ["/programs/realtime-service"]
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      REDIS_URL: redis://redis:6379
+      ADMISSION_PUBLIC_KEY_FILES: local-1=/keys/admission-public.pem
+      RUST_LOG: ${RUST_LOG}
+    ulimits: { nofile: 65536 }
+    restart: unless-stopped
+    stop_grace_period: 25s
+    healthcheck:
+      # The image has neither curl nor wget; bash can open a socket itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9090 && printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 204 ' <&3"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+    depends_on:
+      realtime-build: { condition: service_completed_successfully }
+      director-prepare: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  realtime-2:
+    <<: *realtime-instance
+    hostname: realtime-2
+
+volumes:
+  cargo-registry:
+  cargo-target:
+  realtime-programs:
+  admission-keys:

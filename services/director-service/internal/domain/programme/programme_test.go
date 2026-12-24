@@ -1,0 +1,71 @@
+package programme
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/scene"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+)
+
+func counter() func() string {
+	count := 0
+	return func() string { count++; return fmt.Sprintf("id-%d", count) }
+}
+
+func plan() Programme {
+	song := func(key string, source show.Source) PlannedPerformance {
+		return PlannedPerformance{Key: key, Mood: scene.MoodWarm, Performance: show.Performance{Title: key, Duration: 3 * time.Minute, BeatsPerMinute: 72, Source: source}}
+	}
+	return Programme{
+		Title: "Evening", Mode: show.ModeOnce, SceneryKeys: []string{"moonlit_wharf"}, Seed: 7,
+		StartsAt: time.Date(2027, 1, 16, 13, 30, 0, 0, time.UTC), DoorsOpenBefore: 20 * time.Minute,
+		Performances: []PlannedPerformance{
+			song("video", show.Source{Kind: show.SourceYouTube, VideoID: "abcdefghijk"}),
+			song("band", show.Source{Kind: show.SourceSynthesized, ArrangementKey: "rain_waltz"}),
+		},
+		RunningOrder: []PlannedSegment{
+			{Kind: show.SegmentBlackout},
+			{Kind: show.SegmentSong, SongKey: "video"},
+			{Kind: show.SegmentInterlude, Duration: time.Minute},
+			{Kind: show.SegmentSong, SongKey: "video", StagingMode: show.StagingSingerBesideScreen, IsRequestSlot: true},
+		},
+		RequestableSongKeys: []string{"band"},
+	}
+}
+
+func TestCompilesAnEvening(t *testing.T) {
+	timeline, requestable, err := Compile(plan(), counter())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if timeline.TotalDuration() != 4*time.Second+3*time.Minute+time.Minute+3*time.Minute {
+		t.Errorf("total duration %v", timeline.TotalDuration())
+	}
+	if timeline.Segments[1].StagingMode != show.StagingBigScreen {
+		t.Errorf("default staging %v", timeline.Segments[1].StagingMode)
+	}
+	if len(timeline.Performances) != 1 || len(requestable) != 1 {
+		t.Errorf("%d performances, %d requestable", len(timeline.Performances), len(requestable))
+	}
+}
+
+func TestReportsEveryMistakeTogether(t *testing.T) {
+	broken := plan()
+	broken.Title = ""
+	broken.SceneryKeys = []string{"moon_base"}
+	broken.RunningOrder[1].StagingMode = show.StagingSingerSolo
+	broken.RunningOrder[2].StagingMode = show.StagingBigScreen
+	broken.RequestableSongKeys = []string{"missing"}
+	_, _, err := Compile(broken, counter())
+	if err == nil {
+		t.Fatal("expected mistakes")
+	}
+	for _, expected := range []string{"title", "moon_base", "running order 2", "running order 3", "missing"} {
+		if !strings.Contains(err.Error(), expected) {
+			t.Errorf("%q does not mention %q", err, expected)
+		}
+	}
+}

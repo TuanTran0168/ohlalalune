@@ -1,0 +1,176 @@
+// Package httpapi is the public HTTP API described in contracts/openapi.yaml.
+package httpapi
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
+	"github.com/TuanTran0168/ohlalalune/shared/go/resilience"
+)
+
+type UseCases struct {
+	Shows       application.ShowQueries
+	Sessions    application.GuestSessions
+	Admissions  application.AdmitGuest
+	Tables      application.Tables
+	Requests    application.SongRequests
+	Moderation  application.Moderation
+	Voice       *application.Voice // nil when no voice server is configured
+	TicketStubs application.TicketStubReader
+	Backstage   application.BackstageReader
+	Eligibility guest.ChatEligibility
+	Clock       application.Clock
+}
+
+type Settings struct {
+	IsSecure            bool // the site is served over HTTPS
+	TrustsProxyHeaders  bool
+	ReadConcurrency     int
+	WriteConcurrency    int
+	EntranceConcurrency int
+}
+
+const (
+	requestTimeout      = 5 * time.Second
+	maximumBodyBytes    = 16 << 10
+	bulkheadWait        = 500 * time.Millisecond
+	readHeaderTimeout   = 5 * time.Second
+	idleTimeout         = 60 * time.Second
+	writeTimeout        = 15 * time.Second
+	maximumHeaderBytes  = 16 << 10
+	contentSecurityRule = "default-src 'none'; frame-ancestors 'none'"
+)
+
+type API struct {
+	useCases UseCases
+	settings Settings
+	logger   *slog.Logger
+	metrics  Metrics
+}
+
+// group separates kinds of work: a rush for seats must not block the entrance.
+type group string
+
+const (
+	groupRead     group = "read"
+	groupWrite    group = "write"
+	groupEntrance group = "entrance"
+)
+
+type route struct {
+	method  string
+	path    string
+	group   group
+	handler func(*API, http.ResponseWriter, *http.Request) error
+}
+
+var routes = []route{
+	{http.MethodPost, "/api/v1/guest-sessions", groupEntrance, (*API).openGuestSession},
+	{http.MethodGet, "/api/v1/shows", groupRead, (*API).listShows},
+	{http.MethodGet, "/api/v1/shows/{showId}/stage", groupRead, (*API).readStage},
+	{http.MethodGet, "/api/v1/shows/{showId}/calendar.ics", groupRead, (*API).downloadCalendar},
+	{http.MethodPost, "/api/v1/shows/{showId}/admissions", groupEntrance, asGuest((*API).admitGuest)},
+	{http.MethodPost, "/api/v1/shows/{showId}/tables", groupWrite, asGuest((*API).openTable)},
+	{http.MethodGet, "/api/v1/table-invitations/{inviteCode}", groupRead, (*API).readInvitation},
+	{http.MethodPut, "/api/v1/tables/{tableId}/seat", groupWrite, asGuest((*API).takeSeat)},
+	{http.MethodDelete, "/api/v1/tables/{tableId}/seat", groupWrite, asGuest((*API).leaveSeat)},
+	{http.MethodPost, "/api/v1/tables/{tableId}/voice-access", groupWrite, asGuest((*API).openVoice)},
+	{http.MethodGet, "/api/v1/shows/{showId}/song-request", groupRead, asGuest((*API).readRequestBook)},
+	{http.MethodPut, "/api/v1/shows/{showId}/song-request", groupWrite, asGuest((*API).requestSong)},
+	{http.MethodPut, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).blockGuest)},
+	{http.MethodDelete, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).unblockGuest)},
+	{http.MethodPost, "/api/v1/chat-reports", groupWrite, asGuest((*API).reportMessage)},
+	{http.MethodGet, "/api/v1/ticket-stubs", groupRead, asGuest((*API).listTicketStubs)},
+	{http.MethodGet, "/api/v1/backstage", groupRead, (*API).readBackstage},
+}
+
+func NewHandler(useCases UseCases, settings Settings, logger *slog.Logger, metrics Metrics) http.Handler {
+	api := &API{useCases: useCases, settings: settings, logger: logger, metrics: metrics}
+	bulkheads := map[group]*resilience.Bulkhead{
+		groupRead:     resilience.NewBulkhead(settings.ReadConcurrency, bulkheadWait),
+		groupWrite:    resilience.NewBulkhead(settings.WriteConcurrency, bulkheadWait),
+		groupEntrance: resilience.NewBulkhead(settings.EntranceConcurrency, bulkheadWait),
+	}
+	mux := http.NewServeMux()
+	for _, route := range routes {
+		mux.HandleFunc(route.method+" "+route.path, api.serve(route, bulkheads[route.group]))
+	}
+	mux.HandleFunc("/", func(response http.ResponseWriter, _ *http.Request) {
+		writeProblem(response, http.StatusNotFound, "not_found", "there is nothing here")
+	})
+	// Refuses state-changing requests that another website makes a browser send.
+	return http.NewCrossOriginProtection().Handler(mux)
+}
+
+func NewServer(address string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr: address, Handler: handler, ReadHeaderTimeout: readHeaderTimeout,
+		WriteTimeout: writeTimeout, IdleTimeout: idleTimeout, MaxHeaderBytes: maximumHeaderBytes,
+	}
+}
+
+func (api *API) serve(route route, bulkhead *resilience.Bulkhead) http.HandlerFunc {
+	return func(raw http.ResponseWriter, request *http.Request) {
+		startedAt := time.Now()
+		response := &statusRecorder{ResponseWriter: raw, status: http.StatusOK}
+		defer func() {
+			if problem := recover(); problem != nil {
+				api.logger.Error("a request panicked", "route", route.path, "problem", problem)
+				if !response.hasStarted {
+					writeProblem(response, http.StatusInternalServerError, "internal", "something went wrong")
+				}
+			}
+			api.metrics.Requests.WithLabelValues(route.method, route.path, statusClass(response.status)).Observe(time.Since(startedAt).Seconds())
+		}()
+		header := response.Header()
+		header.Set("Cache-Control", "no-store")
+		header.Set("X-Content-Type-Options", "nosniff")
+		header.Set("Content-Security-Policy", contentSecurityRule)
+
+		ctx, cancel := context.WithTimeout(request.Context(), requestTimeout)
+		defer cancel()
+		leave, err := bulkhead.Enter(ctx)
+		if err == nil {
+			defer leave()
+			request.Body = http.MaxBytesReader(response, request.Body, maximumBodyBytes)
+			err = route.handler(api, response, request.WithContext(ctx))
+		}
+		if err != nil {
+			api.answerError(response, route, err)
+		}
+	}
+}
+
+type guestHandler func(*API, http.ResponseWriter, *http.Request, guest.Guest) error
+
+func asGuest(handler guestHandler) func(*API, http.ResponseWriter, *http.Request) error {
+	return func(api *API, response http.ResponseWriter, request *http.Request) error {
+		visitor, err := api.useCases.Sessions.Authenticate(request.Context(), api.sessionSecret(request))
+		if err != nil {
+			return asUnauthenticated(err)
+		}
+		return handler(api, response, request, visitor)
+	}
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status     int
+	hasStarted bool
+}
+
+func (recorder *statusRecorder) WriteHeader(status int) {
+	recorder.status, recorder.hasStarted = status, true
+	recorder.ResponseWriter.WriteHeader(status)
+}
+
+func (recorder *statusRecorder) Write(body []byte) (int, error) {
+	recorder.hasStarted = true
+	return recorder.ResponseWriter.Write(body)
+}
+
+func statusClass(status int) string { return string(rune('0'+status/100)) + "xx" }
