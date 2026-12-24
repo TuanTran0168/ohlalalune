@@ -1,9 +1,19 @@
 name: ohlalalune-local
 
-# Always start this through `make`, or pass `--env-file .env.local` yourself:
+# Always start this through `run.sh`, or pass `--env-file .env.local` yourself:
 # without the flag Compose silently loads a root `.env` when one exists.
 include:
-  - path: ./infra/docker-compose-local.yaml
+  - path: ./infra/postgres/docker-compose-local.yaml
+    env_file: ./.env.local
+  - path: ./infra/redis/docker-compose-local.yaml
+    env_file: ./.env.local
+  - path: ./infra/kafka/docker-compose-local.yaml
+    env_file: ./.env.local
+  - path: ./infra/livekit/docker-compose-local.yaml
+    env_file: ./.env.local
+  - path: ./infra/proxy/docker-compose-local.yaml
+    env_file: ./.env.local
+  - path: ./infra/observability/docker-compose-local.yaml
     env_file: ./.env.local
   - path: ./services/director-service/docker-compose-local.yaml
     env_file: ./.env.local
