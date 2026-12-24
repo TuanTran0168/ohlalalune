@@ -30,6 +30,7 @@ Development:
 Against the running stack:
   test-stack          Two guests spend a whole evening
   chaos-director      Break the stack during a show
+  chaos-box-office    Break it while a crowd buys tickets, then count every point
   load-test           5,000 guests
   measure-room        Frame time, darkness and sound in all sceneries
 USAGE
@@ -125,6 +126,10 @@ case "${1:-$DEFAULT_COMMAND}" in
   chaos-director)
     needs node
     node tools/chaos/rehearse.mjs
+    ;;
+  chaos-box-office)
+    needs node docker
+    node tools/chaos/box-office.mjs
     ;;
   load-test)
     needs node
