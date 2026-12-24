@@ -18,6 +18,7 @@ songs:
   - key: sintel
     title: Tiết mục thử số hai
     artist: Blender Foundation
+    singer: man
     duration: 3m
     beatsPerMinute: 66
     mood: melancholy
@@ -39,6 +40,7 @@ songs:
   - key: late_ballad
     title: Khúc ballad khuya
     artist: Ban nhạc nhà
+    singer: man
     duration: 1m30s
     beatsPerMinute: 68
     mood: warm

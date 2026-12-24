@@ -21,7 +21,7 @@ func Timeline(timeline show.Timeline) contracts.Timeline {
 		segments[index] = contracts.Segment{
 			ID: segment.ID, Kind: string(segment.Kind),
 			OffsetMilliseconds: milliseconds(segment.Offset), DurationMilliseconds: milliseconds(segment.Duration),
-			PerformanceID: segment.PerformanceID, StagingMode: string(segment.StagingMode),
+			PerformanceID: segment.PerformanceID, StagingMode: string(segment.StagingMode), SingerKey: string(segment.Singer),
 			IsRequestSlot: segment.IsRequestSlot, Caption: segment.Caption,
 		}
 	}
@@ -43,7 +43,7 @@ func ToTimeline(timeline contracts.Timeline) show.Timeline {
 		segments[index] = show.Segment{
 			ID: segment.ID, Kind: show.SegmentKind(segment.Kind),
 			Offset: fromMilliseconds(segment.OffsetMilliseconds), Duration: fromMilliseconds(segment.DurationMilliseconds),
-			PerformanceID: segment.PerformanceID, StagingMode: show.StagingMode(segment.StagingMode),
+			PerformanceID: segment.PerformanceID, StagingMode: show.StagingMode(segment.StagingMode), Singer: show.Singer(segment.SingerKey),
 			IsRequestSlot: segment.IsRequestSlot, Caption: segment.Caption,
 		}
 	}
@@ -70,7 +70,7 @@ func Performance(performance show.Performance) contracts.Performance {
 		source.StartMilliseconds = &start
 	}
 	return contracts.Performance{
-		Title: performance.Title, Artist: performance.Artist, Source: source, BeatsPerMinute: performance.BeatsPerMinute,
+		Title: performance.Title, Artist: performance.Artist, SingerKey: string(performance.Singer), Source: source, BeatsPerMinute: performance.BeatsPerMinute,
 		FallbackStagingMode: string(show.StagingBandInterlude), Lighting: lighting,
 	}
 }
@@ -87,7 +87,7 @@ func ToPerformance(performance contracts.Performance) show.Performance {
 	if performance.Source.StartMilliseconds != nil {
 		source.StartAt = fromMilliseconds(*performance.Source.StartMilliseconds)
 	}
-	return show.Performance{Title: performance.Title, Artist: performance.Artist, Source: source, BeatsPerMinute: performance.BeatsPerMinute, Lighting: lighting}
+	return show.Performance{Title: performance.Title, Artist: performance.Artist, Singer: show.Singer(performance.SingerKey), Source: source, BeatsPerMinute: performance.BeatsPerMinute, Lighting: lighting}
 }
 
 func Cue(cue show.Cue) contracts.StageCue {
@@ -102,7 +102,7 @@ func Cue(cue show.Cue) contracts.StageCue {
 func cueSegment(segment show.CueSegment) contracts.CueSegment {
 	mapped := contracts.CueSegment{
 		SegmentID: segment.SegmentID, Kind: string(segment.Kind), StartsAtMilliseconds: segment.StartsAt.UnixMilli(),
-		PerformanceID: segment.PerformanceID, StagingMode: string(segment.StagingMode), Caption: segment.Caption,
+		PerformanceID: segment.PerformanceID, StagingMode: string(segment.StagingMode), SingerKey: string(segment.Singer), Caption: segment.Caption,
 	}
 	if !segment.EndsAt.IsZero() {
 		endsAt := segment.EndsAt.UnixMilli()

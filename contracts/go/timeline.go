@@ -40,6 +40,7 @@ type Segment struct {
 	DurationMilliseconds int64  `json:"durationMilliseconds"`
 	PerformanceID        string `json:"performanceId,omitempty"`
 	StagingMode          string `json:"stagingMode,omitempty"`
+	SingerKey            string `json:"singerKey,omitempty"`
 	IsRequestSlot        bool   `json:"isRequestSlot,omitempty"`
 	Caption              string `json:"caption,omitempty"`
 }
@@ -47,6 +48,7 @@ type Segment struct {
 type Performance struct {
 	Title               string        `json:"title"`
 	Artist              string        `json:"artist"`
+	SingerKey           string        `json:"singerKey,omitempty"`
 	Source              Source        `json:"source"`
 	BeatsPerMinute      int           `json:"beatsPerMinute"`
 	FallbackStagingMode string        `json:"fallbackStagingMode"`
@@ -113,6 +115,7 @@ type CueSegment struct {
 	EndsAtMilliseconds   *int64 `json:"endsAtMilliseconds,omitempty"`
 	PerformanceID        string `json:"performanceId,omitempty"`
 	StagingMode          string `json:"stagingMode,omitempty"`
+	SingerKey            string `json:"singerKey,omitempty"`
 	Caption              string `json:"caption,omitempty"`
 }
 

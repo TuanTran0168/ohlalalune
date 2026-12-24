@@ -32,6 +32,7 @@ const (
 type Performance struct {
 	Title          string
 	Artist         string
+	Singer         Singer
 	Source         Source
 	Duration       time.Duration
 	BeatsPerMinute int

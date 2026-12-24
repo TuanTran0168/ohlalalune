@@ -139,6 +139,13 @@
               "band_interlude"
             ]
           },
+          "singerKey": {
+            "type": "string",
+            "enum": [
+              "woman",
+              "man"
+            ]
+          },
           "isRequestSlot": {
             "type": "boolean"
           },

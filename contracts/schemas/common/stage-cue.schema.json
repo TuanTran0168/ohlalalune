@@ -87,6 +87,13 @@
             "band_interlude"
           ]
         },
+        "singerKey": {
+          "type": "string",
+          "enum": [
+            "woman",
+            "man"
+          ]
+        },
         "caption": {
           "type": "string",
           "minLength": 1

@@ -17,6 +17,7 @@ songs:
   - key: rain_waltz
     title: Điệu valse ngày mưa
     artist: Ban nhạc nhà
+    singer: man
     duration: 1m30s
     beatsPerMinute: 96
     mood: melancholy

@@ -201,6 +201,7 @@ fn show(revision: i64, songs: i64) -> ShowState {
         duration: SONG,
         performance_id: Some(format!("performance-{index}").into()),
         staging_mode: None,
+        singer_key: None,
         caption: None,
     });
     let timeline = Timeline {

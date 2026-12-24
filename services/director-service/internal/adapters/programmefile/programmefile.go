@@ -33,6 +33,7 @@ type song struct {
 	Key            string        `yaml:"key"`
 	Title          string        `yaml:"title"`
 	Artist         string        `yaml:"artist"`
+	Singer         string        `yaml:"singer"`
 	Duration       time.Duration `yaml:"duration"`
 	BeatsPerMinute int           `yaml:"beatsPerMinute"`
 	Mood           string        `yaml:"mood"`
@@ -77,7 +78,7 @@ func Read(source io.Reader, directory string) (programme.Programme, error) {
 	}
 	for _, item := range file.Songs {
 		planned := programme.PlannedPerformance{Key: item.Key, Mood: scene.Mood(item.Mood), Performance: show.Performance{
-			Title: item.Title, Artist: item.Artist, Duration: item.Duration, BeatsPerMinute: item.BeatsPerMinute, RightsNote: item.RightsNote,
+			Title: item.Title, Artist: item.Artist, Singer: show.Singer(item.Singer), Duration: item.Duration, BeatsPerMinute: item.BeatsPerMinute, RightsNote: item.RightsNote,
 			Source: show.Source{
 				Kind: show.SourceKind(item.Source.Kind), VideoID: item.Source.VideoID, StartAt: item.Source.StartAt,
 				URL: item.Source.URL, ArrangementKey: item.Source.Arrangement,

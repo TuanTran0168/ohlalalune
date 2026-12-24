@@ -48,6 +48,7 @@ func (timeline Timeline) FillRequestSlot(segmentID, performanceID string, perfor
 	segment.StagingMode = performance.PreferredStaging(segment.StagingMode)
 	segment.IsRequestSlot, segment.Caption = false, RequestedSongCaption
 	changed.recomputeOffsets()
+	CastSingers(changed.Segments, changed.Performances)
 	return changed, nil
 }
 
