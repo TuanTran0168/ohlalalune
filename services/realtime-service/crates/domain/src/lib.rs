@@ -6,6 +6,7 @@ pub mod attendance;
 pub mod chat;
 pub mod gestures;
 pub mod load;
+pub mod moments;
 pub mod playback;
 pub mod room;
 pub mod timeline;

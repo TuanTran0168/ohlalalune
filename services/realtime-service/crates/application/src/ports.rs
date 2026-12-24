@@ -8,7 +8,7 @@ use realtime_domain::gestures::Tally;
 use realtime_domain::{Identifier, Milliseconds};
 use tokio::sync::mpsc;
 
-use crate::events::{ChatEntry, Frame, ServerEvent, TableGesture};
+use crate::events::{ChatEntry, Frame, Pulse, ServerEvent, TableGesture};
 use crate::statistics::InstanceStatus;
 
 pub trait Clock: Send + Sync {
@@ -77,6 +77,14 @@ pub trait Journal: Send + Sync {
         segment_id: &Identifier,
         performance_id: &Identifier,
         guest_ids: &[Identifier],
+    ) -> Result<(), JournalUnavailable>;
+    /// Every instance in the room says the same, so one message is enough and
+    /// the others may be ignored.
+    fn record_moment(
+        &self,
+        show_id: &Identifier,
+        at: Milliseconds,
+        pulse: &Pulse,
     ) -> Result<(), JournalUnavailable>;
 }
 
