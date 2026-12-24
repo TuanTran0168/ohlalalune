@@ -1,0 +1,95 @@
+// Package bootstrap reads the configuration, builds the adapters and hands them
+// to the use cases. It is the only package that knows all the others.
+package bootstrap
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
+	"github.com/TuanTran0168/ohlalalune/shared/go/configuration"
+)
+
+type Configuration struct {
+	InstanceID              string
+	LogLevel                string
+	HTTPAddress             string
+	OperationsAddress       string
+	DatabaseURL             string
+	DatabaseConnections     int
+	KafkaBrokers            []string
+	KafkaReplication        int
+	RedisURL                string
+	AdmissionKeyID          string
+	AdmissionPrivateKeyFile string
+	Eligibility             guest.ChatEligibility
+	InvitationCode          string
+	IsSecure                bool
+	TrustsProxyHeaders      bool
+	VoicePublicURL          string
+	VoiceAPIURL             string
+	VoiceAPIKey             string
+	VoiceAPISecret          string
+	MediaDirectory          string
+}
+
+const (
+	defaultDatabaseConnections = 20
+	yes                        = "true"
+	shortestInvitationCode     = 12
+)
+
+var eligibilities = map[string]guest.ChatEligibility{
+	"disabled": guest.NobodyTalks{}, "invited_only": guest.InvitedTalk{}, "everyone": guest.EveryoneTalk{},
+}
+
+// ReadStorageConfiguration reads what the command-line tools need.
+func ReadStorageConfiguration() (Configuration, error) {
+	reader := configuration.NewReader(os.Getenv)
+	loaded := readStorage(reader)
+	return loaded, reader.Err()
+}
+
+func readStorage(reader *configuration.Reader) Configuration {
+	hostname, _ := os.Hostname()
+	return Configuration{
+		InstanceID:          reader.Text("INSTANCE_ID", hostname),
+		LogLevel:            reader.Text("LOG_LEVEL", "info"),
+		DatabaseURL:         reader.Required("DATABASE_URL"),
+		DatabaseConnections: reader.Integer("DATABASE_CONNECTIONS", defaultDatabaseConnections),
+		KafkaBrokers:        reader.List("KAFKA_BROKERS"),
+		KafkaReplication:    reader.Integer("KAFKA_REPLICATION_FACTOR", 1),
+		MediaDirectory:      reader.Text("MEDIA_DIRECTORY", "media"),
+	}
+}
+
+func ReadConfiguration() (Configuration, error) {
+	reader := configuration.NewReader(os.Getenv)
+	loaded := readStorage(reader)
+	loaded.HTTPAddress = reader.Text("HTTP_ADDRESS", ":8080")
+	loaded.OperationsAddress = reader.Text("OPERATIONS_ADDRESS", ":9090")
+	loaded.RedisURL = reader.Required("REDIS_URL")
+	loaded.AdmissionKeyID = reader.Required("ADMISSION_KEY_ID")
+	loaded.AdmissionPrivateKeyFile = reader.Required("ADMISSION_PRIVATE_KEY_FILE")
+	loaded.InvitationCode = reader.Text("CHAT_INVITATION_CODE", "")
+	loaded.IsSecure = reader.Text("IS_SECURE", yes) == yes
+	loaded.TrustsProxyHeaders = reader.Text("TRUST_PROXY_HEADERS", "") == yes
+	loaded.VoicePublicURL = reader.Text("LIVEKIT_PUBLIC_URL", "")
+	loaded.VoiceAPIURL = reader.Text("LIVEKIT_API_URL", "")
+	loaded.VoiceAPIKey = reader.Text("LIVEKIT_API_KEY", "")
+	loaded.VoiceAPISecret = reader.Text("LIVEKIT_API_SECRET", "")
+	if len(loaded.KafkaBrokers) == 0 {
+		reader.Reject(fmt.Errorf("KAFKA_BROKERS is required"))
+	}
+	// Talking is off unless an operator decides otherwise.
+	name := reader.Text("CHAT_ELIGIBILITY", "disabled")
+	eligibility, known := eligibilities[name]
+	if !known {
+		reader.Reject(fmt.Errorf("CHAT_ELIGIBILITY %q is not one of disabled, invited_only, everyone", name))
+	}
+	loaded.Eligibility = eligibility
+	if name == "invited_only" && len(loaded.InvitationCode) < shortestInvitationCode {
+		reader.Reject(fmt.Errorf("CHAT_INVITATION_CODE needs at least %d characters with invited_only", shortestInvitationCode))
+	}
+	return loaded, reader.Err()
+}

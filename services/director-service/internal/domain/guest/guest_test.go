@@ -7,7 +7,7 @@ import (
 
 func TestCleanDisplayName(t *testing.T) {
 	for raw, expected := range map[string]string{
-		"  Trăng \t rằm ":       "Trăng rằm",
+		"\tTrăng \t rằm\n":      "Trăng rằm",
 		"Mây\u202Eevil":         "Mâyevil",
 		"zero\u200Bwidth":       "zerowidth",
 		"nul\u0000byte":         "nulbyte",

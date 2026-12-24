@@ -1,0 +1,8 @@
+# Local image: the toolchain only. The source is bind-mounted and the caches are
+# named volumes, so a restart rebuilds just what changed.
+FROM golang:1.26-alpine
+RUN apk add --no-cache ffmpeg
+WORKDIR /workspace/services/director-service
+# `exec` lets the program receive SIGTERM and finish its open requests.
+ENTRYPOINT ["sh", "-c", "go build -o /tmp/program \"./cmd/$0\" && exec /tmp/program \"$@\""]
+CMD ["service"]

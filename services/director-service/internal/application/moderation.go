@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -96,12 +97,8 @@ func (useCase Moderation) Mute(ctx context.Context, guestID string, duration tim
 	})
 }
 
-type nothingChanged struct{}
-
-func (nothingChanged) Error() string { return "nothing changed" }
-
 // errNothingChanged keeps what a change already stored but announces nothing.
-var errNothingChanged = nothingChanged{}
+var errNothingChanged = errors.New("nothing changed")
 
 func (useCase Moderation) change(ctx context.Context, guestID string, apply func(context.Context, Stores, *moderation.State) (reason string, err error)) error {
 	return useCase.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
@@ -113,7 +110,7 @@ func (useCase Moderation) change(ctx context.Context, guestID string, apply func
 			return err
 		}
 		reason, err := apply(ctx, stores, &state)
-		if err == errNothingChanged {
+		if errors.Is(err, errNothingChanged) {
 			return nil
 		}
 		if err != nil {

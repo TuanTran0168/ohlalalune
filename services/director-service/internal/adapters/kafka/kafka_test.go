@@ -1,0 +1,124 @@
+package kafka
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"os"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/twmb/franz-go/pkg/kgo"
+
+	contracts "github.com/TuanTran0168/ohlalalune/contracts/go"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/postgres"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+)
+
+func TestDecodeAttendance(t *testing.T) {
+	body, err := os.ReadFile("../../../../../contracts/fixtures/kafka/attendance-recorded.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	attendances, err := decodeAttendance(body)
+	if err != nil || len(attendances) != 2 || attendances[1].SegmentID != "s3" {
+		t.Errorf("%+v, %v", attendances, err)
+	}
+	for _, broken := range []string{`{`, `{"messageId":"m","schemaVersion":1,"data":{"showId":"no","performanceId":"no","guestIds":[]}}`} {
+		if _, err := decodeAttendance([]byte(broken)); err == nil {
+			t.Errorf("%s was accepted", broken)
+		}
+	}
+}
+
+type recordingStore struct {
+	mutex    sync.Mutex
+	failures int
+	seen     []string
+}
+
+func (store *recordingStore) Record(_ context.Context, attendances []application.Attendance) error {
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
+	if store.failures > 0 {
+		store.failures--
+		return context.DeadlineExceeded
+	}
+	for _, attendance := range attendances {
+		store.seen = append(store.seen, attendance.GuestID)
+	}
+	return nil
+}
+
+func (store *recordingStore) has(guestID string) bool {
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
+	return slices.Contains(store.seen, guestID)
+}
+
+// Needs a broker: TEST_KAFKA_BROKERS=localhost:29092
+func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
+	broker := os.Getenv("TEST_KAFKA_BROKERS")
+	if broker == "" {
+		t.Skip("TEST_KAFKA_BROKERS is not set")
+	}
+	client, err := NewClient([]string{broker})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	if err := EnsureTopics(t.Context(), client, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := EnsureTopics(t.Context(), client, 1); err != nil {
+		t.Fatalf("creating the topics again must be harmless: %v", err)
+	}
+	identifiers := system.Identifiers{}
+	guestID, showID := identifiers.NewID(), identifiers.NewID()
+	good, _ := json.Marshal(contracts.Message[contracts.AttendanceRecorded]{
+		MessageID: "m", SchemaVersion: contracts.SchemaVersion, OccurredAtMilliseconds: 1,
+		Data: contracts.AttendanceRecorded{ShowID: showID, SegmentID: "s1", PerformanceID: showID, GuestIDs: []string{guestID}},
+	})
+	if err := (Publisher{client}).Publish(t.Context(), []postgres.OutboxMessage{
+		{Topic: contracts.TopicAttendanceRecorded, Key: showID, Payload: []byte("broken " + guestID)},
+		{Topic: contracts.TopicAttendanceRecorded, Key: showID, Payload: good},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// Four failures are more than one round of retries, so the offsets are reset once.
+	store := &recordingStore{failures: saveAttempts + 1}
+	consumer, err := NewAttendanceConsumer([]string{broker}, store, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
+	finished := make(chan struct{})
+	go func() { defer close(finished); _ = consumer.Run(ctx) }()
+	for !store.has(guestID) && ctx.Err() == nil {
+		time.Sleep(50 * time.Millisecond)
+	}
+	cancel()
+	<-finished
+	if !store.has(guestID) {
+		t.Fatal("the good message behind the broken one was never saved")
+	}
+	letters, err := NewClient([]string{broker}, kgo.ConsumeTopics(contracts.TopicAttendanceDeadLetter), kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer letters.Close()
+	deadline, stop := context.WithTimeout(t.Context(), 10*time.Second)
+	defer stop()
+	for deadline.Err() == nil {
+		for _, record := range letters.PollFetches(deadline).Records() {
+			if string(record.Value) == "broken "+guestID {
+				return
+			}
+		}
+	}
+	t.Error("the broken message was not set aside")
+}

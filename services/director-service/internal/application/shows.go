@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
+
+	"golang.org/x/sync/errgroup"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
@@ -37,12 +40,22 @@ func (queries ShowQueries) Stage(ctx context.Context, showID string) (show.Timel
 	return timeline, timeline.Resolve(queries.Clock.Now()), nil
 }
 
+// VoiceAnalyzer measures how loud a recording is and returns the address of
+// the result. It is slow, which is why it runs before a show and never during one.
+type VoiceAnalyzer interface {
+	Analyze(ctx context.Context, recordingPath string) (voiceTrackURL string, err error)
+}
+
 type ImportProgramme struct {
 	Work        UnitOfWork
 	Identifiers IdentifierGenerator
+	Analyzer    VoiceAnalyzer
 }
 
 func (useCase ImportProgramme) Execute(ctx context.Context, plan programme.Programme) (show.Timeline, error) {
+	if err := useCase.analyzeRecordings(ctx, plan.Performances); err != nil {
+		return show.Timeline{}, err
+	}
 	timeline, requestable, err := programme.Compile(plan, useCase.Identifiers.NewID)
 	if err != nil {
 		return show.Timeline{}, err
@@ -54,6 +67,26 @@ func (useCase ImportProgramme) Execute(ctx context.Context, plan programme.Progr
 		return stores.Announcer.ShowChanged(ctx, timeline)
 	})
 	return timeline, err
+}
+
+func (useCase ImportProgramme) analyzeRecordings(ctx context.Context, performances []programme.PlannedPerformance) error {
+	workers, ctx := errgroup.WithContext(ctx)
+	workers.SetLimit(runtime.NumCPU())
+	for index := range performances {
+		planned := &performances[index]
+		if planned.RecordingPath == "" {
+			continue
+		}
+		workers.Go(func() error {
+			address, err := useCase.Analyzer.Analyze(ctx, planned.RecordingPath)
+			if err != nil {
+				return fmt.Errorf("recording of %q: %w", planned.Key, err)
+			}
+			planned.Source.VoiceTrackURL = address
+			return nil
+		})
+	}
+	return workers.Wait()
 }
 
 const maximumConflictRetries = 5

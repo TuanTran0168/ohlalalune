@@ -123,6 +123,7 @@ func (conductor Conductor) Step(ctx context.Context, showID string, settledSlots
 		return min(remaining, leaseRenewEvery), false, nil
 	}
 	switch decision.Kind {
+	case show.DecisionNone: // handled above
 	case show.DecisionFillSlot:
 		err = conductor.fillSlot(ctx, showID, decision.SegmentID, settledSlots)
 	case show.DecisionFinish:

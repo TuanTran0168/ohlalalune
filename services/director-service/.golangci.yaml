@@ -1,0 +1,48 @@
+version: "2"
+linters:
+  enable: [bodyclose, depguard, errorlint, exhaustive, gocritic, misspell, noctx, revive, sqlclosecheck, unparam]
+  settings:
+    # Dependencies only point inwards: domain <- application <- adapters <- bootstrap.
+    depguard:
+      rules:
+        domain:
+          files: ["**/internal/domain/**", "!$test"]
+          list-mode: strict
+          allow: [$gostd, github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain]
+          deny:
+            - { pkg: net/http, desc: the domain performs no I/O }
+            - { pkg: database/sql, desc: the domain performs no I/O }
+            - { pkg: encoding/json, desc: translating belongs to the adapters }
+            - { pkg: os, desc: the domain performs no I/O }
+            - { pkg: context, desc: the domain never waits }
+        application:
+          files: ["**/internal/application/**", "!$test"]
+          list-mode: strict
+          allow:
+            - $gostd
+            - golang.org/x/sync
+            - github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain
+          deny:
+            - { pkg: net/http, desc: HTTP belongs to the adapters }
+            - { pkg: database/sql, desc: SQL belongs to the adapters }
+            - { pkg: encoding/json, desc: translating belongs to the adapters }
+        adapters:
+          files: ["**/internal/adapters/**"]
+          deny:
+            - { pkg: github.com/TuanTran0168/ohlalalune/services/director-service/internal/bootstrap, desc: bootstrap knows the adapters and not the other way round }
+    errcheck:
+      # Closing after the work is done has no error anybody could act on.
+      exclude-functions:
+        - (io.Closer).Close
+        - (*database/sql.DB).Close
+        - (*github.com/redis/go-redis/v9.Client).Close
+        - (*github.com/jackc/pgx/v5.Conn).Close
+        - (*os.File).Close
+    exhaustive:
+      default-signifies-exhaustive: true
+    revive:
+      rules:
+        - { name: exported, disabled: true }
+        - { name: package-comments, disabled: true }
+formatters:
+  enable: [gofmt]

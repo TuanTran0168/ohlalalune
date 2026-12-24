@@ -25,6 +25,8 @@ type Programme struct {
 type PlannedPerformance struct {
 	Key  string
 	Mood scene.Mood
+	// RecordingPath is a local file whose loudness is measured at import.
+	RecordingPath string
 	show.Performance
 }
 

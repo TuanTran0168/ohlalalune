@@ -54,7 +54,7 @@ func runWithDatabase(m *testing.M, address string) int {
 	if _, err := administrator.Exec(ctx, "CREATE DATABASE "+name); err != nil {
 		panic(err)
 	}
-	defer administrator.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)")
+	defer func() { _, _ = administrator.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)") }()
 	parsed, _ := url.Parse(address)
 	parsed.Path = "/" + name
 	if pool, err = Connect(ctx, parsed.String(), testConnections); err != nil {

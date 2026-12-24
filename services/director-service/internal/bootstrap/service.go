@@ -1,0 +1,141 @@
+package bootstrap
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/backstage"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/cache"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/httpapi"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/kafka"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/livekit"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/postgres"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/redis"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/security"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+	"github.com/TuanTran0168/ohlalalune/shared/go/lifecycle"
+	"github.com/TuanTran0168/ohlalalune/shared/go/operations"
+)
+
+const (
+	shutdownTimeout     = 15 * time.Second
+	voiceClientTimeout  = 5 * time.Second
+	readConcurrency     = 256
+	writeConcurrency    = 64
+	entranceConcurrency = 128
+)
+
+func RunService(ctx context.Context, configuration Configuration, logger *slog.Logger) error {
+	clock, identifiers := system.Clock{}, system.Identifiers{}
+
+	pool, err := postgres.Connect(ctx, configuration.DatabaseURL, configuration.DatabaseConnections)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	producer, err := kafka.NewClient(configuration.KafkaBrokers)
+	if err != nil {
+		return err
+	}
+	defer producer.Close()
+	redisClient, err := redis.Connect(configuration.RedisURL)
+	if err != nil {
+		return err
+	}
+	defer redisClient.Close()
+	privateKey, err := os.ReadFile(configuration.AdmissionPrivateKeyFile)
+	if err != nil {
+		return fmt.Errorf("admission key: %w", err)
+	}
+	signer, err := security.NewAdmissionSigner(configuration.AdmissionKeyID, string(privateKey))
+	if err != nil {
+		return err
+	}
+
+	work := postgres.NewUnitOfWork(pool, identifiers, clock)
+	history := postgres.History{Pool: pool}
+	shows := cache.NewShows(work.Read().Shows)
+	limiter := redis.NewRateLimiter(redisClient)
+	areas := redis.Areas{Client: redisClient, Clock: clock}
+	tables := application.Tables{Work: work, Shows: shows, Areas: areas, Identifiers: identifiers, Limiter: limiter, Clock: clock}
+	totals := backstage.NewReader(pool, redisClient, clock, configuration.InstanceID)
+	attendance, err := kafka.NewAttendanceConsumer(configuration.KafkaBrokers, history, logger)
+	if err != nil {
+		return err
+	}
+
+	registry := prometheus.NewRegistry()
+	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}), totals)
+
+	useCases := httpapi.UseCases{
+		Shows:       application.ShowQueries{Shows: shows, Clock: clock},
+		Sessions:    application.GuestSessions{Work: work, Identifiers: identifiers, Clock: clock, Limiter: limiter, InvitationCode: configuration.InvitationCode},
+		Admissions:  application.AdmitGuest{Work: work, Shows: shows, Areas: areas, Signer: signer, Eligibility: configuration.Eligibility, Limiter: limiter, Clock: clock},
+		Tables:      tables,
+		Requests:    application.SongRequests{Work: work, Shows: shows, Limiter: limiter, Clock: clock},
+		Moderation:  application.Moderation{Work: work, Archive: redis.ChatArchive{Client: redisClient}, Limiter: limiter, Clock: clock},
+		TicketStubs: history, Backstage: totals, Eligibility: configuration.Eligibility, Clock: clock,
+	}
+
+	tasks := []lifecycle.Task{
+		{Name: "conductor", Run: application.Conductor{Work: work, Leases: postgres.Leases{Pool: pool}, Clock: clock, Logger: logger, HolderID: configuration.InstanceID}.Run},
+		{Name: "attendance", Run: attendance.Run},
+		{Name: "maintenance", Run: application.Maintenance{Work: work, Tables: tables, Outbox: postgres.OutboxCleaner{Pool: pool}, Clock: clock, Logger: logger}.Run},
+	}
+	for shard := range postgres.OutboxShards {
+		relay := postgres.Relay{Pool: pool, Publisher: kafka.Publisher{Client: producer}, Logger: logger, Shard: shard}
+		tasks = append(tasks, lifecycle.Task{Name: fmt.Sprintf("outbox relay %d", shard), Run: relay.Run})
+	}
+	if configuration.VoiceAPIURL != "" {
+		voice := application.Voice{
+			Work: work, Eligibility: configuration.Eligibility, Limiter: limiter, Clock: clock, Logger: logger,
+			Server: livekit.Server{
+				PublicURL: configuration.VoicePublicURL, APIURL: configuration.VoiceAPIURL, APIKey: configuration.VoiceAPIKey, APISecret: configuration.VoiceAPISecret,
+				Client: &http.Client{Timeout: voiceClientTimeout},
+			},
+		}
+		useCases.Voice = &voice
+		tasks = append(tasks, lifecycle.Task{Name: "voice", Run: voice.Run})
+	}
+
+	api := httpapi.NewHandler(useCases, httpapi.Settings{
+		IsSecure: configuration.IsSecure, TrustsProxyHeaders: configuration.TrustsProxyHeaders,
+		ReadConcurrency: readConcurrency, WriteConcurrency: writeConcurrency, EntranceConcurrency: entranceConcurrency,
+	}, logger, httpapi.NewMetrics(registry))
+	operationsHandler := operations.Handler(promhttp.HandlerFor(registry, promhttp.HandlerOpts{ErrorHandling: promhttp.ContinueOnError}),
+		map[string]operations.Check{"database": pool.Ping})
+	tasks = append(tasks,
+		lifecycle.Task{Name: "http", Run: operations.Serve(httpapi.NewServer(configuration.HTTPAddress, api))},
+		lifecycle.Task{Name: "operations", Run: operations.Serve(operations.NewServer(configuration.OperationsAddress, operationsHandler))},
+	)
+	logger.Info("the director is ready", "address", configuration.HTTPAddress)
+	return lifecycle.Run(ctx, logger, shutdownTimeout, tasks...)
+}
+
+// Prepare brings the database and the topics up to date before a new version
+// starts. It may run several times and on several instances.
+func Prepare(ctx context.Context, configuration Configuration) error {
+	pool, err := postgres.Connect(ctx, configuration.DatabaseURL, 2)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if err := postgres.Migrate(ctx, pool); err != nil {
+		return fmt.Errorf("migrations: %w", err)
+	}
+	client, err := kafka.NewClient(configuration.KafkaBrokers)
+	if err != nil {
+		return err
+	}
+	defer client.Close()
+	return kafka.EnsureTopics(ctx, client, configuration.KafkaReplication)
+}
