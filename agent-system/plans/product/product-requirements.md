@@ -110,6 +110,15 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-10 | Ca sĩ nữ hoặc nam, chọn theo từng bài | P1 | Người hát bài sau đã đứng trên sân khấu từ lúc giao lưu; giọng ngân nga của ban nhạc đổi theo người hát |
 | STG-9 | Khách mở file trên máy mình, xem một mình | P2 | File không rời khỏi máy khách |
 
+### Nghe thoải mái
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| LIS-1 | Chỉnh riêng tiếng nhạc và tiếng phòng (mưa gió, tiếng khách, tiếng ly, vỗ tay) | P1 | Kéo về 0 thì phần đó im hẳn, phần kia không đổi; lần sau vào vẫn như cũ. iPhone không cho trang web chỉnh âm lượng của YouTube |
+| LIS-2 | Màn hình không tự tắt khi đang nghe | P1 | Có nút tắt tính năng này; đêm diễn kết thúc thì trả lại cho máy |
+| LIS-3 | Tên bài và nút của tai nghe, màn hình khóa, với nhạc của nhà | P1 | Bấm dừng thì phòng im, bấm phát thì nghe lại đúng lúc cả phòng đang nghe |
+| LIS-4 | Cuộc gọi hay ứng dụng khác chen vào thì không bị ép phát lại | P1 | Hiện nút **Quay lại đêm diễn** |
+
 ### Khung cảnh
 
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |
