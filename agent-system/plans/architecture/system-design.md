@@ -274,7 +274,7 @@ Với mỗi show, một bản Director làm *conductor*. Nó chỉ thức dậy 
 | 30 giây trước chỗ dành cho bài khách xin | Chọn bài được xin nhiều nhất; bằng phiếu thì bài được xin trước. Không ai xin thì giữ bài mặc định |
 | 10 giây trước chỗ đó | Khóa, không đổi nữa để trình duyệt kịp chuẩn bị |
 | Hết show | Đổi trạng thái sang `finished` |
-| 48 giờ sau khi hết | Dọn trạng thái của show khỏi Kafka |
+| 48 giờ sau khi hết, hoặc sau khi phòng mở suốt bị đóng | Dọn trạng thái của show khỏi Kafka |
 
 **Chọn ai cầm nhịp** bằng một dòng thuê có hạn 10 giây, gia hạn mỗi 3 giây:
 
@@ -405,7 +405,7 @@ Bốn cách gộp, mỗi cách là một Strategy trong Rust:
 **Đường đi của một thao tác:**
 
 1. Trình duyệt phản hồi ngay cho chính khách.
-2. Realtime kiểm tra giới hạn và thời điểm được phép, rồi cộng vào bộ đếm. Phần vượt giới hạn bị bỏ, không báo lỗi.
+2. Realtime kiểm tra giới hạn và thời điểm được phép, rồi cộng vào bộ đếm. Phần vượt giới hạn bị bỏ, không báo lỗi. Giới hạn thuộc về khách, không thuộc về kết nối: mở thêm tab hay nối lại không được thêm lượt, và hai tab cùng bật đèn vẫn là một ngọn đèn.
 3. Mỗi 250 ms, bản nào có thay đổi thì gửi **một** tin chứa mọi thao tác, kể cả cử chỉ trong bàn (`tableGestures`, vì người cùng bàn có thể ở hai bản khác nhau), lên Redis kênh `pulse:{showId}`. Thêm loại thao tác không làm tăng số tin.
 4. Mỗi bản cộng số mới nhất từ mọi bản, bỏ số cũ hơn 2 giây.
 5. Gửi xuống phòng một `room_pulse` nếu kết quả đổi đủ nhiều.
@@ -415,6 +415,8 @@ Bốn cách gộp, mỗi cách là một Strategy trong Rust:
 ### 6.4. Ai đã nghe bài nào
 
 Khi một bài kết thúc, mỗi bản Realtime gửi danh sách khách đã nối ít nhất nửa bài, chia lô 500 người. Director thêm vào `attendances` với `ON CONFLICT DO NOTHING`, nên nhận trùng không sao.
+
+Phòng mở suốt không có đêm diễn để kỷ niệm nên không ghi. Danh sách khách và giờ nghe nằm sau cùng một khóa, nên người ra về đúng lúc đổi bài không bị tính nhầm sang bài sau.
 
 Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở bản nào, và cuống vé thiếu bài đó. Chấp nhận, vì cuống vé chỉ để kỷ niệm và cách sửa phức tạp hơn giá trị nó mang lại.
 
@@ -435,7 +437,7 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 
 **Hai cách đọc khác nhau:**
 
-- **Realtime:** mỗi bản tự gán mọi partition và không commit offset. Nếu dùng chung consumer group, mỗi bản chỉ nhận một phần và khách sẽ thiếu tin.
+- **Realtime:** mỗi bản tự gán mọi partition và không commit offset. Mất kết nối thì đọc tiếp từ chỗ đang dở; khởi động lại thì đọc lại từ đầu. Nếu dùng chung consumer group, mỗi bản chỉ nhận một phần và khách sẽ thiếu tin.
 - **Director:** các bản chung group `director-attendance` để chia việc. Ghi database xong mới commit offset.
 
 **Các thiết lập chính:**
@@ -560,7 +562,7 @@ flowchart LR
 
 - **Thứ tự:** khóa Kafka là khu hoặc bàn, nên mọi người thấy tin theo cùng một thứ tự.
 - **Lịch sử:** Realtime giữ 50 tin gần nhất của mỗi khu và bàn. Khi khởi động, nó đọc lại 15 phút cuối từ Kafka. Không lưu tin vào Postgres; Kafka tự xóa sau 24 giờ.
-- **Giới hạn:** 200 ký tự, một tin mỗi 2 giây. Khu quá nhiều tin thì tự giãn thành một tin mỗi 5 rồi 10 giây.
+- **Giới hạn:** 200 ký tự, một tin mỗi 2 giây cho mỗi khách, tính chung mọi tab. Khu quá nhiều tin thì tự giãn thành một tin mỗi 5 rồi 10 giây.
 - **Kiểm duyệt theo chuỗi:** ký tự lạ, tin lặp, đường link, danh sách từ cấm (đã chuẩn hóa dấu tiếng Việt và cách viết lách). Mỗi luật là một bước riêng.
 - **Chặn:** Realtime không gửi tin của người bị chặn cho người đã chặn. Nếu hai người đang cùng bàn, Director bảo LiveKit ngừng gửi tiếng giữa họ.
 - **Báo cáo:** Director lưu bản chụp tin nhắn, lấy từ bản Realtime gửi vào Redis (`chat:{id}`), nên người báo cáo không tự bịa được nội dung. Ba người khác nhau báo cùng một người trong 10 phút thì người đó tạm bị tắt tiếng 15 phút, chờ người vận hành xem. Tắt tiếng có hạn, để nhóm báo cáo ác ý không cấm được ai lâu.
@@ -718,7 +720,6 @@ Vỏ của tin Kafka (phiên bản, kiểm tra) nằm trong `contracts/`, vì n�
 | Pattern | Ở đâu | Giải quyết gì |
 |---|---|---|
 | **Strategy** | `SourcePolicy` (Go) cho YouTube, audio, video | Mỗi nguồn có luật ghép và cách kiểm tra riêng |
-| **Strategy** | `CorrectionPolicy` (Rust) theo nguồn phát | YouTube tua thưa và ngưỡng rộng; audio của mình sửa sát hơn |
 | **Strategy + Registry** | `SceneComposer` (Go), mỗi khung cảnh một bản | Thêm khung cảnh không sửa code cũ |
 | **Strategy** | `GestureAggregator` (Rust): `rate`, `share`, `burst`, `table` | Thêm thao tác không sửa đường xử lý |
 | **Strategy** | `PulseTopology` (Rust): hiện là nghe chéo; aggregator thêm sau cùng port | Đổi cách gộp khi thêm máy |
@@ -731,6 +732,8 @@ Vỏ của tin Kafka (phiên bản, kiểm tra) nằm trong `contracts/`, vì n�
 | **Decorator** | `cache.Shows` bọc kho show của Postgres (Go); lớp chung quanh mọi handler HTTP lo hạn giờ, số đo và lỗi | Thêm chức năng mà không sửa phần lõi |
 | **Builder** | Dựng timeline từ file chương trình | Kiểm tra đủ và đúng trước khi có một timeline hợp lệ |
 | **Functional core, imperative shell** | `resolveTimeline`, tạo cue, sửa nhịp | Phần khó nhất là hàm thuần, test nhanh và đo benchmark được |
+
+Luật sửa nhịp (`CorrectionPolicy`) không phải Strategy: mọi nguồn phát dùng chung một bộ ngưỡng chỉnh được bằng cấu hình.
 
 Ở Rust, tập lựa chọn đóng (như nguồn phát) dùng `enum`; chỗ cần thay bằng bản giả khi test dùng `trait`.
 
