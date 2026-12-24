@@ -59,19 +59,22 @@ Mỗi bản Realtime chia thời gian thành ô 2 giây theo đồng hồ chung.
 ## 4. Đòi hát thêm
 
 1. Người làm chương trình chuẩn bị sẵn một bài `encore`. Khách không biết trước là bài nào.
-2. Lúc kết đêm (`finale`), cue mang thêm `encoreShare: 0.5`: cần một nửa phòng. Không có bài chuẩn bị thì không có trường này và nút không hiện.
+2. Kết đêm có hai đoạn `finale`: 32 giây để xin, rồi 8 giây chào. Trong đoạn đầu, cue mang thêm `encoreShare: 0.5`: cần một nửa phòng. Không có bài chuẩn bị thì không có trường này và nút không hiện.
 3. Khách bấm **Hát nữa đi!**. Đó là thao tác kiểu `share`, như bật đèn: bấm lần nữa để thôi. Mỗi khách tính một lần dù mở nhiều tab.
 4. Người cầm nhịp nhìn các khoảnh khắc từ lúc `finale` bắt đầu. Có ô nào đạt mức thì đổi timeline trong một transaction:
 
 ```txt
-trước:  … song │ finale (40 giây)                                        │ hết
+trước:  … song │ finale, xin (32 giây) │ finale, chào (8 giây)            │ hết
 sau:    … song │ finale, rút còn 3 giây nữa │ walk_on │ song │ finale     │ hết
 ```
 
 - Còn dưới 3 giây thì không đổi nữa: trình duyệt cần chừng đó để hạ đèn.
 - Chỉ thêm **một lần**. Kết đêm sau bài hát thêm không còn `encoreShare`.
 - Hai Director cùng quyết thì kiểm tra `revision` chỉ cho một bên ghi, như khi chọn bài theo lời xin.
-- Có bài hát thêm thì `finale` mặc định dài 40 giây thay vì 20, để kịp xin.
+- Vì sao có đoạn chào 8 giây: lời xin ở giây cuối còn phải gộp, qua Kafka và chờ người cầm nhịp nhìn tới, tổng cộng dưới 5 giây. Nút biến mất trước, nên thanh không bao giờ đầy mà bị bỏ qua.
+- Mức cần đạt lấy từ chính timeline đã gửi cho khách, không lấy từ hằng số trong code.
+- Khách rớt mạng rồi vào lại thì trình duyệt tự gửi lại lời xin và đèn đang bật.
+- Mất Redis thì mỗi bản Realtime chỉ biết khách của mình, đó không phải cả phòng, nên không ghi khoảnh khắc nào và đêm đó không có hát thêm.
 
 **Điểm yếu đã biết:** số được làm tròn theo bậc 5%, nên 48% cũng tính là đủ. Khách mở tab trên hai bản Realtime khác nhau thì được đếm hai lần.
 
