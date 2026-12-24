@@ -14,6 +14,8 @@ always on top; the requirements and the system design say why.
 | Uploaded recordings: [design](../architecture/recordings-design.md), media service, object store, programme composer | Done, [pull request 4](https://github.com/TuanTran0168/ohlalalune/pull/4) | `feat/repo/recordings` |
 | [Running for free](../architecture/free-deployment.md): research and decision | Done | `feat/repo/recordings` |
 | [Production on one machine](../../../infra/production/README.md) | Done, [pull request 5](https://github.com/TuanTran0168/ohlalalune/pull/5). Tried on a local machine, not on a rented one | `feat/repo/production` |
+| [Music rooms around the clock](../architecture/music-rooms-design.md): arranged by the Director, changed while guests listen | In review | `feat/repo/music-rooms` |
+| Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 
 ## Next
@@ -23,6 +25,7 @@ Ideas that were looked at and left for later, with the reason:
 | Idea | Why later |
 |---|---|
 | Own singers and own lounges, set up by the staff | The owner wants it later. Programmes are kept as `jsonb`, so new fields need no migration |
+| Song requests in a music room | A room needs nobody to run it, and that is what keeps it playing when every Director is down |
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |
 
