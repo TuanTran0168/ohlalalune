@@ -1,0 +1,32 @@
+# What the crowd of measure.mjs watches. The songs leave time for people to
+# arrive, and the finale outlasts the measurement.
+title: Buổi thử tải
+mode: once
+sceneries: [velvet_room]
+seed: 11
+startsAt: 2027-01-01T20:00:00+07:00
+doorsOpenBefore: 10m
+
+songs:
+  - key: first
+    title: Bài một
+    artist: Ban nhạc nhà
+    duration: 10s
+    beatsPerMinute: 90
+    mood: dreamy
+    source: { kind: synthesized, arrangement: moon_bolero }
+  - key: second
+    title: Bài hai
+    artist: Ban nhạc nhà
+    duration: 40s
+    beatsPerMinute: 96
+    mood: melancholy
+    source: { kind: synthesized, arrangement: rain_waltz }
+
+runningOrder:
+  - { kind: blackout }
+  - { kind: walk_on }
+  - { kind: song, song: first, staging: singer_solo }
+  - { kind: interlude, duration: 5s }
+  - { kind: song, song: second, staging: singer_solo }
+  - { kind: finale, duration: 90s }
