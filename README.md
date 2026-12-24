@@ -236,7 +236,7 @@ Only programmes without YouTube videos can sell tickets, such as
 | [`services/realtime-service`](services/realtime-service) | Rust service |
 | [`contracts`](contracts/README.md) | Everything that crosses a process boundary |
 | [`shared`](shared) | Technical parts without business rules |
-| [`infra`](infra/README.md) | PostgreSQL, Redis, Kafka, object store, LiveKit, proxy, Grafana: one folder each |
+| [`infra`](infra/README.md) | PostgreSQL, Redis, Kafka, object store, LiveKit, proxy, Grafana: one folder each. [Production on one machine](infra/production/README.md) |
 | [`programmes`](programmes) | Evenings, as YAML |
 | [`agent-system/plans`](agent-system/plans) | [Requirements](agent-system/plans/product/product-requirements.md) and [system design](agent-system/plans/architecture/system-design.md), in Vietnamese; [progress](agent-system/plans/progress/README.md) |
 | [`demos/tea-room-show`](demos/tea-room-show) | The demo this grew from |
