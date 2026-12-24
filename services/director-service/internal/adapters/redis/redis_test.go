@@ -29,12 +29,20 @@ func TestACrowdIsSpreadOverAreas(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer connection.Close()
+	// This is about the spread, not about how fast the machine is: a call that has
+	// to wait too long for a connection uses the answer without Redis.
+	if err := connection.Ping(t.Context()).Err(); err != nil {
+		t.Fatal(err)
+	}
+	connections := make(chan struct{}, poolSize)
 	areas, showID := Areas{Client: connection, Clock: system.Clock{}}, identifiers.NewID()
 	counts, first := map[string]int{}, map[string]string{}
 	var mutex sync.Mutex
 	var waitGroup sync.WaitGroup
 	for index := range 450 {
 		waitGroup.Go(func() {
+			connections <- struct{}{}
+			defer func() { <-connections }()
 			guestID := fmt.Sprint(index)
 			area := areas.Assign(context.Background(), showID, guestID)
 			mutex.Lock()
