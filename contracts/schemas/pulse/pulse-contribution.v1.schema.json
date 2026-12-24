@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/pulse/pulse-contribution.v1.schema.json",
+  "title": "PulseContribution",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "instanceId",
+    "showId",
+    "sentAtMilliseconds",
+    "gestures"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "instanceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "showId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sentAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "gestures": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "clap",
+          "cheer",
+          "phone_light",
+          "sway",
+          "toss_flower",
+          "raise_glass",
+          "clink_glass"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "count",
+          "activeGuests"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activeGuests": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

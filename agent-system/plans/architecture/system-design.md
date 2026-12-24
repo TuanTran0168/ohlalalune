@@ -885,7 +885,7 @@ Theo khuôn Myunivokai, chỉ lấy phần cần dùng:
 ```txt
 ohlalalune/
 ├── apps/
-│   └── ohlalalune-web/              # Next.js
+│   └── ohlalalune-lounge/             # Next.js
 │       └── src/
 │           ├── app/                 # trang
 │           ├── live/                # WebSocket, đồng hồ, nhận cue

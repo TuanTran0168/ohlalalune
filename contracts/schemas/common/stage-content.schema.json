@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/common/stage-content.schema.json",
+  "title": "StageContent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "showId",
+    "title",
+    "mode",
+    "scenes",
+    "performances"
+  ],
+  "properties": {
+    "showId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "once",
+        "loop"
+      ]
+    },
+    "scenes": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "scene.schema.json"
+      }
+    },
+    "performances": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "performance.schema.json"
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+package contracts
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+)
+
+const SchemaVersion = 1
+
+const (
+	TopicShowTimeline         = "ohlalalune.show.timeline.v1"
+	TopicTableState           = "ohlalalune.table.state.v1"
+	TopicModerationState      = "ohlalalune.moderation.state.v1"
+	TopicChatMessage          = "ohlalalune.chat.message.v1"
+	TopicAttendanceRecorded   = "ohlalalune.attendance.recorded.v1"
+	TopicAttendanceDeadLetter = "ohlalalune.attendance.dead-letter.v1"
+)
+
+// MaximumAttendanceGuests is the largest batch attendance-recorded.v1 allows.
+const MaximumAttendanceGuests = 500
+
+// Message is the envelope around everything that travels through Kafka.
+type Message[Data any] struct {
+	MessageID              string `json:"messageId"`
+	SchemaVersion          int    `json:"schemaVersion"`
+	OccurredAtMilliseconds int64  `json:"occurredAtMilliseconds"`
+	Data                   Data   `json:"data"`
+}
+
+var ErrUnsupportedMessage = errors.New("unsupported message")
+
+// DecodeMessage tolerates unknown fields, so an older reader survives a newer
+// writer, and refuses a message it cannot be expected to understand.
+func DecodeMessage[Data any](body []byte) (Message[Data], error) {
+	var message Message[Data]
+	if err := json.Unmarshal(body, &message); err != nil {
+		return message, fmt.Errorf("%w: %v", ErrUnsupportedMessage, err)
+	}
+	if message.SchemaVersion != SchemaVersion {
+		return message, fmt.Errorf("%w: schema version %d", ErrUnsupportedMessage, message.SchemaVersion)
+	}
+	if message.MessageID == "" {
+		return message, fmt.Errorf("%w: messageId is missing", ErrUnsupportedMessage)
+	}
+	return message, nil
+}
+
+type TableState struct {
+	ShowID      string `json:"showId"`
+	TableID     string `json:"tableId"`
+	Revision    int64  `json:"revision"`
+	TableNumber int    `json:"tableNumber"`
+	Position    string `json:"position"`
+	AreaID      string `json:"areaId"`
+	Seats       []Seat `json:"seats"`
+}
+
+type Seat struct {
+	ChairNumber int    `json:"chairNumber"`
+	GuestID     string `json:"guestId"`
+	DisplayName string `json:"displayName"`
+}
+
+type ModerationState struct {
+	GuestID                string   `json:"guestId"`
+	Revision               int64    `json:"revision"`
+	MutedUntilMilliseconds int64    `json:"mutedUntilMilliseconds"`
+	BlockedGuestIDs        []string `json:"blockedGuestIds"`
+}
+
+type ChatPosted struct {
+	ShowID    string    `json:"showId"`
+	ChannelID string    `json:"channelId"`
+	Entry     ChatEntry `json:"entry"`
+}
+
+type ChatEntry struct {
+	ChatMessageID      string `json:"chatMessageId"`
+	Scope              string `json:"scope"`
+	GuestID            string `json:"guestId"`
+	DisplayName        string `json:"displayName"`
+	Text               string `json:"text"`
+	SentAtMilliseconds int64  `json:"sentAtMilliseconds"`
+}
+
+type AttendanceRecorded struct {
+	ShowID        string   `json:"showId"`
+	SegmentID     string   `json:"segmentId"`
+	PerformanceID string   `json:"performanceId"`
+	GuestIDs      []string `json:"guestIds"`
+}

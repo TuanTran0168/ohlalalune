@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/websocket/client-message.v1.schema.json",
+  "title": "ClientMessage",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "authenticate"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "admissionToken"
+          ],
+          "properties": {
+            "admissionToken": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "clock_ping"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "clientSentAtMilliseconds"
+          ],
+          "properties": {
+            "clientSentAtMilliseconds": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "gesture"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "enum": [
+                "clap",
+                "cheer",
+                "phone_light",
+                "sway",
+                "toss_flower",
+                "raise_glass",
+                "clink_glass"
+              ]
+            },
+            "isActive": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "chat_message"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "clientMessageId",
+            "scope",
+            "text"
+          ],
+          "properties": {
+            "clientMessageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "area",
+                "table"
+              ]
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "playback_report"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "segmentId",
+            "positionMilliseconds",
+            "measuredAtMilliseconds",
+            "playerState",
+            "isFollowingShow"
+          ],
+          "properties": {
+            "segmentId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "positionMilliseconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "measuredAtMilliseconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "playerState": {
+              "type": "string",
+              "enum": [
+                "playing",
+                "buffering",
+                "paused",
+                "failed"
+              ]
+            },
+            "isFollowingShow": {
+              "type": "boolean"
+            },
+            "errorCode": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        }
+      }
+    }
+  ]
+}

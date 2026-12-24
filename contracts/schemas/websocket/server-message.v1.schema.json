@@ -1,0 +1,500 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/websocket/server-message.v1.schema.json",
+  "title": "ServerMessage",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "welcome"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "guestId",
+            "displayName",
+            "areaId",
+            "cue",
+            "content",
+            "pulse",
+            "recentChat",
+            "canChat",
+            "reportIntervalMilliseconds"
+          ],
+          "properties": {
+            "guestId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "displayName": {
+              "type": "string",
+              "minLength": 1
+            },
+            "areaId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cue": {
+              "$ref": "../common/stage-cue.schema.json"
+            },
+            "content": {
+              "$ref": "../common/stage-content.schema.json"
+            },
+            "table": {
+              "$ref": "../common/table-view.schema.json"
+            },
+            "pulse": {
+              "$ref": "../common/room-pulse.schema.json"
+            },
+            "recentChat": {
+              "type": "array",
+              "items": {
+                "$ref": "../common/chat-entry.schema.json"
+              }
+            },
+            "canChat": {
+              "type": "boolean"
+            },
+            "reportIntervalMilliseconds": {
+              "type": "integer",
+              "minimum": 1000
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "clock_pong"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "clientSentAtMilliseconds",
+            "serverReceivedAtMilliseconds"
+          ],
+          "properties": {
+            "clientSentAtMilliseconds": {
+              "type": "number"
+            },
+            "serverReceivedAtMilliseconds": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "stage_cue"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "$ref": "../common/stage-cue.schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "stage_content"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "$ref": "../common/stage-content.schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "playback_instruction"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "segmentId",
+            "positionMilliseconds",
+            "atServerTimeMilliseconds"
+          ],
+          "properties": {
+            "action": {
+              "const": "seek"
+            },
+            "segmentId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "positionMilliseconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "atServerTimeMilliseconds": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "table"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "table": {
+              "$ref": "../common/table-view.schema.json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "room_pulse"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "$ref": "../common/room-pulse.schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "table_gesture"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key",
+            "guestId",
+            "displayName"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "enum": [
+                "clap",
+                "cheer",
+                "phone_light",
+                "sway",
+                "toss_flower",
+                "raise_glass",
+                "clink_glass"
+              ]
+            },
+            "guestId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "displayName": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "chat_message"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "$ref": "../common/chat-entry.schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "chat_rejected"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "clientMessageId",
+            "reason"
+          ],
+          "properties": {
+            "clientMessageId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "too_fast",
+                "not_allowed",
+                "muted",
+                "contains_link",
+                "blocked_word",
+                "repeated",
+                "invalid_text",
+                "no_table",
+                "unavailable"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "chat_removed"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "chatMessageIds"
+          ],
+          "properties": {
+            "chatMessageIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "client_tuning"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reportIntervalMilliseconds"
+          ],
+          "properties": {
+            "reportIntervalMilliseconds": {
+              "type": "integer",
+              "minimum": 1000
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "reconnect_soon"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "afterMilliseconds"
+          ],
+          "properties": {
+            "afterMilliseconds": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serverTimeMilliseconds",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "serverTimeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_message",
+                "unauthenticated",
+                "show_not_found",
+                "too_many_connections",
+                "message_too_large"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

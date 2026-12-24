@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/common/chat-entry.schema.json",
+  "title": "ChatEntry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "chatMessageId",
+    "scope",
+    "guestId",
+    "displayName",
+    "text",
+    "sentAtMilliseconds"
+  ],
+  "properties": {
+    "chatMessageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "area",
+        "table"
+      ]
+    },
+    "guestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "sentAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

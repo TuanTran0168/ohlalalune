@@ -1,0 +1,10 @@
+{
+  "sceneries": [
+    { "key": "velvet_room", "name": "Phòng nhung đỏ", "isOutdoor": false },
+    { "key": "moonlit_wharf", "name": "Bến trăng", "isOutdoor": true },
+    { "key": "pine_hill", "name": "Đồi thông đêm sương", "isOutdoor": true },
+    { "key": "rainy_rooftop", "name": "Sân thượng mưa", "isOutdoor": true },
+    { "key": "lantern_porch", "name": "Hiên phố đèn lồng", "isOutdoor": true },
+    { "key": "jazz_cellar", "name": "Hầm jazz", "isOutdoor": false }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "timeline": {
+    "showId": "0194a1f0-0000-7000-8000-000000000001",
+    "revision": 2,
+    "title": "Phòng mở suốt",
+    "status": "scheduled",
+    "mode": "loop",
+    "sceneryKeys": [
+      "velvet_room",
+      "moonlit_wharf"
+    ],
+    "scenes": {
+      "velvet_room": {
+        "weather": {
+          "kind": "clear",
+          "intensity": 0.0
+        },
+        "moon": {
+          "phase": 0.27,
+          "altitude": 0.62
+        },
+        "costumeKey": "crimson_ao_dai",
+        "flowerKey": "white_lotus",
+        "ambienceKey": "murmuring_guests",
+        "accentColor": "#ffd9a0",
+        "crowdSeed": 482113
+      },
+      "moonlit_wharf": {
+        "weather": {
+          "kind": "mist",
+          "intensity": 0.35
+        },
+        "moon": {
+          "phase": 0.27,
+          "altitude": 0.62
+        },
+        "costumeKey": "ivory_ao_dai",
+        "flowerKey": "white_lotus",
+        "ambienceKey": "river_night",
+        "accentColor": "#ffd9a0",
+        "crowdSeed": 482113
+      }
+    },
+    "doorsOpenAtMilliseconds": 1800105000000,
+    "startsAtMilliseconds": 1800106200000,
+    "totalDurationMilliseconds": 70000,
+    "segments": [
+      {
+        "id": "l1",
+        "kind": "song",
+        "offsetMilliseconds": 0,
+        "durationMilliseconds": 60000,
+        "performanceId": "p2",
+        "stagingMode": "singer_solo"
+      },
+      {
+        "id": "l2",
+        "kind": "interlude",
+        "offsetMilliseconds": 60000,
+        "durationMilliseconds": 10000
+      }
+    ],
+    "performances": {
+      "p2": {
+        "title": "Điệu bolero dưới trăng",
+        "artist": "Ban nhạc nhà",
+        "source": {
+          "kind": "synthesized",
+          "arrangementKey": "moon_bolero"
+        },
+        "beatsPerMinute": 90,
+        "fallbackStagingMode": "band_interlude",
+        "lighting": [
+          {
+            "atMilliseconds": 0,
+            "colors": [
+              "#7fa6ff",
+              "#2b3f8f"
+            ],
+            "intensity": 0.5,
+            "pulseMilliseconds": 667
+          }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "first loop",
+      "nowMilliseconds": 1800106201000,
+      "expected": {
+        "order": [
+          2,
+          0,
+          0
+        ],
+        "sceneryKey": "velvet_room",
+        "current": {
+          "segmentId": "l1",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106200000,
+          "endsAtMilliseconds": 1800106260000,
+          "performanceId": "p2",
+          "stagingMode": "singer_solo"
+        },
+        "next": {
+          "segmentId": "l2",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106260000,
+          "endsAtMilliseconds": 1800106270000
+        }
+      }
+    },
+    {
+      "name": "next wraps into the following loop",
+      "nowMilliseconds": 1800106265000,
+      "expected": {
+        "order": [
+          2,
+          0,
+          1
+        ],
+        "sceneryKey": "velvet_room",
+        "current": {
+          "segmentId": "l2",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106260000,
+          "endsAtMilliseconds": 1800106270000
+        },
+        "next": {
+          "segmentId": "l1",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106270000,
+          "endsAtMilliseconds": 1800106330000,
+          "performanceId": "p2",
+          "stagingMode": "singer_solo"
+        }
+      }
+    },
+    {
+      "name": "scenery changes with the loop",
+      "nowMilliseconds": 1800106270000,
+      "expected": {
+        "order": [
+          2,
+          1,
+          0
+        ],
+        "sceneryKey": "moonlit_wharf",
+        "current": {
+          "segmentId": "l1",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106270000,
+          "endsAtMilliseconds": 1800106330000,
+          "performanceId": "p2",
+          "stagingMode": "singer_solo"
+        },
+        "next": {
+          "segmentId": "l2",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106330000,
+          "endsAtMilliseconds": 1800106340000
+        }
+      }
+    },
+    {
+      "name": "many loops later",
+      "nowMilliseconds": 1800176331000,
+      "expected": {
+        "order": [
+          2,
+          1001,
+          1
+        ],
+        "sceneryKey": "moonlit_wharf",
+        "current": {
+          "segmentId": "l2",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800176330000,
+          "endsAtMilliseconds": 1800176340000
+        },
+        "next": {
+          "segmentId": "l1",
+          "kind": "song",
+          "startsAtMilliseconds": 1800176340000,
+          "endsAtMilliseconds": 1800176400000,
+          "performanceId": "p2",
+          "stagingMode": "singer_solo"
+        }
+      }
+    }
+  ]
+}
