@@ -185,6 +185,7 @@ Director dựng sẵn `scenes` và `lighting` lúc nạp chương trình, rồi 
 
 - **Khung cảnh:** từ `seed` của show, trong các giới hạn an toàn của từng cảnh. Pha trăng tính theo ngày diễn. Cùng `seed` luôn cho cùng kết quả, nên mọi khách thấy giống nhau. Cách này giống `WorldSceneConfig` của Myunivokai, và cũng khóa kết quả bằng golden fixture.
 - **Ánh sáng:** từ nhịp, bảng màu và các mốc trong bài do người soạn khai báo.
+- **Ai đứng trên sân khấu:** mỗi bài khai báo ca sĩ nữ hoặc nam. Director xếp người cho từng đoạn, kể cả lúc giao lưu và khi bài khách xin thay bài mặc định; cue mang theo `singerKey` nên mọi khách thấy cùng một người.
 - **Cử động miệng và độ lớn tiếng hát** (chỉ với file nhạc được phép dùng): phân tích một lần lúc nạp, lưu thành file trên CDN. Không làm được với YouTube, vì không được tải hay tách tiếng của họ; ca sĩ 2D khi đó đung đưa theo nhịp khai báo.
 
 ## 4. Đồng bộ thời gian
