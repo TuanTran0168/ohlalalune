@@ -53,7 +53,7 @@ async fn run(configuration: Configuration) -> anyhow::Result<()> {
 
     let services = Services {
         instance_id,
-        clock,
+        clock: clock.clone(),
         identifiers,
         encoder: Arc::new(JsonEncoder),
         pulse: store.clone(),
@@ -67,7 +67,7 @@ async fn run(configuration: Configuration) -> anyhow::Result<()> {
     };
     let lounge = Lounge::new(services, configuration.maximum_connections);
     let reader = Arc::new(StateReader::new(configuration.kafka_brokers, lounge.clone()));
-    let live = LiveServer::new(lounge.clone(), Arc::new(verifier));
+    let live = LiveServer::new(lounge.clone(), Arc::new(verifier), clock);
     let operations = Operations {
         lounge: lounge.clone(),
         live: live.clone(),

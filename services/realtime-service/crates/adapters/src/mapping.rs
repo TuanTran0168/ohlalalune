@@ -3,7 +3,7 @@
 
 use ohlalalune_contracts as contracts;
 use ohlalalune_contracts::{gestures, kafka, pulse, stage, websocket};
-use realtime_application::events::{ChatEntry, ChatScope, ClientCommand, ErrorKind, Pulse, TableGesture};
+use realtime_application::events::{ChatEntry, ChatScope, ClientCommand, Pulse, TableGesture};
 use realtime_application::ports::Contribution;
 use realtime_application::ShowState;
 use realtime_domain::chat::Rejection;
@@ -305,16 +305,6 @@ pub fn rejection_to_contract(rejection: Rejection) -> websocket::ChatRejection {
         Rejection::InvalidText => Contract::InvalidText,
         Rejection::NoTable => Contract::NoTable,
         Rejection::Unavailable => Contract::Unavailable,
-    }
-}
-
-pub fn error_to_contract(kind: ErrorKind) -> websocket::ErrorCode {
-    match kind {
-        ErrorKind::InvalidMessage => websocket::ErrorCode::InvalidMessage,
-        ErrorKind::Unauthenticated => websocket::ErrorCode::Unauthenticated,
-        ErrorKind::ShowNotFound => websocket::ErrorCode::ShowNotFound,
-        ErrorKind::TooManyConnections => websocket::ErrorCode::TooManyConnections,
-        ErrorKind::MessageTooLarge => websocket::ErrorCode::MessageTooLarge,
     }
 }
 

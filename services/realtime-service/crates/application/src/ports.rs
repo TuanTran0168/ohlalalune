@@ -99,11 +99,3 @@ pub struct Admission {
     pub area_id: Identifier,
     pub can_chat: bool,
 }
-
-#[derive(Debug, thiserror::Error)]
-#[error("the admission token is not valid")]
-pub struct InvalidAdmission;
-
-pub trait AdmissionVerifier: Send + Sync {
-    fn verify(&self, token: &str) -> Result<Admission, InvalidAdmission>;
-}

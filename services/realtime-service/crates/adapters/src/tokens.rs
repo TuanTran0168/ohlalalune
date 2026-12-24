@@ -2,7 +2,15 @@ use std::collections::HashMap;
 
 use jsonwebtoken::{decode, decode_header, Algorithm, DecodingKey, Validation};
 use ohlalalune_contracts::token::{AdmissionClaims, ADMISSION_AUDIENCE};
-use realtime_application::ports::{Admission, AdmissionVerifier, InvalidAdmission};
+use realtime_application::ports::Admission;
+
+#[derive(Debug, thiserror::Error)]
+#[error("the admission token is not valid")]
+pub struct InvalidAdmission;
+
+pub trait AdmissionVerifier: Send + Sync {
+    fn verify(&self, token: &str) -> Result<Admission, InvalidAdmission>;
+}
 
 /// Checks admissions with public keys only: this service cannot let anybody in
 /// by itself. Several keys may be valid while the Director replaces its key.

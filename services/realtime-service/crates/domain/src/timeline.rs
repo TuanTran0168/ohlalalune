@@ -114,6 +114,12 @@ pub struct CueSegment {
 const ORDER_CLOSED: i64 = -2;
 const ORDER_WAITING: i64 = -1;
 
+impl CueSegment {
+    pub fn song_started_at(&self) -> Option<Milliseconds> {
+        (self.kind == SegmentKind::Song).then_some(self.starts_at)
+    }
+}
+
 impl Timeline {
     /// `resolve` relies on these properties, so a timeline is checked once when
     /// it arrives instead of on every use.

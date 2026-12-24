@@ -321,11 +321,11 @@ async fn cues_arrive_on_time_and_attendance_is_written_down() {
     let started = Instant::now();
     let lounge = instance("one", &world, started);
     let (mut session, welcome) = lounge.join(admission("early")).unwrap();
-    let ServerEvent::Welcome(welcome) = welcome else {
-        panic!("{welcome:?}")
-    };
-    assert_eq!(welcome.cue.current.kind, SegmentKind::Waiting);
-    assert_eq!(&*welcome.content, "content-1");
+    let welcome = String::from_utf8(welcome.to_vec()).unwrap();
+    assert!(
+        welcome.contains("kind: Waiting") && welcome.contains("content-1"),
+        "{welcome}"
+    );
 
     expect(&mut session, "order: [1, 0, 0]").await;
     let lateness = started.elapsed() - Duration::from_secs(10);
@@ -401,6 +401,61 @@ async fn two_instances_feel_like_one_room() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn steady_applause_is_heard_by_the_other_instance_all_the_time() {
+    let world = Arc::<World>::default();
+    let started = Instant::now();
+    let (one, two) = (instance("one", &world, started), instance("two", &world, started));
+    let (mut anna, mut binh) = (join(&one, "anna"), join(&two, "binh"));
+    expect(&mut anna, "order: [1, 0, 0]").await;
+    // The same number of claps in every pulse, which is easily taken for silence.
+    let clapping = async {
+        for _ in 0..40 {
+            anna.handle(act("clap", None));
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+    };
+    let ((), heard) = tokio::join!(clapping, collect(&mut binh, Duration::from_secs(9)));
+    let first = heard.find("(\"clap\"").expect("the applause never arrived");
+    assert!(!heard[first..].contains("levels: []"), "{heard}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_second_tab_or_a_reconnect_gives_no_second_voice() {
+    let world = Arc::<World>::default();
+    let lounge = instance("one", &world, Instant::now());
+    let (mut anna, mut again, mut binh) = (
+        join(&lounge, "anna"),
+        join(&lounge, "anna"),
+        join(&lounge, "binh"),
+    );
+    assert!(anna.handle(say(ChatScope::Area, "Chào cả nhà")).is_none());
+    let answer = again.handle(say(ChatScope::Area, "Lại là mình")).unwrap();
+    assert!(std::str::from_utf8(&answer).unwrap().contains("TooFast"));
+    drop((anna, again));
+    let (mut anna, mut again) = (join(&lounge, "anna"), join(&lounge, "anna"));
+    let answer = anna.handle(say(ChatScope::Area, "Vẫn là mình")).unwrap();
+    assert!(std::str::from_utf8(&answer).unwrap().contains("TooFast"));
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    let answer = anna.handle(say(ChatScope::Area, "Chào cả nhà")).unwrap();
+    assert!(std::str::from_utf8(&answer).unwrap().contains("Repeated"));
+
+    // One guest holds one light, however many tabs are open.
+    expect(&mut binh, "order: [1, 0, 0]").await;
+    anna.handle(act("light", Some(true)));
+    again.handle(act("light", Some(true)));
+    let pulse = expect(&mut binh, "light").await;
+    assert!(pulse.contains("share: Some(0.5)"), "{pulse}");
+    drop(anna);
+    let quiet = collect(&mut binh, Duration::from_secs(3)).await;
+    assert!(
+        !quiet.contains("levels: []"),
+        "the other tab still holds it: {quiet}"
+    );
+    drop(again);
+    expect(&mut binh, "levels: []").await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn table_news_stay_at_the_table() {
     let world = Arc::<World>::default();
     let started = Instant::now();
@@ -464,7 +519,7 @@ async fn chat_reaches_the_right_people_and_nobody_else() {
         .contains("Bài này"));
     assert!(lounge
         .join(admission("dung"))
-        .is_ok_and(|(_, welcome)| format!("{welcome:?}").contains("Bài này")));
+        .is_ok_and(|(_, welcome)| std::str::from_utf8(&welcome).unwrap().contains("Bài này")));
 
     let rejected = |session: &mut Session, scope, text: &str| {
         session
@@ -498,11 +553,12 @@ async fn chat_reaches_the_right_people_and_nobody_else() {
 #[tokio::test(start_paused = true)]
 async fn a_guest_who_drifted_is_told_where_to_be() {
     let world = Arc::<World>::default();
-    let lounge = instance("one", &world, Instant::now());
+    let started = Instant::now();
+    let lounge = instance("one", &world, started);
     let mut session = join(&lounge, "guest");
     expect(&mut session, "order: [1, 0, 0]").await;
     tokio::time::sleep(Duration::from_secs(20)).await;
-    let now = lounge.services.clock.now();
+    let now = FakeClock(started).now();
     let report = PlaybackReport {
         segment_id: "song-0".into(),
         position: 12_000,
@@ -583,10 +639,7 @@ async fn nothing_is_left_behind_after_thousands_of_visits() {
     assert_eq!(lounge.statistics.connections.value(), 0);
 
     let (mut session, welcome) = lounge.join(admission("newcomer")).unwrap();
-    let ServerEvent::Welcome(welcome) = welcome else {
-        panic!()
-    };
-    let is_current = welcome.cue.order[0] == 199;
+    let is_current = std::str::from_utf8(&welcome).unwrap().contains("order: [199");
     if !is_current {
         expect(&mut session, "order: [199").await;
     }

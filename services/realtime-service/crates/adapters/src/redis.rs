@@ -3,6 +3,7 @@
 //! hears its own guests.
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -151,6 +152,13 @@ fn lost_connection() -> RedisError {
     std::io::Error::from(std::io::ErrorKind::ConnectionReset).into()
 }
 
+/// A connection that no longer answers is as good as lost.
+async fn in_time(call: impl Future<Output = RedisResult<()>>) -> RedisResult<()> {
+    tokio::time::timeout(CALL_TIMEOUT, call)
+        .await
+        .unwrap_or_else(|_| Err(std::io::Error::from(std::io::ErrorKind::TimedOut).into()))
+}
+
 impl Rooms {
     async fn follow(
         &mut self,
@@ -161,7 +169,7 @@ impl Rooms {
     ) -> RedisResult<()> {
         let channels: Vec<_> = self.0.keys().cloned().collect();
         if !channels.is_empty() {
-            sink.subscribe(channels).await?;
+            in_time(sink.subscribe(channels)).await?;
         }
         let mut cleaning = tokio::time::interval(LOOK_FOR_CLOSED_ROOMS_EVERY);
         loop {
@@ -171,7 +179,7 @@ impl Rooms {
                     let channel = names::pulse_channel(&joining.show_id);
                     // Remembered first: if subscribing fails, the next connection does it.
                     self.0.insert(channel.clone(), joining.room);
-                    sink.subscribe(channel).await?;
+                    in_time(sink.subscribe(channel)).await?;
                 }
                 message = stream.next() => {
                     let message = message.ok_or_else(lost_connection)?;
@@ -182,7 +190,7 @@ impl Rooms {
                         self.0.iter().filter(|(_, room)| room.is_closed()).map(|(name, _)| name.clone()).collect();
                     for channel in closed {
                         self.0.remove(&channel);
-                        sink.unsubscribe(channel).await?;
+                        in_time(sink.unsubscribe(channel)).await?;
                     }
                 }
             }

@@ -13,15 +13,17 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
 use bytes::Bytes;
-use ohlalalune_contracts::websocket::ClientMessage;
-use realtime_application::events::{ErrorKind, Frame, ServerEvent};
-use realtime_application::ports::AdmissionVerifier;
+use ohlalalune_contracts::websocket::{ClientMessage, ErrorCode};
+use realtime_application::events::Frame;
+use realtime_application::ports::Clock;
 use realtime_application::{JoinError, Lounge, Session};
 use realtime_domain::gestures::{RateLimit, TokenBucket};
 use realtime_domain::load::LoadLevel;
 use tokio::time::{timeout, Instant};
 
+use crate::encoding::encode_refusal;
 use crate::mapping::command_to_domain;
+use crate::tokens::AdmissionVerifier;
 
 const LARGEST_MESSAGE: usize = 2_048;
 const AUTHENTICATE_WITHIN: Duration = Duration::from_secs(5);
@@ -43,16 +45,22 @@ const CLOSE_GOING_AWAY: u16 = 1_001;
 pub struct LiveServer {
     lounge: Arc<Lounge>,
     verifier: Arc<dyn AdmissionVerifier>,
+    clock: Arc<dyn Clock>,
     is_leaving: AtomicBool,
     is_draining: AtomicBool,
     strangers: AtomicUsize,
 }
 
 impl LiveServer {
-    pub fn new(lounge: Arc<Lounge>, verifier: Arc<dyn AdmissionVerifier>) -> Arc<Self> {
+    pub fn new(
+        lounge: Arc<Lounge>,
+        verifier: Arc<dyn AdmissionVerifier>,
+        clock: Arc<dyn Clock>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             lounge,
             verifier,
+            clock,
             is_leaving: AtomicBool::new(false),
             is_draining: AtomicBool::new(false),
             strangers: AtomicUsize::new(0),
@@ -108,45 +116,43 @@ async fn upgrade(State(server): State<Arc<LiveServer>>, request: WebSocketUpgrad
 async fn serve(server: &LiveServer, mut socket: WebSocket) {
     match greet(server, &mut socket).await {
         Ok(session) => converse(server, socket, session).await,
-        Err(Some(kind)) => refuse(server, &mut socket, kind).await,
+        Err(Some(code)) => refuse(server, &mut socket, code).await,
         Err(None) => {}
     }
 }
 
 /// Lets a guest in, or says why not. `None` means the connection is gone.
-async fn greet(server: &LiveServer, socket: &mut WebSocket) -> Result<Session, Option<ErrorKind>> {
+async fn greet(server: &LiveServer, socket: &mut WebSocket) -> Result<Session, Option<ErrorCode>> {
     server.strangers.fetch_add(1, Relaxed);
     let stranger = Stranger(&server.strangers);
     let first = timeout(AUTHENTICATE_WITHIN, socket.recv())
         .await
-        .map_err(|_| Some(ErrorKind::Unauthenticated))?;
+        .map_err(|_| Some(ErrorCode::Unauthenticated))?;
     let Some(Ok(Message::Text(text))) = first else {
         return Err(None);
     };
     let Ok(ClientMessage::Authenticate { admission_token }) = serde_json::from_str(&text) else {
-        return Err(Some(ErrorKind::Unauthenticated));
+        return Err(Some(ErrorCode::Unauthenticated));
     };
     let admission = server
         .verifier
         .verify(&admission_token)
-        .map_err(|_| Some(ErrorKind::Unauthenticated))?;
+        .map_err(|_| Some(ErrorCode::Unauthenticated))?;
     drop(stranger);
     let (session, welcome) = server.lounge.join_when_known(admission).await.map_err(|error| {
         Some(match error {
-            JoinError::ShowNotFound => ErrorKind::ShowNotFound,
-            JoinError::TooManyConnections => ErrorKind::TooManyConnections,
+            JoinError::ShowNotFound => ErrorCode::ShowNotFound,
+            JoinError::TooManyConnections => ErrorCode::TooManyConnections,
         })
     })?;
-    let services = &server.lounge.services;
-    let frame = services.encoder.encode(&welcome, services.clock.now());
-    if send(server, socket, frame).await.is_break() {
+    if send(server, socket, welcome).await.is_break() {
         return Err(None);
     }
     Ok(session)
 }
 
 async fn converse(server: &LiveServer, mut socket: WebSocket, mut session: Session) {
-    let clock = &server.lounge.services.clock;
+    let clock = &server.clock;
     let mut allowance = TokenBucket::new(MESSAGE_LIMIT, clock.now());
     let mut ping = tokio::time::interval_at(Instant::now() + PING_EVERY, PING_EVERY);
     let mut heard_at = Instant::now();
@@ -161,19 +167,19 @@ async fn converse(server: &LiveServer, mut socket: WebSocket, mut session: Sessi
                 match message {
                     Some(Ok(message)) if !allowance.try_take(clock.now()) => {
                         drop(message);
-                        return refuse(server, &mut socket, ErrorKind::InvalidMessage).await;
+                        return refuse(server, &mut socket, ErrorCode::InvalidMessage).await;
                     }
                     Some(Ok(Message::Text(text))) => match understand(&text) {
                         Some(command) => match session.handle(command) {
                             Some(answer) => send(server, &mut socket, answer).await,
                             None => ControlFlow::Continue(()),
                         },
-                        None => return refuse(server, &mut socket, ErrorKind::InvalidMessage).await,
+                        None => return refuse(server, &mut socket, ErrorCode::InvalidMessage).await,
                     },
                     // Pings are answered by the library.
                     Some(Ok(Message::Ping(_) | Message::Pong(_))) => ControlFlow::Continue(()),
                     Some(Ok(Message::Binary(_))) => {
-                        return refuse(server, &mut socket, ErrorKind::InvalidMessage).await;
+                        return refuse(server, &mut socket, ErrorCode::InvalidMessage).await;
                     }
                     Some(Ok(Message::Close(_))) => {
                         // The library answers a goodbye while it waits for the next
@@ -184,7 +190,7 @@ async fn converse(server: &LiveServer, mut socket: WebSocket, mut session: Sessi
                     None => return,
                     Some(Err(error)) => {
                         tracing::debug!(%error, "a connection broke");
-                        return refuse(server, &mut socket, ErrorKind::MessageTooLarge).await;
+                        return refuse(server, &mut socket, ErrorCode::MessageTooLarge).await;
                     }
                 }
             }
@@ -225,11 +231,8 @@ async fn deliver(socket: &mut WebSocket, message: Message) -> ControlFlow<()> {
     }
 }
 
-async fn refuse(server: &LiveServer, socket: &mut WebSocket, kind: ErrorKind) {
-    let services = &server.lounge.services;
-    let frame = services
-        .encoder
-        .encode(&ServerEvent::Error(kind), services.clock.now());
+async fn refuse(server: &LiveServer, socket: &mut WebSocket, code: ErrorCode) {
+    let frame = encode_refusal(code, server.clock.now());
     if send(server, socket, frame).await.is_continue() {
         close(socket, CLOSE_REFUSED).await;
     }

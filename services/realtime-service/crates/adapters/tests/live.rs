@@ -14,10 +14,9 @@ use realtime_adapters::encoding::JsonEncoder;
 use realtime_adapters::kafka::{KafkaJournal, StateReader};
 use realtime_adapters::live::LiveServer;
 use realtime_adapters::system::{SystemClock, TimeOrderedIdentifiers};
+use realtime_adapters::tokens::{AdmissionVerifier, InvalidAdmission};
 use realtime_adapters::{mapping, redis as store};
-use realtime_application::ports::{
-    Admission, AdmissionVerifier, Clock, IdentifierGenerator, InvalidAdmission,
-};
+use realtime_application::ports::{Admission, Clock, IdentifierGenerator};
 use realtime_application::{Lounge, Services};
 use realtime_domain::chat::ModerationChain;
 use serde_json::{json, Value};
@@ -69,7 +68,7 @@ async fn start(name: &str, setup: &Setup) -> Instance {
     let redis = Arc::new(redis);
     let services = Services {
         instance_id: name.into(),
-        clock,
+        clock: clock.clone(),
         identifiers,
         encoder: Arc::new(JsonEncoder),
         pulse: redis.clone(),
@@ -83,7 +82,7 @@ async fn start(name: &str, setup: &Setup) -> Instance {
     };
     let lounge = Lounge::new(services, 100);
     let reader = Arc::new(StateReader::new(setup.kafka.clone(), lounge.clone()));
-    let live = LiveServer::new(lounge, Arc::new(Trusting));
+    let live = LiveServer::new(lounge, Arc::new(Trusting), clock);
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = format!("ws://{}/live", listener.local_addr().unwrap());
     let router = live.router();

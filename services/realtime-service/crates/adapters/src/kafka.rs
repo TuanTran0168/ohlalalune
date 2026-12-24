@@ -3,7 +3,7 @@
 //! Every instance reads every partition itself, without a consumer group: each
 //! one needs the whole state, and after a restart it simply reads it again.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::Arc;
 use std::time::Duration;
@@ -25,7 +25,7 @@ use rdkafka::{Message as _, Offset, TopicPartitionList};
 use realtime_application::events::ChatEntry;
 use realtime_application::ports::{Clock, IdentifierGenerator, Journal, JournalUnavailable};
 use realtime_application::Lounge;
-use realtime_domain::{Identifier, Milliseconds};
+use realtime_domain::Identifier;
 use serde_json::Value;
 use tokio::sync::watch;
 
@@ -39,7 +39,6 @@ const TOPICS: [&str; 4] = [
     TOPIC_MODERATION_STATE,
     TOPIC_CHAT_MESSAGE,
 ];
-const CHAT_HISTORY: Milliseconds = 15 * 60 * 1_000;
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(10);
 const RECONNECT: Backoff = Backoff {
     first: Duration::from_millis(500),
@@ -84,6 +83,9 @@ impl ConsumerContext for ReaderContext {}
 
 type Reader = StreamConsumer<ReaderContext>;
 
+/// The next message to read, by partition.
+type Positions = HashMap<i32, i64>;
+
 /// Keeps the application up to date with everything the Director decides.
 ///
 /// Every topic has a client of its own: the library announces the end of a
@@ -115,11 +117,12 @@ impl StateReader {
 
     async fn follow(&self, topic: &'static str) {
         let mut attempt = 0;
+        let mut positions = Positions::new();
         loop {
-            let error = match self.connect(topic).await {
+            let error = match self.connect(topic, &positions).await {
                 Ok((consumer, partitions)) => {
                     attempt = 0;
-                    self.read(&consumer, topic, partitions).await
+                    self.read(&consumer, topic, partitions, &mut positions).await
                 }
                 Err(error) => error,
             };
@@ -129,10 +132,16 @@ impl StateReader {
         }
     }
 
-    /// Assigns all partitions of one topic and returns their numbers.
-    async fn connect(&self, topic: &'static str) -> Result<(Reader, HashSet<i32>), ReadError> {
+    /// Assigns all partitions of one topic and returns their numbers. After a
+    /// broken connection it goes on where it stopped, so nothing is said twice.
+    async fn connect(
+        &self,
+        topic: &'static str,
+        positions: &Positions,
+    ) -> Result<(Reader, HashSet<i32>), ReadError> {
         let brokers = self.brokers.clone();
-        let chat_since = self.lounge.services.clock.now() - CHAT_HISTORY;
+        let chat_since = self.lounge.wants_chat_since();
+        let positions = positions.clone();
         // librdkafka answers these questions by blocking the calling thread.
         let connecting = tokio::task::spawn_blocking(move || {
             let consumer: Reader = ClientConfig::new()
@@ -168,16 +177,28 @@ impl StateReader {
                 // Turns the moment into positions; the end when nothing was said since.
                 assignment = consumer.offsets_for_times(assignment, CLIENT_TIMEOUT)?;
             }
+            for (partition, next) in &positions {
+                if partitions.contains(partition) {
+                    assignment.set_partition_offset(topic, *partition, Offset::Offset(*next))?;
+                }
+            }
             consumer.assign(&assignment)?;
             Ok((consumer, partitions))
         });
         connecting.await.map_err(|_| ReadError::Stopped)?
     }
 
-    async fn read(&self, consumer: &Reader, topic: &'static str, mut unfinished: HashSet<i32>) -> ReadError {
+    async fn read(
+        &self,
+        consumer: &Reader,
+        topic: &'static str,
+        mut unfinished: HashSet<i32>,
+        positions: &mut Positions,
+    ) -> ReadError {
         loop {
             match consumer.recv().await {
                 Ok(message) => {
+                    positions.insert(message.partition(), message.offset() + 1);
                     if let Err(error) = self.apply(&message) {
                         // One broken message must not stop the state of every other show.
                         let (partition, offset) = (message.partition(), message.offset());

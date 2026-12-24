@@ -8,7 +8,10 @@ pub mod ports;
 pub mod session;
 pub mod statistics;
 
+mod activity;
 mod chat;
+mod delivery;
+mod pulse;
 mod room;
 mod stage;
 

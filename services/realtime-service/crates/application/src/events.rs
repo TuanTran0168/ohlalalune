@@ -64,15 +64,6 @@ pub struct Pulse {
     pub levels: Vec<(Identifier, Level)>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ErrorKind {
-    InvalidMessage,
-    Unauthenticated,
-    ShowNotFound,
-    TooManyConnections,
-    MessageTooLarge,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct Welcome {
     pub guest_id: Identifier,
@@ -112,5 +103,4 @@ pub enum ServerEvent {
     ReconnectSoon {
         after: Milliseconds,
     },
-    Error(ErrorKind),
 }

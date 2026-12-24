@@ -2,12 +2,12 @@
 //! keep them in time.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicI64, AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use realtime_domain::attendance::AttendanceTracker;
 use realtime_domain::gestures::Tally;
-use realtime_domain::timeline::{Cue, SegmentKind};
+use realtime_domain::timeline::Cue;
 use realtime_domain::{Identifier, Milliseconds};
 use tokio::sync::{mpsc, watch};
 use tokio_util::sync::CancellationToken;
@@ -42,7 +42,9 @@ pub(crate) struct Latest {
 #[derive(Default)]
 struct GestureCounter {
     count: AtomicU32,
-    active: AtomicU32,
+    /// A guest may switch a light on here and off again from another shard, so
+    /// only the sum over all shards means something.
+    active: AtomicI64,
 }
 
 pub(crate) struct Shard {
@@ -110,11 +112,13 @@ struct Presence {
     members: Vec<Arc<Member>>,
 }
 
-/// Who is here. Held only for lookups and short copies, never across an await.
+/// Who is here and who heard the song. Both are behind one lock, so that nobody
+/// who leaves while the songs change is counted twice or for the wrong one. Held only for lookups and short copies, never across an await.
 #[derive(Default)]
 struct Attendees {
     by_guest: HashMap<Identifier, Presence>,
     by_area: HashMap<Identifier, HashSet<Identifier>>,
+    attendance: AttendanceTracker,
 }
 
 pub(crate) struct Room {
@@ -125,7 +129,6 @@ pub(crate) struct Room {
     shards: RwLock<Vec<Arc<Shard>>>,
     latest: Mutex<Latest>,
     attendees: Mutex<Attendees>,
-    attendance: Mutex<AttendanceTracker>,
     pending_table_gestures: Mutex<Vec<TableGesture>>,
     audience: AtomicU64,
     gesture_count: usize,
@@ -141,15 +144,23 @@ pub(crate) struct Place {
 }
 
 impl Room {
-    pub fn new(show_id: Identifier, latest: Latest, gesture_count: usize) -> Self {
+    pub fn new(
+        show_id: Identifier,
+        latest: Latest,
+        attendance: AttendanceTracker,
+        gesture_count: usize,
+    ) -> Self {
+        let attendees = Attendees {
+            attendance,
+            ..Attendees::default()
+        };
         Self {
             show_id,
             closing: CancellationToken::new(),
             connections: AtomicUsize::new(0),
             shards: RwLock::default(),
             latest: Mutex::new(latest),
-            attendees: Mutex::default(),
-            attendance: Mutex::default(),
+            attendees: Mutex::new(attendees),
             pending_table_gestures: Mutex::default(),
             audience: AtomicU64::new(UNKNOWN_AUDIENCE),
             gesture_count,
@@ -187,7 +198,9 @@ impl Room {
         });
         {
             let mut attendees = lock(&self.attendees);
-            let Attendees { by_guest, by_area } = &mut *attendees;
+            let Attendees {
+                by_guest, by_area, ..
+            } = &mut *attendees;
             let presence = by_guest.entry(member.guest_id.clone()).or_insert_with(|| {
                 by_area
                     .entry(area_id.clone())
@@ -214,7 +227,11 @@ impl Room {
     pub fn leave(&self, member: &Arc<Member>, shard: &Shard, now: Milliseconds) {
         shard.guests.fetch_sub(1, Relaxed);
         let mut attendees = lock(&self.attendees);
-        let Attendees { by_guest, by_area } = &mut *attendees;
+        let Attendees {
+            by_guest,
+            by_area,
+            attendance,
+        } = &mut *attendees;
         let Some(presence) = by_guest.get_mut(&member.guest_id) else {
             return;
         };
@@ -222,7 +239,7 @@ impl Room {
         if !presence.members.is_empty() {
             return;
         }
-        let joined_at = presence.joined_at;
+        attendance.add_stay(&member.guest_id, presence.joined_at, now);
         if let Some(area) = by_area.get_mut(&presence.area_id) {
             area.remove(&member.guest_id);
             if area.is_empty() {
@@ -230,30 +247,18 @@ impl Room {
             }
         }
         by_guest.remove(&member.guest_id);
-        drop(attendees);
-        if let Some(song_started_at) = self.current_song_start() {
-            lock(&self.attendance).add_stay(&member.guest_id, joined_at, now, song_started_at);
-        }
-    }
-
-    fn current_song_start(&self) -> Option<Milliseconds> {
-        let latest = lock(&self.latest);
-        let current = &latest.cue.cue.current;
-        (current.kind == SegmentKind::Song).then_some(current.starts_at)
     }
 
     /// The guests who heard at least half of the song that just ended.
-    pub fn conclude_song(&self, started_at: Milliseconds, ended_at: Milliseconds) -> Vec<Identifier> {
-        let present: Vec<_> = lock(&self.attendees)
-            .by_guest
-            .iter()
-            .map(|(guest_id, presence)| (guest_id.clone(), presence.joined_at))
-            .collect();
-        let mut attendance = lock(&self.attendance);
-        for (guest_id, joined_at) in present {
-            attendance.add_stay(&guest_id, joined_at, ended_at, started_at);
+    pub fn switch_song(&self, next_started_at: Option<Milliseconds>, now: Milliseconds) -> Vec<Identifier> {
+        let mut attendees = lock(&self.attendees);
+        let Attendees {
+            by_guest, attendance, ..
+        } = &mut *attendees;
+        for (guest_id, presence) in by_guest.iter() {
+            attendance.add_stay(guest_id, presence.joined_at, now);
         }
-        attendance.conclude(ended_at - started_at)
+        attendance.switch_song(next_started_at, now)
     }
 
     fn shard_with_space(&self) -> Arc<Shard> {
@@ -302,14 +307,16 @@ impl Room {
     /// Adds up all shards and starts counting again.
     pub fn take_tallies(&self) -> Vec<Tally> {
         let shards = self.shards.read().unwrap_or_else(PoisonError::into_inner);
-        let mut tallies = vec![Tally::default(); self.gesture_count];
-        for shard in shards.iter() {
-            for (tally, counter) in tallies.iter_mut().zip(&shard.counters) {
-                tally.count += counter.count.swap(0, Relaxed);
-                tally.active_guests += counter.active.load(Relaxed);
+        let tally = |index: usize| {
+            let counters = || shards.iter().map(|shard| &shard.counters[index]);
+            let active: i64 = counters().map(|counter| counter.active.load(Relaxed)).sum();
+            Tally {
+                count: counters().map(|counter| counter.count.swap(0, Relaxed)).sum(),
+                // Below zero only while a light is being switched off elsewhere.
+                active_guests: u32::try_from(active).unwrap_or(0),
             }
-        }
-        tallies
+        };
+        (0..self.gesture_count).map(tally).collect()
     }
 
     pub fn queue_table_gesture(&self, gesture: TableGesture) {
@@ -367,7 +374,9 @@ impl Room {
     /// Moves a guest to the area of their table, or back to their own.
     pub fn move_to_area(&self, guest_id: &Identifier, table_area_id: Option<Identifier>) {
         let mut attendees = lock(&self.attendees);
-        let Attendees { by_guest, by_area } = &mut *attendees;
+        let Attendees {
+            by_guest, by_area, ..
+        } = &mut *attendees;
         let Some(presence) = by_guest.get_mut(guest_id) else {
             return;
         };

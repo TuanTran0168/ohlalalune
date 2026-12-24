@@ -1,22 +1,21 @@
 //! One guest on one connection. The adapter that owns the socket calls `handle`
 //! for what arrives and waits on `next_frame` for what must be sent.
 
-use std::collections::{HashSet, VecDeque};
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex};
 
 use realtime_domain::chat::{clean_text, Draft, Rejection};
-use realtime_domain::gestures::{Aggregation, TokenBucket};
+use realtime_domain::gestures::Aggregation;
 use realtime_domain::load::LoadLevel;
 use realtime_domain::playback::{CurrentSong, PlaybackCorrector, PlaybackReport};
 use realtime_domain::timeline::SegmentKind;
 use realtime_domain::{Identifier, Milliseconds};
 use tokio::sync::{mpsc, watch};
 
+use crate::activity::Activity;
 use crate::events::{ChatEntry, ChatScope, ClientCommand, Frame, ServerEvent, TableGesture};
 use crate::lounge::{Lounge, Show};
 use crate::room::{lock, CueFrame, Member, Place, Room, Shard};
-
-const REMEMBERED_TEXTS: usize = 5;
 
 pub struct Session {
     lounge: Arc<Lounge>,
@@ -31,12 +30,11 @@ pub struct Session {
     load: watch::Receiver<LoadLevel>,
     report_interval: Milliseconds,
     corrector: PlaybackCorrector,
-    buckets: Vec<TokenBucket>,
-    /// Gestures this guest has switched on, by position in the catalogue.
+    /// Shared with the other connections of the same guest.
+    activity: Arc<Mutex<Activity>>,
+    /// Gestures switched on from here, by position in the catalogue.
     active: HashSet<usize>,
     can_chat: bool,
-    last_chat_at: Option<Milliseconds>,
-    previous_texts: VecDeque<String>,
 }
 
 impl Session {
@@ -54,12 +52,9 @@ impl Session {
             shard,
             private,
         } = place;
-        let buckets = lounge
-            .services
-            .gestures
-            .iter()
-            .map(|gesture| TokenBucket::new(gesture.limit, now))
-            .collect();
+        let activity = show
+            .activities
+            .of(&member.guest_id, &lounge.services.gestures, now);
         let load = lounge.load.subscribe();
         let report_interval = load.borrow().report_interval();
         Self {
@@ -75,11 +70,9 @@ impl Session {
             private,
             load,
             report_interval,
-            buckets,
+            activity,
             active: HashSet::new(),
             can_chat,
-            last_chat_at: None,
-            previous_texts: VecDeque::new(),
         }
     }
 
@@ -194,18 +187,15 @@ impl Session {
         let wants_to_stop = is_share && is_active == Some(false);
         let is_available = gesture.available_in.contains(&self.cue.borrow().cue.current.kind);
         // Switching something off is always allowed, or it would stay on.
-        if !wants_to_stop && !(is_available && self.buckets[index].try_take(now)) {
+        if !wants_to_stop && !(is_available && lock(&self.activity).may_gesture(index, now)) {
             lounge.statistics.gestures_dropped.increase();
             return;
         }
         if is_share {
-            let is_changed = if wants_to_stop {
-                self.active.remove(&index)
+            if wants_to_stop {
+                self.switch_off(index);
             } else {
-                self.active.insert(index)
-            };
-            if is_changed {
-                self.shard.set_active(index, !wants_to_stop);
+                self.switch_on(index);
             }
         } else {
             self.shard.count_gesture(index);
@@ -223,18 +213,26 @@ impl Session {
         }
     }
 
-    fn stop_unavailable_gestures(&mut self, kind: SegmentKind) {
-        let (shard, catalogue) = (&self.shard, &self.lounge.services.gestures);
-        self.active.retain(|index| {
-            let is_available = catalogue[*index].available_in.contains(&kind);
-            if !is_available {
-                shard.set_active(*index, false);
-            }
-            is_available
-        });
+    fn switch_on(&mut self, index: usize) {
+        if self.active.insert(index) && lock(&self.activity).switch_on(index) {
+            self.shard.set_active(index, true);
+        }
     }
 
-    fn post_chat(&mut self, scope: ChatScope, raw: &str, now: Milliseconds) -> Result<(), Rejection> {
+    fn switch_off(&mut self, index: usize) {
+        if self.active.remove(&index) && lock(&self.activity).switch_off(index) {
+            self.shard.set_active(index, false);
+        }
+    }
+
+    fn stop_unavailable_gestures(&mut self, kind: SegmentKind) {
+        let catalogue = &self.lounge.services.gestures;
+        let is_over = |index: &usize| !catalogue[*index].available_in.contains(&kind);
+        let over: Vec<_> = self.active.iter().copied().filter(is_over).collect();
+        over.into_iter().for_each(|index| self.switch_off(index));
+    }
+
+    fn post_chat(&self, scope: ChatScope, raw: &str, now: Milliseconds) -> Result<(), Rejection> {
         if !self.can_chat {
             return Err(Rejection::NotAllowed);
         }
@@ -254,13 +252,15 @@ impl Session {
                 .clone(),
         };
         let pause = lock(&self.show.chat).pause(&channel_id, now);
-        if self.last_chat_at.is_some_and(|last| now - last < pause) {
+        // Held to the end: two connections of one guest must not both get through.
+        let mut activity = lock(&self.activity);
+        if !activity.has_paused(pause, now) {
             return Err(Rejection::TooFast);
         }
         let services = &self.lounge.services;
         services.moderation.check(&Draft {
             text: &text,
-            previous_texts: &self.previous_texts,
+            previous_texts: activity.previous_texts(),
         })?;
         let entry = ChatEntry {
             message_id: services.identifiers.new_id(),
@@ -275,22 +275,21 @@ impl Session {
             .record_chat(&self.room.show_id, &channel_id, &entry)
             .map_err(|_| Rejection::Unavailable)?;
         services.archive.keep(&self.room.show_id, &entry);
-        self.last_chat_at = Some(now);
-        self.previous_texts.push_back(text);
-        if self.previous_texts.len() > REMEMBERED_TEXTS {
-            self.previous_texts.pop_front();
-        }
+        activity.remember_text(text, now);
         Ok(())
     }
 }
 
 impl Drop for Session {
     fn drop(&mut self) {
-        for index in self.active.drain() {
-            self.shard.set_active(index, false);
+        let now = self.lounge.services.clock.now();
+        for index in std::mem::take(&mut self.active) {
+            if lock(&self.activity).switch_off(index) {
+                self.shard.set_active(index, false);
+            }
         }
-        self.room
-            .leave(&self.member, &self.shard, self.lounge.services.clock.now());
+        lock(&self.activity).leave(now);
+        self.room.leave(&self.member, &self.shard, now);
         self.room.release();
         self.lounge.statistics.connections.decrease();
         if self.room.closing.is_cancelled() {

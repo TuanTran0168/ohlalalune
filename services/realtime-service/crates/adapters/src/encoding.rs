@@ -1,13 +1,12 @@
 use bytes::Bytes;
-use ohlalalune_contracts::websocket::{InstructionAction, ServerBody, ServerMessage, Welcome};
+use ohlalalune_contracts::websocket::{ErrorCode, InstructionAction, ServerBody, ServerMessage, Welcome};
 use realtime_application::events::{Frame, ServerEvent, ShowContent};
 use realtime_application::ports::Encoder;
 use realtime_domain::Milliseconds;
 use serde_json::value::{to_raw_value, RawValue};
 
 use crate::mapping::{
-    chat_to_contract, cue_to_contract, error_to_contract, pulse_to_contract, rejection_to_contract,
-    table_to_view,
+    chat_to_contract, cue_to_contract, pulse_to_contract, rejection_to_contract, table_to_view,
 };
 
 type Body = ServerBody<Box<RawValue>>;
@@ -16,17 +15,27 @@ pub struct JsonEncoder;
 
 impl Encoder for JsonEncoder {
     fn encode(&self, event: &ServerEvent, now: Milliseconds) -> Frame {
-        let message = to_body(event).map(|body| ServerMessage {
-            body,
-            server_time_milliseconds: now,
-        });
-        match message.and_then(|message| serde_json::to_vec(&message)) {
-            Ok(encoded) => encoded.into(),
-            Err(error) => {
-                // Only possible when a number is not finite; the browser skips an empty frame.
-                tracing::error!(%error, "a message could not be encoded");
-                Bytes::new()
-            }
+        to_frame(to_body(event), now)
+    }
+}
+
+/// Why a connection is closed. The room never hears of such a guest, so this is
+/// no event of the application.
+pub fn encode_refusal(code: ErrorCode, now: Milliseconds) -> Frame {
+    to_frame(Ok(ServerBody::Error { code }), now)
+}
+
+fn to_frame(body: Result<Body, serde_json::Error>, now: Milliseconds) -> Frame {
+    let message = body.map(|body| ServerMessage {
+        body,
+        server_time_milliseconds: now,
+    });
+    match message.and_then(|message| serde_json::to_vec(&message)) {
+        Ok(encoded) => encoded.into(),
+        Err(error) => {
+            // Only possible when a number is not finite; the browser skips an empty frame.
+            tracing::error!(%error, "a message could not be encoded");
+            Bytes::new()
         }
     }
 }
@@ -98,9 +107,6 @@ fn to_body(event: &ServerEvent) -> Result<Body, serde_json::Error> {
         },
         ServerEvent::ReconnectSoon { after } => ServerBody::ReconnectSoon {
             after_milliseconds: length(*after),
-        },
-        ServerEvent::Error(kind) => ServerBody::Error {
-            code: error_to_contract(*kind),
         },
     })
 }

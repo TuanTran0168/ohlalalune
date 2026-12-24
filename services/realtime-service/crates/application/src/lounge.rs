@@ -4,16 +4,18 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use dashmap::DashMap;
+use realtime_domain::attendance::AttendanceTracker;
 use realtime_domain::chat::ModerationChain;
 use realtime_domain::gestures::GestureDefinition;
 use realtime_domain::playback::CorrectionPolicy;
 use realtime_domain::room::{Moderation, Seating, Table};
-use realtime_domain::timeline::{Cue, Timeline};
+use realtime_domain::timeline::{Cue, ShowMode, Timeline};
 use realtime_domain::{Identifier, Milliseconds};
 use tokio::sync::watch;
 
+use crate::activity::Activities;
 use crate::chat::ChatChannels;
-use crate::events::{ChatEntry, ChatScope, Pulse, ServerEvent, ShowContent, TableGesture, Welcome};
+use crate::events::{Frame, Pulse, ServerEvent, ShowContent, Welcome};
 use crate::load::LoadMonitor;
 use crate::ports::{
     Admission, ChatArchive, Clock, Encoder, IdentifierGenerator, InstanceReporter, Journal, Presence,
@@ -51,6 +53,7 @@ pub(crate) struct Show {
     state: watch::Sender<Option<Arc<ShowState>>>,
     pub seating: Mutex<Seating>,
     pub chat: Mutex<ChatChannels>,
+    pub activities: Activities,
 }
 
 impl Default for Show {
@@ -59,6 +62,7 @@ impl Default for Show {
             state: watch::Sender::new(None),
             seating: Mutex::default(),
             chat: Mutex::default(),
+            activities: Activities::default(),
         }
     }
 }
@@ -72,15 +76,15 @@ pub enum JoinError {
 }
 
 pub struct Lounge {
-    pub services: Services,
+    pub(crate) services: Services,
     pub statistics: Arc<Statistics>,
     pub load: LoadMonitor,
-    shows: DashMap<Identifier, Arc<Show>>,
+    pub(crate) shows: DashMap<Identifier, Arc<Show>>,
     rooms: DashMap<Identifier, Arc<Room>>,
-    moderation: DashMap<Identifier, Arc<Moderation>>,
+    pub(crate) moderation: DashMap<Identifier, Arc<Moderation>>,
 }
 
-const FORGET_QUIET_CHANNELS_EVERY: Duration = Duration::from_secs(60);
+const FORGET_EVERY: Duration = Duration::from_secs(60);
 const REPORT_STATUS_EVERY: Duration = Duration::from_secs(5);
 const SHOW_ARRIVES_WITHIN: Duration = Duration::from_secs(5);
 const LOOK_FOR_SHOW_EVERY: Duration = Duration::from_millis(100);
@@ -101,18 +105,21 @@ impl Lounge {
     pub async fn run(self: &Arc<Self>) {
         tokio::join!(
             self.load.run(&self.statistics, &*self.services.clock),
-            self.forget_quiet_channels(),
+            self.forget_the_past(),
             self.report_status()
         );
     }
 
-    async fn forget_quiet_channels(&self) {
-        let mut ticker = tokio::time::interval(FORGET_QUIET_CHANNELS_EVERY);
+    async fn forget_the_past(&self) {
+        let mut ticker = tokio::time::interval(FORGET_EVERY);
         loop {
             ticker.tick().await;
             let now = self.services.clock.now();
             let shows: Vec<_> = self.shows.iter().map(|show| show.value().clone()).collect();
-            shows.iter().for_each(|show| lock(&show.chat).forget_quiet(now));
+            for show in shows {
+                lock(&show.chat).forget_quiet(now);
+                show.activities.forget_absent(now);
+            }
         }
     }
 
@@ -135,11 +142,11 @@ impl Lounge {
         }
     }
 
-    fn show(&self, show_id: &Identifier) -> Arc<Show> {
+    pub(crate) fn show(&self, show_id: &Identifier) -> Arc<Show> {
         self.shows.entry(show_id.clone()).or_default().clone()
     }
 
-    fn room(&self, show_id: &str) -> Option<Arc<Room>> {
+    pub(crate) fn room(&self, show_id: &str) -> Option<Arc<Room>> {
         self.rooms.get(show_id).map(|room| room.value().clone())
     }
 
@@ -191,118 +198,12 @@ impl Lounge {
         }
     }
 
-    pub fn apply_moderation(&self, guest_id: &Identifier, moderation: Option<Moderation>) {
-        let Some(moderation) = moderation else {
-            self.moderation.remove(guest_id);
-            return;
-        };
-        if self
-            .moderation
-            .get(guest_id)
-            .is_some_and(|known| known.revision >= moderation.revision)
-        {
-            return;
-        }
-        let now = self.services.clock.now();
-        let is_muted = moderation.is_muted(now);
-        self.moderation.insert(guest_id.clone(), Arc::new(moderation));
-        if is_muted {
-            self.remove_messages_of(guest_id, now);
-        }
-    }
-
-    fn remove_messages_of(&self, guest_id: &Identifier, now: Milliseconds) {
-        let shows: Vec<_> = self
-            .shows
-            .iter()
-            .map(|show| (show.key().clone(), show.value().clone()))
-            .collect();
-        for (show_id, show) in shows {
-            let removed = lock(&show.chat).remove_author(guest_id);
-            if let Some(room) = self.room(&show_id).filter(|_| !removed.is_empty()) {
-                let frame = self
-                    .services
-                    .encoder
-                    .encode(&ServerEvent::ChatRemoved(removed), now);
-                room.all_members()
-                    .iter()
-                    .for_each(|member| member.deliver(&frame));
-            }
-        }
-    }
-
-    /// Delivers a message that came back from the journal.
-    pub fn apply_chat(&self, show_id: &Identifier, channel_id: &Identifier, entry: ChatEntry) {
-        let now = self.services.clock.now();
-        if now - entry.sent_at > crate::chat::HISTORY_AGE || self.is_muted(&entry.guest_id, now) {
-            return;
-        }
-        let show = self.show(show_id);
-        let entry = Arc::new(entry);
-        if !lock(&show.chat).add(channel_id, entry.clone()) {
-            return;
-        }
-        let Some(room) = self.room(show_id) else { return };
-        let members = match entry.scope {
-            ChatScope::Area => room.members_in_area(channel_id),
-            ChatScope::Table => {
-                let table = lock(&show.seating).table(channel_id);
-                let seats = table.iter().flat_map(|table| &table.seats);
-                seats.flat_map(|seat| room.members_of(&seat.guest_id)).collect()
-            }
-        };
-        let author = entry.guest_id.clone();
-        let frame = self.services.encoder.encode(&ServerEvent::Chat(entry), now);
-        for member in members {
-            if !self.has_blocked(&member.guest_id, &author) {
-                member.offer(&frame);
-            }
-        }
-    }
-
-    pub(crate) fn is_muted(&self, guest_id: &str, now: Milliseconds) -> bool {
-        self.moderation
-            .get(guest_id)
-            .is_some_and(|moderation| moderation.is_muted(now))
-    }
-
-    fn has_blocked(&self, guest_id: &str, other_id: &str) -> bool {
-        self.moderation
-            .get(guest_id)
-            .is_some_and(|moderation| moderation.blocked_guest_ids.contains(other_id))
-    }
-
-    /// Shows a gesture to the other people at the table.
-    pub(crate) fn show_table_gesture(&self, room: &Room, gesture: &TableGesture) {
-        let Some(show) = self.shows.get(&room.show_id).map(|show| show.value().clone()) else {
-            return;
-        };
-        let Some(table) = lock(&show.seating).table(&gesture.table_id) else {
-            return;
-        };
-        let frame = self.services.encoder.encode(
-            &ServerEvent::TableGesture(gesture.clone()),
-            self.services.clock.now(),
-        );
-        for seat in table
-            .seats
-            .iter()
-            .filter(|seat| seat.guest_id != gesture.guest_id)
-        {
-            for member in room.members_of(&seat.guest_id) {
-                if !self.has_blocked(&member.guest_id, &gesture.guest_id) {
-                    member.offer(&frame);
-                }
-            }
-        }
-    }
-
     /// The Director signed the admission, so the show exists. If it is not here
     /// yet, this instance is behind the log and only has to catch up.
     pub async fn join_when_known(
         self: &Arc<Self>,
         admission: Admission,
-    ) -> Result<(Session, ServerEvent), JoinError> {
+    ) -> Result<(Session, Frame), JoinError> {
         let give_up_at = tokio::time::Instant::now() + SHOW_ARRIVES_WITHIN;
         loop {
             match self.join(admission.clone()) {
@@ -314,7 +215,8 @@ impl Lounge {
         }
     }
 
-    pub fn join(self: &Arc<Self>, admission: Admission) -> Result<(Session, ServerEvent), JoinError> {
+    /// Returns the session and the first thing to send to the guest.
+    pub fn join(self: &Arc<Self>, admission: Admission) -> Result<(Session, Frame), JoinError> {
         let show = self
             .shows
             .get(&admission.show_id)
@@ -373,7 +275,7 @@ impl Lounge {
             can_chat: admission.can_chat,
             report_interval: self.load.level().report_interval(),
         }));
-        Ok((session, welcome))
+        Ok((session, self.services.encoder.encode(&welcome, now)))
     }
 
     fn new_room(&self, show_id: &Identifier, state: &ShowState, now: Milliseconds) -> Room {
@@ -390,7 +292,12 @@ impl Lounge {
                 cue,
             }),
         };
-        Room::new(show_id.clone(), latest, self.services.gestures.len())
+        // An always-open room has no evening to remember, and no ticket stubs.
+        let attendance = match state.timeline.mode {
+            ShowMode::Once => AttendanceTracker::new(latest.cue.cue.current.song_started_at()),
+            ShowMode::Loop => AttendanceTracker::default(),
+        };
+        Room::new(show_id.clone(), latest, attendance, self.services.gestures.len())
     }
 
     pub(crate) fn close_if_empty(&self, room: &Arc<Room>) -> bool {
