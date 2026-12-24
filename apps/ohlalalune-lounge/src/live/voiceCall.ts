@@ -21,6 +21,8 @@ const WHISPER_VOLUME = 0.3;
 export class VoiceCall {
   readonly store = new Store<VoiceState>(IDLE);
   private room: VoiceRoom | null = null;
+  /** Grows with every arrival and departure, so that a late answer is noticed. */
+  private attempt = 0;
   private volume = NORMAL_VOLUME;
   private blocked: ReadonlySet<string> = new Set();
 
@@ -28,36 +30,24 @@ export class VoiceCall {
 
   async join(tableId: string): Promise<void> {
     if (this.store.read().status === "connecting" || this.room) return;
+    const attempt = (this.attempt += 1);
     this.store.change({ ...IDLE, status: "connecting" });
-    // Large, and most guests never use it.
-    const { Room, RoomEvent } = await import("livekit-client");
-    const room = new Room({
-      audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    });
-    this.room = room;
-    room
-      .on(RoomEvent.TrackSubscribed, (track, _, participant) => {
-        track.attach();
-        this.adjust(participant);
-      })
-      .on(RoomEvent.TrackUnsubscribed, (track) => {
-        for (const element of track.detach()) element.remove();
-      })
-      .on(RoomEvent.ActiveSpeakersChanged, (speakers) =>
-        this.store.change({ speaking: speakers.map((speaker) => speaker.identity) }),
-      )
-      .on(RoomEvent.Disconnected, () => {
-        if (this.room === room) this.leave();
-      });
+    let room: VoiceRoom | null = null;
     try {
+      room = await this.createRoom();
       const { token, url } = await this.requestAccess(tableId);
-      await room.connect(url, token);
-      if (this.room !== room) return;
+      // The guest may leave during any of these steps. Nobody may be heard then.
+      if (this.attempt === attempt) await room.connect(url, token);
+      if (this.attempt !== attempt) {
+        void room.disconnect();
+        return;
+      }
+      this.room = room;
+      this.adjustAll();
       this.store.change({ status: "joined" });
     } catch (error) {
-      if (this.room !== room) return;
-      this.room = null;
-      void room.disconnect();
+      void room?.disconnect();
+      if (this.attempt !== attempt) return;
       this.store.change({ status: "failed" });
       throw error;
     }
@@ -65,9 +55,32 @@ export class VoiceCall {
 
   leave(): void {
     const { room } = this;
+    this.attempt += 1;
     this.room = null;
     void room?.disconnect();
     this.store.change(IDLE);
+  }
+
+  private async createRoom(): Promise<VoiceRoom> {
+    // Large, and most guests never use it.
+    const { Room, RoomEvent } = await import("livekit-client");
+    const room = new Room({
+      audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    return room
+      .on(RoomEvent.TrackSubscribed, (track, _, participant) => {
+        track.attach();
+        this.adjust(participant);
+      })
+      .on(RoomEvent.TrackUnsubscribed, (track) => {
+        for (const element of track.detach()) element.remove();
+      })
+      .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+        if (this.room === room) this.store.change({ speaking: speakers.map((speaker) => speaker.identity) });
+      })
+      .on(RoomEvent.Disconnected, () => {
+        if (this.room === room) this.leave();
+      });
   }
 
   async talk(isTalking: boolean): Promise<void> {

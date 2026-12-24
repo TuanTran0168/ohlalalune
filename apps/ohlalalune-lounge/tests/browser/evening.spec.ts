@@ -68,6 +68,46 @@ test("a guest goes in with one click and the show follows the cue", async ({ pag
   await expect(page.locator(".screen iframe")).toHaveCount(0);
 });
 
+test("the show goes on in a tab nobody looks at", async ({ page }) => {
+  // A hidden tab gets no animation frames at all.
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = () => 0;
+  });
+  const backend = await openEvening(page);
+  await goIn(page);
+  backend.change(song("youtube", "big_screen"));
+  await expect(page.locator(".screen iframe")).toBeVisible();
+  await expect(page.getByRole("heading", { name: YOUTUBE_SONG.title })).toBeVisible();
+});
+
+test("the chat opens at the newest message and does not disturb who reads older ones", async ({ page }) => {
+  const backend = await openEvening(page);
+  await goIn(page);
+  const say = (index: number) =>
+    backend.send({
+      type: "chat_message",
+      serverTimeMilliseconds: Date.now(),
+      data: {
+        chatMessageId: `m${index}`,
+        scope: "area",
+        guestId: "b",
+        displayName: "Bình",
+        text: `câu số ${index}`,
+        sentAtMilliseconds: index,
+      },
+    });
+  for (let index = 1; index <= 40; index += 1) say(index);
+  await page.getByRole("button", { name: "Trò chuyện" }).click();
+  await expect(page.getByText("câu số 40")).toBeInViewport();
+  say(41);
+  await expect(page.getByText("câu số 41")).toBeInViewport();
+  await page.locator(".chat ul").evaluate((list) => (list.scrollTop = 0));
+  await expect(page.getByText("Bình câu số 1", { exact: true })).toBeInViewport();
+  say(42);
+  await expect(page.getByText("câu số 42")).toBeAttached();
+  await expect(page.getByText("Bình câu số 1", { exact: true })).toBeInViewport();
+});
+
 test("tearing the ticket walks into the room", async ({ page }) => {
   await openEvening(page);
   await page.getByLabel("Tên của bạn").fill("An");

@@ -40,11 +40,11 @@ export interface VisitState {
 export interface VisitEvents {
   onSeek(instruction: ServerMessageOf<"playback_instruction">["data"]): void;
   onTableGesture(gesture: ServerMessageOf<"table_gesture">["data"]): void;
-  onPulse(pulse: RoomPulse): void;
+  onPulse(pulse: RoomPulse, sentAtMilliseconds: number): void;
 }
 
 /** One handler for each kind of message that changes what the guest sees. */
-type Handlers = { [Type in ServerMessage["type"]]?: (data: ServerMessageOf<Type>["data"]) => void };
+type Handlers = { [Type in ServerMessage["type"]]?: (data: ServerMessageOf<Type>["data"], sentAtMilliseconds: number) => void };
 
 const EMPTY_PULSE: RoomPulse = { gestures: {} };
 const DEFAULT_REPORT_INTERVAL = 5_000;
@@ -86,7 +86,8 @@ export class Visit {
   ) {
     this.connection = new Connection(showId, director, this.clock, {
       onState: (connection, reason) => this.handleConnection(connection, reason),
-      onMessage: ({ data, type }) => (this.handlers[type] as ((data: unknown) => void) | undefined)?.(data),
+      onMessage: ({ data, serverTimeMilliseconds, type }) =>
+        (this.handlers[type] as ((data: unknown, sentAt: number) => void) | undefined)?.(data, serverTimeMilliseconds),
     });
   }
 
@@ -164,12 +165,13 @@ export class Visit {
     this.store.change(content ? { cue, content } : { cue });
   }
 
-  private emit<Name extends keyof VisitEvents>(name: Name, data: Parameters<VisitEvents[Name]>[0]): void {
-    for (const listener of this.listeners) (listener[name] as ((value: typeof data) => void) | undefined)?.(data);
+  private emit<Name extends keyof VisitEvents>(name: Name, ...news: Parameters<VisitEvents[Name]>): void {
+    for (const listener of this.listeners)
+      (listener[name] as ((...news: Parameters<VisitEvents[Name]>) => void) | undefined)?.(...news);
   }
 
   private readonly handlers: Handlers = {
-    welcome: (data) => {
+    welcome: (data, sentAt) => {
       this.hold(data.cue, data.content);
       this.store.change({
         guestId: data.guestId,
@@ -180,15 +182,15 @@ export class Visit {
         chat: data.recentChat,
         reportIntervalMilliseconds: data.reportIntervalMilliseconds,
       });
-      this.emit("onPulse", data.pulse);
+      this.emit("onPulse", data.pulse, sentAt);
     },
     stage_cue: (cue) => this.hold(cue),
     stage_content: (content) => this.store.change({ content }),
     playback_instruction: (data) => this.emit("onSeek", data),
     table: ({ table }) => this.store.change({ table: table ?? null }),
-    room_pulse: (pulse) => {
+    room_pulse: (pulse, sentAt) => {
       this.store.change({ pulse });
-      this.emit("onPulse", pulse);
+      this.emit("onPulse", pulse, sentAt);
     },
     table_gesture: (data) => this.emit("onTableGesture", data),
     chat_message: (entry) => {

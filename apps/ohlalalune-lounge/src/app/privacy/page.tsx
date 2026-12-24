@@ -5,44 +5,40 @@ import { text } from "@/text/vi";
 
 export const metadata: Metadata = { title: text.home.privacy };
 
+const { privacy } = text;
+
 export default function Page() {
   return (
     <main className="page">
       <header className="pageHeader">
-        <h1>Riêng tư</h1>
+        <h1>{privacy.title}</h1>
         <p>
           <Link href="/">{text.siteName}</Link>
         </p>
       </header>
+      {privacy.sections.map(({ paragraphs, title }) => (
+        <section key={title}>
+          <h2>{title}</h2>
+          {paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </section>
+      ))}
       <section>
-        <h2>Chúng tôi giữ gì</h2>
-        <p>
-          Bạn không cần tài khoản. Trình duyệt giữ một cookie ngẫu nhiên để nhận ra bạn khi quay lại. Chúng tôi không hỏi email,
-          số điện thoại hay vị trí.
-        </p>
-        <p>
-          Chúng tôi giữ tên bạn tự đặt, bàn bạn ngồi, bài bạn xin và những bài bạn đã nghe, để làm cuống vé. Khách không quay lại
-          trong 12 tháng thì các thông tin này bị xóa.
-        </p>
-      </section>
-      <section>
-        <h2>Trò chuyện</h2>
-        <p>Tin nhắn tự xóa sau 24 giờ. Tin bị báo cáo được giữ lại lâu hơn để xem xét. Voice trong bàn không được ghi âm.</p>
-        <p>Chỉ người cùng bàn thấy tên bạn. Người khác chỉ thấy tên khi bạn nhắn tin trong khu.</p>
-      </section>
-      <section>
-        <h2>YouTube</h2>
-        <p>
-          Một số tiết mục dùng trình phát của YouTube. Khi xem các tiết mục đó, bạn đồng ý với{" "}
-          <a href="https://www.youtube.com/t/terms" rel="noreferrer">
-            Điều khoản dịch vụ của YouTube
-          </a>
-          , và Google xử lý dữ liệu theo{" "}
-          <a href="https://policies.google.com/privacy" rel="noreferrer">
-            Chính sách quyền riêng tư của Google
-          </a>
-          .
-        </p>
+        <h2>{privacy.youTube.title}</h2>
+        <p>{privacy.youTube.explanation}</p>
+        <ul>
+          <li>
+            <a href="https://www.youtube.com/t/terms" rel="noreferrer">
+              {privacy.youTube.terms}
+            </a>
+          </li>
+          <li>
+            <a href="https://policies.google.com/privacy" rel="noreferrer">
+              {privacy.youTube.policy}
+            </a>
+          </li>
+        </ul>
       </section>
     </main>
   );

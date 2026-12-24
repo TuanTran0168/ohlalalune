@@ -5,6 +5,33 @@ import type { GestureKey } from "@/live/visit";
 export const text = {
   siteName: "Ohlalalune",
   tagline: "Phòng trà cho người ở xa",
+  description: "Đi nghe nhạc phòng trà từ xa: cả phòng nghe cùng một đoạn, cùng một lúc.",
+  privacy: {
+    title: "Riêng tư",
+    sections: [
+      {
+        title: "Chúng tôi giữ gì",
+        paragraphs: [
+          "Bạn không cần tài khoản. Trình duyệt giữ một cookie ngẫu nhiên để nhận ra bạn khi quay lại. Chúng tôi không hỏi email, số điện thoại hay vị trí.",
+          "Chúng tôi giữ tên bạn tự đặt, bàn bạn ngồi, bài bạn xin và những bài bạn đã nghe, để làm cuống vé. Khách không quay lại trong 12 tháng thì các thông tin này bị xóa.",
+        ],
+      },
+      {
+        title: "Trò chuyện",
+        paragraphs: [
+          "Tin nhắn tự xóa sau 24 giờ. Tin bị báo cáo được giữ lại lâu hơn để xem xét. Voice trong bàn không được ghi âm.",
+          "Chỉ người cùng bàn thấy tên bạn. Người khác chỉ thấy tên khi bạn nhắn tin trong khu.",
+        ],
+      },
+    ],
+    youTube: {
+      title: "YouTube",
+      explanation:
+        "Một số tiết mục dùng trình phát của YouTube. Khi xem các tiết mục đó, bạn đồng ý với hai tài liệu sau của YouTube và Google.",
+      terms: "Điều khoản dịch vụ của YouTube",
+      policy: "Chính sách quyền riêng tư của Google",
+    },
+  },
   home: {
     upcoming: "Đêm diễn sắp tới",
     alwaysOpen: "Mở suốt đêm",

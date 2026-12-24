@@ -2,9 +2,9 @@ import type { Scene } from "@ohlalalune/contracts";
 
 import { type Color, css } from "@/drawing/color";
 import { FULL_TURN } from "@/drawing/numbers";
-import { createRandom } from "@/drawing/random";
+import { createRandom, type Random } from "@/drawing/random";
 
-import type { Frame } from "./frame";
+import { type Frame, toSeconds } from "./frame";
 
 interface Flower {
   fromX: number;
@@ -26,24 +26,44 @@ const LYING_SECONDS = 7;
 const MOST_FLOWERS = 60;
 const PETALS = 5;
 
+/** Room for this many flowers in one second, so that seconds never share one. */
+const SEEDS_PER_SECOND = 1_000;
+
 /** Flowers fly from the tables and stay on the stage for a moment. */
 export class Flowers {
   private flowers: Flower[] = [];
-  private thrown = 0;
+  private second = 0;
+  private receivedThisSecond = 0;
+  private thrownByGuest = 0;
 
-  toss(count: number, seconds: number): void {
+  /**
+   * Flowers from the room. Where they fly depends only on the second they were
+   * thrown in, so everybody sees the same ones.
+   */
+  receive(count: number, thrownAt: number): void {
+    const second = Math.floor(thrownAt / 1000);
+    if (second !== this.second) [this.second, this.receivedThisSecond] = [second, 0];
     const visible = Math.min(MOST_FLOWERS, Math.ceil(Math.sqrt(count) * 2));
     for (let index = 0; index < visible; index += 1) {
-      this.thrown += 1;
-      const random = createRandom(this.thrown);
-      this.flowers.push({
-        fromX: random() * 2 - 1,
-        toX: random() * 1.6 - 0.8,
-        height: 0.5 + random() * 0.4,
-        turn: random() * FULL_TURN,
-        startsAt: seconds + random() * 0.8,
-      });
+      this.add(createRandom(second * SEEDS_PER_SECOND + this.receivedThisSecond), toSeconds(thrownAt));
+      this.receivedThisSecond += 1;
     }
+  }
+
+  /** The flower of this guest flies at once and only for them. */
+  tossOwn(seconds: number): void {
+    this.thrownByGuest += 1;
+    this.add(createRandom(this.thrownByGuest), seconds);
+  }
+
+  private add(random: Random, seconds: number): void {
+    this.flowers.push({
+      fromX: random() * 2 - 1,
+      toX: random() * 1.6 - 0.8,
+      height: 0.5 + random() * 0.4,
+      turn: random() * FULL_TURN,
+      startsAt: seconds + random() * 0.8,
+    });
     this.flowers = this.flowers.slice(-MOST_FLOWERS * 2);
   }
 

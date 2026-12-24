@@ -38,7 +38,7 @@ export function TablePanel({ guestId, onBlock, onTable, showId, table }: TablePa
     attempt(async () => {
       const opened = await director.openTable(showId, position);
       remember(inviteKey(opened.tableId), opened.inviteCode);
-      onTable(opened as unknown as TableView);
+      onTable(opened);
     });
   const leave = (tableId: string) =>
     attempt(async () => {
@@ -48,7 +48,7 @@ export function TablePanel({ guestId, onBlock, onTable, showId, table }: TablePa
   const move = (tableId: string, chairNumber: number) =>
     attempt(async () => {
       const inviteCode = recall(inviteKey(tableId));
-      if (inviteCode) onTable((await director.takeSeat(tableId, inviteCode, chairNumber)) as unknown as TableView);
+      if (inviteCode) onTable(await director.takeSeat(tableId, inviteCode, chairNumber));
     });
   const invite = async (inviteCode: string) => {
     const url = `${location.origin}/tables/${inviteCode}`;

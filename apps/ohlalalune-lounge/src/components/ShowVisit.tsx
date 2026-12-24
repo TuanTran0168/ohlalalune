@@ -48,7 +48,7 @@ export function ShowVisit({ invitation = null, showId }: { showId: string; invit
     const observer = new ResizeObserver(resize);
     observer.observe(element);
     // The signs outside are written with a font that may still be loading.
-    void document.fonts.load("40px Playball", "Phòng trà").then(resize);
+    void document.fonts.load("40px Playball", text.tagline).then(resize);
     setStay({ visit, room, call });
     return () => {
       observer.disconnect();
@@ -81,12 +81,16 @@ function Doorway({ invitation, stay: { room, visit } }: { stay: Stay; invitation
   const [isTorn, setIsTorn] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [isMissing, setIsMissing] = useState(false);
+  const [isUnreachable, setIsUnreachable] = useState(false);
 
   const peek = useCallback(() => {
-    visit.peek().catch((error: unknown) => {
-      if (error instanceof RefusedError && error.status === 404) setIsMissing(true);
-      else setNotice(text.ticket.failed);
-    });
+    visit
+      .peek()
+      .then(() => setIsUnreachable(false))
+      .catch((error: unknown) => {
+        if (error instanceof RefusedError && error.status === 404) setIsMissing(true);
+        else setIsUnreachable(true);
+      });
   }, [visit]);
   useEffect(() => {
     peek();
@@ -102,7 +106,7 @@ function Doorway({ invitation, stay: { room, visit } }: { stay: Stay; invitation
     return (
       <div className="ticket">
         <p className="ticketFoot">
-          <span>{isMissing ? text.ticket.notFound : (notice ?? text.ticket.loading)}</span>
+          <span>{isMissing ? text.ticket.notFound : isUnreachable ? text.ticket.failed : text.ticket.loading}</span>
           {isMissing && <Link href="/">{text.ticket.backHome}</Link>}
         </p>
       </div>

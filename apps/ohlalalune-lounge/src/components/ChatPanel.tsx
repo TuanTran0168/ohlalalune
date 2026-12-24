@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChatEntry } from "@ohlalalune/contracts";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type UIEvent, useEffect, useRef, useState } from "react";
 
 import { director, type ReportReason } from "@/api/director";
 import type { ChatScope, Visit } from "@/live/visit";
@@ -29,15 +29,22 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  const isAtTheEnd = useRef(true);
   const entries = chat.filter((entry) => entry.scope === scope);
   const lastId = entries.at(-1)?.chatMessageId;
 
+  // The list opens at the newest message and stays there, unless the
+  // guest has scrolled up to read.
   useEffect(() => {
-    const element = list.current;
-    if (element && element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_THE_END + element.clientHeight) {
-      element.scrollTop = element.scrollHeight;
-    }
-  }, [lastId]);
+    if (list.current && isAtTheEnd.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [lastId, scope, isOff]);
+  const noticeScrolling = ({ currentTarget: element }: UIEvent<HTMLUListElement>) => {
+    isAtTheEnd.current = element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_THE_END;
+  };
+  const show = (name: ChatScope) => {
+    isAtTheEnd.current = true;
+    setScope(name);
+  };
 
   if (isOff) {
     return (
@@ -72,7 +79,7 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
     <div className="chat">
       <div className="tabs" role="tablist">
         {SCOPES.map((name) => (
-          <button key={name} type="button" role="tab" aria-selected={scope === name} onClick={() => setScope(name)}>
+          <button key={name} type="button" role="tab" aria-selected={scope === name} onClick={() => show(name)}>
             {text.chat[name]}
           </button>
         ))}
@@ -80,7 +87,7 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
           {text.chat.off}
         </button>
       </div>
-      <ul ref={list} aria-live="polite">
+      <ul ref={list} aria-live="polite" onScroll={noticeScrolling}>
         {entries.length === 0 && <li className="hint">{scope === "table" && !table ? text.chat.noTable : text.chat.empty}</li>}
         {entries.map((entry) => (
           <li key={entry.chatMessageId}>

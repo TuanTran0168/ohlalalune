@@ -16,6 +16,8 @@ const CLOCK_ROUND_EVERY = 60_000;
 const CLOCK_SAMPLE_EVERY = 150;
 /** Without any answer for this long, the connection is considered dead. */
 const SILENT_FOR = 75_000;
+/** Longer than the backend itself waits for a show it has not heard of yet. */
+const WELCOMED_WITHIN = 15_000;
 const LOOK_EVERY = 5_000;
 /** Trying again cannot help with these. */
 const FINAL_REFUSALS = new Set(["too_many_connections", "show_over"]);
@@ -87,6 +89,9 @@ export class Connection {
     const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/live`);
     this.socket = socket;
     this.heardAt = performance.now();
+    // A network may swallow a connection without ever closing it.
+    this.stopTimers();
+    this.timers.push(setTimeout(() => this.abandon(), WELCOMED_WITHIN));
     socket.onopen = () => socket.send(JSON.stringify({ type: "authenticate", data: { admissionToken } } satisfies ClientMessage));
     socket.onmessage = (event: MessageEvent<string>) => {
       if (this.socket !== socket) return;
@@ -94,11 +99,17 @@ export class Connection {
       this.handle(JSON.parse(event.data) as ServerMessage);
     };
     socket.onclose = () => {
-      if (this.socket !== socket) return;
-      this.socket = null;
-      this.stopTimers();
-      this.tryAgain();
+      if (this.socket === socket) this.abandon();
     };
+  }
+
+  /** Gives this socket up and waits a little longer than last time. */
+  private abandon(): void {
+    const { socket } = this;
+    this.socket = null;
+    this.stopTimers();
+    socket?.close();
+    this.tryAgain();
   }
 
   private handle(message: ServerMessage): void {

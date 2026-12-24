@@ -8,7 +8,7 @@ import { text } from "@/text/vi";
 
 export const metadata: Metadata = {
   title: { default: `${text.siteName}: ${text.tagline.toLowerCase()}`, template: `%s | ${text.siteName}` },
-  description: "Đi nghe nhạc phòng trà từ xa: cả phòng nghe cùng một đoạn, cùng một lúc.",
+  description: text.description,
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#12060a" };

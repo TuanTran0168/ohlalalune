@@ -165,6 +165,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
           {shownPanel === "table" && (
             <>
               <TablePanel
+                key={table?.tableId}
                 showId={visit.showId}
                 guestId={state.guestId}
                 table={table}

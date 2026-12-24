@@ -1,4 +1,4 @@
-import type { StageContent, StageCue } from "@ohlalalune/contracts";
+import type { StageContent, StageCue, TableView } from "@ohlalalune/contracts";
 
 export interface Guest {
   guestId: string;
@@ -18,15 +18,12 @@ export interface ShowSummary {
   songTitles: string[];
 }
 
-export type TablePosition = "near_stage" | "middle" | "bar_counter";
+export type TablePosition = TableView["position"];
 
-export interface Table {
+/** A table as the guests who may invite others to it see it. */
+export interface Table extends TableView {
   showId: string;
-  tableId: string;
-  tableNumber: number;
-  position: TablePosition;
   inviteCode: string;
-  seats: { chairNumber: number; guestId: string; displayName: string }[];
 }
 
 export type DedicationKey = "" | "for_my_love" | "for_my_friends" | "for_my_parents" | "for_someone_far_away" | "for_myself";
