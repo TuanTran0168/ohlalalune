@@ -1,0 +1,10 @@
+{
+  "showId": "s",
+  "areaId": "area-2",
+  "chatMessageId": "m",
+  "pulseChannel": "pulse:{s}",
+  "presence": "presence:{s}:area-2",
+  "areaCount": "area-count:{s}",
+  "archivedChat": "chat:m",
+  "instances": "instances:realtime"
+}

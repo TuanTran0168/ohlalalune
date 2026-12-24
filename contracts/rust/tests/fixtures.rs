@@ -97,3 +97,22 @@ fn the_gesture_catalogue_is_usable() {
         .iter()
         .all(|gesture| gesture.limit.count > 0 && !gesture.aggregations.is_empty()));
 }
+
+#[test]
+fn token_and_redis_values_round_trip() {
+    assert_round_trip::<ohlalalune_contracts::token::AdmissionClaims>(&fixture("token/admission-claims.v1"));
+    assert_round_trip::<ohlalalune_contracts::redis::ArchivedChat>(&fixture("redis/archived-chat.v1"));
+    assert_round_trip::<ohlalalune_contracts::redis::InstanceStatus>(&fixture("redis/instance-status.v1"));
+}
+
+#[test]
+fn redis_keys_match_the_other_languages() {
+    use ohlalalune_contracts::redis::*;
+    let keys = fixture("redis/keys");
+    let text = |name: &str| keys[name].as_str().unwrap();
+    assert_eq!(pulse_channel(text("showId")), text("pulseChannel"));
+    assert_eq!(presence_key(text("showId"), text("areaId")), text("presence"));
+    assert_eq!(area_count_key(text("showId")), text("areaCount"));
+    assert_eq!(archived_chat_key(text("chatMessageId")), text("archivedChat"));
+    assert_eq!(INSTANCES_KEY, text("instances"));
+}

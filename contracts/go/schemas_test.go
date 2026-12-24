@@ -125,6 +125,39 @@ func TestWebSocketAndPulseFixturesMatchSchemas(t *testing.T) {
 	}
 }
 
+func TestTokenAndRedisFixturesMatchSchemasAndTypes(t *testing.T) {
+	schemas := compileSchemas(t)
+	for name, roundTrip := range map[string]func(*testing.T, []byte){
+		"token/admission-claims.v1": assertRoundTrip[AdmissionClaims],
+		"redis/archived-chat.v1":    assertRoundTrip[ArchivedChat],
+		"redis/instance-status.v1":  assertRoundTrip[InstanceStatus],
+	} {
+		body := readFile(t, filepath.Join(fixtureRoot, name+".json"))
+		if err := schemas(name).Validate(decodeAny(t, body)); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		roundTrip(t, body)
+	}
+}
+
+func TestRedisKeysMatchTheOtherLanguages(t *testing.T) {
+	var keys map[string]string
+	if err := json.Unmarshal(readFile(t, filepath.Join(fixtureRoot, "redis/keys.json")), &keys); err != nil {
+		t.Fatal(err)
+	}
+	for name, got := range map[string]string{
+		"pulseChannel": PulseChannel(keys["showId"]),
+		"presence":     PresenceKey(keys["showId"], keys["areaId"]),
+		"areaCount":    AreaCountKey(keys["showId"]),
+		"archivedChat": ArchivedChatKey(keys["chatMessageId"]),
+		"instances":    InstancesKey,
+	} {
+		if got != keys[name] {
+			t.Errorf("%s is %q, expected %q", name, got, keys[name])
+		}
+	}
+}
+
 func TestTimelineCasesMatchSchemas(t *testing.T) {
 	schemas := compileSchemas(t)
 	paths, err := filepath.Glob(filepath.Join(fixtureRoot, "timeline", "*.json"))

@@ -6,5 +6,7 @@ pub mod envelope;
 pub mod gestures;
 pub mod kafka;
 pub mod pulse;
+pub mod redis;
 pub mod stage;
+pub mod token;
 pub mod websocket;

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/redis/instance-status.v1.schema.json",
+  "title": "InstanceStatus",
+  "description": "One field per realtime instance in the instances:realtime hash.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "instanceId",
+    "connections",
+    "messagesPerSecond",
+    "driftP95Milliseconds",
+    "loadLevel",
+    "reportedAtMilliseconds"
+  ],
+  "properties": {
+    "instanceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "connections": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "messagesPerSecond": {
+      "type": "number",
+      "minimum": 0
+    },
+    "driftP95Milliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "loadLevel": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "reportedAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
