@@ -140,7 +140,7 @@ func (conductor Conductor) Step(ctx context.Context, showID string, settledSlots
 	case show.DecisionFillSlot:
 		err = conductor.fillSlot(ctx, showID, decision.SegmentID, settledSlots)
 	case show.DecisionWeighEncore:
-		isAdded, encoreErr := conductor.weighEncore(ctx, showID, decision.At)
+		isAdded, encoreErr := conductor.weighEncore(ctx, showID, decision)
 		if encoreErr == nil && !isAdded {
 			return weighEncoreEvery, false, nil
 		}
@@ -202,10 +202,10 @@ func (conductor Conductor) fillSlot(ctx context.Context, showID, segmentID strin
 }
 
 // weighEncore uses the number that the whole room has seen on its screens.
-func (conductor Conductor) weighEncore(ctx context.Context, showID string, goodbyeAt time.Time) (isAdded bool, err error) {
+func (conductor Conductor) weighEncore(ctx context.Context, showID string, decision show.Decision) (isAdded bool, err error) {
 	err = conductor.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
-		share, err := stores.Moments.LargestShare(ctx, showID, GestureEncore, goodbyeAt)
-		if err != nil || share < show.EncoreShare {
+		share, err := stores.Moments.LargestShare(ctx, showID, GestureEncore, decision.At)
+		if err != nil || share < decision.EncoreShare {
 			return err
 		}
 		timeline, err := stores.Shows.Find(ctx, showID)

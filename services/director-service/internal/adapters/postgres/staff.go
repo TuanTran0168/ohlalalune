@@ -10,6 +10,7 @@ import (
 	contracts "github.com/TuanTran0168/ohlalalune/contracts/go"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/contractmapping"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/staff"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
@@ -90,8 +91,10 @@ func (house House) ListHouse(ctx context.Context) ([]application.HouseShow, erro
 		     FROM ticket_orders WHERE show_id IN (SELECT id FROM listed) GROUP BY show_id
 		 )
 		 SELECT timeline, price_points, capacity, held, is_open,
-		     coalesce(awaiting, 0), coalesce(issued, 0), coalesce(admitted, 0), coalesce(refunding, 0)
-		 FROM listed LEFT JOIN ticket_sales ON ticket_sales.show_id = listed.id LEFT JOIN counted ON counted.show_id = listed.id`, maximumHouseShows)
+		     coalesce(awaiting, 0), coalesce(issued, 0), coalesce(admitted, 0), coalesce(refunding, 0),
+		     EXISTS (SELECT FROM show_encores WHERE show_id = listed.id AND performance->'source'->>'kind' = $2)
+		     OR EXISTS (SELECT FROM show_requestable_performances WHERE show_id = listed.id AND performance->'source'->>'kind' = $2)
+		 FROM listed LEFT JOIN ticket_sales ON ticket_sales.show_id = listed.id LEFT JOIN counted ON counted.show_id = listed.id`, maximumHouseShows, show.SourceYouTube)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +106,7 @@ func (house House) ListHouse(ctx context.Context) ([]application.HouseShow, erro
 			capacity, held *int
 			isOpen         *bool
 		)
-		if err := row.Scan(&stored, &points, &capacity, &held, &isOpen, &item.Awaiting, &item.Issued, &item.Admitted, &item.Refunding); err != nil {
+		if err := row.Scan(&stored, &points, &capacity, &held, &isOpen, &item.Awaiting, &item.Issued, &item.Admitted, &item.Refunding, &item.HasHiddenVideo); err != nil {
 			return item, err
 		}
 		item.Timeline = contractmapping.ToTimeline(stored)

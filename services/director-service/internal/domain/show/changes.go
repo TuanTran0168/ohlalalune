@@ -109,6 +109,8 @@ type Decision struct {
 	Kind      DecisionKind
 	At        time.Time
 	SegmentID string
+	// EncoreShare is what the room was told is needed.
+	EncoreShare float64
 }
 
 // NextDecision skips the slots listed as settled, which is how "nobody asked
@@ -128,10 +130,9 @@ func (timeline Timeline) NextDecision(now time.Time, settledSlots map[string]boo
 			return Decision{Kind: DecisionFillSlot, At: startsAt.Add(-RequestDecisionLead), SegmentID: segment.ID}
 		}
 	}
-	for index, segment := range timeline.Segments {
-		if segment.EncoreShare > 0 && now.Before(timeline.encoreDeadline(index)) {
-			return Decision{Kind: DecisionWeighEncore, At: timeline.segmentStart(index), SegmentID: segment.ID}
-		}
+	if asking, isPossible := timeline.askingForEncore(); isPossible && now.Before(timeline.encoreDeadline(asking)) {
+		segment := timeline.Segments[asking]
+		return Decision{Kind: DecisionWeighEncore, At: timeline.segmentStart(asking), SegmentID: segment.ID, EncoreShare: segment.EncoreShare}
 	}
 	return Decision{Kind: DecisionFinish, At: timeline.EndsAt()}
 }

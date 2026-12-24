@@ -79,8 +79,12 @@ func TestAnEncoreIsPreparedButNotAnnounced(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	goodbye := evening.Timeline.Segments[len(evening.Timeline.Segments)-1]
-	if goodbye.EncoreShare != show.EncoreShare || goodbye.Duration != show.EncoreListen {
+	segments := evening.Timeline.Segments
+	asking, goodbye := segments[len(segments)-2], segments[len(segments)-1]
+	if asking.EncoreShare != show.EncoreShare || asking.Duration != show.EncoreListen {
+		t.Errorf("%+v", asking)
+	}
+	if goodbye.EncoreShare != 0 || goodbye.Duration != show.EncoreCount || goodbye.Kind != show.SegmentFinale {
 		t.Errorf("%+v", goodbye)
 	}
 	if evening.Encore == nil || evening.Encore.Performance.Title != "band" || evening.Encore.StagingMode == "" || evening.Timeline.Performs(evening.Encore.PerformanceID) {

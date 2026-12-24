@@ -48,10 +48,10 @@ func TestADraftBecomesAWholeEvening(t *testing.T) {
 		}
 	}
 	song, pause := show.SegmentSong, show.SegmentInterlude
-	if want := []show.SegmentKind{show.SegmentBlackout, show.SegmentWalkOn, song, pause, song, pause, song, pause, song, show.SegmentFinale}; !slices.Equal(kinds, want) {
+	if want := []show.SegmentKind{show.SegmentBlackout, show.SegmentWalkOn, song, pause, song, pause, song, pause, song, show.SegmentFinale, show.SegmentFinale}; !slices.Equal(kinds, want) {
 		t.Errorf("%v", kinds)
 	}
-	if !slices.Equal(captions, []string{"Welcome", "Next, a song", "Good night"}) {
+	if !slices.Equal(captions, []string{"Welcome", "Next, a song", "Good night", "Good night"}) {
 		t.Errorf("%q", captions)
 	}
 	film := timeline.Performances[timeline.Segments[2].PerformanceID]

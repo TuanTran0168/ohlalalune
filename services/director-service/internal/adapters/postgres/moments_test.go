@@ -20,11 +20,16 @@ func band(key string) programme.PlannedPerformance {
 
 func eveningWithEncore(t *testing.T, startsAt time.Time) show.Timeline {
 	t.Helper()
+	return eveningEndingWith(t, startsAt, band("secret"))
+}
+
+func eveningEndingWith(t *testing.T, startsAt time.Time, encore programme.PlannedPerformance) show.Timeline {
+	t.Helper()
 	timeline, err := application.ImportProgramme{Work: work(), Identifiers: identifiers}.Execute(t.Context(), programme.Programme{
 		Title: "Evening", Mode: show.ModeOnce, SceneryKeys: []string{"velvet_room"}, Seed: 7, StartsAt: startsAt,
-		Performances: []programme.PlannedPerformance{band("song"), band("secret")},
+		Performances: []programme.PlannedPerformance{band("song"), encore},
 		RunningOrder: []programme.PlannedSegment{{Kind: show.SegmentSong, SongKey: "song"}, {Kind: show.SegmentFinale}},
-		Encore:       &programme.PlannedEncore{SongKey: "secret"},
+		Encore:       &programme.PlannedEncore{SongKey: encore.Key},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -92,10 +97,28 @@ func TestOnlyThoseWhoWereThereReliveTheEvening(t *testing.T) {
 		t.Fatal(err)
 	}
 	memory, err := memories.Relive(t.Context(), timeline.ShowID, wasThere.ID)
-	if err != nil || len(memory.Cues) != 3 || len(memory.Moments) != 2 || !memory.Moments[0].At.Equal(now) {
+	if err != nil || len(memory.Cues) != 4 || len(memory.Moments) != 2 || !memory.Moments[0].At.Equal(now) {
 		t.Errorf("%+v, %v", memory, err)
 	}
 	if _, err := memories.Relive(t.Context(), timeline.ShowID, wasNot.ID); !errors.Is(err, application.ErrNotAttended) {
 		t.Errorf("somebody who was elsewhere: %v", err)
+	}
+}
+
+func TestTheOfficeKnowsOfAHiddenVideo(t *testing.T) {
+	video := band("video")
+	video.Source = show.Source{Kind: show.SourceYouTube, VideoID: "abcdefghijk"}
+	startsAt := moment().Add(time.Hour)
+	withVideo, without := eveningEndingWith(t, startsAt, video), eveningWithEncore(t, startsAt)
+	items, err := House{Pool: pool}.ListHouse(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]bool{}
+	for _, item := range items {
+		found[item.Timeline.ShowID] = item.HasHiddenVideo
+	}
+	if hasVideo, isListed := found[without.ShowID]; !found[withVideo.ShowID] || hasVideo || !isListed {
+		t.Errorf("%v", found)
 	}
 }

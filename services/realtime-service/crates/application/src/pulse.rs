@@ -60,7 +60,9 @@ pub(crate) async fn exchange(
             audience_count,
             levels: aggregator.conclude(audience, now),
         };
-        if let Some(moment) = keeper.observe(&pulse.levels, now) {
+        // Alone, this instance knows only its own guests. That is not the room.
+        let moment = keeper.observe(&pulse.levels, now);
+        if let (Some(moment), Some(_)) = (moment, audience_count) {
             remember(lounge, room, &state, moment, audience_count);
         }
         tell_guests(lounge, room, pulse, now);

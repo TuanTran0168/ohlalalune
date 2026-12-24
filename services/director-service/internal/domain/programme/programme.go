@@ -27,6 +27,8 @@ type Programme struct {
 	RecordingIDs []string
 }
 
+const encoreCountID = "encore-count"
+
 // PlannedEncore is sung only when enough of the room asks for it.
 type PlannedEncore struct {
 	SongKey     string
@@ -135,11 +137,12 @@ func Compile(plan Programme, newID func() string) (Evening, error) {
 		reject("encore: %w", encoreErr)
 	}
 	if encore != nil && len(segments) > 0 {
-		goodbye := &segments[len(segments)-1]
-		goodbye.EncoreShare = show.EncoreShare
+		asking := &segments[len(segments)-1]
+		asking.EncoreShare = show.EncoreShare
 		if plan.RunningOrder[len(plan.RunningOrder)-1].Duration <= 0 {
-			goodbye.Duration = show.EncoreListen
+			asking.Duration = show.EncoreListen
 		}
+		segments = append(segments, show.Segment{ID: encoreCountID, Kind: show.SegmentFinale, Duration: show.EncoreCount, Caption: asking.Caption})
 	}
 	show.LayOut(segments)
 	show.CastSingers(segments, performances)
