@@ -1,120 +1,134 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 740" role="img" aria-labelledby="title description" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif">
-  <title id="title">Architecture of ohlalalune</title>
-  <desc id="description">The lounge in the browser reaches the Director over HTTP and Realtime over a WebSocket, through one proxy. The Director, Realtime, the wallet and media speak to each other only through Kafka. Each of them has its own storage beside it: PostgreSQL, Redis, a second PostgreSQL database and an object store.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 774" role="img" aria-labelledby="title description" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <title id="title">The layers of ohlalalune</title>
+  <desc id="description">Five layers from top to bottom. App: the guest lounge and the staff office, with the YouTube player. Entry: Caddy. Service: Director, Realtime, Wallet, Media and LiveKit. Message: Kafka topics between the services. Database: a PostgreSQL for the Director, Redis for Realtime, a second PostgreSQL for the Wallet and an object store for Media.</desc>
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0 0.8 L9 5 L0 9.2 Z" fill="#6b5a5e" />
-    </marker>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0.8 L9 5 L0 9.2 Z" fill="#6b5a5e" /></marker>
     <style>
-      .title { font-size: 22px; font-weight: 700; fill: #2b1a1d; }
-      .small { font-size: 19px; }
-      .detail { font-size: 16px; fill: #4d3d41; }
-      .label { font-size: 15.5px; fill: #5b4a4e; }
-      .middle { text-anchor: middle; }
+      rect { stroke-width: 2; }
+      .band { fill: #fbf3ec; stroke: #eadfd6; }
+      .layer { font-size: 19px; font-weight: 700; fill: #9f1239; }
+      .hint { font-size: 16px; fill: #5b4a4e; }
+      .title { font-weight: 700; fill: #2b1a1d; text-anchor: middle; }
+      .detail { font-size: 16.5px; fill: #4d3d41; text-anchor: middle; }
+      .label { font-size: 16.5px; fill: #5b4a4e; }
       .line { stroke: #6b5a5e; stroke-width: 2; fill: none; marker-end: url(#arrow); }
       .both { marker-start: url(#arrow); }
-      .browser { fill: #fdeaee; stroke: #9f1239; }
+      .data { stroke-dasharray: 6 5; }
+      .app { fill: #fdeaee; stroke: #9f1239; }
       .go { fill: #e2f3f1; stroke: #0f766e; }
       .rust { fill: #fdeedb; stroke: #b45309; }
       .store { fill: #eaeff5; stroke: #475569; }
       .bus { fill: #e9e8fd; stroke: #4338ca; }
-      .bought { fill: #ffffff; stroke: #8a777b; }
-      rect { stroke-width: 2; }
+      .rail { stroke: #4338ca; stroke-width: 6; }
+      .outside { fill: #ffffff; stroke: #8a777b; }
     </style>
   </defs>
-
-  <rect x="1" y="1" width="1118" height="738" rx="18" fill="#fffaf5" stroke="#eadfd6" />
-
-  <!-- What the guest has in front of them -->
-  <rect class="bought" x="40" y="28" width="200" height="46" rx="10" />
-  <text class="title small middle" x="140" y="58">YouTube</text>
-  <rect class="bought" x="40" y="86" width="200" height="46" rx="10" />
-  <text class="title small middle" x="140" y="116">LiveKit</text>
-  <path class="line" d="M240 51 H328" />
-  <text class="label middle" x="284" y="43">video</text>
-  <path class="line both" d="M242 109 H328" />
-  <text class="label middle" x="284" y="101">voice</text>
-
-  <rect class="browser" x="330" y="28" width="510" height="104" rx="14" />
-  <text class="title middle" x="585" y="64">Lounge, in the browser</text>
-  <text class="detail middle" x="585" y="90">Next.js, Canvas 2D, Web Audio</text>
-  <text class="detail middle" x="585" y="114">draws, plays and reports, decides nothing</text>
-
-  <path class="line both" d="M585 134 V178" />
-  <rect class="bought" x="330" y="180" width="510" height="42" rx="10" />
-  <text class="title small middle" x="585" y="208">Caddy, one address</text>
-
-  <!-- What answers guests -->
-  <path class="line both" d="M445 224 V276" />
-  <text class="label" x="457" y="255">HTTP</text>
-  <path class="line both" d="M725 224 V276" />
-  <text class="label" x="737" y="255">WebSocket</text>
-
-  <rect class="go" x="330" y="278" width="230" height="100" rx="14" />
-  <text class="title middle" x="445" y="313">Director × N</text>
-  <text class="detail middle" x="445" y="339">runs the show, sells</text>
-  <text class="detail middle" x="445" y="361">tickets, seats guests</text>
-
-  <rect class="rust" x="610" y="278" width="230" height="100" rx="14" />
-  <text class="title middle" x="725" y="313">Realtime × N</text>
-  <text class="detail middle" x="725" y="339">keeps thousands of</text>
-  <text class="detail middle" x="725" y="361">guests in time</text>
-
-  <path class="line both" d="M242 328 H328" />
-  <rect class="store" x="40" y="286" width="200" height="84" rx="14" />
-  <text class="title small middle" x="140" y="321">PostgreSQL</text>
-  <text class="detail middle" x="140" y="347">the truth</text>
-
-  <path class="line both" d="M842 328 H888" />
-  <rect class="store" x="890" y="286" width="180" height="84" rx="14" />
-  <text class="title small middle" x="980" y="321">Redis</text>
-  <text class="detail middle" x="980" y="347">the passing moment</text>
-
-  <!-- The only way from service to service -->
-  <path class="line both" d="M445 380 V430" />
-  <text class="label" x="457" y="410">shows, orders</text>
-  <path class="line both" d="M725 380 V430" />
-  <text class="label" x="737" y="410">chat, attendance</text>
-  <rect class="bus" x="330" y="432" width="510" height="54" rx="10" />
-  <text class="title middle" x="585" y="466">Kafka, state and events</text>
-  <path class="line both" d="M445 488 V538" />
-  <text class="label" x="457" y="518">charge, refund</text>
-  <path class="line both" d="M725 488 V538" />
-  <text class="label" x="737" y="518">prepare a file</text>
-
-  <!-- What works behind the curtain -->
-  <rect class="go" x="330" y="540" width="230" height="100" rx="14" />
-  <text class="title middle" x="445" y="575">Wallet × N</text>
-  <text class="detail middle" x="445" y="601">moves points,</text>
-  <text class="detail middle" x="445" y="623">each order once</text>
-
-  <rect class="go" x="610" y="540" width="230" height="100" rx="14" />
-  <text class="title middle" x="725" y="575">Media × N</text>
-  <text class="detail middle" x="725" y="601">prepares recordings</text>
-  <text class="detail middle" x="725" y="623">with ffmpeg</text>
-
-  <path class="line both" d="M242 590 H328" />
-  <rect class="store" x="40" y="548" width="200" height="84" rx="14" />
-  <text class="title small middle" x="140" y="583">PostgreSQL</text>
-  <text class="detail middle" x="140" y="609">the ledger of points</text>
-
-  <path class="line both" d="M842 590 H888" />
-  <rect class="store" x="890" y="548" width="180" height="84" rx="14" />
-  <text class="title small middle" x="980" y="583">Object store</text>
-  <text class="detail middle" x="980" y="609">recordings</text>
-
-  <!-- Large files never pass through a service -->
-  <path class="line both" d="M842 201 H1094 V590 H1072" />
-  <text class="label middle" x="966" y="190">upload and play recordings</text>
-
-  <!-- Legend -->
-  <g transform="translate(40 680)">
-    <rect class="browser" x="0" y="0" width="22" height="22" rx="5" /><text class="label" x="31" y="17">TypeScript</text>
-    <rect class="go" x="140" y="0" width="22" height="22" rx="5" /><text class="label" x="171" y="17">Go</text>
-    <rect class="rust" x="225" y="0" width="22" height="22" rx="5" /><text class="label" x="256" y="17">Rust</text>
-    <rect class="store" x="325" y="0" width="22" height="22" rx="5" /><text class="label" x="356" y="17">storage</text>
-    <rect class="bus" x="448" y="0" width="22" height="22" rx="5" /><text class="label" x="479" y="17">message log</text>
-    <rect class="bought" x="600" y="0" width="22" height="22" rx="5" /><text class="label" x="631" y="17">not ours</text>
-    <text class="label" x="735" y="17">× N: as many copies as needed</text>
-  </g>
+  <rect width="1240" height="774" rx="18" fill="#fffaf5" />
+  <rect class="band" x="16" y="16" width="1208" height="128" rx="16" />
+  <text class="layer" x="34" y="50">App layer</text>
+  <text class="hint" x="34" y="76">what people</text>
+  <text class="hint" x="34" y="97">see and hear</text>
+  <rect class="app" x="176" y="34" width="406" height="92" rx="12" />
+  <text class="title" x="379.0" y="62.0" font-size="21">Guest lounge</text>
+  <text class="detail" x="379.0" y="86.0">draws the room, plays the song,</text>
+  <text class="detail" x="379.0" y="108.0">reports what the guest does</text>
+  <rect class="app" x="596" y="34" width="406" height="92" rx="12" />
+  <text class="title" x="799.0" y="62.0" font-size="21">Staff office</text>
+  <text class="detail" x="799.0" y="86.0">uploads recordings, composes</text>
+  <text class="detail" x="799.0" y="108.0">evenings, sells tickets</text>
+  <rect class="outside" x="1016" y="34" width="196" height="92" rx="12" />
+  <text class="title" x="1114.0" y="62.0" font-size="21">YouTube</text>
+  <text class="detail" x="1114.0" y="86.0">picture and sound,</text>
+  <text class="detail" x="1114.0" y="108.0">straight to the app</text>
+  <rect class="band" x="16" y="188" width="1208" height="76" rx="16" />
+  <text class="layer" x="34" y="222">Entry layer</text>
+  <text class="hint" x="34" y="248">one address</text>
+  <rect class="outside" x="176" y="202" width="826" height="48" rx="12" />
+  <text class="title" x="589.0" y="233.0" font-size="20">Caddy: HTTPS, load balancing, health checks</text>
+  <rect class="band" x="16" y="308" width="1208" height="142" rx="16" />
+  <text class="layer" x="34" y="342">Service layer</text>
+  <text class="hint" x="34" y="368">decides and</text>
+  <text class="hint" x="34" y="389">computes; add</text>
+  <text class="hint" x="34" y="410">instances to</text>
+  <text class="hint" x="34" y="431">serve more</text>
+  <rect class="go" x="176" y="324" width="196" height="110" rx="12" />
+  <text class="title" x="274.0" y="349.5" font-size="21">Director</text>
+  <text class="detail" x="274.0" y="373.5">shows, tables,</text>
+  <text class="detail" x="274.0" y="395.5">tickets, office</text>
+  <text class="detail" x="274.0" y="417.5">Go</text>
+  <rect class="rust" x="386" y="324" width="196" height="110" rx="12" />
+  <text class="title" x="484.0" y="349.5" font-size="21">Realtime</text>
+  <text class="detail" x="484.0" y="373.5">keeps thousands</text>
+  <text class="detail" x="484.0" y="395.5">of guests in time</text>
+  <text class="detail" x="484.0" y="417.5">Rust</text>
+  <rect class="go" x="596" y="324" width="196" height="110" rx="12" />
+  <text class="title" x="694.0" y="349.5" font-size="21">Wallet</text>
+  <text class="detail" x="694.0" y="373.5">moves points,</text>
+  <text class="detail" x="694.0" y="395.5">each order once</text>
+  <text class="detail" x="694.0" y="417.5">Go</text>
+  <rect class="go" x="806" y="324" width="196" height="110" rx="12" />
+  <text class="title" x="904.0" y="349.5" font-size="21">Media</text>
+  <text class="detail" x="904.0" y="373.5">converts uploaded</text>
+  <text class="detail" x="904.0" y="395.5">recordings</text>
+  <text class="detail" x="904.0" y="417.5">Go, ffmpeg</text>
+  <rect class="outside" x="1016" y="324" width="196" height="110" rx="12" />
+  <text class="title" x="1114.0" y="361.0" font-size="21">LiveKit</text>
+  <text class="detail" x="1114.0" y="385.0">voice at</text>
+  <text class="detail" x="1114.0" y="407.0">the tables</text>
+  <rect class="band" x="16" y="494" width="1208" height="104" rx="16" />
+  <text class="layer" x="34" y="528">Message layer</text>
+  <text class="hint" x="34" y="554">Kafka: state</text>
+  <text class="hint" x="34" y="575">and events</text>
+  <path class="rail" d="M196 546 H826" />
+  <rect class="bus" x="176" y="512" width="142" height="68" rx="12" />
+  <text class="title" x="247.0" y="553.0" font-size="17">shows, tables</text>
+  <rect class="bus" x="386" y="512" width="142" height="68" rx="12" />
+  <text class="title" x="457.0" y="541" font-size="17">chat, applause,</text>
+  <text class="title" x="457.0" y="563" font-size="17">attendance</text>
+  <rect class="bus" x="596" y="512" width="142" height="68" rx="12" />
+  <text class="title" x="667.0" y="541" font-size="17">charge, refund,</text>
+  <text class="title" x="667.0" y="563" font-size="17">answers</text>
+  <rect class="bus" x="806" y="512" width="142" height="68" rx="12" />
+  <text class="title" x="877.0" y="541" font-size="17">files to prepare,</text>
+  <text class="title" x="877.0" y="563" font-size="17">results</text>
+  <text class="hint" x="1016" y="541">The only way from</text>
+  <text class="hint" x="1016" y="563">one service to another</text>
+  <rect class="band" x="16" y="642" width="1208" height="116" rx="16" />
+  <text class="layer" x="34" y="676">Database layer</text>
+  <text class="hint" x="34" y="702">each service</text>
+  <text class="hint" x="34" y="723">owns its own</text>
+  <rect class="store" x="176" y="658" width="196" height="84" rx="12" />
+  <text class="title" x="274.0" y="682.0" font-size="20">PostgreSQL</text>
+  <text class="detail" x="274.0" y="706.0">shows, seats,</text>
+  <text class="detail" x="274.0" y="728.0">orders, outbox</text>
+  <rect class="store" x="386" y="658" width="196" height="84" rx="12" />
+  <text class="title" x="484.0" y="682.0" font-size="20">Redis</text>
+  <text class="detail" x="484.0" y="706.0">who is here,</text>
+  <text class="detail" x="484.0" y="728.0">gestures</text>
+  <rect class="store" x="596" y="658" width="196" height="84" rx="12" />
+  <text class="title" x="694.0" y="682.0" font-size="20">PostgreSQL</text>
+  <text class="detail" x="694.0" y="706.0">the ledger</text>
+  <text class="detail" x="694.0" y="728.0">of points</text>
+  <rect class="store" x="806" y="658" width="196" height="84" rx="12" />
+  <text class="title" x="904.0" y="682.0" font-size="20">Object store</text>
+  <text class="detail" x="904.0" y="706.0">original and</text>
+  <text class="detail" x="904.0" y="728.0">playable files</text>
+  <text class="hint" x="1016" y="694">Nobody reads the</text>
+  <text class="hint" x="1016" y="716">database of another</text>
+  <path class="line both" d="M386 128 V200" />
+  <text class="label" x="398" y="170">HTTP and WebSocket</text>
+  <path class="line both" d="M799.0 128 V200" />
+  <text class="label" x="812" y="170">HTTP</text>
+  <path class="line both" d="M274 252 V322" />
+  <text class="label" x="286" y="293">/api</text>
+  <path class="line both" d="M484 252 V322" />
+  <text class="label" x="496" y="293">/live</text>
+  <path class="line both" d="M247.0 436 V510" />
+  <path class="line both data" d="M345 436 V656" />
+  <path class="line both" d="M457.0 436 V510" />
+  <path class="line both data" d="M555 436 V656" />
+  <path class="line both" d="M667.0 436 V510" />
+  <path class="line both data" d="M765 436 V656" />
+  <path class="line both" d="M877.0 436 V510" />
+  <path class="line both data" d="M975 436 V656" />
 </svg>
