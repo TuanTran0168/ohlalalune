@@ -37,7 +37,10 @@ func TestDecodeAttendance(t *testing.T) {
 }
 
 type recordingStore struct {
-	mutex    sync.Mutex
+	mutex sync.Mutex
+	// refused fails this many times. Older messages in the topic must not use
+	// the failures up.
+	refused  string
 	failures int
 	seen     []string
 }
@@ -45,7 +48,8 @@ type recordingStore struct {
 func (store *recordingStore) Record(_ context.Context, attendances []application.Attendance) error {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
-	if store.failures > 0 {
+	isRefused := slices.ContainsFunc(attendances, func(attendance application.Attendance) bool { return attendance.GuestID == store.refused })
+	if isRefused && store.failures > 0 {
 		store.failures--
 		return context.DeadlineExceeded
 	}
@@ -91,7 +95,7 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Every failure makes the consumer go back to where the batch began.
-	store := &recordingStore{failures: 3}
+	store := &recordingStore{refused: guestID, failures: 3}
 	consumer, err := NewAttendanceConsumer([]string{address}, "test-"+guestID, store, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
@@ -106,6 +110,9 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 	<-finished
 	if !store.has(guestID) {
 		t.Fatal("the good message behind the broken one was never saved")
+	}
+	if store.failures != 0 {
+		t.Fatalf("%d failures were never met", store.failures)
 	}
 	letters, err := NewClient([]string{address}, kgo.ConsumeTopics(contracts.TopicAttendanceDeadLetter), kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
 	if err != nil {
