@@ -1,10 +1,13 @@
 use serde::{Deserialize, Serialize};
 
+use crate::websocket::RoomPulse;
+
 pub const TOPIC_SHOW_TIMELINE: &str = "ohlalalune.show.timeline.v1";
 pub const TOPIC_TABLE_STATE: &str = "ohlalalune.table.state.v1";
 pub const TOPIC_MODERATION_STATE: &str = "ohlalalune.moderation.state.v1";
 pub const TOPIC_CHAT_MESSAGE: &str = "ohlalalune.chat.message.v1";
 pub const TOPIC_ATTENDANCE_RECORDED: &str = "ohlalalune.attendance.recorded.v1";
+pub const TOPIC_ROOM_MOMENT: &str = "ohlalalune.room.moment.v1";
 
 /// The largest batch `attendance-recorded.v1` allows.
 pub const MAXIMUM_ATTENDANCE_GUESTS: usize = 500;
@@ -71,4 +74,13 @@ pub struct AttendanceRecorded {
     pub segment_id: String,
     pub performance_id: String,
     pub guest_ids: Vec<String>,
+}
+
+/// What the whole room did during a few seconds.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoomMoment {
+    pub show_id: String,
+    pub at_milliseconds: i64,
+    pub pulse: RoomPulse,
 }

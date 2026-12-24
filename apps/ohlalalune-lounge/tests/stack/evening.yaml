@@ -1,4 +1,4 @@
-# A whole evening in a little over a minute, for tests/stack/twoGuests.spec.ts.
+# A whole evening in two minutes, for tests/stack/twoGuests.spec.ts.
 title: Đêm thử hai khách
 mode: once
 sceneries: [rainy_rooftop]
@@ -28,6 +28,14 @@ songs:
     beatsPerMinute: 68
     mood: warm
     source: { kind: synthesized, arrangement: late_ballad }
+  - key: secret
+    title: Bài hát thêm
+    artist: Ban nhạc nhà
+    singer: man
+    duration: 12s
+    beatsPerMinute: 76
+    mood: warm
+    source: { kind: synthesized, arrangement: rain_waltz }
 
 runningOrder:
   - { kind: blackout }
@@ -35,6 +43,7 @@ runningOrder:
   - { kind: song, song: video, staging: singer_beside_screen }
   - { kind: interlude, duration: 6s, caption: Bài tiếp theo do khách chọn. }
   - { kind: song, song: planned, staging: singer_solo, requestSlot: true }
-  - { kind: finale, duration: 8s, caption: Cảm ơn bạn đã ngồi lại. }
+  - { kind: finale, duration: 25s, caption: Cảm ơn bạn đã ngồi lại. }
 
 requestable: [requested]
+encore: { song: secret }

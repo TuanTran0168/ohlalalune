@@ -3,6 +3,7 @@ package programme
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -20,6 +21,8 @@ type Draft struct {
 	OpeningCaption string
 	ClosingCaption string
 	Songs          []DraftSong
+	// Encore is kept secret until the room asks for it.
+	Encore *DraftSong
 }
 
 // DraftSong is a recording, or an arrangement that the house band plays.
@@ -41,6 +44,7 @@ const (
 	houseSongLength  = 90 * time.Second
 	doorsOpenBefore  = 20 * time.Minute
 	draftSongKey     = "song-%d"
+	draftEncoreKey   = "encore"
 	publishedAddress = "/media/"
 )
 
@@ -53,13 +57,20 @@ var ErrInvalidDraft = errors.New("the evening cannot be performed like this")
 // RecordingIDs names every recording once.
 func (draft Draft) RecordingIDs() []string {
 	known, identifiers := map[string]bool{}, []string{}
-	for _, song := range draft.Songs {
+	for _, song := range draft.all() {
 		if song.RecordingID != "" && !known[song.RecordingID] {
 			known[song.RecordingID] = true
 			identifiers = append(identifiers, song.RecordingID)
 		}
 	}
 	return identifiers
+}
+
+func (draft Draft) all() []DraftSong {
+	if draft.Encore == nil {
+		return draft.Songs
+	}
+	return append(slices.Clone(draft.Songs), *draft.Encore)
 }
 
 // Plan puts the evening together. The recordings are looked up by identifier.
@@ -84,6 +95,14 @@ func (draft Draft) Plan(seed int64, recordings map[string]recording.Recording) (
 		plan.RunningOrder = append(plan.RunningOrder, PlannedSegment{Kind: show.SegmentSong, SongKey: key, StagingMode: song.StagingMode})
 	}
 	plan.RunningOrder = append(plan.RunningOrder, PlannedSegment{Kind: show.SegmentFinale, Caption: draft.ClosingCaption})
+	if draft.Encore != nil {
+		performance, err := draft.Encore.performance(recordings)
+		if err != nil {
+			return Programme{}, fmt.Errorf("%w: encore: %w", ErrInvalidDraft, err)
+		}
+		plan.Performances = append(plan.Performances, PlannedPerformance{Key: draftEncoreKey, Mood: draft.Encore.Mood, Performance: performance})
+		plan.Encore = &PlannedEncore{SongKey: draftEncoreKey, StagingMode: draft.Encore.StagingMode}
+	}
 	return plan, nil
 }
 
@@ -95,7 +114,7 @@ func (draft Draft) check() error {
 		return errors.New("the title is missing or too long")
 	}
 	texts := []string{draft.OpeningCaption, draft.ClosingCaption}
-	for _, song := range draft.Songs {
+	for _, song := range draft.all() {
 		texts = append(texts, song.CaptionAfter, song.Title, song.Artist)
 	}
 	for _, text := range texts {

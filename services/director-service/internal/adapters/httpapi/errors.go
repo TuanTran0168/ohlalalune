@@ -88,6 +88,8 @@ var problems = []problem{
 	{application.ErrStaffUnknown, http.StatusUnauthorized, "no_staff_session"},
 	{application.ErrNotPermitted, http.StatusForbidden, "not_permitted"},
 	{application.ErrShowNotFound, http.StatusNotFound, "show_not_found"},
+	{application.ErrNotRemembered, http.StatusNotFound, "memory_not_found"},
+	{application.ErrNotAttended, http.StatusForbidden, "not_attended"},
 	{application.ErrTableNotFound, http.StatusNotFound, "table_not_found"},
 	{application.ErrGuestUnknown, http.StatusNotFound, "guest_not_found"},
 	{application.ErrMessageNotFound, http.StatusNotFound, "message_not_found"},

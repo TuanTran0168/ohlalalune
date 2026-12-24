@@ -99,12 +99,13 @@ type ImportProgramme struct {
 }
 
 func (useCase ImportProgramme) Execute(ctx context.Context, plan programme.Programme, additions ...Addition) (show.Timeline, error) {
-	timeline, requestable, err := programme.Compile(plan, useCase.Identifiers.NewID)
+	evening, err := programme.Compile(plan, useCase.Identifiers.NewID)
 	if err != nil {
 		return show.Timeline{}, err
 	}
+	timeline := evening.Timeline
 	err = useCase.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
-		if err := stores.Shows.Insert(ctx, timeline, requestable); err != nil {
+		if err := stores.Shows.Insert(ctx, evening); err != nil {
 			return err
 		}
 		if len(plan.RecordingIDs) > 0 {

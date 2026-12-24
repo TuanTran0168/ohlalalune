@@ -32,6 +32,15 @@ songs:
     mood: melancholy
     source: { kind: synthesized, arrangement: rain_waltz }
 
+  - key: secret
+    title: Một bài nữa thôi
+    artist: Ban nhạc nhà
+    singer: man
+    duration: 1m15s
+    beatsPerMinute: 76
+    mood: warm
+    source: { kind: synthesized, arrangement: late_ballad }
+
 runningOrder:
   - { kind: blackout }
   - { kind: walk_on, caption: Cảm ơn bạn đã giữ chỗ cho đêm nay. }
@@ -41,3 +50,6 @@ runningOrder:
   - { kind: interlude, duration: 15s }
   - { kind: song, song: rain_waltz }
   - { kind: finale, caption: Giữ cuống vé lại nhé. }
+
+# Nobody hears of it unless half of the room asks for one more song.
+encore: { song: secret }

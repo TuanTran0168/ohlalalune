@@ -82,6 +82,10 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 	if err != nil {
 		return err
 	}
+	moments, err := kafka.NewMomentConsumer(configuration.KafkaBrokers, kafka.MomentGroup, work.Direct().Moments, logger)
+	if err != nil {
+		return err
+	}
 	office := application.BoxOffice{Work: work, Shows: shows, Sales: sales, Limiter: limiter, Clock: clock}
 	walletAnswers, err := kafka.NewWalletConsumer(configuration.KafkaBrokers, kafka.WalletGroup, office, logger)
 	if err != nil {
@@ -121,12 +125,14 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		},
 		Recordings:  recordings,
 		Composer:    application.Composer{Work: work, Identifiers: identifiers, Clock: clock},
+		Memories:    application.Memories{Shows: shows, Moments: work.Direct().Moments, Attendance: history},
 		TicketStubs: history, Backstage: totals, Eligibility: configuration.Eligibility, Clock: clock,
 	}
 
 	tasks := []lifecycle.Task{
 		{Name: "conductor", Run: application.Conductor{Work: work, Leases: postgres.Leases{Pool: pool}, Clock: clock, Logger: logger, HolderID: configuration.InstanceID}.Run},
 		{Name: "attendance", Run: attendance.Run},
+		{Name: "moments", Run: moments.Run},
 		{Name: "wallet answers", Run: walletAnswers.Run},
 		{Name: "media answers", Run: mediaAnswers.Run},
 		{Name: "archivist", Run: application.Archivist{Recordings: recordings, Logger: logger}.Run},

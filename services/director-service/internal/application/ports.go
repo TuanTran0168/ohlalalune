@@ -9,6 +9,7 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/moderation"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/songrequest"
@@ -56,6 +57,7 @@ type Stores struct {
 	Recordings   RecordingStore
 	Drafts       DraftStore
 	Preparations PreparationCommander
+	Moments      MomentStore
 }
 
 type UnitOfWork interface {
@@ -70,6 +72,7 @@ const (
 	EventImported      ShowEventKind = "imported"
 	EventSegmentSkip   ShowEventKind = "segment_skipped"
 	EventRequestChosen ShowEventKind = "request_chosen"
+	EventEncoreAdded   ShowEventKind = "encore_added"
 	EventFinished      ShowEventKind = "finished"
 	EventCancelled     ShowEventKind = "cancelled"
 )
@@ -80,7 +83,7 @@ type RequestableSong struct {
 }
 
 type ShowStore interface {
-	Insert(ctx context.Context, timeline show.Timeline, requestable map[string]show.Performance) error
+	Insert(ctx context.Context, evening programme.Evening) error
 	Find(ctx context.Context, showID string) (show.Timeline, error)
 	// Save writes a changed timeline if, and only if, the stored revision is the
 	// one before it. Otherwise it returns ErrRevisionConflict.
@@ -90,6 +93,8 @@ type ShowStore interface {
 	// before the first moment, and always-open rooms closed before the second.
 	ListConducted(ctx context.Context, startingBefore, closedBefore time.Time) ([]string, error)
 	ListRequestable(ctx context.Context, showID string) ([]RequestableSong, error)
+	// FindEncore returns show.ErrNoEncore when none was prepared.
+	FindEncore(ctx context.Context, showID string) (show.Encore, error)
 	MarkRetired(ctx context.Context, showID string) error
 	Count(ctx context.Context) (int, error)
 }

@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/stack",
   outputDir: "test-results/stack",
-  timeout: 150_000,
+  timeout: 210_000,
   expect: { timeout: 12_000 },
   reporter: "list",
   use: {

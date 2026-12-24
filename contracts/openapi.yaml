@@ -46,6 +46,16 @@ paths:
       responses:
         "200": { description: The stage, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, cue, content], properties: { serverTimeMilliseconds: { type: integer }, cue: { $ref: "./schemas/common/stage-cue.schema.json" }, content: { $ref: "./schemas/common/stage-content.schema.json" } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/memory:
+    get:
+      operationId: readMemory
+      summary: An evening that is over, for the guests who were there
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200":
+          description: Every cue in order, and what the whole room did, a few seconds at a time
+          content: { application/json: { schema: { type: object, required: [content, cues, moments], properties: { content: { $ref: "./schemas/common/stage-content.schema.json" }, cues: { type: array, items: { $ref: "./schemas/common/stage-cue.schema.json" } }, moments: { type: array, items: { type: object, required: [atMilliseconds, pulse], properties: { atMilliseconds: { type: integer }, pulse: { $ref: "./schemas/common/room-pulse.schema.json" } } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/shows/{showId}/calendar.ics:
     get:
       operationId: downloadCalendar
@@ -417,8 +427,8 @@ components:
       properties: { closesAtMilliseconds: { type: integer }, ownPerformanceId: { type: string }, ownDedicationKey: { type: string }, songs: { type: array, items: { type: object, required: [performanceId, title, artist, requestCount], properties: { performanceId: { type: string }, title: { type: string }, artist: { type: string }, requestCount: { type: integer } } } } }
     TicketStub:
       type: object
-      required: [showId, showTitle, startsAtMilliseconds, sceneryKey, accentColor, songs]
-      properties: { showId: { type: string }, showTitle: { type: string }, startsAtMilliseconds: { type: integer }, sceneryKey: { type: string }, accentColor: { type: string }, tableNumber: { type: integer }, chairNumber: { type: integer }, songs: { type: array, items: { type: object, required: [title, artist], properties: { title: { type: string }, artist: { type: string } } } } }
+      required: [showId, showTitle, startsAtMilliseconds, sceneryKey, accentColor, isRemembered, songs]
+      properties: { showId: { type: string }, showTitle: { type: string }, startsAtMilliseconds: { type: integer }, sceneryKey: { type: string }, accentColor: { type: string }, tableNumber: { type: integer }, chairNumber: { type: integer }, isRemembered: { type: boolean, description: The evening can be lived through again }, songs: { type: array, items: { type: object, required: [title, artist], properties: { title: { type: string }, artist: { type: string } } } } }
     TicketSale:
       type: object
       required: [pricePoints, capacity, remaining, isOpen]
@@ -460,7 +470,9 @@ components:
           minItems: 1
           maxItems: 20
           description: Each song names either a recording or an arrangement of the house band.
-          items: { type: object, required: [mood], properties: { recordingId: { type: string }, arrangementKey: { enum: [rain_waltz, moon_bolero, late_ballad] }, title: { type: string, maxLength: 120, description: For an arrangement; a recording has its own }, artist: { type: string, maxLength: 120 }, singer: { enum: [woman, man] }, mood: { enum: [warm, melancholy, dreamy, lively] }, stagingMode: { enum: [big_screen, singer_beside_screen, singer_solo, blended_video] }, captionAfter: { type: string, maxLength: 160 } } }
+          items: { $ref: "#/components/schemas/DraftSong" }
+        encore: { $ref: "#/components/schemas/DraftSong", description: Performed only when half of the room asks for it }
+    DraftSong: { type: object, required: [mood], properties: { recordingId: { type: string }, arrangementKey: { enum: [rain_waltz, moon_bolero, late_ballad] }, title: { type: string, maxLength: 120, description: For an arrangement; a recording has its own }, artist: { type: string, maxLength: 120 }, singer: { enum: [woman, man] }, mood: { enum: [warm, melancholy, dreamy, lively] }, stagingMode: { enum: [big_screen, singer_beside_screen, singer_solo, blended_video] }, captionAfter: { type: string, maxLength: 160 } } }
     Backstage:
       type: object
       required: [measuredAtMilliseconds, directorInstance, isRealtimeKnown, outboxBacklog, oldestUnsentMilliseconds, databaseLatencyMilliseconds, shows, realtimeServers]

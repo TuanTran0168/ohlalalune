@@ -2,7 +2,7 @@
 
 import { type CueSegment, GESTURES } from "@ohlalalune/contracts";
 
-import type { GestureKey } from "@/live/visit";
+import type { GestureKey } from "@/live/evening";
 import { text } from "@/text/vi";
 
 import { Icon, type IconName } from "./Icon";
@@ -12,28 +12,42 @@ export type PanelName = keyof typeof text.room.panels;
 interface ActionBarProps {
   segmentKind: CueSegment["kind"];
   hasTable: boolean;
+  /** One more song was prepared, and the room may ask for it. */
+  isEncorePossible: boolean;
   panels: readonly PanelName[];
   openPanel: PanelName | null;
-  lit: { isPhoneLit: boolean; isSwaying: boolean };
+  lit: { isPhoneLit: boolean; isSwaying: boolean; isAskingForEncore: boolean };
   onGesture(key: GestureKey): void;
   onSip(): void;
   onPanel(name: PanelName): void;
 }
 
-/** What can be done now comes from the contracts, not from this component. */
-function gesturesDuring(kind: CueSegment["kind"], hasTable: boolean): GestureKey[] {
+/**
+ * What can be done now comes from the contracts, not from this component. The
+ * encore is first: there are seconds to ask for it, and a phone shows five buttons.
+ */
+function gesturesDuring({ hasTable, isEncorePossible, segmentKind }: ActionBarProps): GestureKey[] {
   return GESTURES.filter((gesture) => {
     const isOnlyForTable = gesture.aggregations.every((aggregation) => aggregation === "table");
-    return gesture.availableIn.includes(kind) && (hasTable || !isOnlyForTable);
-  }).map((gesture) => gesture.key as GestureKey);
+    return (
+      gesture.availableIn.includes(segmentKind) && (hasTable || !isOnlyForTable) && (isEncorePossible || gesture.key !== "encore")
+    );
+  })
+    .map((gesture) => gesture.key as GestureKey)
+    .sort((one, other) => Number(other === "encore") - Number(one === "encore"));
 }
 
-export function ActionBar({ hasTable, lit, onGesture, onPanel, onSip, openPanel, panels, segmentKind }: ActionBarProps) {
-  const pressed: Partial<Record<GestureKey, boolean>> = { phone_light: lit.isPhoneLit, sway: lit.isSwaying };
+export function ActionBar(props: ActionBarProps) {
+  const { lit, onGesture, onPanel, onSip, openPanel, panels } = props;
+  const pressed: Partial<Record<GestureKey, boolean>> = {
+    phone_light: lit.isPhoneLit,
+    sway: lit.isSwaying,
+    encore: lit.isAskingForEncore,
+  };
   return (
     <div className="actions">
       <div className="actionRow">
-        {gesturesDuring(segmentKind, hasTable).map((key) => (
+        {gesturesDuring(props).map((key) => (
           <Action key={key} icon={key} label={text.gestures[key]} isPressed={pressed[key]} onPress={() => onGesture(key)} />
         ))}
         <Action icon="sip" label={text.room.sip} onPress={onSip} />

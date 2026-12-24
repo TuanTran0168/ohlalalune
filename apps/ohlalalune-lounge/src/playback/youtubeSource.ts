@@ -101,6 +101,7 @@ export class YouTubeSource implements PlaybackSource {
     // The API replaces this element with its frame.
     const target = document.createElement("div");
     this.holder.replaceChildren(target);
+    const opened = this.wanted;
     this.player = new api.Player(target, {
       videoId: this.videoId,
       width: "100%",
@@ -118,6 +119,8 @@ export class YouTubeSource implements PlaybackSource {
           if (this.isDisposed) return;
           this.isReady = true;
           this.setMuted(this.isMuted);
+          // The guest may have gone elsewhere while the player was loading.
+          if (this.wanted !== opened) this.seekToWanted();
           this.player?.playVideo();
         },
         onStateChange: ({ data }) => this.handleState(data),

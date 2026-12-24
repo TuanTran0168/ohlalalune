@@ -187,6 +187,9 @@ test("an evening is put together", async ({ page }) => {
   await page.getByLabel("Cách trình chiếu").selectOption("blended_video");
   await page.getByLabel("Lời dẫn trước bài kế tiếp").fill("Tiếp theo, ban nhạc nhà");
   await page.getByRole("combobox", { name: /^Ca sĩ/ }).selectOption("man");
+  await page.getByLabel("Bài để dành").selectOption("moon_bolero");
+  await page.getByRole("button", { name: "Để dành" }).click();
+  await expect(page.getByRole("list", { name: "Bài hát thêm" })).toContainText("Điệu bolero dưới trăng");
   expect(await hasNoSidewaysScroll(page)).toBe(true);
   // Looking something up in another tab does not cost the evening.
   await page.getByRole("tab", { name: "Bản thu" }).click();
@@ -202,6 +205,7 @@ test("an evening is put together", async ({ page }) => {
       { recordingId: "song-1", mood: "warm", stagingMode: "blended_video", captionAfter: "Tiếp theo, ban nhạc nhà" },
       { arrangementKey: "late_ballad", title: "Khúc ballad khuya", artist: "Ban nhạc nhà", mood: "warm", singer: "man" },
     ],
+    encore: { arrangementKey: "moon_bolero", title: "Điệu bolero dưới trăng", artist: "Ban nhạc nhà", mood: "warm" },
   });
 
   const slip = page.getByRole("article", { name: "Đêm của An" });

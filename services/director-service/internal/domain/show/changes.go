@@ -96,6 +96,7 @@ type DecisionKind string
 const (
 	DecisionNone         DecisionKind = "none"
 	DecisionFillSlot     DecisionKind = "fill_slot"
+	DecisionWeighEncore  DecisionKind = "weigh_encore"
 	DecisionFinish       DecisionKind = "finish"
 	DecisionRetireStates DecisionKind = "retire_states"
 )
@@ -108,6 +109,8 @@ type Decision struct {
 	Kind      DecisionKind
 	At        time.Time
 	SegmentID string
+	// EncoreShare is what the room was told is needed.
+	EncoreShare float64
 }
 
 // NextDecision skips the slots listed as settled, which is how "nobody asked
@@ -126,6 +129,10 @@ func (timeline Timeline) NextDecision(now time.Time, settledSlots map[string]boo
 		if segment.IsRequestSlot && !settledSlots[segment.ID] && now.Before(startsAt.Add(-RequestLockLead)) {
 			return Decision{Kind: DecisionFillSlot, At: startsAt.Add(-RequestDecisionLead), SegmentID: segment.ID}
 		}
+	}
+	if asking, isPossible := timeline.askingForEncore(); isPossible && now.Before(timeline.encoreDeadline(asking)) {
+		segment := timeline.Segments[asking]
+		return Decision{Kind: DecisionWeighEncore, At: timeline.segmentStart(asking), SegmentID: segment.ID, EncoreShare: segment.EncoreShare}
 	}
 	return Decision{Kind: DecisionFinish, At: timeline.EndsAt()}
 }

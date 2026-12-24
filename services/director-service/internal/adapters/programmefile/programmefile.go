@@ -26,6 +26,12 @@ type document struct {
 	Songs           []song        `yaml:"songs"`
 	RunningOrder    []segment     `yaml:"runningOrder"`
 	Requestable     []string      `yaml:"requestable"`
+	Encore          *encore       `yaml:"encore"`
+}
+
+type encore struct {
+	Song    string `yaml:"song"`
+	Staging string `yaml:"staging"`
 }
 
 type song struct {
@@ -72,6 +78,9 @@ func Read(source io.Reader) (programme.Programme, error) {
 	plan := programme.Programme{
 		Title: file.Title, Mode: show.Mode(file.Mode), SceneryKeys: file.Sceneries, Seed: file.Seed,
 		StartsAt: file.StartsAt, DoorsOpenBefore: file.DoorsOpenBefore, RequestableSongKeys: file.Requestable,
+	}
+	if file.Encore != nil {
+		plan.Encore = &programme.PlannedEncore{SongKey: file.Encore.Song, StagingMode: show.StagingMode(file.Encore.Staging)}
 	}
 	for _, item := range file.Songs {
 		planned := programme.PlannedPerformance{Key: item.Key, Mood: scene.Mood(item.Mood), Performance: show.Performance{

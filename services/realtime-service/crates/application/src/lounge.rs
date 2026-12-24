@@ -288,7 +288,7 @@ impl Lounge {
             pulse_frame: encoder.encode(&ServerEvent::Pulse(pulse.clone()), now),
             pulse,
             cue: Arc::new(CueFrame {
-                frame: encoder.encode(&ServerEvent::StageCue(cue.clone()), now),
+                frame: encoder.encode(&ServerEvent::StageCue(Box::new(cue.clone())), now),
                 cue,
             }),
         };

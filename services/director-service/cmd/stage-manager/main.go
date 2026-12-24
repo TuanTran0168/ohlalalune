@@ -236,7 +236,7 @@ func readProgrammes(paths []string, startsIn time.Duration) ([]programme.Program
 		plan, err := programmefile.Read(file)
 		_ = file.Close()
 		if err == nil {
-			_, _, err = programme.Compile(plan, system.Identifiers{}.NewID)
+			_, err = programme.Compile(plan, system.Identifiers{}.NewID)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%s:\n%w", path, err)

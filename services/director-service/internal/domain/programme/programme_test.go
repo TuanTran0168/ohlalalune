@@ -37,10 +37,11 @@ func plan() Programme {
 }
 
 func TestCompilesAnEvening(t *testing.T) {
-	timeline, requestable, err := Compile(plan(), counter())
+	evening, err := Compile(plan(), counter())
 	if err != nil {
 		t.Fatal(err)
 	}
+	timeline, requestable := evening.Timeline, evening.Requestable
 	if timeline.TotalDuration() != 4*time.Second+3*time.Minute+time.Minute+3*time.Minute {
 		t.Errorf("total duration %v", timeline.TotalDuration())
 	}
@@ -59,13 +60,52 @@ func TestReportsEveryMistakeTogether(t *testing.T) {
 	broken.RunningOrder[1].StagingMode = show.StagingSingerSolo
 	broken.RunningOrder[2].StagingMode = show.StagingBigScreen
 	broken.RequestableSongKeys = []string{"missing"}
-	_, _, err := Compile(broken, counter())
+	_, err := Compile(broken, counter())
 	if err == nil {
 		t.Fatal("expected mistakes")
 	}
 	for _, expected := range []string{"title", "moon_base", "running order 2", "running order 3", "missing"} {
 		if !strings.Contains(err.Error(), expected) {
 			t.Errorf("%q does not mention %q", err, expected)
+		}
+	}
+}
+
+func TestAnEncoreIsPreparedButNotAnnounced(t *testing.T) {
+	prepared := plan()
+	prepared.RunningOrder = append(prepared.RunningOrder, PlannedSegment{Kind: show.SegmentFinale})
+	prepared.Encore = &PlannedEncore{SongKey: "band"}
+	evening, err := Compile(prepared, counter())
+	if err != nil {
+		t.Fatal(err)
+	}
+	segments := evening.Timeline.Segments
+	asking, goodbye := segments[len(segments)-2], segments[len(segments)-1]
+	if asking.EncoreShare != show.EncoreShare || asking.Duration != show.EncoreListen {
+		t.Errorf("%+v", asking)
+	}
+	if goodbye.EncoreShare != 0 || goodbye.Duration != show.EncoreCount || goodbye.Kind != show.SegmentFinale {
+		t.Errorf("%+v", goodbye)
+	}
+	if evening.Encore == nil || evening.Encore.Performance.Title != "band" || evening.Encore.StagingMode == "" || evening.Timeline.Performs(evening.Encore.PerformanceID) {
+		t.Errorf("%+v", evening.Encore)
+	}
+	if hidden := evening.Hidden(); len(hidden) != 2 {
+		t.Errorf("%d hidden songs", len(hidden))
+	}
+
+	for name, spoil := range map[string]func(*Programme){
+		"an unknown song":     func(plan *Programme) { plan.Encore = &PlannedEncore{SongKey: "lost"} },
+		"no finale":           func(plan *Programme) { plan.RunningOrder = plan.RunningOrder[:2] },
+		"an always-open room": func(plan *Programme) { plan.Mode = show.ModeLoop },
+		"a wrong staging": func(plan *Programme) {
+			plan.Encore = &PlannedEncore{SongKey: "band", StagingMode: show.StagingBigScreen}
+		},
+	} {
+		spoiled := prepared
+		spoil(&spoiled)
+		if _, err := Compile(spoiled, counter()); err == nil || !strings.Contains(err.Error(), "encore") {
+			t.Errorf("%s: %v", name, err)
 		}
 	}
 }

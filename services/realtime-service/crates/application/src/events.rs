@@ -85,7 +85,7 @@ pub enum ServerEvent {
         client_sent_at: f64,
         server_received_at: Milliseconds,
     },
-    StageCue(Cue),
+    StageCue(Box<Cue>),
     StageContent(ShowContent),
     Seek(SeekInstruction),
     Table(Option<Arc<Table>>),

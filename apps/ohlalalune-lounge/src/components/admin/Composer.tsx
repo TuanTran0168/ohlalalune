@@ -45,6 +45,7 @@ export interface EveningDraft {
   openingCaption: string;
   closingCaption: string;
   songs: ChosenSong[];
+  encore: ChosenSong | null;
 }
 
 export const EMPTY_EVENING: EveningDraft = {
@@ -53,6 +54,7 @@ export const EMPTY_EVENING: EveningDraft = {
   openingCaption: "",
   closingCaption: "",
   songs: [],
+  encore: null,
 };
 
 interface DraftProps {
@@ -126,7 +128,7 @@ function EveningForm({
   onSignedOut,
   recordings,
 }: ChangeProps & DraftProps & { recordings: Recording[] }) {
-  const { closingCaption, openingCaption, sceneryKeys, songs, title } = draft;
+  const { closingCaption, encore, openingCaption, sceneryKeys, songs, title } = draft;
   const edit = (changes: Partial<EveningDraft>) => onDraft({ ...draft, ...changes });
   const setSongs = (changed: ChosenSong[]) => edit({ songs: changed });
   const [isDone, setIsDone] = useState(false);
@@ -144,7 +146,14 @@ function EveningForm({
     event.preventDefault();
     setIsDone(false);
     void change(async () => {
-      await house.composeProgramme({ title, sceneryKeys, openingCaption, closingCaption, songs: songs.map(toDraftSong) });
+      await house.composeProgramme({
+        title,
+        sceneryKeys,
+        openingCaption,
+        closingCaption,
+        songs: songs.map(toDraftSong),
+        ...(encore && { encore: toDraftSong(encore) }),
+      });
       onDraft(EMPTY_EVENING);
       setIsDone(true);
       await onChanged();
@@ -176,7 +185,36 @@ function EveningForm({
         ))}
       </ol>
       {songs.length === 0 && <p className="quietWords">{words.noSongs}</p>}
-      {songs.length < MAXIMUM_SONGS && <SongPicker recordings={recordings} onPick={(song) => setSongs([...songs, song])} />}
+      {songs.length < MAXIMUM_SONGS && (
+        <SongPicker
+          label={words.add}
+          action={words.addChosen}
+          recordings={recordings}
+          onPick={(song) => setSongs([...songs, song])}
+        />
+      )}
+
+      <h3>{words.encore}</h3>
+      <p className="quietWords">{words.encoreHint}</p>
+      {encore ? (
+        <ol className="runningOrder" aria-label={words.encore}>
+          <SongSlip
+            song={encore}
+            isFirst
+            isLast
+            onChange={(changes) => edit({ encore: { ...encore, ...changes } })}
+            onMove={() => {}}
+            onRemove={() => edit({ encore: null })}
+          />
+        </ol>
+      ) : (
+        <SongPicker
+          label={words.addEncore}
+          action={words.setAside}
+          recordings={recordings}
+          onPick={(song) => edit({ encore: song })}
+        />
+      )}
 
       <CaptionField label={words.closing} value={closingCaption} onChange={(caption) => edit({ closingCaption: caption })} />
       {problem && <p role="alert">{problem}</p>}
@@ -224,7 +262,14 @@ function CaptionField({ label, onChange, value }: { label: string; value: string
   );
 }
 
-function SongPicker({ onPick, recordings }: { recordings: Recording[]; onPick(song: ChosenSong): void }) {
+interface SongPickerProps {
+  label: string;
+  action: string;
+  recordings: Recording[];
+  onPick(song: ChosenSong): void;
+}
+
+function SongPicker({ action, label, onPick, recordings }: SongPickerProps) {
   const [choice, setChoice] = useState("");
   const add = () => {
     const song = chosenSong(choice, recordings);
@@ -234,7 +279,7 @@ function SongPicker({ onPick, recordings }: { recordings: Recording[]; onPick(so
   return (
     <div className="songPicker">
       <label className="field">
-        {words.add}
+        {label}
         <select value={choice} onChange={(event) => setChoice(event.target.value)}>
           <option value="" disabled>
             {words.pick}
@@ -258,7 +303,7 @@ function SongPicker({ onPick, recordings }: { recordings: Recording[]; onPick(so
         </select>
       </label>
       <button className="button" type="button" disabled={!choice} onClick={add}>
-        {words.addChosen}
+        {action}
       </button>
     </div>
   );

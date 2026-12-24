@@ -110,7 +110,7 @@ const RATE_WINDOW: Milliseconds = 1_000;
 const FORGET_INSTANCE_AFTER: Milliseconds = 2_000;
 const LARGEST_BURST: u32 = 60;
 
-fn to_step(value: f64) -> f64 {
+pub(crate) fn to_step(value: f64) -> f64 {
     let steps = (value.clamp(0.0, 1.0) / LEVEL_STEP).round();
     // Something is happening, so it must not be rounded away.
     let steps = if value > 0.0 { steps.max(1.0) } else { steps };

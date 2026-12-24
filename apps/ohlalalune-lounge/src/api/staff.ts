@@ -106,6 +106,8 @@ export interface ProgrammeDraft {
   openingCaption: string;
   closingCaption: string;
   songs: DraftSong[];
+  /** Performed only when the room asks for one more song. */
+  encore?: DraftSong;
 }
 
 export interface Voucher {

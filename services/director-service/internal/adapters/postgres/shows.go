@@ -9,20 +9,22 @@ import (
 	contracts "github.com/TuanTran0168/ohlalalune/contracts/go"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/contractmapping"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
 )
 
 type showStore struct{ connection database.Queryer }
 
-func (store showStore) Insert(ctx context.Context, timeline show.Timeline, requestable map[string]show.Performance) error {
+func (store showStore) Insert(ctx context.Context, evening programme.Evening) error {
+	timeline := evening.Timeline
 	if _, err := store.connection.Exec(ctx,
 		`INSERT INTO shows (id, title, mode, status, starts_at, revision, timeline) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		timeline.ShowID, timeline.Title, timeline.Mode, timeline.Status, timeline.StartsAt, timeline.Revision, contractmapping.Timeline(timeline),
 	); err != nil {
 		return err
 	}
-	for performanceID, performance := range requestable {
+	for performanceID, performance := range evening.Requestable {
 		if _, err := store.connection.Exec(ctx,
 			`INSERT INTO show_requestable_performances (show_id, performance_id, duration_milliseconds, rights_note, performance) VALUES ($1, $2, $3, $4, $5)`,
 			timeline.ShowID, performanceID, performance.Duration.Milliseconds(), performance.RightsNote, contractmapping.Performance(performance),
@@ -30,7 +32,37 @@ func (store showStore) Insert(ctx context.Context, timeline show.Timeline, reque
 			return err
 		}
 	}
+	if evening.Encore != nil {
+		if err := store.insertEncore(ctx, timeline.ShowID, *evening.Encore); err != nil {
+			return err
+		}
+	}
 	return store.recordEvent(ctx, timeline, application.EventImported)
+}
+
+func (store showStore) insertEncore(ctx context.Context, showID string, encore show.Encore) error {
+	performance := encore.Performance
+	_, err := store.connection.Exec(ctx,
+		`INSERT INTO show_encores (show_id, performance_id, staging_mode, duration_milliseconds, rights_note, performance) VALUES ($1, $2, $3, $4, $5, $6)`,
+		showID, encore.PerformanceID, encore.StagingMode, performance.Duration.Milliseconds(), performance.RightsNote, contractmapping.Performance(performance))
+	return err
+}
+
+func (store showStore) FindEncore(ctx context.Context, showID string) (encore show.Encore, err error) {
+	var (
+		milliseconds int64
+		rightsNote   string
+		stored       contracts.Performance
+	)
+	err = store.connection.QueryRow(ctx,
+		`SELECT performance_id::text, staging_mode, duration_milliseconds, rights_note, performance FROM show_encores WHERE show_id = $1`, showID).
+		Scan(&encore.PerformanceID, &encore.StagingMode, &milliseconds, &rightsNote, &stored)
+	if err != nil {
+		return show.Encore{}, orNotFound(err, show.ErrNoEncore)
+	}
+	encore.Performance = contractmapping.ToPerformance(stored)
+	encore.Performance.Duration, encore.Performance.RightsNote = time.Duration(milliseconds)*time.Millisecond, rightsNote
+	return encore, nil
 }
 
 func (store showStore) Find(ctx context.Context, showID string) (show.Timeline, error) {

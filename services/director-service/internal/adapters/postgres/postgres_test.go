@@ -389,7 +389,7 @@ func TestAnEveningFromRequestToTicketStub(t *testing.T) {
 		t.Fatalf("%+v, %v", stubs, err)
 	}
 	stub := stubs[0]
-	if !slices.Equal(stub.Songs, []application.HeardSong{{Title: "first"}, {Title: "wanted"}}) || stub.TableNumber != 1 || stub.ChairNumber != 1 || stub.AccentColor == "" {
+	if !slices.Equal(stub.Songs, []application.HeardSong{{Title: "first"}, {Title: "wanted"}}) || stub.TableNumber != 1 || stub.ChairNumber != 1 || stub.AccentColor == "" || !stub.IsRemembered {
 		t.Errorf("%+v", stub)
 	}
 }

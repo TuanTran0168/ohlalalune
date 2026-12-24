@@ -163,6 +163,11 @@ func (house House) sell(ctx context.Context, stores Stores, member staff.Member,
 	for index, song := range songs {
 		requestable[index] = song.Performance
 	}
+	if encore, err := stores.Shows.FindEncore(ctx, timeline.ShowID); err == nil {
+		requestable = append(requestable, encore.Performance)
+	} else if !errors.Is(err, show.ErrNoEncore) {
+		return err
+	}
 	if err := ticketing.CheckSellable(timeline, requestable); err != nil {
 		return err
 	}
@@ -226,15 +231,11 @@ func (house House) Programmes(ctx context.Context) ([]PlannedEvening, error) {
 		if entry.Plan.Mode != show.ModeOnce {
 			continue
 		}
-		timeline, requestable, err := programme.Compile(entry.Plan, house.Identifiers.NewID)
+		evening, err := programme.Compile(entry.Plan, house.Identifiers.NewID)
 		if err != nil {
 			return nil, err
 		}
-		performances := make([]show.Performance, 0, len(requestable))
-		for _, performance := range requestable {
-			performances = append(performances, performance)
-		}
-		evenings = append(evenings, PlannedEvening{entry.Key, timeline, ticketing.CheckSellable(timeline, performances), entry.IsComposed})
+		evenings = append(evenings, PlannedEvening{entry.Key, evening.Timeline, ticketing.CheckSellable(evening.Timeline, evening.Hidden()), entry.IsComposed})
 	}
 	return evenings, nil
 }

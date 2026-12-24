@@ -1,4 +1,4 @@
-import type { GestureKey } from "@/live/visit";
+import type { GestureKey } from "@/live/evening";
 
 export type IconName = GestureKey | "sip" | "request" | "table" | "chat" | "stub";
 
@@ -8,6 +8,7 @@ const PATHS: Record<IconName, string> = {
   phone_light:
     "M9.5 7h5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM12 11h.01M12 4.5V2M6.5 5 5 3.5M17.5 5 19 3.5",
   sway: "M12 5a2 2 0 1 0 0-.01M9 21l2-7-2-4 5-1 3 3M11 14l4 3v4M3 9c1.5 2 1.5 4 0 6M21 9c-1.5 2-1.5 4 0 6",
+  encore: "M17 3l3 3-3 3M20 6H9a5 5 0 0 0-5 5v1M7 21l-3-3 3-3M4 18h11a5 5 0 0 0 5-5v-1",
   toss_flower:
     "M12 11a2.5 2.5 0 1 0 0-.01M12 8.5C10 5 13 3 14 5.500M14.500 11c3.500-2 5.500 1 3 2.500M12 13.500c2 3.500-1 5.500-2.500 3M9.500 11C6 13 4 10 6.500 8.500M11 15l-1 7",
   raise_glass: "M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v6M8.500 21h7M7.600 7h8.800",
