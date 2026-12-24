@@ -8,6 +8,7 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/shared/go/configuration"
+	"github.com/TuanTran0168/ohlalalune/shared/go/objectstore"
 )
 
 type Configuration struct {
@@ -30,14 +31,19 @@ type Configuration struct {
 	VoiceAPIURL             string
 	VoiceAPIKey             string
 	VoiceAPISecret          string
-	MediaDirectory          string
 	ProgrammeDirectory      string
+	ObjectStore             objectstore.Settings
+	OriginalsBucket         string
+	PublishedBucket         string
+	RecordingLimitBytes     int64
 }
 
 const (
 	defaultDatabaseConnections = 20
-	yes                        = "true"
-	shortestInvitationCode     = 12
+	// defaultRecordingBytes leaves room below the 10 GB that object stores give away.
+	defaultRecordingBytes  = 8_000_000_000
+	yes                    = "true"
+	shortestInvitationCode = 12
 )
 
 var eligibilities = map[string]guest.ChatEligibility{
@@ -60,7 +66,6 @@ func readStorage(reader *configuration.Reader) Configuration {
 		DatabaseConnections: reader.Integer("DATABASE_CONNECTIONS", defaultDatabaseConnections),
 		KafkaBrokers:        reader.List("KAFKA_BROKERS"),
 		KafkaReplication:    reader.Integer("KAFKA_REPLICATION_FACTOR", 1),
-		MediaDirectory:      reader.Text("MEDIA_DIRECTORY", "media"),
 	}
 }
 
@@ -70,6 +75,10 @@ func ReadConfiguration() (Configuration, error) {
 	loaded.HTTPAddress = reader.Text("HTTP_ADDRESS", ":8080")
 	loaded.OperationsAddress = reader.Text("OPERATIONS_ADDRESS", ":9090")
 	loaded.ProgrammeDirectory = reader.Text("PROGRAMME_DIRECTORY", "/programmes")
+	loaded.ObjectStore = objectstore.ReadSettings(reader)
+	loaded.OriginalsBucket = reader.Required("ORIGINALS_BUCKET")
+	loaded.PublishedBucket = reader.Required("PUBLISHED_BUCKET")
+	loaded.RecordingLimitBytes = int64(reader.Integer("RECORDING_LIMIT_BYTES", defaultRecordingBytes))
 	loaded.RedisURL = reader.Required("REDIS_URL")
 	loaded.AdmissionKeyID = reader.Required("ADMISSION_KEY_ID")
 	loaded.AdmissionPrivateKeyFile = reader.Required("ADMISSION_PRIVATE_KEY_FILE")

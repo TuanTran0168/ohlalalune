@@ -16,14 +16,19 @@ x-director: &director
     LIVEKIT_API_URL: http://livekit:7880
     LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
     LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
-    MEDIA_DIRECTORY: /media
     PROGRAMME_DIRECTORY: /workspace/programmes
+    OBJECT_STORE_ENDPOINT: http://object-store:8333
+    # Browsers upload through the proxy, and the signature covers the host.
+    OBJECT_STORE_PUBLIC_ENDPOINT: http://localhost:${LOUNGE_PORT}
+    OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY}
+    OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY}
+    ORIGINALS_BUCKET: ${ORIGINALS_BUCKET}
+    PUBLISHED_BUCKET: ${PUBLISHED_BUCKET}
   volumes:
     - ../..:/workspace
     - go-modules:/go/pkg/mod
     - go-build:/root/.cache/go-build
     - admission-keys:/keys
-    - media:/media
 
 services:
   # Runs once: schema, topics, the signing key and, on an empty database, the
@@ -64,4 +69,3 @@ volumes:
   go-modules:
   go-build:
   admission-keys:
-  media:

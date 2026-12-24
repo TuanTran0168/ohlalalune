@@ -153,6 +153,8 @@ type PasswordHasher interface {
 type ProgrammeEntry struct {
 	Key  string
 	Plan programme.Programme
+	// IsComposed is true for what the staff put together and may remove.
+	IsComposed bool
 }
 
 type ProgrammeLibrary interface {

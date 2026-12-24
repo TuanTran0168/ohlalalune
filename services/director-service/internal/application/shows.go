@@ -4,9 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"runtime"
-
-	"golang.org/x/sync/errgroup"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
@@ -83,12 +80,6 @@ func (queries ShowQueries) Stage(ctx context.Context, showID string, identify Id
 	return timeline, timeline.Resolve(queries.Clock.Now()), nil
 }
 
-// VoiceAnalyzer measures how loud a recording is and returns the address of
-// the result. It is slow, which is why it runs before a show and never during one.
-type VoiceAnalyzer interface {
-	Analyze(ctx context.Context, recordingPath string) (voiceTrackURL string, err error)
-}
-
 // Addition is more work for the transaction of a change, with the timeline as it
 // is after the change.
 type Addition func(ctx context.Context, stores Stores, timeline show.Timeline) error
@@ -105,13 +96,9 @@ func addAll(ctx context.Context, stores Stores, timeline show.Timeline, addition
 type ImportProgramme struct {
 	Work        UnitOfWork
 	Identifiers IdentifierGenerator
-	Analyzer    VoiceAnalyzer
 }
 
 func (useCase ImportProgramme) Execute(ctx context.Context, plan programme.Programme, additions ...Addition) (show.Timeline, error) {
-	if err := useCase.analyzeRecordings(ctx, plan.Performances); err != nil {
-		return show.Timeline{}, err
-	}
 	timeline, requestable, err := programme.Compile(plan, useCase.Identifiers.NewID)
 	if err != nil {
 		return show.Timeline{}, err
@@ -119,6 +106,11 @@ func (useCase ImportProgramme) Execute(ctx context.Context, plan programme.Progr
 	err = useCase.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
 		if err := stores.Shows.Insert(ctx, timeline, requestable); err != nil {
 			return err
+		}
+		if len(plan.RecordingIDs) > 0 {
+			if err := useCase.keepRecordings(ctx, stores, timeline.ShowID, plan.RecordingIDs); err != nil {
+				return err
+			}
 		}
 		if err := stores.Announcer.ShowChanged(ctx, timeline); err != nil {
 			return err
@@ -128,24 +120,12 @@ func (useCase ImportProgramme) Execute(ctx context.Context, plan programme.Progr
 	return timeline, err
 }
 
-func (useCase ImportProgramme) analyzeRecordings(ctx context.Context, performances []programme.PlannedPerformance) error {
-	workers, ctx := errgroup.WithContext(ctx)
-	workers.SetLimit(runtime.NumCPU())
-	for index := range performances {
-		planned := &performances[index]
-		if planned.RecordingPath == "" {
-			continue
-		}
-		workers.Go(func() error {
-			address, err := useCase.Analyzer.Analyze(ctx, planned.RecordingPath)
-			if err != nil {
-				return fmt.Errorf("recording of %q: %w", planned.Key, err)
-			}
-			planned.Source.VoiceTrackURL = address
-			return nil
-		})
+// keepRecordings makes sure that nobody removes a song before the show is over.
+func (useCase ImportProgramme) keepRecordings(ctx context.Context, stores Stores, showID string, recordingIDs []string) error {
+	if err := stores.Recordings.Hold(ctx, recordingIDs); err != nil {
+		return err
 	}
-	return workers.Wait()
+	return stores.Recordings.KeepForShow(ctx, showID, recordingIDs)
 }
 
 const maximumConflictRetries = 5

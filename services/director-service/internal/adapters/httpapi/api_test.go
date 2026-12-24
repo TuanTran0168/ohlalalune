@@ -40,6 +40,7 @@ func TestRoutesAndContractNameTheSameOperations(t *testing.T) {
 	}
 	var promised, served []string
 	for path, operations := range contract.Paths {
+		delete(operations, "parameters") // belongs to all operations of the path
 		for method := range operations {
 			promised = append(promised, strings.ToUpper(method)+" "+path)
 		}

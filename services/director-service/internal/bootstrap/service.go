@@ -19,14 +19,15 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/livekit"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/postgres"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/programmefile"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/recordingfiles"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/redis"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/security"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
-	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/voiceanalysis"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/shared/go/broker"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
 	"github.com/TuanTran0168/ohlalalune/shared/go/lifecycle"
+	"github.com/TuanTran0168/ohlalalune/shared/go/objectstore"
 	"github.com/TuanTran0168/ohlalalune/shared/go/operations"
 	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
 )
@@ -87,6 +88,18 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		return err
 	}
 
+	recordings := application.Recordings{
+		Work: work, Identifiers: identifiers, Clock: clock, LimitBytes: configuration.RecordingLimitBytes,
+		Files: recordingfiles.Files{
+			Originals: objectstore.New(configuration.ObjectStore, configuration.OriginalsBucket),
+			Published: objectstore.New(configuration.ObjectStore, configuration.PublishedBucket),
+		},
+	}
+	mediaAnswers, err := kafka.NewMediaConsumer(configuration.KafkaBrokers, kafka.MediaGroup, recordings, logger)
+	if err != nil {
+		return err
+	}
+
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}), totals)
 
@@ -101,10 +114,13 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Points:        application.Points{Work: work, Limiter: limiter, Clock: clock},
 		StaffSessions: application.StaffSessions{Work: work, Identifiers: identifiers, Passwords: security.NewPasswords(), Limiter: limiter, Clock: clock},
 		House: application.House{
-			Work: work, Reader: postgres.House{Pool: pool}, Library: programmefile.Library{Directory: configuration.ProgrammeDirectory},
-			Importer: application.ImportProgramme{Work: work, Identifiers: identifiers, Analyzer: voiceanalysis.NewAnalyzer(configuration.MediaDirectory)},
+			Work: work, Reader: postgres.House{Pool: pool},
+			Library:  application.Libraries{application.ComposedLibrary{Work: work}, programmefile.Library{Directory: configuration.ProgrammeDirectory}},
+			Importer: application.ImportProgramme{Work: work, Identifiers: identifiers},
 			Changes:  application.ChangeShow{Work: work, Clock: clock}, Identifiers: identifiers, Clock: clock,
 		},
+		Recordings:  recordings,
+		Composer:    application.Composer{Work: work, Identifiers: identifiers, Clock: clock},
 		TicketStubs: history, Backstage: totals, Eligibility: configuration.Eligibility, Clock: clock,
 	}
 
@@ -112,6 +128,8 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		{Name: "conductor", Run: application.Conductor{Work: work, Leases: postgres.Leases{Pool: pool}, Clock: clock, Logger: logger, HolderID: configuration.InstanceID}.Run},
 		{Name: "attendance", Run: attendance.Run},
 		{Name: "wallet answers", Run: walletAnswers.Run},
+		{Name: "media answers", Run: mediaAnswers.Run},
+		{Name: "archivist", Run: application.Archivist{Recordings: recordings, Logger: logger}.Run},
 		{Name: "ticket sweeper", Run: application.Sweeper{Office: office, Logger: logger}.Run},
 		{Name: "maintenance", Run: application.Maintenance{Work: work, Tables: tables, Outbox: outbox.Cleaner{Pool: pool}, Clock: clock, Logger: logger}.Run},
 	}

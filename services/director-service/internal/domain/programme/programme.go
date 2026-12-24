@@ -20,13 +20,13 @@ type Programme struct {
 	Performances        []PlannedPerformance
 	RunningOrder        []PlannedSegment
 	RequestableSongKeys []string
+	// RecordingIDs are the uploaded recordings that must stay while this is performed.
+	RecordingIDs []string
 }
 
 type PlannedPerformance struct {
 	Key  string
 	Mood scene.Mood
-	// RecordingPath is a local file whose loudness is measured at import.
-	RecordingPath string
 	show.Performance
 }
 

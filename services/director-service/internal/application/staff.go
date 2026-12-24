@@ -122,7 +122,7 @@ func (house House) Schedule(ctx context.Context, member staff.Member, programmeK
 	plan.StartsAt = startsAt
 	return house.Importer.Execute(ctx, plan, func(ctx context.Context, stores Stores, timeline show.Timeline) error {
 		details := map[string]any{"title": timeline.Title, "startsAtMilliseconds": startsAt.UnixMilli()}
-		if err := house.record(ctx, stores, member, actionSchedule, timeline.ShowID, details); err != nil || terms == nil {
+		if err := writeDown(ctx, stores, house.Clock.Now(), member, actionSchedule, timeline.ShowID, details); err != nil || terms == nil {
 			return err
 		}
 		return house.sell(ctx, stores, member, timeline, *terms)
@@ -169,14 +169,14 @@ func (house House) sell(ctx context.Context, stores Stores, member staff.Member,
 	if err := stores.Tickets.PutSale(ctx, sale); err != nil {
 		return err
 	}
-	return house.record(ctx, stores, member, actionSell, timeline.ShowID, terms.details())
+	return writeDown(ctx, stores, house.Clock.Now(), member, actionSell, timeline.ShowID, terms.details())
 }
 
 // Cancel only closes the show. The Sweeper gives the points back afterwards,
 // however many tickets were sold.
 func (house House) Cancel(ctx context.Context, member staff.Member, showID string) (show.Timeline, error) {
 	return house.Changes.Cancel(ctx, showID, func(ctx context.Context, stores Stores, timeline show.Timeline) error {
-		return house.record(ctx, stores, member, actionCancel, showID, map[string]any{"title": timeline.Title})
+		return writeDown(ctx, stores, house.Clock.Now(), member, actionCancel, showID, map[string]any{"title": timeline.Title})
 	})
 }
 
@@ -189,7 +189,7 @@ func (house House) CreateVoucher(ctx context.Context, member staff.Member, amoun
 		if err := stores.Points.InsertVoucher(ctx, voucher); err != nil {
 			return err
 		}
-		return house.record(ctx, stores, member, actionVoucher, voucher.Hint(), map[string]any{"points": amount, "maximumUses": maximumUses})
+		return writeDown(ctx, stores, house.Clock.Now(), member, actionVoucher, voucher.Hint(), map[string]any{"points": amount, "maximumUses": maximumUses})
 	})
 	return voucher, err
 }
@@ -210,7 +210,8 @@ type PlannedEvening struct {
 	Key      string
 	Timeline show.Timeline
 	// Objection says why no tickets can be sold for it, or is nil.
-	Objection error
+	Objection  error
+	IsComposed bool
 }
 
 // Programmes lists what can be scheduled. Always-open rooms are left out: they
@@ -233,11 +234,11 @@ func (house House) Programmes(ctx context.Context) ([]PlannedEvening, error) {
 		for _, performance := range requestable {
 			performances = append(performances, performance)
 		}
-		evenings = append(evenings, PlannedEvening{entry.Key, timeline, ticketing.CheckSellable(timeline, performances)})
+		evenings = append(evenings, PlannedEvening{entry.Key, timeline, ticketing.CheckSellable(timeline, performances), entry.IsComposed})
 	}
 	return evenings, nil
 }
 
-func (house House) record(ctx context.Context, stores Stores, member staff.Member, action, subject string, details map[string]any) error {
-	return stores.Staff.RecordAction(ctx, member.ID, StaffAction{Action: action, Subject: subject, Details: details, CreatedAt: house.Clock.Now()})
+func writeDown(ctx context.Context, stores Stores, now time.Time, member staff.Member, action, subject string, details map[string]any) error {
+	return stores.Staff.RecordAction(ctx, member.ID, StaffAction{Action: action, Subject: subject, Details: details, CreatedAt: now})
 }

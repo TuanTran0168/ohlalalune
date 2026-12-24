@@ -25,6 +25,8 @@ type UseCases struct {
 	Points        application.Points
 	House         application.House
 	StaffSessions application.StaffSessions
+	Recordings    application.Recordings
+	Composer      application.Composer
 	TicketStubs   application.TicketStubReader
 	Backstage     application.BackstageReader
 	Eligibility   guest.ChatEligibility
@@ -108,6 +110,14 @@ var routes = []route{
 	{http.MethodPut, "/api/v1/staff/shows/{showId}/ticket-sale", groupStaff, asStaff(staff.SellTickets, (*API).putTicketSale)},
 	{http.MethodPost, "/api/v1/staff/shows/{showId}/cancellation", groupStaff, asStaff(staff.CancelShows, (*API).cancelShow)},
 	{http.MethodGet, "/api/v1/staff/programmes", groupStaff, asStaff(staff.ScheduleShows, (*API).listProgrammes)},
+	{http.MethodPost, "/api/v1/staff/programmes", groupStaff, asStaff(staff.ScheduleShows, (*API).composeProgramme)},
+	{http.MethodDelete, "/api/v1/staff/programmes/{programmeKey}", groupStaff, asStaff(staff.ScheduleShows, (*API).removeProgramme)},
+	{http.MethodGet, "/api/v1/staff/recordings", groupStaff, asStaff(staff.ManageRecordings, (*API).listRecordings)},
+	{http.MethodPost, "/api/v1/staff/recordings", groupStaff, asStaff(staff.ManageRecordings, (*API).beginRecording)},
+	{http.MethodDelete, "/api/v1/staff/recordings/{recordingId}", groupStaff, asStaff(staff.ManageRecordings, (*API).removeRecording)},
+	{http.MethodPost, "/api/v1/staff/recordings/{recordingId}/upload-parts", groupStaff, asStaff(staff.ManageRecordings, (*API).signUploadParts)},
+	{http.MethodPost, "/api/v1/staff/recordings/{recordingId}/completion", groupStaff, asStaff(staff.ManageRecordings, (*API).completeUpload)},
+	{http.MethodPost, "/api/v1/staff/recordings/{recordingId}/retry", groupStaff, asStaff(staff.ManageRecordings, (*API).retryRecording)},
 	{http.MethodGet, "/api/v1/staff/vouchers", groupStaff, asStaff(staff.CreateVouchers, (*API).listVouchers)},
 	{http.MethodPost, "/api/v1/staff/vouchers", groupStaff, asStaff(staff.CreateVouchers, (*API).createVoucher)},
 	{http.MethodGet, "/api/v1/staff/actions", groupStaff, asStaff(staff.ViewHouse, (*API).listActions)},

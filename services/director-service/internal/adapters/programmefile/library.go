@@ -61,7 +61,7 @@ func (library Library) read(ctx context.Context, name string) (programme.Program
 		return programme.Programme{}, err
 	}
 	defer file.Close()
-	plan, err := Read(file, library.Directory)
+	plan, err := Read(file)
 	if err != nil {
 		return plan, fmt.Errorf("%s: %w", name, err)
 	}

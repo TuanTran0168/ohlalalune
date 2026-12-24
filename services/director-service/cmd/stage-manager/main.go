@@ -20,7 +20,6 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/programmefile"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/security"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
-	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/voiceanalysis"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/bootstrap"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
@@ -99,10 +98,7 @@ func run(ctx context.Context, name string, arguments []string) error {
 }
 
 // backstage is what the commands that change something work with.
-type backstage struct {
-	work           *postgres.UnitOfWork
-	mediaDirectory string
-}
+type backstage struct{ work *postgres.UnitOfWork }
 
 func withBackstage(ctx context.Context, action func(backstage) error) error {
 	configuration, err := bootstrap.ReadStorageConfiguration()
@@ -114,10 +110,7 @@ func withBackstage(ctx context.Context, action func(backstage) error) error {
 		return err
 	}
 	defer pool.Close()
-	return action(backstage{
-		work:           postgres.NewUnitOfWork(pool, system.Identifiers{}, system.Clock{}),
-		mediaDirectory: configuration.MediaDirectory,
-	})
+	return action(backstage{postgres.NewUnitOfWork(pool, system.Identifiers{}, system.Clock{})})
 }
 
 func (stage backstage) changeShow() application.ChangeShow {
@@ -166,7 +159,7 @@ func importProgramme(flags *flag.FlagSet) action {
 			if err != nil {
 				return err
 			}
-			importer := application.ImportProgramme{Work: stage.work, Identifiers: system.Identifiers{}, Analyzer: voiceanalysis.NewAnalyzer(stage.mediaDirectory)}
+			importer := application.ImportProgramme{Work: stage.work, Identifiers: system.Identifiers{}}
 			for _, plan := range plans {
 				if err := printResult(importer.Execute(ctx, plan)); err != nil {
 					return err
@@ -240,7 +233,7 @@ func readProgrammes(paths []string, startsIn time.Duration) ([]programme.Program
 		if err != nil {
 			return nil, err
 		}
-		plan, err := programmefile.Read(file, filepath.Dir(path))
+		plan, err := programmefile.Read(file)
 		_ = file.Close()
 		if err == nil {
 			_, _, err = programme.Compile(plan, system.Identifiers{}.NewID)

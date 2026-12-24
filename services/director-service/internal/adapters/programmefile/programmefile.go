@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path/filepath"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -43,7 +42,6 @@ type song struct {
 		VideoID     string        `yaml:"videoId"`
 		StartAt     time.Duration `yaml:"startAt"`
 		URL         string        `yaml:"url"`
-		Recording   string        `yaml:"recording"`
 		Arrangement string        `yaml:"arrangement"`
 	} `yaml:"source"`
 }
@@ -58,8 +56,7 @@ type segment struct {
 }
 
 // Read refuses fields it does not know: a misspelled one must not be ignored.
-// Recordings are looked up next to the programme.
-func Read(source io.Reader, directory string) (programme.Programme, error) {
+func Read(source io.Reader) (programme.Programme, error) {
 	decoder := yaml.NewDecoder(source)
 	decoder.KnownFields(true)
 	var file document
@@ -84,9 +81,6 @@ func Read(source io.Reader, directory string) (programme.Programme, error) {
 				URL: item.Source.URL, ArrangementKey: item.Source.Arrangement,
 			},
 		}}
-		if item.Source.Recording != "" {
-			planned.RecordingPath = filepath.Join(directory, item.Source.Recording)
-		}
 		plan.Performances = append(plan.Performances, planned)
 	}
 	for _, item := range file.RunningOrder {
