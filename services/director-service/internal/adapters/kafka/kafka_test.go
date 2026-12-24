@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -129,4 +130,18 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 		}
 	}
 	t.Error("the broken message was not set aside")
+}
+
+func TestDecodeMoment(t *testing.T) {
+	body, err := os.ReadFile("../../../../../contracts/fixtures/kafka/room-moment.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	moment, err := decodeMoment(body)
+	if err != nil || moment.At.UnixMilli() != 1_800_106_700_000 || *moment.AudienceCount != 48 || *moment.Gestures[application.GestureEncore].Share != 0.5 || moment.Gestures["clap"].Share != nil {
+		t.Errorf("%+v, %v", moment, err)
+	}
+	if _, err := decodeMoment([]byte(strings.ReplaceAll(string(body), "0194a1f0-0000-7000-8000-000000000001", "nowhere"))); err == nil {
+		t.Error("a moment of no show was accepted")
+	}
 }

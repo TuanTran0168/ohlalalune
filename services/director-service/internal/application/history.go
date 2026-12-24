@@ -26,7 +26,9 @@ type TicketStub struct {
 	AccentColor string
 	TableNumber int // 0 when the guest was standing
 	ChairNumber int
-	Songs       []HeardSong
+	// IsRemembered means that the evening can be lived through again.
+	IsRemembered bool
+	Songs        []HeardSong
 }
 
 type HeardSong struct {

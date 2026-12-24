@@ -21,6 +21,8 @@ const (
 	leaseReleaseLimit = 2 * time.Second
 	// A step that takes longer than the lease may already be done by somebody else.
 	stepLimit = LeaseDuration
+	// A room that asks for more is looked at this often.
+	weighEncoreEvery = time.Second
 )
 
 // LeaseStore keeps two instances from doing the same work. It is only about
@@ -137,6 +139,12 @@ func (conductor Conductor) Step(ctx context.Context, showID string, settledSlots
 	case show.DecisionNone: // handled above
 	case show.DecisionFillSlot:
 		err = conductor.fillSlot(ctx, showID, decision.SegmentID, settledSlots)
+	case show.DecisionWeighEncore:
+		isAdded, encoreErr := conductor.weighEncore(ctx, showID, decision.At)
+		if encoreErr == nil && !isAdded {
+			return weighEncoreEvery, false, nil
+		}
+		err = encoreErr
 	case show.DecisionFinish:
 		_, err = ChangeShow{Work: conductor.Work, Clock: conductor.Clock}.Finish(ctx, showID)
 	case show.DecisionRetireStates:
@@ -191,6 +199,37 @@ func (conductor Conductor) fillSlot(ctx context.Context, showID, segmentID strin
 		settledSlots[segmentID] = true
 		return nil
 	})
+}
+
+// weighEncore uses the number that the whole room has seen on its screens.
+func (conductor Conductor) weighEncore(ctx context.Context, showID string, goodbyeAt time.Time) (isAdded bool, err error) {
+	err = conductor.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
+		share, err := stores.Moments.LargestShare(ctx, showID, GestureEncore, goodbyeAt)
+		if err != nil || share < show.EncoreShare {
+			return err
+		}
+		timeline, err := stores.Shows.Find(ctx, showID)
+		if err != nil {
+			return err
+		}
+		encore, err := stores.Shows.FindEncore(ctx, showID)
+		if err != nil {
+			return err
+		}
+		changed, err := timeline.AddEncore(encore, conductor.Clock.Now())
+		if err != nil {
+			return err
+		}
+		if err := stores.Shows.Save(ctx, changed, EventEncoreAdded); err != nil {
+			return err
+		}
+		isAdded = true
+		return stores.Announcer.ShowChanged(ctx, changed)
+	})
+	if errors.Is(err, show.ErrNoEncore) {
+		return false, nil // the goodbye is almost over, or was skipped
+	}
+	return isAdded, err
 }
 
 // retire removes the state of an old show from the compacted topics.

@@ -142,7 +142,7 @@ func (composer Composer) rehearse(ctx context.Context, stores Stores, stored Sto
 		return err
 	}
 	plan.StartsAt = now
-	if _, _, err := programme.Compile(plan, composer.Identifiers.NewID); err != nil {
+	if _, err := programme.Compile(plan, composer.Identifiers.NewID); err != nil {
 		return errors.Join(programme.ErrInvalidDraft, err)
 	}
 	return nil

@@ -23,11 +23,11 @@ func draft() Draft {
 		{RecordingID: "song", Mood: scene.MoodWarm, Singer: show.SingerMan},
 		{ArrangementKey: "rain_waltz", Title: "Waltz", Artist: "The house band", Mood: scene.MoodMelancholy},
 		{RecordingID: "film", Mood: scene.MoodLively},
-	}}
+	}, Encore: &DraftSong{RecordingID: "secret", Mood: scene.MoodWarm}}
 }
 
 var archive = map[string]recording.Recording{
-	"film": ready(recording.Video, "film"), "song": ready(recording.Audio, "song"), "raw": {ID: "raw", Status: recording.Processing},
+	"film": ready(recording.Video, "film"), "song": ready(recording.Audio, "song"), "secret": ready(recording.Audio, "secret"), "raw": {ID: "raw", Status: recording.Processing},
 }
 
 func TestADraftBecomesAWholeEvening(t *testing.T) {
@@ -35,10 +35,11 @@ func TestADraftBecomesAWholeEvening(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	timeline, _, err := Compile(plan, counter())
+	evening, err := Compile(plan, counter())
 	if err != nil {
 		t.Fatal(err)
 	}
+	timeline := evening.Timeline
 	kinds, captions := []show.SegmentKind{}, []string{}
 	for _, segment := range timeline.Segments {
 		kinds = append(kinds, segment.Kind)
@@ -60,7 +61,10 @@ func TestADraftBecomesAWholeEvening(t *testing.T) {
 	if staging := timeline.Segments[2].StagingMode; staging != show.StagingBlendedVideo {
 		t.Errorf("staged as %s", staging)
 	}
-	if !slices.Equal(plan.RecordingIDs, []string{"film", "song"}) {
+	if evening.Encore == nil || evening.Encore.Performance.Title != "Title of secret" {
+		t.Errorf("encore %+v", evening.Encore)
+	}
+	if !slices.Equal(plan.RecordingIDs, []string{"film", "song", "secret"}) {
 		t.Errorf("uses %v", plan.RecordingIDs)
 	}
 }
@@ -74,6 +78,7 @@ func TestDraftsThatCannotBePerformed(t *testing.T) {
 		"an unknown recording":  func(draft *Draft) { draft.Songs[0].RecordingID = "lost" },
 		"one that is not ready": func(draft *Draft) { draft.Songs[0].RecordingID = "raw" },
 		"neither of both":       func(draft *Draft) { draft.Songs[2].ArrangementKey = "" },
+		"a lost encore":         func(draft *Draft) { draft.Encore = &DraftSong{RecordingID: "lost"} },
 		"both":                  func(draft *Draft) { draft.Songs[2].RecordingID = "song" },
 	} {
 		spoiled := draft()

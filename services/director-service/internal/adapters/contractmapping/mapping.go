@@ -22,7 +22,7 @@ func Timeline(timeline show.Timeline) contracts.Timeline {
 			ID: segment.ID, Kind: string(segment.Kind),
 			OffsetMilliseconds: milliseconds(segment.Offset), DurationMilliseconds: milliseconds(segment.Duration),
 			PerformanceID: segment.PerformanceID, StagingMode: string(segment.StagingMode), SingerKey: string(segment.Singer),
-			IsRequestSlot: segment.IsRequestSlot, Caption: segment.Caption,
+			IsRequestSlot: segment.IsRequestSlot, Caption: segment.Caption, EncoreShare: segment.EncoreShare,
 		}
 	}
 	return contracts.Timeline{
@@ -44,7 +44,7 @@ func ToTimeline(timeline contracts.Timeline) show.Timeline {
 			ID: segment.ID, Kind: show.SegmentKind(segment.Kind),
 			Offset: fromMilliseconds(segment.OffsetMilliseconds), Duration: fromMilliseconds(segment.DurationMilliseconds),
 			PerformanceID: segment.PerformanceID, StagingMode: show.StagingMode(segment.StagingMode), Singer: show.Singer(segment.SingerKey),
-			IsRequestSlot: segment.IsRequestSlot, Caption: segment.Caption,
+			IsRequestSlot: segment.IsRequestSlot, Caption: segment.Caption, EncoreShare: segment.EncoreShare,
 		}
 	}
 	return show.Timeline{
@@ -103,6 +103,7 @@ func cueSegment(segment show.CueSegment) contracts.CueSegment {
 	mapped := contracts.CueSegment{
 		SegmentID: segment.SegmentID, Kind: string(segment.Kind), StartsAtMilliseconds: segment.StartsAt.UnixMilli(),
 		PerformanceID: segment.PerformanceID, StagingMode: string(segment.StagingMode), SingerKey: string(segment.Singer), Caption: segment.Caption,
+		EncoreShare: segment.EncoreShare,
 	}
 	if !segment.EndsAt.IsZero() {
 		endsAt := segment.EndsAt.UnixMilli()

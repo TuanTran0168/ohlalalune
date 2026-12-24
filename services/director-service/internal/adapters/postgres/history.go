@@ -30,13 +30,18 @@ func (history History) Record(ctx context.Context, attendances []application.Att
 	return err
 }
 
+func (history History) HasAttended(ctx context.Context, showID, guestID string) (hasAttended bool, err error) {
+	err = history.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT FROM attendances WHERE show_id = $1 AND guest_id = $2)`, showID, guestID).Scan(&hasAttended)
+	return hasAttended, err
+}
+
 const maximumTicketStubs = 100
 
 func (history History) ListFor(ctx context.Context, guestID string) ([]application.TicketStub, error) {
 	rows, err := history.Pool.Query(ctx,
 		`SELECT shows.id::text, shows.title, shows.starts_at, timeline->'sceneryKeys'->>0,
 		        timeline->'scenes'->(timeline->'sceneryKeys'->>0)->>'accentColor',
-		        coalesce(table_number, 0), coalesce(chair_number, 0),
+		        coalesce(table_number, 0), coalesce(chair_number, 0), shows.status = 'finished',
 		        array_agg(coalesce(timeline->'performances'->(performance_id::text)->>'title', '') ORDER BY segment.position),
 		        array_agg(coalesce(timeline->'performances'->(performance_id::text)->>'artist', '') ORDER BY segment.position)
 		 FROM attendances
@@ -54,7 +59,7 @@ func (history History) ListFor(ctx context.Context, guestID string) ([]applicati
 			stub            application.TicketStub
 			titles, artists []string
 		)
-		err := row.Scan(&stub.ShowID, &stub.ShowTitle, &stub.StartsAt, &stub.SceneryKey, &stub.AccentColor, &stub.TableNumber, &stub.ChairNumber, &titles, &artists)
+		err := row.Scan(&stub.ShowID, &stub.ShowTitle, &stub.StartsAt, &stub.SceneryKey, &stub.AccentColor, &stub.TableNumber, &stub.ChairNumber, &stub.IsRemembered, &titles, &artists)
 		for index := range titles {
 			stub.Songs = append(stub.Songs, application.HeardSong{Title: titles[index], Artist: artists[index]})
 		}

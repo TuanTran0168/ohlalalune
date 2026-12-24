@@ -28,6 +28,7 @@ type UseCases struct {
 	Recordings    application.Recordings
 	Composer      application.Composer
 	TicketStubs   application.TicketStubReader
+	Memories      application.Memories
 	Backstage     application.BackstageReader
 	Eligibility   guest.ChatEligibility
 	Clock         application.Clock
@@ -95,6 +96,7 @@ var routes = []route{
 	{http.MethodDelete, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).unblockGuest)},
 	{http.MethodPost, "/api/v1/chat-reports", groupWrite, asGuest((*API).reportMessage)},
 	{http.MethodGet, "/api/v1/ticket-stubs", groupRead, asGuest((*API).listTicketStubs)},
+	{http.MethodGet, "/api/v1/shows/{showId}/memory", groupRead, asGuest((*API).readMemory)},
 	{http.MethodGet, "/api/v1/wallet", groupRead, asGuest((*API).readWallet)},
 	{http.MethodPost, "/api/v1/wallet/welcome-gift", groupWrite, asGuest((*API).takeWelcomeGift)},
 	{http.MethodPost, "/api/v1/wallet/voucher-redemptions", groupWrite, asGuest((*API).redeemVoucher)},

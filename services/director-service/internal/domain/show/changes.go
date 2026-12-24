@@ -96,6 +96,7 @@ type DecisionKind string
 const (
 	DecisionNone         DecisionKind = "none"
 	DecisionFillSlot     DecisionKind = "fill_slot"
+	DecisionWeighEncore  DecisionKind = "weigh_encore"
 	DecisionFinish       DecisionKind = "finish"
 	DecisionRetireStates DecisionKind = "retire_states"
 )
@@ -125,6 +126,11 @@ func (timeline Timeline) NextDecision(now time.Time, settledSlots map[string]boo
 		startsAt := timeline.segmentStart(index)
 		if segment.IsRequestSlot && !settledSlots[segment.ID] && now.Before(startsAt.Add(-RequestLockLead)) {
 			return Decision{Kind: DecisionFillSlot, At: startsAt.Add(-RequestDecisionLead), SegmentID: segment.ID}
+		}
+	}
+	for index, segment := range timeline.Segments {
+		if segment.EncoreShare > 0 && now.Before(timeline.encoreDeadline(index)) {
+			return Decision{Kind: DecisionWeighEncore, At: timeline.segmentStart(index), SegmentID: segment.ID}
 		}
 	}
 	return Decision{Kind: DecisionFinish, At: timeline.EndsAt()}

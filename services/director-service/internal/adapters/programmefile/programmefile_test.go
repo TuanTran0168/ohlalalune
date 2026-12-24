@@ -26,7 +26,7 @@ func TestEveryProgrammeInTheRepositoryIsValid(t *testing.T) {
 			t.Errorf("%s: %v", path, err)
 			continue
 		}
-		if _, _, err := programme.Compile(plan, system.Identifiers{}.NewID); err != nil {
+		if _, err := programme.Compile(plan, system.Identifiers{}.NewID); err != nil {
 			t.Errorf("%s: %v", path, err)
 		}
 	}

@@ -14,6 +14,7 @@ type Document struct {
 	OpeningCaption string   `json:"openingCaption,omitempty"`
 	ClosingCaption string   `json:"closingCaption,omitempty"`
 	Songs          []Song   `json:"songs"`
+	Encore         *Song    `json:"encore,omitempty"`
 }
 
 type Song struct {
@@ -33,12 +34,20 @@ func Of(draft programme.Draft) Document {
 		Songs: make([]Song, len(draft.Songs)),
 	}
 	for index, song := range draft.Songs {
-		document.Songs[index] = Song{
-			RecordingID: song.RecordingID, ArrangementKey: song.ArrangementKey, Title: song.Title, Artist: song.Artist,
-			Singer: string(song.Singer), Mood: string(song.Mood), StagingMode: string(song.StagingMode), CaptionAfter: song.CaptionAfter,
-		}
+		document.Songs[index] = songOf(song)
+	}
+	if draft.Encore != nil {
+		encore := songOf(*draft.Encore)
+		document.Encore = &encore
 	}
 	return document
+}
+
+func songOf(song programme.DraftSong) Song {
+	return Song{
+		RecordingID: song.RecordingID, ArrangementKey: song.ArrangementKey, Title: song.Title, Artist: song.Artist,
+		Singer: string(song.Singer), Mood: string(song.Mood), StagingMode: string(song.StagingMode), CaptionAfter: song.CaptionAfter,
+	}
 }
 
 func ToDraft(document Document) programme.Draft {
@@ -47,10 +56,18 @@ func ToDraft(document Document) programme.Draft {
 		Songs: make([]programme.DraftSong, len(document.Songs)),
 	}
 	for index, song := range document.Songs {
-		draft.Songs[index] = programme.DraftSong{
-			RecordingID: song.RecordingID, ArrangementKey: song.ArrangementKey, Title: song.Title, Artist: song.Artist,
-			Singer: show.Singer(song.Singer), Mood: scene.Mood(song.Mood), StagingMode: show.StagingMode(song.StagingMode), CaptionAfter: song.CaptionAfter,
-		}
+		draft.Songs[index] = toSong(song)
+	}
+	if document.Encore != nil {
+		encore := toSong(*document.Encore)
+		draft.Encore = &encore
 	}
 	return draft
+}
+
+func toSong(song Song) programme.DraftSong {
+	return programme.DraftSong{
+		RecordingID: song.RecordingID, ArrangementKey: song.ArrangementKey, Title: song.Title, Artist: song.Artist,
+		Singer: show.Singer(song.Singer), Mood: scene.Mood(song.Mood), StagingMode: show.StagingMode(song.StagingMode), CaptionAfter: song.CaptionAfter,
+	}
 }

@@ -4,6 +4,8 @@ package programme
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/scene"
@@ -20,8 +22,32 @@ type Programme struct {
 	Performances        []PlannedPerformance
 	RunningOrder        []PlannedSegment
 	RequestableSongKeys []string
+	Encore              *PlannedEncore
 	// RecordingIDs are the uploaded recordings that must stay while this is performed.
 	RecordingIDs []string
+}
+
+// PlannedEncore is sung only when enough of the room asks for it.
+type PlannedEncore struct {
+	SongKey     string
+	StagingMode show.StagingMode
+}
+
+// Evening is a programme that can be performed. Requestable, by identifier, and
+// Encore are not part of the timeline until the room decides so.
+type Evening struct {
+	Timeline    show.Timeline
+	Requestable map[string]show.Performance
+	Encore      *show.Encore
+}
+
+// Hidden is what may be performed without being in the running order.
+func (evening Evening) Hidden() []show.Performance {
+	hidden := slices.Collect(maps.Values(evening.Requestable))
+	if evening.Encore != nil {
+		hidden = append(hidden, evening.Encore.Performance)
+	}
+	return hidden
 }
 
 type PlannedPerformance struct {
@@ -52,9 +78,8 @@ var defaultDurations = map[show.SegmentKind]time.Duration{
 	show.SegmentInterlude: defaultInterlude, show.SegmentFinale: defaultFinale,
 }
 
-// Compile reports every mistake it finds. The performances it returns, keyed by
-// their new identifiers, include the ones that can only be requested.
-func Compile(plan Programme, newID func() string) (timeline show.Timeline, requestable map[string]show.Performance, err error) {
+// Compile reports every mistake it finds.
+func Compile(plan Programme, newID func() string) (Evening, error) {
 	var problems []error
 	reject := func(format string, arguments ...any) { problems = append(problems, fmt.Errorf(format, arguments...)) }
 
@@ -105,10 +130,21 @@ func Compile(plan Programme, newID func() string) (timeline show.Timeline, reque
 		}
 		segments = append(segments, segment)
 	}
+	encore, encoreErr := compileEncore(plan, byKey, identifiers)
+	if encoreErr != nil {
+		reject("encore: %w", encoreErr)
+	}
+	if encore != nil && len(segments) > 0 {
+		goodbye := &segments[len(segments)-1]
+		goodbye.EncoreShare = show.EncoreShare
+		if plan.RunningOrder[len(plan.RunningOrder)-1].Duration <= 0 {
+			goodbye.Duration = show.EncoreListen
+		}
+	}
 	show.LayOut(segments)
 	show.CastSingers(segments, performances)
 
-	requestable = map[string]show.Performance{}
+	requestable := map[string]show.Performance{}
 	for _, key := range plan.RequestableSongKeys {
 		performance, known := byKey[key]
 		if !known {
@@ -118,14 +154,30 @@ func Compile(plan Programme, newID func() string) (timeline show.Timeline, reque
 		requestable[identifiers[key]] = performance
 	}
 	if err := errors.Join(problems...); err != nil {
-		return show.Timeline{}, nil, err
+		return Evening{}, err
 	}
 	startsAt := plan.StartsAt.UTC().Truncate(time.Millisecond)
-	return show.Timeline{
+	timeline := show.Timeline{
 		ShowID: newID(), Revision: 1, Title: plan.Title, Status: show.StatusScheduled, Mode: plan.Mode,
 		SceneryKeys: plan.SceneryKeys, Scenes: scenes, DoorsOpenAt: startsAt.Add(-plan.DoorsOpenBefore), StartsAt: startsAt,
 		Segments: segments, Performances: performances,
-	}, requestable, nil
+	}
+	return Evening{Timeline: timeline, Requestable: requestable, Encore: encore}, nil
+}
+
+func compileEncore(plan Programme, songs map[string]show.Performance, identifiers map[string]string) (*show.Encore, error) {
+	if plan.Encore == nil {
+		return nil, nil
+	}
+	if plan.Mode != show.ModeOnce {
+		return nil, errors.New("an always-open room has no end to ask for more")
+	}
+	if last := len(plan.RunningOrder) - 1; last < 0 || plan.RunningOrder[last].Kind != show.SegmentFinale {
+		return nil, errors.New("the room asks for it in the finale, which has to be last")
+	}
+	planned := PlannedSegment{Kind: show.SegmentSong, SongKey: plan.Encore.SongKey, StagingMode: plan.Encore.StagingMode}
+	segment, err := compileSegment(planned, plan.Mode, songs)
+	return &show.Encore{PerformanceID: identifiers[plan.Encore.SongKey], Performance: songs[plan.Encore.SongKey], StagingMode: segment.StagingMode}, err
 }
 
 func compilePerformance(planned PlannedPerformance) (show.Performance, error) {
