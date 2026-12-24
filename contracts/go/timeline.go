@@ -43,6 +43,8 @@ type Segment struct {
 	SingerKey            string `json:"singerKey,omitempty"`
 	IsRequestSlot        bool   `json:"isRequestSlot,omitempty"`
 	Caption              string `json:"caption,omitempty"`
+	// EncoreShare is which part of the room has to ask for one more song.
+	EncoreShare float64 `json:"encoreShare,omitempty"`
 }
 
 type Performance struct {
@@ -109,14 +111,15 @@ type StageCue struct {
 }
 
 type CueSegment struct {
-	SegmentID            string `json:"segmentId"`
-	Kind                 string `json:"kind"`
-	StartsAtMilliseconds int64  `json:"startsAtMilliseconds"`
-	EndsAtMilliseconds   *int64 `json:"endsAtMilliseconds,omitempty"`
-	PerformanceID        string `json:"performanceId,omitempty"`
-	StagingMode          string `json:"stagingMode,omitempty"`
-	SingerKey            string `json:"singerKey,omitempty"`
-	Caption              string `json:"caption,omitempty"`
+	SegmentID            string  `json:"segmentId"`
+	Kind                 string  `json:"kind"`
+	StartsAtMilliseconds int64   `json:"startsAtMilliseconds"`
+	EndsAtMilliseconds   *int64  `json:"endsAtMilliseconds,omitempty"`
+	PerformanceID        string  `json:"performanceId,omitempty"`
+	StagingMode          string  `json:"stagingMode,omitempty"`
+	SingerKey            string  `json:"singerKey,omitempty"`
+	Caption              string  `json:"caption,omitempty"`
+	EncoreShare          float64 `json:"encoreShare,omitempty"`
 }
 
 type StageContent struct {

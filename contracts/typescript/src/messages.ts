@@ -15,7 +15,7 @@ export type ClientMessage =
   | {
       type: "gesture";
       data: {
-        key: "clap" | "cheer" | "phone_light" | "sway" | "toss_flower" | "raise_glass" | "clink_glass";
+        key: "clap" | "cheer" | "phone_light" | "sway" | "encore" | "toss_flower" | "raise_glass" | "clink_glass";
         isActive?: boolean;
       };
     }
@@ -99,7 +99,7 @@ export type ServerMessage =
       type: "table_gesture";
       serverTimeMilliseconds: number;
       data: {
-        key: "clap" | "cheer" | "phone_light" | "sway" | "toss_flower" | "raise_glass" | "clink_glass";
+        key: "clap" | "cheer" | "phone_light" | "sway" | "encore" | "toss_flower" | "raise_glass" | "clink_glass";
         guestId: string;
         displayName: string;
       };
@@ -181,6 +181,10 @@ export interface CueSegment {
   stagingMode?: "big_screen" | "singer_beside_screen" | "singer_solo" | "blended_video" | "band_interlude";
   singerKey?: "woman" | "man";
   caption?: string;
+  /**
+   * Which part of the room has to ask before a prepared song is added. Missing when there is none.
+   */
+  encoreShare?: number;
 }
 export interface StageContent {
   showId: string;

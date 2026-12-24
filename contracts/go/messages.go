@@ -15,6 +15,8 @@ const (
 	TopicChatMessage          = "ohlalalune.chat.message.v1"
 	TopicAttendanceRecorded   = "ohlalalune.attendance.recorded.v1"
 	TopicAttendanceDeadLetter = "ohlalalune.attendance.dead-letter.v1"
+	TopicRoomMoment           = "ohlalalune.room.moment.v1"
+	TopicRoomMomentDeadLetter = "ohlalalune.room.moment.dead-letter.v1"
 	TopicWalletCommand        = "ohlalalune.wallet.command.v1"
 	TopicWalletEvent          = "ohlalalune.wallet.event.v1"
 	TopicWalletDeadLetter     = "ohlalalune.wallet.dead-letter.v1"
@@ -135,6 +137,24 @@ const (
 	MediaReady  = "ready"
 	MediaFailed = "failed"
 )
+
+// RoomMoment is what the whole room did during a few seconds.
+type RoomMoment struct {
+	ShowID         string    `json:"showId"`
+	AtMilliseconds int64     `json:"atMilliseconds"`
+	Pulse          RoomPulse `json:"pulse"`
+}
+
+type RoomPulse struct {
+	AudienceCount *int64                  `json:"audienceCount,omitempty"`
+	Gestures      map[string]GestureLevel `json:"gestures"`
+}
+
+type GestureLevel struct {
+	Rate  *float64 `json:"rate,omitempty"`
+	Share *float64 `json:"share,omitempty"`
+	Burst *int64   `json:"burst,omitempty"`
+}
 
 type MediaCommand struct {
 	RecordingID           string `json:"recordingId"`
