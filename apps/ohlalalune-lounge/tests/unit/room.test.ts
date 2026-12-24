@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { createRandom } from "@/drawing/random";
 import { arrange, layOut, SMALLEST_SCREEN } from "@/room/layout";
-import { lightingAt } from "@/room/mood";
+import { advanceMood, createMood, lightingAt, type MoodInput } from "@/room/mood";
 import { createOwnTable, sip, SIP_SECONDS } from "@/room/ownTable";
 
 const WINDOWS = [
@@ -44,6 +44,36 @@ describe("arrange", () => {
 
   it("needs no screen for a singer alone", () => {
     expect(arrange(layOut(1280, 720), "singer_only").screen).toBeNull();
+  });
+});
+
+describe("the singer on stage", () => {
+  const at = (singerKey: "woman" | "man"): MoodInput => ({
+    segment: { segmentId: singerKey, kind: "interlude", startsAtMilliseconds: 0, singerKey },
+    performance: null,
+    hasSinger: true,
+    houseLight: [255, 255, 255],
+    accent: [255, 255, 255],
+    serverNow: 1_000,
+    deltaSeconds: 0.05,
+    energy: 0,
+    clapping: 0,
+    phones: 0,
+    swaying: 0,
+  });
+
+  it("leaves before the other one comes in", () => {
+    const mood = createMood(at("woman"));
+    for (let step = 0; step < 100; step += 1) advanceMood(mood, at("woman"));
+    let lastSeen = mood.singer;
+    expect(lastSeen).toBeGreaterThan(0.9);
+    while (mood.singerKey === "woman") {
+      lastSeen = mood.singer;
+      advanceMood(mood, at("man"));
+    }
+    expect(lastSeen).toBeLessThan(0.05);
+    for (let step = 0; step < 100; step += 1) advanceMood(mood, at("man"));
+    expect(mood.singer).toBeGreaterThan(0.9);
   });
 });
 

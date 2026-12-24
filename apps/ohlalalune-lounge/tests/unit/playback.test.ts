@@ -18,7 +18,7 @@ describe("arrangements", () => {
   });
 
   it("knows how long one round takes", () => {
-    const song = { arrangement: ARRANGEMENTS.moon_bolero, beatsPerMinute: 60, durationMilliseconds: 0, hasSinger: true };
+    const song = { arrangement: ARRANGEMENTS.moon_bolero, beatsPerMinute: 60, durationMilliseconds: 0, singer: "woman" as const };
     expect(secondsPerRound(song)).toBe((16 + 2) * 4);
   });
 });
