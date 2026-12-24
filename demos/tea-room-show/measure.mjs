@@ -21,8 +21,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const appRequire = createRequire(resolve(here, "../../apps/myunivokai-personalization/package.json"));
-const { chromium } = appRequire("playwright");
+const appRequire = createRequire(resolve(here, "../../apps/ohlalalune-lounge/package.json"));
+const { chromium } = appRequire("@playwright/test");
 
 const PAGE_URL = pathToFileURL(resolve(here, "tea-room-show.html")).href;
 const SCREENSHOT_DIRECTORY = process.argv[2];
