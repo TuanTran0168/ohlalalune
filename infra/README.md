@@ -23,6 +23,26 @@ and
 The Kafka topics are created by the Director from
 [`contracts`](../contracts/README.md).
 
+## Commands
+
+They live in [`run.sh`](../run.sh). In PowerShell write `.\run <command>`, which needs Git
+for Windows; `make <command>` does the same.
+
+| Command | What it does |
+|---|---|
+| `local-up`, `local-up-detached` | Starts everything, with or without the logs |
+| `local-down` | Stops everything; data is kept |
+| `observe` | Adds Grafana on <http://localhost:42030> |
+| `lounge-dev` | The lounge with hot reload |
+| `realtime-reload` | Compiles Realtime again, one instance at a time |
+| `check` | Types, lint and tests that need neither Docker nor a browser |
+| `test` | The above, the Rust service, and the lounge in a real browser |
+| `test-stack` | Whole evenings on the running stack: with an encore, with tickets, and with an uploaded video |
+| `chaos-director` | Breaks the stack during a show |
+| `chaos-box-office` | Kills services while a crowd buys tickets, then counts every point |
+| `load-test` | 5,000 guests |
+| `measure-room` | Frame time, darkness and sound in all sceneries |
+
 ## Look inside
 
 Addresses for a database client are `localhost` with the ports, name and password
