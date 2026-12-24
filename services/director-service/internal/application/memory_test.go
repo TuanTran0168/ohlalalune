@@ -27,7 +27,6 @@ type memory struct {
 	isRetired       bool
 	conflictsToFake int
 	announced       []string
-	holder          string
 	now             time.Time
 }
 

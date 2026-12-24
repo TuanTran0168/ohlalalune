@@ -105,6 +105,7 @@ var routes = []route{
 	{http.MethodPut, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).blockGuest)},
 	{http.MethodDelete, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).unblockGuest)},
 	{http.MethodPost, "/api/v1/chat-reports", groupWrite, asGuest((*API).reportMessage)},
+	{http.MethodGet, "/api/v1/tickets", groupRead, asGuest((*API).listTickets)},
 	{http.MethodGet, "/api/v1/ticket-stubs", groupRead, asGuest((*API).listTicketStubs)},
 	{http.MethodGet, "/api/v1/shows/{showId}/memory", groupRead, asGuest((*API).readMemory)},
 	{http.MethodGet, "/api/v1/wallet", groupRead, asGuest((*API).readWallet)},

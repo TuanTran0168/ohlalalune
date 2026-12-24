@@ -91,7 +91,9 @@ type ShowStore interface {
 	// Save writes a changed timeline if, and only if, the stored revision is the
 	// one before it. Otherwise it returns ErrRevisionConflict.
 	Save(ctx context.Context, changed show.Timeline, event ShowEventKind) error
-	ListScheduled(ctx context.Context) ([]show.Timeline, error)
+	// ListScheduled returns the shows that start after the named one, or from the
+	// first one on when the name is empty, and whether there are more.
+	ListScheduled(ctx context.Context, afterShowID string) (page ShowPage, err error)
 	// ListConducted returns the shows that need a conductor: evenings that start
 	// before the first moment, and whatever ended before the second. In between
 	// there is nothing to decide.
@@ -197,10 +199,15 @@ type Announcer interface {
 	ModerationChanged(ctx context.Context, state moderation.State) error
 }
 
+type ShowPage struct {
+	Shows   []show.Timeline
+	HasMore bool
+}
+
 // ShowReader serves the pages every guest opens. It may be a second out of date.
 type ShowReader interface {
 	Find(ctx context.Context, showID string) (show.Timeline, error)
-	ListScheduled(ctx context.Context) ([]show.Timeline, error)
+	ListScheduled(ctx context.Context, afterShowID string) (page ShowPage, err error)
 }
 
 type RateLimit struct {

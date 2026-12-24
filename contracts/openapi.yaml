@@ -23,10 +23,18 @@ paths:
   /api/v1/shows:
     get:
       operationId: listShows
-      summary: Upcoming shows and always-open rooms
+      summary: Upcoming shows and always-open rooms, a page at a time
       security: []
+      parameters: [{ name: after, in: query, required: false, description: The nextPage of the page before this one, schema: { type: string } }]
       responses:
-        "200": { description: Shows, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, shows], properties: { serverTimeMilliseconds: { type: integer }, shows: { type: array, items: { $ref: "#/components/schemas/ShowSummary" } } } } } } }
+        "200": { description: Shows, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, shows], properties: { serverTimeMilliseconds: { type: integer }, nextPage: { type: string, description: Missing on the last page }, shows: { type: array, items: { $ref: "#/components/schemas/ShowSummary" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/tickets:
+    get:
+      operationId: listTickets
+      summary: The shows this guest holds a ticket for and that are not over
+      responses:
+        "200": { description: Shows in the order they start, content: { application/json: { schema: { type: object, required: [shows], properties: { shows: { type: array, items: { $ref: "#/components/schemas/ShowSummary" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/shows/{showId}:
     get:

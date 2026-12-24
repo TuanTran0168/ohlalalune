@@ -121,7 +121,7 @@ func (sales *Sales) ListSales(ctx context.Context) (map[string]ticketing.Sale, e
 
 type Shows struct {
 	single *Loader[show.Timeline]
-	list   *Loader[[]show.Timeline]
+	pages  *Loader[application.ShowPage]
 }
 
 // NewShows wraps a reader. Callers must treat the timelines as read-only, which
@@ -129,7 +129,7 @@ type Shows struct {
 func NewShows(source application.ShowReader) *Shows {
 	return &Shows{
 		single: NewLoader(source.Find),
-		list:   NewLoader(func(ctx context.Context, _ string) ([]show.Timeline, error) { return source.ListScheduled(ctx) }),
+		pages:  NewLoader(source.ListScheduled),
 	}
 }
 
@@ -137,6 +137,6 @@ func (shows *Shows) Find(ctx context.Context, showID string) (show.Timeline, err
 	return shows.single.Get(ctx, showID)
 }
 
-func (shows *Shows) ListScheduled(ctx context.Context) ([]show.Timeline, error) {
-	return shows.list.Get(ctx, "")
+func (shows *Shows) ListScheduled(ctx context.Context, afterShowID string) (application.ShowPage, error) {
+	return shows.pages.Get(ctx, afterShowID)
 }

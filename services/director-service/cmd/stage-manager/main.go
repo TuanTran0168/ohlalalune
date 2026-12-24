@@ -173,11 +173,18 @@ func importProgramme(flags *flag.FlagSet) action {
 func listShows(*flag.FlagSet) action {
 	return func(ctx context.Context, _ []string) error {
 		return withBackstage(ctx, func(stage backstage) error {
-			timelines, err := stage.work.Direct().Shows.ListScheduled(ctx)
-			for _, timeline := range timelines {
-				printShow(timeline)
+			page := application.ShowPage{HasMore: true}
+			for last := ""; page.HasMore; {
+				var err error
+				if page, err = stage.work.Direct().Shows.ListScheduled(ctx, last); err != nil {
+					return err
+				}
+				for _, timeline := range page.Shows {
+					printShow(timeline)
+					last = timeline.ShowID
+				}
 			}
-			return err
+			return nil
 		})
 	}
 }

@@ -492,6 +492,32 @@ func TestForgettingAGuestRemovesEverythingAboutThem(t *testing.T) {
 	}
 }
 
+func TestTheCalendarHasNoLastPageUntilItEnds(t *testing.T) {
+	made := map[string]bool{}
+	for range maximumListedShows + 5 {
+		timeline, _ := newShow(t, show.ModeOnce)
+		made[timeline.ShowID] = true
+	}
+	seen, last, pages := map[string]bool{}, "", 0
+	for hasMore := true; hasMore; pages++ {
+		page, err := work().Direct().Shows.ListScheduled(t.Context(), last)
+		if err != nil || len(page.Shows) > maximumListedShows {
+			t.Fatalf("%d shows, %v", len(page.Shows), err)
+		}
+		for _, timeline := range page.Shows {
+			if seen[timeline.ShowID] {
+				t.Fatal("a show is listed twice")
+			}
+			seen[timeline.ShowID], last = true, timeline.ShowID
+			delete(made, timeline.ShowID)
+		}
+		hasMore = page.HasMore
+	}
+	if len(made) != 0 || pages < 2 {
+		t.Errorf("%d shows are missing in %d pages", len(made), pages)
+	}
+}
+
 func TestAClosedLoopIsRetiredAfterAWhile(t *testing.T) {
 	timeline, _ := newShow(t, show.ModeLoop)
 	isConducted := func(closedBefore time.Time) bool {
