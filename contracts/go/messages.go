@@ -18,6 +18,9 @@ const (
 	TopicWalletCommand        = "ohlalalune.wallet.command.v1"
 	TopicWalletEvent          = "ohlalalune.wallet.event.v1"
 	TopicWalletDeadLetter     = "ohlalalune.wallet.dead-letter.v1"
+	TopicMediaCommand         = "ohlalalune.media.command.v1"
+	TopicMediaEvent           = "ohlalalune.media.event.v1"
+	TopicMediaDeadLetter      = "ohlalalune.media.dead-letter.v1"
 )
 
 // MaximumAttendanceGuests is the largest batch attendance-recorded.v1 allows.
@@ -126,4 +129,28 @@ type WalletEvent struct {
 	DeclineReason  string `json:"declineReason,omitempty"`
 	Balance        int64  `json:"balance"`
 	WalletRevision int64  `json:"walletRevision"`
+}
+
+const (
+	MediaReady  = "ready"
+	MediaFailed = "failed"
+)
+
+type MediaCommand struct {
+	RecordingID           string `json:"recordingId"`
+	OriginalKey           string `json:"originalKey"`
+	ExpiresAtMilliseconds int64  `json:"expiresAtMilliseconds"`
+}
+
+type MediaEvent struct {
+	RecordingID string `json:"recordingId"`
+	// ExpiresAtMilliseconds is copied from the command that is answered.
+	ExpiresAtMilliseconds int64  `json:"expiresAtMilliseconds"`
+	Outcome               string `json:"outcome"`
+	FailureReason         string `json:"failureReason,omitempty"`
+	Kind                  string `json:"kind,omitempty"`
+	DurationMilliseconds  int64  `json:"durationMilliseconds,omitempty"`
+	SizeBytes             int64  `json:"sizeBytes,omitempty"`
+	PlayableKey           string `json:"playableKey,omitempty"`
+	VoiceTrackKey         string `json:"voiceTrackKey,omitempty"`
 }

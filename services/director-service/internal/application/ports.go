@@ -53,6 +53,9 @@ type Stores struct {
 	Points       PointStore
 	Wallet       WalletCommander
 	Staff        StaffStore
+	Recordings   RecordingStore
+	Drafts       DraftStore
+	Preparations PreparationCommander
 }
 
 type UnitOfWork interface {

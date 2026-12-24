@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"time"
 
 	contracts "github.com/TuanTran0168/ohlalalune/contracts/go"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/contractmapping"
@@ -49,6 +50,13 @@ func (box outboxWriter) Command(ctx context.Context, command application.WalletC
 		message.ExpiresAtMilliseconds = command.ExpiresAt.UnixMilli()
 	}
 	return announce(ctx, box, contracts.TopicWalletCommand, command.GuestID, message)
+}
+
+func (box outboxWriter) Prepare(ctx context.Context, recordingID string, expiresAt time.Time) error {
+	return announce(ctx, box, contracts.TopicMediaCommand, recordingID, contracts.MediaCommand{
+		// An uploaded file is named after its recording.
+		RecordingID: recordingID, OriginalKey: recordingID, ExpiresAtMilliseconds: expiresAt.UnixMilli(),
+	})
 }
 
 func tableKey(showID, tableID string) string { return showID + ":" + tableID }

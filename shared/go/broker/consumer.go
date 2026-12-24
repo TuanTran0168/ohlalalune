@@ -1,6 +1,7 @@
 package broker
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
 	"sync"
@@ -12,8 +13,8 @@ import (
 )
 
 const (
-	recordsPerPoll = 1000
-	setAsideLimit  = 10 * time.Second
+	usualRecordsPerPoll = 1000
+	setAsideLimit       = 10 * time.Second
 )
 
 var retryBackoff = resilience.Backoff{First: 200 * time.Millisecond, Longest: 5 * time.Second}
@@ -35,6 +36,9 @@ type GroupConsumer struct {
 	// Check reports why a message is unreadable. Such a message is set aside for
 	// an operator, so that it does not block the ones behind it.
 	Check func(*kgo.Record) error
+	// RecordsPerPoll is for work that takes minutes: with 1, an instance takes
+	// only what it does right away. Zero means a batch for quick work.
+	RecordsPerPoll int
 }
 
 // ConsumerOptions are the settings GroupConsumer relies on.
@@ -51,7 +55,7 @@ func ConsumerOptions(group, topic string) []kgo.Opt {
 func (consumer GroupConsumer) Run(ctx context.Context) error {
 	defer consumer.Client.CloseAllowingRebalance()
 	for failures := 0; ctx.Err() == nil; {
-		fetches := consumer.Client.PollRecords(ctx, recordsPerPoll)
+		fetches := consumer.Client.PollRecords(ctx, cmp.Or(consumer.RecordsPerPoll, usualRecordsPerPoll))
 		if ctx.Err() != nil {
 			return nil
 		}

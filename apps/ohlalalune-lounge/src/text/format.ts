@@ -15,6 +15,20 @@ export function formatDate(milliseconds: number): string {
   return date.charAt(0).toUpperCase() + date.slice(1);
 }
 
+/** Minutes and seconds, like on the back of a record. */
+export function formatLength(milliseconds: number): string {
+  const seconds = Math.round(milliseconds / 1_000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+const MEGABYTE = 1_000_000;
+const GIGABYTE = 1_000_000_000;
+
+export function formatBytes(bytes: number): string {
+  const [unit, name] = bytes >= GIGABYTE ? [GIGABYTE, "GB"] : [MEGABYTE, "MB"];
+  return `${(bytes / unit).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ${name}`;
+}
+
 /** What an `<input type="datetime-local">` works with: local time, no zone. */
 export function toLocalInput(milliseconds: number): string {
   const date = new Date(milliseconds);

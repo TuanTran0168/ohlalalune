@@ -18,15 +18,16 @@ const (
 type Permission string
 
 const (
-	ViewHouse      Permission = "view_house"
-	ScheduleShows  Permission = "schedule_shows"
-	SellTickets    Permission = "sell_tickets"
-	CancelShows    Permission = "cancel_shows"
-	CreateVouchers Permission = "create_vouchers"
+	ViewHouse        Permission = "view_house"
+	ScheduleShows    Permission = "schedule_shows"
+	SellTickets      Permission = "sell_tickets"
+	CancelShows      Permission = "cancel_shows"
+	CreateVouchers   Permission = "create_vouchers"
+	ManageRecordings Permission = "manage_recordings"
 )
 
 var permissions = map[Role][]Permission{
-	RoleManager: {ViewHouse, ScheduleShows, SellTickets, CancelShows, CreateVouchers},
+	RoleManager: {ViewHouse, ScheduleShows, SellTickets, CancelShows, CreateVouchers, ManageRecordings},
 	RoleUsher:   {ViewHouse},
 }
 

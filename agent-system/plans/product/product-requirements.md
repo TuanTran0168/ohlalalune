@@ -215,6 +215,19 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | ADM-5 | Hai vai trò: quản lý và người soát vé | P1 | Người soát vé chỉ xem được |
 | ADM-6 | Nhật ký mọi thao tác quản trị | P1 | Không thao tác nào thiếu dòng nhật ký |
 
+### Bản thu và chương trình
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| REC-1 | Tải video hoặc file âm thanh lên từ `/admin` | P1 | File 500 MB tải được; đứt mạng thì tiếp tục, không gửi lại từ đầu |
+| REC-2 | File được kiểm tra và nén thành bản mọi trình duyệt phát được | P1 | Tua tới giữa bài trong 2 giây mà không tải cả file |
+| REC-3 | Mọi bài cùng âm lượng | P1 | Lệch không quá 1 LUFS |
+| REC-4 | File không phải nhạc hay video, quá dài, không có tiếng bị từ chối kèm lý do | P1 | Người quản lý biết phải làm gì tiếp |
+| REC-5 | Xử lý file không ảnh hưởng đêm đang diễn | P1, bắt buộc | Tắt service xử lý giữa đêm: khách không nhận ra |
+| REC-6 | Ghép bản thu và nhạc nhà thành chương trình ngay trong `/admin` | P1 | Lên lịch và bán vé được như chương trình có sẵn |
+| REC-7 | Người tải lên xác nhận quyền dùng bản thu | P1, bắt buộc | Có dòng nhật ký; không xác nhận thì không tải được |
+| REC-8 | Kho file không vượt trần đã đặt | P1 | Vượt trần thì từ chối trước khi tải |
+
 ## 10. Yêu cầu phi chức năng
 
 | Nhóm | Yêu cầu |
@@ -278,6 +291,7 @@ Với 5–10 khách ở đêm thử, các tỉ lệ chỉ để gợi ý. Lời 
 | **5a. Cùng nhau** | Các yêu cầu TOG, STB và trang Hậu trường | Có báo cáo thử tải |
 | **5b. Trò chuyện** | Các yêu cầu TLK mức P1 | Voice chạy tốt trên iPhone và Android thật; đã thử báo cáo và chặn |
 | **5c. Quầy vé** | Các yêu cầu TIX và ADM | Đếm lại sau thử tải: không bán quá, không lệch điểm |
+| **5d. Bản thu** | Các yêu cầu REC | Tải một video thật lên, ghép chương trình, hai trình duyệt xem cùng nhịp |
 | **6. Mở công khai** | Bốn khung cảnh, trang pháp lý, máy chủ luôn bật | Đã rõ tác quyền, nhãn hiệu, quy định YouTube và quy định về chat |
 
 **Điểm dừng:** nếu đợt 2 hoặc 4 không ra không khí, sửa trải nghiệm hoặc đổi nguồn nhạc trước khi làm đợt 5a.

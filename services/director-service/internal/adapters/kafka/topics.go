@@ -26,6 +26,9 @@ var topics = map[string]broker.TopicSettings{
 	contracts.TopicWalletCommand:        broker.KeptFor(7 * day),
 	contracts.TopicWalletEvent:          broker.KeptFor(7 * day),
 	contracts.TopicWalletDeadLetter:     broker.KeptFor(30 * day),
+	contracts.TopicMediaCommand:         broker.KeptFor(7 * day),
+	contracts.TopicMediaEvent:           broker.KeptFor(7 * day),
+	contracts.TopicMediaDeadLetter:      broker.KeptFor(30 * day),
 }
 
 func NewClient(brokers []string, options ...kgo.Opt) (*kgo.Client, error) {

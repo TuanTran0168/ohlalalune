@@ -205,6 +205,7 @@ type plannedEvening struct {
 	DurationMilliseconds int64    `json:"durationMilliseconds"`
 	SongTitles           []string `json:"songTitles"`
 	CanSellTickets       bool     `json:"canSellTickets"`
+	IsComposed           bool     `json:"isComposed,omitempty"`
 }
 
 func (api *API) listProgrammes(response http.ResponseWriter, request *http.Request, _ staff.Member) error {
@@ -216,7 +217,7 @@ func (api *API) listProgrammes(response http.ResponseWriter, request *http.Reque
 	for index, evening := range evenings {
 		timeline := evening.Timeline
 		programmes[index] = plannedEvening{
-			evening.Key, timeline.Title, timeline.SceneryKeys, timeline.TotalDuration().Milliseconds(), songTitles(timeline), evening.Objection == nil,
+			evening.Key, timeline.Title, timeline.SceneryKeys, timeline.TotalDuration().Milliseconds(), songTitles(timeline), evening.Objection == nil, evening.IsComposed,
 		}
 	}
 	return writeJSON(response, http.StatusOK, struct {

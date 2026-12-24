@@ -89,6 +89,8 @@ func TestKafkaFixturesMatchSchemasAndTypes(t *testing.T) {
 		"kafka/attendance-recorded.v1": assertRoundTrip[Message[AttendanceRecorded]],
 		"kafka/wallet-command.v1":      assertRoundTrip[Message[WalletCommand]],
 		"kafka/wallet-event.v1":        assertRoundTrip[Message[WalletEvent]],
+		"kafka/media-command.v1":       assertRoundTrip[Message[MediaCommand]],
+		"kafka/media-event.v1":         assertRoundTrip[Message[MediaEvent]],
 	}
 	entries, err := os.ReadDir(filepath.Join(schemaRoot, "kafka"))
 	if err != nil {

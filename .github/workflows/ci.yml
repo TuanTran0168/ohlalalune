@@ -38,8 +38,16 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version-file: shared/go/go.mod, cache-dependency-path: shared/go/go.sum }
+      # A service container cannot be given the script that sets up the accounts.
+      - run: >
+          docker run --detach --publish 8333:8333 --volume ./infra/object-store/start.sh:/start.sh:ro --entrypoint sh
+          --env OBJECT_STORE_ACCESS_KEY --env OBJECT_STORE_SECRET_KEY --env PUBLISHED_BUCKET=ohlalalune-published
+          chrislusf/seaweedfs:4.59 /start.sh
+          && timeout 60 sh -c 'until curl --fail --silent --output /dev/null http://localhost:8333/healthz; do sleep 1; done'
+        env: { OBJECT_STORE_ACCESS_KEY: test, OBJECT_STORE_SECRET_KEY: test-secret }
       - run: test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
         working-directory: shared/go
+        env: { TEST_OBJECT_STORE_ENDPOINT: "http://localhost:8333", TEST_OBJECT_STORE_ACCESS_KEY: test, TEST_OBJECT_STORE_SECRET_KEY: test-secret }
       - run: cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
         working-directory: shared/rust
 
@@ -67,7 +75,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version-file: services/director-service/go.mod, cache-dependency-path: services/director-service/go.sum }
-      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
       # The layer rules of .golangci.yaml are part of the design, not of taste.
       - uses: golangci/golangci-lint-action@v8
         with: { version: v2.16, working-directory: services/director-service }
@@ -95,6 +102,21 @@ jobs:
         with: { version: v2.16, working-directory: services/wallet-service }
       - run: go mod verify
       - run: go test -race ./...
+
+  media:
+    name: Media (layers, lint, race, ffmpeg)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: services/media-service } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v5
+        with: { go-version-file: services/media-service/go.mod, cache-dependency-path: services/media-service/go.sum }
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
+      - uses: golangci/golangci-lint-action@v8
+        with: { version: v2.16, working-directory: services/media-service }
+      - run: go mod verify
+      - run: go test -race ./...
+        env: { REQUIRE_FFMPEG: "1" }
 
   realtime:
     name: Realtime (lint, integration)
@@ -155,7 +177,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        path: [services/director-service, services/wallet-service, services/realtime-service, apps/ohlalalune-lounge]
+        path: [services/director-service, services/wallet-service, services/media-service, services/realtime-service, apps/ohlalalune-lounge]
     steps:
       - uses: actions/checkout@v7
       - run: docker build -f ${{ matrix.path }}/Dockerfile.prod .

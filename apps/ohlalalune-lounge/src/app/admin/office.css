@@ -22,6 +22,14 @@
   gap: 8px 18px;
 }
 
+.office .tabs {
+  flex-wrap: wrap;
+}
+
+.office .tabs button {
+  flex: none;
+}
+
 /* The work on the left, the pad to write on at the right. */
 .desk {
   display: grid;
@@ -204,9 +212,169 @@
   color: #dcbfae;
 }
 
+/* ---------- recordings and the evening they become ---------- */
+
+.office section {
+  display: grid;
+  gap: 14px;
+}
+
+.office progress {
+  width: 100%;
+  height: 8px;
+  display: block;
+  margin-top: 6px;
+  accent-color: var(--candle);
+}
+
+.slip input[type="file"] {
+  padding: 9px 12px;
+}
+
+.preview {
+  width: 100%;
+  border-radius: 6px;
+}
+
+video.preview {
+  max-height: 320px;
+  background: #000;
+}
+
+.composer {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+.sceneryChoice {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  border: 0;
+}
+
+.sceneryChoice legend {
+  margin-bottom: 8px;
+}
+
+.sceneryChoice label {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.sceneryChoice .sceneryPicture {
+  width: 100%;
+  min-height: 130px;
+  height: 130px;
+  display: block;
+  opacity: 0.45;
+  transition: opacity 0.3s;
+}
+
+.sceneryChoice span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 18px 10px 7px;
+  background: linear-gradient(#0000, #14060ae0);
+  font-size: 15px;
+}
+
+.sceneryChoice input {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--candle);
+}
+
+.sceneryChoice label:has(:checked) {
+  outline: 2px solid var(--candle);
+}
+
+.sceneryChoice label:has(:checked) canvas {
+  opacity: 1;
+}
+
+.sceneryChoice label:has(:focus-visible) {
+  outline: 3px solid var(--candle);
+  outline-offset: 2px;
+}
+
+.songPicker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+/* A thread of light runs through the evening, one lamp for each song. */
+.runningOrder {
+  margin: 0;
+  padding: 0 0 0 26px;
+  display: grid;
+  gap: 22px;
+  list-style: none;
+}
+
+.runningOrder li {
+  position: relative;
+  display: grid;
+  gap: 10px;
+}
+
+.runningOrder li::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: -25px;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--candle);
+  box-shadow: 0 0 14px 3px #ffb56b80;
+}
+
+.runningOrder li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 34px;
+  bottom: -32px;
+  left: -20px;
+  width: 2px;
+  background: var(--line);
+}
+
+.songLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.songLine strong {
+  overflow-wrap: anywhere;
+}
+
+.songLine .button {
+  min-width: 44px;
+}
+
 @media (max-width: 860px) {
   .desk {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .songLine {
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  }
+
+  .songLine .quietWords {
+    display: none;
   }
 
   .voucherSlip {

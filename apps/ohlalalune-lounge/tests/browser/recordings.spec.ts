@@ -1,0 +1,211 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const PART_BYTES = 16 << 20;
+const GIGABYTE = 1_000_000_000;
+
+interface StoredRecording {
+  recordingId: string;
+  title: string;
+  status: string;
+  sizeBytes: number;
+  [detail: string]: unknown;
+}
+
+/** The Director and the object store behind it, as the staff see them. */
+class PretendedArchive {
+  readonly bodies: Record<string, unknown>[] = [];
+  readonly arrived = new Set<number>();
+  /** How many parts get lost on the way. */
+  lostParts = 0;
+  recordings: StoredRecording[] = [];
+  programmes: object[] = [];
+
+  constructor(private readonly page: Page) {}
+
+  async open(): Promise<void> {
+    await this.page.route("**/ohlalalune-originals/**", (route) => {
+      if ((this.lostParts -= 1) >= 0) return route.abort("connectionreset");
+      this.arrived.add(Number(new URL(route.request().url()).searchParams.get("partNumber")));
+      return route.fulfill({ status: 200 });
+    });
+    await this.page.route("**/api/v1/staff/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname.replace("/api/v1/staff", "");
+      const [status, json] = this.answer(`${request.method()} ${path}`, request.postDataJSON());
+      return route.fulfill(json ? { status, json } : { status });
+    });
+    await this.page.goto("/admin");
+  }
+
+  private answer(route: string, body: Record<string, unknown>): [number, object?] {
+    if (route === "GET /session") {
+      const permissions = ["view_house", "schedule_shows", "manage_recordings"];
+      return [200, { username: "lan", role: "manager", permissions }];
+    }
+    if (route === "GET /shows") return [200, { serverTimeMilliseconds: Date.now(), shows: [] }];
+    if (route === "GET /programmes") return [200, { programmes: this.programmes }];
+    if (route === "GET /recordings") {
+      return [200, { recordings: this.recordings, usedBytes: GIGABYTE, limitBytes: 8 * GIGABYTE, maximumBytes: GIGABYTE }];
+    }
+    if (body) this.bodies.push(body);
+    const [recording] = this.recordings;
+    if (route === "POST /recordings") {
+      const begun = recordingOf({ title: String(body.title), status: "uploading", sizeBytes: Number(body.sizeBytes) });
+      this.recordings = [begun];
+      return [201, begun];
+    }
+    if (route.endsWith("/upload-parts") && recording) return [200, { parts: this.missingParts(recording.sizeBytes) }];
+    if (route.endsWith("/completion") && recording) {
+      if (this.missingParts(recording.sizeBytes).length > 0) return [409, { code: "upload_incomplete" }];
+      recording.status = "processing";
+      return [200, recording];
+    }
+    if (route.endsWith("/retry") && recording) {
+      Object.assign(recording, { status: "processing", canRetry: false, failureReason: undefined });
+      return [200, recording];
+    }
+    if (route.startsWith("DELETE /recordings/")) this.recordings = [];
+    if (route === "POST /programmes") {
+      this.programmes = [{ ...PROGRAMME, title: body.title }];
+      return [201, { programmeKey: PROGRAMME.programmeKey }];
+    }
+    if (route.startsWith("DELETE /programmes/")) this.programmes = [];
+    return [204];
+  }
+
+  private missingParts(sizeBytes: number) {
+    return Array.from({ length: Math.ceil(sizeBytes / PART_BYTES) }, (_, index) => ({
+      partNumber: index + 1,
+      offsetBytes: index * PART_BYTES,
+      sizeBytes: Math.min(PART_BYTES, sizeBytes - index * PART_BYTES),
+      url: `/ohlalalune-originals/song-1?partNumber=${index + 1}`,
+    })).filter(({ partNumber }) => !this.arrived.has(partNumber));
+  }
+}
+
+const recordingOf = (details: Partial<StoredRecording>): StoredRecording => ({
+  recordingId: "song-1",
+  title: "Khúc hát của An",
+  artist: "An",
+  status: "ready",
+  sizeBytes: 48_000_000,
+  canRetry: false,
+  isInUse: false,
+  createdAtMilliseconds: Date.now(),
+  ...details,
+});
+
+const PROGRAMME = {
+  programmeKey: "own-1",
+  title: "",
+  sceneryKeys: ["velvet_room"],
+  durationMilliseconds: 300_000,
+  songTitles: ["Khúc hát của An"],
+  canSellTickets: true,
+  isComposed: true,
+};
+
+const hasNoSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+/** Several megabytes and a lost connection: a busy machine needs a while. */
+const UPLOAD_LIMIT = 20_000;
+
+test("a song is uploaded over a bad connection", async ({ page }) => {
+  const archive = new PretendedArchive(page);
+  archive.lostParts = 1;
+  await archive.open();
+  await page.getByRole("tab", { name: "Bản thu" }).click();
+  await page.getByLabel("File video hoặc âm thanh").setInputFiles({
+    name: "khuc-hat.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.alloc(PART_BYTES + 5),
+  });
+  await expect(page.getByLabel("Tên bài")).toHaveValue("khuc-hat");
+  await page.getByLabel("Tên bài").fill("Khúc hát của An");
+  await page.getByLabel("Người trình bày").fill("An");
+  await page.getByLabel("Vì sao được dùng bản này").fill("Tự hát");
+  await page.getByRole("button", { name: "Tải lên" }).click();
+  expect(archive.bodies).toEqual([]); // the right has to be confirmed first
+  await page.getByLabel("Tôi có quyền", { exact: false }).check();
+  await page.getByRole("button", { name: "Tải lên" }).click();
+
+  const slip = page.getByRole("article", { name: "Khúc hát của An" });
+  await expect(slip.getByText("Đang xử lý")).toBeVisible({ timeout: UPLOAD_LIMIT });
+  expect([...archive.arrived].sort()).toEqual([1, 2]);
+  expect(archive.bodies[0]).toEqual({
+    title: "Khúc hát của An",
+    artist: "An",
+    rightsNote: "Tự hát",
+    hasRights: true,
+    sizeBytes: PART_BYTES + 5,
+  });
+  expect(await hasNoSidewaysScroll(page)).toBe(true);
+
+  Object.assign(archive.recordings[0] ?? {}, { status: "failed", failureReason: "broken", canRetry: true });
+  await expect(slip.getByText("Không đọc được file.", { exact: false })).toBeVisible();
+  await slip.getByRole("button", { name: "Thử lại" }).click();
+  await expect(slip.getByText("Đang xử lý")).toBeVisible();
+  await slip.getByRole("button", { name: "Xóa" }).click();
+  await slip.getByRole("button", { name: "Bấm lần nữa để xóa hẳn" }).click({ delay: 600 });
+  await expect(page.getByText("Kho còn trống.", { exact: false })).toBeVisible();
+});
+
+test("no tab lies on top of another", async ({ page }) => {
+  await new PretendedArchive(page).open();
+  const tabs = await page.getByRole("tab").all();
+  const boxes = await Promise.all(tabs.map((tab) => tab.evaluate((element) => element.scrollWidth <= element.clientWidth)));
+  expect(boxes).toEqual(tabs.map(() => true));
+});
+
+test("an upload is continued after the page was closed", async ({ page }) => {
+  const archive = new PretendedArchive(page);
+  archive.recordings = [recordingOf({ status: "uploading", sizeBytes: PART_BYTES + 5 })];
+  archive.arrived.add(1);
+  await archive.open();
+  await page.getByRole("tab", { name: "Bản thu" }).click();
+  const resume = page.getByLabel("Chưa tải xong.", { exact: false });
+  await resume.setInputFiles({ name: "other.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(3) });
+  await expect(page.getByText("Không phải file cũ", { exact: false })).toBeVisible();
+  await resume.setInputFiles({ name: "khuc-hat.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(PART_BYTES + 5) });
+  await expect(page.getByText("Đang xử lý")).toBeVisible();
+});
+
+test("an evening is put together", async ({ page }) => {
+  const archive = new PretendedArchive(page);
+  archive.recordings = [recordingOf({ kind: "video", durationMilliseconds: 180_000 })];
+  await archive.open();
+  await page.getByRole("tab", { name: "Soạn chương trình" }).click();
+  await expect(page.getByRole("button", { name: "Lưu chương trình" })).toBeDisabled();
+  await page.getByLabel("Tên đêm diễn").fill("Đêm của An");
+  await page.getByLabel("Hầm jazz").check();
+  await page.getByLabel("Lời chào mở màn").fill("Chào bạn");
+  await page.getByLabel("Thêm bài").selectOption("late_ballad");
+  await page.getByRole("button", { name: "Thêm", exact: true }).click();
+  await page.getByLabel("Thêm bài").selectOption("song-1");
+  await page.getByRole("button", { name: "Thêm", exact: true }).click();
+  await page.getByRole("button", { name: "Đưa “Khúc hát của An” lên trước" }).click();
+  await page.getByLabel("Cách trình chiếu").selectOption("blended_video");
+  await page.getByLabel("Lời dẫn trước bài kế tiếp").fill("Tiếp theo, ban nhạc nhà");
+  await page.getByRole("combobox", { name: /^Ca sĩ/ }).selectOption("man");
+  expect(await hasNoSidewaysScroll(page)).toBe(true);
+  // Looking something up in another tab does not cost the evening.
+  await page.getByRole("tab", { name: "Bản thu" }).click();
+  await page.getByRole("tab", { name: "Soạn chương trình" }).click();
+  await page.getByRole("button", { name: "Lưu 2 bài, 4:30" }).click();
+  await expect(page.getByText("Đã lưu.", { exact: false })).toBeVisible();
+  expect(archive.bodies[0]).toEqual({
+    title: "Đêm của An",
+    sceneryKeys: ["velvet_room", "jazz_cellar"],
+    openingCaption: "Chào bạn",
+    closingCaption: "",
+    songs: [
+      { recordingId: "song-1", mood: "warm", stagingMode: "blended_video", captionAfter: "Tiếp theo, ban nhạc nhà" },
+      { arrangementKey: "late_ballad", title: "Khúc ballad khuya", artist: "Ban nhạc nhà", mood: "warm", singer: "man" },
+    ],
+  });
+
+  const slip = page.getByRole("article", { name: "Đêm của An" });
+  await slip.getByRole("button", { name: "Xóa chương trình" }).click();
+  await slip.getByRole("button", { name: "Bấm lần nữa để xóa" }).click({ delay: 600 });
+  await expect(page.getByText("Chưa có chương trình nào tự soạn.")).toBeVisible();
+});

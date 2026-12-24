@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/kafka/media-command.v1.schema.json",
+  "title": "MediaCommandMessage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messageId",
+    "schemaVersion",
+    "occurredAtMilliseconds",
+    "data"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recordingId",
+        "originalKey",
+        "expiresAtMilliseconds"
+      ],
+      "properties": {
+        "recordingId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "originalKey": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the uploaded file is, in the bucket of originals."
+        },
+        "expiresAtMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "By then the sender has given up, and the work need not be done any more."
+        }
+      }
+    }
+  }
+}

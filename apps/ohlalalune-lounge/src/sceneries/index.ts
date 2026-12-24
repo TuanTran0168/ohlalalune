@@ -20,6 +20,8 @@ const SCENERY_MODULES: Record<SceneryKey, Scenery> = {
   jazz_cellar: jazzCellar,
 };
 
+export const SCENERY_KEYS = Object.keys(SCENERY_MODULES) as SceneryKey[];
+
 export const findScenery = (key: SceneryKey): Scenery => SCENERY_MODULES[key];
 
 export const isOutdoor = (key: SceneryKey): boolean => SCENERIES.some((scenery) => scenery.key === key && scenery.isOutdoor);

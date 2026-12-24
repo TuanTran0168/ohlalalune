@@ -10,6 +10,8 @@ always on top; the requirements and the system design say why.
 | Fixes from the three code reviews: Realtime | Done | `feat/repo/foundation` |
 | Fixes from the three code reviews: Lounge | Done | `feat/repo/foundation` |
 | A male singer | In review, [pull request 2](https://github.com/TuanTran0168/ohlalalune/pull/2) | `feat/repo/male-singer` |
-| Tickets paid with points, and the admin area: design | Done | `feat/repo/box-office` |
-| Tickets paid with points: backend, wallet service, saga | Done | `feat/repo/box-office` |
-| Tickets paid with points: ticket desk, `/wallet` and `/admin` | Done | `feat/repo/box-office` |
+| Tickets paid with points: wallet service, saga, ticket desk, `/admin` | In review, [pull request 3](https://github.com/TuanTran0168/ohlalalune/pull/3) | `feat/repo/box-office` |
+| Uploaded recordings: [design](../architecture/recordings-design.md) | Done | `feat/repo/recordings` |
+| Uploaded recordings: contracts, object store, media service | Done | `feat/repo/recordings` |
+| Uploaded recordings: Director, programme composer, `/admin` | Done | `feat/repo/recordings` |
+| [Running for free](../architecture/free-deployment.md): research and decision | Done | `feat/repo/recordings` |

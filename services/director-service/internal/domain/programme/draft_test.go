@@ -1,0 +1,85 @@
+package programme
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/recording"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/scene"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+)
+
+func ready(kind recording.Kind, key string) recording.Recording {
+	return recording.Recording{ID: key, Title: "Title of " + key, Artist: "Artist", RightsNote: "My own voice", Status: recording.Ready,
+		Published: recording.Published{Kind: kind, Duration: 3 * time.Minute, PlayableKey: key + ".file", VoiceTrackKey: key + ".json"}}
+}
+
+func draft() Draft {
+	return Draft{Title: "An evening", SceneryKeys: []string{"velvet_room"}, OpeningCaption: "Welcome", ClosingCaption: "Good night", Songs: []DraftSong{
+		{RecordingID: "film", Mood: scene.MoodDreamy, StagingMode: show.StagingBlendedVideo, CaptionAfter: "Next, a song"},
+		{RecordingID: "song", Mood: scene.MoodWarm, Singer: show.SingerMan},
+		{ArrangementKey: "rain_waltz", Title: "Waltz", Artist: "The house band", Mood: scene.MoodMelancholy},
+		{RecordingID: "film", Mood: scene.MoodLively},
+	}}
+}
+
+var archive = map[string]recording.Recording{
+	"film": ready(recording.Video, "film"), "song": ready(recording.Audio, "song"), "raw": {ID: "raw", Status: recording.Processing},
+}
+
+func TestADraftBecomesAWholeEvening(t *testing.T) {
+	plan, err := draft().Plan(7, archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	timeline, _, err := Compile(plan, counter())
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds, captions := []show.SegmentKind{}, []string{}
+	for _, segment := range timeline.Segments {
+		kinds = append(kinds, segment.Kind)
+		if segment.Caption != "" {
+			captions = append(captions, segment.Caption)
+		}
+	}
+	song, pause := show.SegmentSong, show.SegmentInterlude
+	if want := []show.SegmentKind{show.SegmentBlackout, show.SegmentWalkOn, song, pause, song, pause, song, pause, song, show.SegmentFinale}; !slices.Equal(kinds, want) {
+		t.Errorf("%v", kinds)
+	}
+	if !slices.Equal(captions, []string{"Welcome", "Next, a song", "Good night"}) {
+		t.Errorf("%q", captions)
+	}
+	film := timeline.Performances[timeline.Segments[2].PerformanceID]
+	if film.Title != "Title of film" || film.Source.URL != "/media/film.file" || film.Source.VoiceTrackURL != "/media/film.json" || film.RightsNote == "" {
+		t.Errorf("%+v", film)
+	}
+	if staging := timeline.Segments[2].StagingMode; staging != show.StagingBlendedVideo {
+		t.Errorf("staged as %s", staging)
+	}
+	if !slices.Equal(plan.RecordingIDs, []string{"film", "song"}) {
+		t.Errorf("uses %v", plan.RecordingIDs)
+	}
+}
+
+func TestDraftsThatCannotBePerformed(t *testing.T) {
+	for name, spoil := range map[string]func(*Draft){
+		"no title":              func(draft *Draft) { draft.Title = " " },
+		"no songs":              func(draft *Draft) { draft.Songs = nil },
+		"too many songs":        func(draft *Draft) { draft.Songs = make([]DraftSong, maximumSongs+1) },
+		"a speech":              func(draft *Draft) { draft.OpeningCaption = strings.Repeat("ạ", longestCaption+1) },
+		"an unknown recording":  func(draft *Draft) { draft.Songs[0].RecordingID = "lost" },
+		"one that is not ready": func(draft *Draft) { draft.Songs[0].RecordingID = "raw" },
+		"neither of both":       func(draft *Draft) { draft.Songs[2].ArrangementKey = "" },
+		"both":                  func(draft *Draft) { draft.Songs[2].RecordingID = "song" },
+	} {
+		spoiled := draft()
+		spoil(&spoiled)
+		if _, err := spoiled.Plan(7, archive); !errors.Is(err, ErrInvalidDraft) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}

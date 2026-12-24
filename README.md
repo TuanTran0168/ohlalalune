@@ -7,7 +7,8 @@ Everybody in the room hears the same moment of the same song.
 ![Six sceneries](docs/images/sceneries.jpg)
 
 Every show has its own scenery, weather and costumes. Songs come from the
-YouTube player, licensed recordings, or a small band synthesized in the browser.
+YouTube player, recordings the house uploads, or a small band synthesized in the
+browser.
 Guests can clap, cheer, light their phones, throw flowers, raise a glass, share
 a table with friends, chat, talk by voice, and ask for a song.
 
@@ -28,13 +29,16 @@ flowchart TB
   kafka <-->|"charge, refund,<br/>and the answers"| wallet["Wallet × N<br/>Go"]
   wallet <--> ledger[("Its own database<br/>a ledger of points")]
   realtime <-->|"gestures,<br/>who is online"| redis[("Redis<br/>the passing moment")]
+  kafka <-->|"uploads to prepare,<br/>and the results"| media["Media × N<br/>Go, ffmpeg"]
+  media <--> store[("Object store, S3<br/>recordings")]
+  proxy <-->|"uploads, recordings"| store
 ```
 
 The Director also keeps its rate limits in Redis, and opens and closes the voice
 rooms in LiveKit.
 
 **The server directs, it does not stream.** Picture and sound go straight from
-YouTube to the browser. The backend decides what is on stage right now, and
+YouTube or the object store to the browser. The backend decides what is on stage right now, and
 tells every browser.
 
 ### Who does what
@@ -45,6 +49,8 @@ tells every browser.
 | **Director** (Go) | Programmes, tables, invitations, song requests, tickets, the office of the staff, moderation. The only one that touches the main database | The show goes on; nobody can change it or choose a seat until it is back |
 | **Realtime** (Rust) | Holds the WebSockets, computes every stage cue, corrects each guest's playback, merges gestures, delivers chat | Guests reconnect to another instance; the music does not stop |
 | **Wallet** (Go) | Keeps the points of the guests and carries out every command exactly once. Speaks only through Kafka | Orders wait and are finished later; nobody loses a point or a place |
+| **Media** (Go, ffmpeg) | Checks uploaded recordings, converts them for every browser, makes them equally loud, measures the voice for the drawn singer. Keeps nothing | New recordings wait; no show notices |
+| **Object store** (SeaweedFS, S3) | Recordings. Browsers upload and play directly, the services only sign and take notes | The house band plays instead |
 | **PostgreSQL** | The single source of truth | Like losing the Director |
 | **Kafka** | Brings the latest state of every show to all Realtime instances, and events back to the Director. Compacted topics: a new instance reads the log and knows everything | Changes wait in the database until it is back |
 | **Redis** | Gestures and presence shared between Realtime instances. Nothing in it needs saving | People see only the gestures of guests on their own instance |
@@ -120,6 +126,28 @@ Points are not money: they are given away and cannot be bought or changed back.
 The details, with everything that can go wrong, are in the
 [box office design](agent-system/plans/architecture/box-office-design.md).
 
+**A manager uploads a video.** The file never passes through the Director, and
+converting it never slows down a show.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant D as Director
+  participant S as Object store
+  participant M as Media
+  B->>D: may I upload 300 MB?
+  D-->>B: signed addresses for the parts that are missing
+  B->>S: three parts at a time. After a lost connection only what is missing
+  B->>D: done
+  D->>S: is everything there? put it together
+  D->>M: prepare it, through the outbox and Kafka
+  M->>S: read the original, write what will be played
+  M->>D: ready, 3 minutes 42, through Kafka
+```
+
+The reasons, and why the files are not in a database, are in the
+[recordings design](agent-system/plans/architecture/recordings-design.md).
+
 ### Inside a service
 
 All services are built the same way, and machines check it: one crate per layer
@@ -175,8 +203,8 @@ docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager import-prog
 
 ### The office of the staff
 
-Shows are scheduled, tickets sold and vouchers made on
-<http://localhost:42300/admin>. Accounts are created on the server; the password
+Recordings are uploaded, evenings composed and scheduled, tickets sold and
+vouchers made on <http://localhost:42300/admin>. Accounts are created on the server; the password
 is shown once:
 
 ```sh
@@ -190,7 +218,7 @@ Only programmes without YouTube videos can sell tickets, such as
 |---|---|
 | `check` | Types, lint and tests that need neither Docker nor a browser |
 | `test` | The above, the Rust service, and the lounge in a real browser |
-| `test-stack` | Whole evenings on the running stack, one of them with tickets |
+| `test-stack` | Whole evenings on the running stack, one with tickets and one with an uploaded video |
 | `chaos-director` | Breaks the stack during a show |
 | `chaos-box-office` | Kills services while a crowd buys tickets, then counts every point |
 | `load-test` | 5,000 guests |
@@ -204,10 +232,11 @@ Only programmes without YouTube videos can sell tickets, such as
 | [`apps/ohlalalune-lounge`](apps/ohlalalune-lounge) | What guests see and hear |
 | [`services/director-service`](services/director-service) | Go service |
 | [`services/wallet-service`](services/wallet-service) | Go service |
+| [`services/media-service`](services/media-service) | Go service with ffmpeg |
 | [`services/realtime-service`](services/realtime-service) | Rust service |
 | [`contracts`](contracts/README.md) | Everything that crosses a process boundary |
 | [`shared`](shared) | Technical parts without business rules |
-| [`infra`](infra/README.md) | PostgreSQL, Redis, Kafka, LiveKit, proxy, Grafana: one folder each |
+| [`infra`](infra/README.md) | PostgreSQL, Redis, Kafka, object store, LiveKit, proxy, Grafana: one folder each |
 | [`programmes`](programmes) | Evenings, as YAML |
 | [`agent-system/plans`](agent-system/plans) | [Requirements](agent-system/plans/product/product-requirements.md) and [system design](agent-system/plans/architecture/system-design.md), in Vietnamese; [progress](agent-system/plans/progress/README.md) |
 | [`demos/tea-room-show`](demos/tea-room-show) | The demo this grew from |

@@ -10,6 +10,8 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/moderation"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/points"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/recording"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/songrequest"
@@ -69,6 +71,17 @@ var problems = []problem{
 	{application.ErrVoucherInvalid, http.StatusNotFound, "voucher_invalid"},
 	{application.ErrVoucherUsed, http.StatusConflict, "voucher_used"},
 	{points.ErrInvalidVoucher, http.StatusBadRequest, "invalid_voucher_terms"},
+	{recording.ErrNotFound, http.StatusNotFound, "recording_not_found"},
+	{recording.ErrInvalidDetails, http.StatusBadRequest, "invalid_recording"},
+	{recording.ErrRightsMissing, http.StatusBadRequest, "rights_missing"},
+	{recording.ErrUploadOver, http.StatusConflict, "upload_over"},
+	{recording.ErrUploadIncomplete, http.StatusConflict, "upload_incomplete"},
+	{recording.ErrCannotRetry, http.StatusConflict, "cannot_retry"},
+	{recording.ErrInUse, http.StatusConflict, "recording_in_use"},
+	{recording.ErrNotReady, http.StatusConflict, "recording_not_ready"},
+	{recording.ErrStorageFull, http.StatusConflict, "storage_full"},
+	{programme.ErrInvalidDraft, http.StatusBadRequest, "invalid_programme"},
+	{application.ErrTooManyProgrammes, http.StatusConflict, "too_many_programmes"},
 	{application.ErrProgrammeNotFound, http.StatusNotFound, "programme_not_found"},
 	{application.ErrInvalidStart, http.StatusBadRequest, "invalid_start"},
 	{application.ErrWrongLogin, http.StatusUnauthorized, "wrong_login"},

@@ -270,7 +270,78 @@ paths:
       summary: Programmes that can be scheduled
       security: [{ staffSession: [] }]
       responses:
-        "200": { description: Programmes, content: { application/json: { schema: { type: object, required: [programmes], properties: { programmes: { type: array, items: { type: object, required: [programmeKey, title, sceneryKeys, durationMilliseconds, songTitles, canSellTickets], properties: { programmeKey: { type: string }, title: { type: string }, sceneryKeys: { type: array, items: { type: string } }, durationMilliseconds: { type: integer }, songTitles: { type: array, items: { type: string } }, canSellTickets: { type: boolean } } } } } } } } }
+        "200": { description: Programmes, content: { application/json: { schema: { type: object, required: [programmes], properties: { programmes: { type: array, items: { type: object, required: [programmeKey, title, sceneryKeys, durationMilliseconds, songTitles, canSellTickets], properties: { programmeKey: { type: string }, title: { type: string }, sceneryKeys: { type: array, items: { type: string } }, durationMilliseconds: { type: integer }, songTitles: { type: array, items: { type: string } }, canSellTickets: { type: boolean }, isComposed: { type: boolean, description: Put together by the staff and may be removed } } } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: composeProgramme
+      summary: Put an evening together
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProgrammeDraft" } } } }
+      responses:
+        "201": { description: The programme, content: { application/json: { schema: { type: object, required: [programmeKey], properties: { programmeKey: { type: string } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/programmes/{programmeKey}:
+    parameters: [{ $ref: "#/components/parameters/programmeKey" }]
+    delete:
+      operationId: removeProgramme
+      summary: Remove a programme that was put together here
+      security: [{ staffSession: [] }]
+      responses:
+        "204": { description: Removed; shows that are scheduled already stay }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/recordings:
+    get:
+      operationId: listRecordings
+      summary: Uploaded songs, newest first
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Recordings, content: { application/json: { schema: { type: object, required: [recordings, usedBytes, limitBytes, maximumBytes], properties: { recordings: { type: array, items: { $ref: "#/components/schemas/Recording" } }, usedBytes: { type: integer }, limitBytes: { type: integer }, maximumBytes: { type: integer, description: The largest file that can be uploaded } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: beginRecording
+      summary: Announce a file that will be uploaded
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [title, artist, rightsNote, hasRights, sizeBytes], properties: { title: { type: string, minLength: 1, maxLength: 120 }, artist: { type: string, minLength: 1, maxLength: 120 }, rightsNote: { type: string, minLength: 1, maxLength: 300 }, hasRights: { const: true, description: The person confirms that the song may be used here }, sizeBytes: { type: integer, minimum: 1 } } } } } }
+      responses:
+        "201": { description: The recording, content: { application/json: { schema: { $ref: "#/components/schemas/Recording" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/recordings/{recordingId}:
+    parameters: [{ $ref: "#/components/parameters/recordingId" }]
+    delete:
+      operationId: removeRecording
+      summary: Remove a recording that no programme uses
+      security: [{ staffSession: [] }]
+      responses:
+        "204": { description: Removed }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/recordings/{recordingId}/upload-parts:
+    parameters: [{ $ref: "#/components/parameters/recordingId" }]
+    post:
+      operationId: signUploadParts
+      summary: Addresses for the parts that have not arrived
+      description: Ask again after a lost connection. Each address works for one part and for one hour.
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Parts, content: { application/json: { schema: { type: object, required: [parts], properties: { parts: { type: array, items: { type: object, required: [partNumber, offsetBytes, sizeBytes, url], properties: { partNumber: { type: integer, minimum: 1 }, offsetBytes: { type: integer }, sizeBytes: { type: integer }, url: { type: string, description: Send exactly these bytes here with PUT and without cookies } } } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/recordings/{recordingId}/completion:
+    parameters: [{ $ref: "#/components/parameters/recordingId" }]
+    post:
+      operationId: completeUpload
+      summary: Everything is uploaded
+      description: Answers `upload_incomplete` when parts are missing. Repeating it is harmless.
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: The recording, content: { application/json: { schema: { $ref: "#/components/schemas/Recording" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/recordings/{recordingId}/retry:
+    parameters: [{ $ref: "#/components/parameters/recordingId" }]
+    post:
+      operationId: retryRecording
+      summary: Prepare the same file once more
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: The recording, content: { application/json: { schema: { $ref: "#/components/schemas/Recording" } } } }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/vouchers:
     get:
@@ -294,7 +365,7 @@ paths:
       summary: What the staff did, newest first
       security: [{ staffSession: [] }]
       responses:
-        "200": { description: Actions, content: { application/json: { schema: { type: object, required: [actions], properties: { actions: { type: array, items: { type: object, required: [username, action, subject, details, createdAtMilliseconds], properties: { username: { type: string }, action: { enum: [show_scheduled, ticket_sale_changed, show_cancelled, voucher_created] }, subject: { type: string }, details: { type: object }, createdAtMilliseconds: { type: integer } } } } } } } } }
+        "200": { description: Actions, content: { application/json: { schema: { type: object, required: [actions], properties: { actions: { type: array, items: { type: object, required: [username, action, subject, details, createdAtMilliseconds], properties: { username: { type: string }, action: { enum: [show_scheduled, ticket_sale_changed, show_cancelled, voucher_created, recording_uploaded, recording_retried, recording_removed, programme_composed, programme_removed] }, subject: { type: string }, details: { type: object }, createdAtMilliseconds: { type: integer } } } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/backstage:
     get:
@@ -312,6 +383,8 @@ components:
     showId: { name: showId, in: path, required: true, schema: { type: string } }
     tableId: { name: tableId, in: path, required: true, schema: { type: string } }
     orderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    recordingId: { name: recordingId, in: path, required: true, schema: { type: string } }
+    programmeKey: { name: programmeKey, in: path, required: true, schema: { type: string } }
     guestId: { name: guestId, in: path, required: true, schema: { type: string } }
   requestBodies:
     GuestSession:
@@ -357,7 +430,7 @@ components:
     StaffMember:
       type: object
       required: [username, role, permissions]
-      properties: { username: { type: string }, role: { enum: [manager, usher] }, permissions: { type: array, items: { enum: [view_house, schedule_shows, sell_tickets, cancel_shows, create_vouchers] } } }
+      properties: { username: { type: string }, role: { enum: [manager, usher] }, permissions: { type: array, items: { enum: [view_house, schedule_shows, sell_tickets, cancel_shows, create_vouchers, manage_recordings] } } }
     SaleTerms:
       type: object
       required: [pricePoints, capacity, isOpen]
@@ -370,6 +443,24 @@ components:
       type: object
       required: [code, points, maximumUses, used, expiresAtMilliseconds]
       properties: { code: { type: string }, points: { type: integer }, maximumUses: { type: integer }, used: { type: integer }, expiresAtMilliseconds: { type: integer } }
+    Recording:
+      type: object
+      required: [recordingId, title, artist, status, sizeBytes, canRetry, isInUse, createdAtMilliseconds]
+      properties: { recordingId: { type: string }, title: { type: string }, artist: { type: string }, status: { enum: [uploading, processing, ready, failed] }, sizeBytes: { type: integer }, canRetry: { type: boolean }, isInUse: { type: boolean }, createdAtMilliseconds: { type: integer }, failureReason: { enum: [missing, not_media, no_sound, too_short, too_long, broken, timed_out] }, kind: { enum: [audio, video] }, durationMilliseconds: { type: integer }, playableUrl: { type: string } }
+    ProgrammeDraft:
+      type: object
+      required: [title, sceneryKeys, songs]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        sceneryKeys: { type: array, minItems: 1, items: { type: string } }
+        openingCaption: { type: string, maxLength: 160 }
+        closingCaption: { type: string, maxLength: 160 }
+        songs:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: Each song names either a recording or an arrangement of the house band.
+          items: { type: object, required: [mood], properties: { recordingId: { type: string }, arrangementKey: { enum: [rain_waltz, moon_bolero, late_ballad] }, title: { type: string, maxLength: 120, description: For an arrangement; a recording has its own }, artist: { type: string, maxLength: 120 }, singer: { enum: [woman, man] }, mood: { enum: [warm, melancholy, dreamy, lively] }, stagingMode: { enum: [big_screen, singer_beside_screen, singer_solo, blended_video] }, captionAfter: { type: string, maxLength: 160 } } }
     Backstage:
       type: object
       required: [measuredAtMilliseconds, directorInstance, isRealtimeKnown, outboxBacklog, oldestUnsentMilliseconds, databaseLatencyMilliseconds, shows, realtimeServers]
