@@ -13,26 +13,100 @@ Everybody in the room hears the same moment of the same song.
 
 ## Architecture
 
-![The lounge reaches the Director and Realtime through one proxy. The services speak to each other only through Kafka, and each has its own storage](docs/images/architecture.svg)
+![Five layers. App: the guest lounge and the staff office. Entry: Caddy. Service: Director, Realtime, Wallet, Media and LiveKit. Message: Kafka. Database: one storage for each service](docs/images/architecture.svg)
 
-| Part | Its job | Built with |
-|---|---|---|
-| [Lounge](apps/ohlalalune-lounge/README.md) | What guests see and hear | Next.js, Canvas 2D |
-| [Director](services/director-service/README.md) | Decides what happens: shows, tables, tickets, the office | Go, PostgreSQL |
-| [Realtime](services/realtime-service/README.md) | Tells every guest at the same moment | Rust, Tokio, Redis |
-| [Wallet](services/wallet-service/README.md) | Moves points, each order exactly once | Go, PostgreSQL |
-| [Media](services/media-service/README.md) | Makes uploaded recordings playable everywhere | Go, ffmpeg |
+Solid lines are calls and messages, dashed lines are a service and its own storage.
+Two lines are left out: the Director keeps its rate limits in Redis, and signs
+uploads so that browsers send files straight to the object store.
 
-Four ideas hold it together:
+| Layer | Part | Its job | If it dies |
+|---|---|---|---|
+| **App** | [Lounge and office](apps/ohlalalune-lounge/README.md), Next.js | Draws, plays and reports. Decides nothing | Only that guest is affected |
+| **Entry** | [Caddy](infra/README.md) | One address, so cookies stay first-party | Nobody gets in |
+| **Service** | [Director](services/director-service/README.md), Go | Decides: shows, tables, tickets, the office | The show goes on, nothing can be changed |
+| | [Realtime](services/realtime-service/README.md), Rust | Tells every guest at the same moment | Guests move to another instance, the music plays on |
+| | [Wallet](services/wallet-service/README.md), Go | Moves points, each order exactly once | Orders wait and are finished later |
+| | [Media](services/media-service/README.md), Go, ffmpeg | Makes recordings playable everywhere | New recordings wait |
+| **Message** | Kafka | Carries state and events between services | Changes wait in the database |
+| **Database** | PostgreSQL × 2, Redis, S3 | Each service has its own, nobody reads the tables of another | Its service waits |
 
-1. **The server directs, it does not stream.** Sound and picture go straight from
-   YouTube or the object store to the browser. The backend only says what is on stage now.
-2. **State, not differences.** A Kafka message holds the whole timeline of a show, and the
-   highest revision wins. Lost, late or repeated messages do no harm.
-3. **A change and its message are one transaction** (outbox). Where two databases take part,
-   as with tickets, a [saga](services/wallet-service/README.md#buying-a-ticket) takes over.
-4. **Dependencies point inwards:** `bootstrap → adapters → application → domain`, in every
-   service. Linters fail the build otherwise.
+Inside, every service has the same four layers, and linters fail the build when
+a dependency points outwards:
+
+```mermaid
+flowchart LR
+  bootstrap["<b>bootstrap</b><br/>starts and connects"] --> adapters["<b>adapters</b><br/>HTTP, WebSocket,<br/>SQL, Kafka, Redis"] --> application["<b>application</b><br/>use cases, and the<br/>ports they need"] --> domain["<b>domain</b><br/>rules only,<br/>no input or output"]
+```
+
+## How it works
+
+**The server directs, it does not stream.** Sound and picture go straight from
+YouTube or the object store to the browser. The backend only says what is on
+stage now, and everybody follows the same clock.
+
+**1. A song is changed, and the whole room follows.** The change and its message
+are one transaction (outbox), so neither exists without the other. The message
+holds the whole timeline and the highest revision wins: lost, late or repeated
+messages do no harm.
+
+```mermaid
+sequenceDiagram
+  participant D as Director
+  participant P as PostgreSQL
+  participant K as Kafka
+  participant R as Realtime × N
+  participant B as Every browser
+  D->>P: new timeline + message, one transaction
+  D->>K: the whole timeline, revision 8
+  K->>R: the whole timeline, revision 8
+  R->>R: compute the cue from the timeline and the clock
+  R->>B: what plays now, what comes next, the lights
+  B->>R: where my song is
+  R->>B: you are 2 seconds behind, jump here
+```
+
+**2. Thousands clap at once.** Each instance counts its own guests and sends the
+others four small messages a second, however many hands there are.
+
+```mermaid
+sequenceDiagram
+  participant B as Guests here
+  participant R1 as Realtime 1
+  participant X as Redis
+  participant R2 as Realtime 2
+  participant O as Guests there
+  B->>R1: clap, clap, clap
+  R1->>R1: count for 250 ms
+  R1->>X: one message with the sum
+  X->>R2: the same message
+  R2->>O: how loud, how many lights, how many flowers
+```
+
+**3. A ticket is bought.** The place and the points live in two databases, so no
+transaction covers both. A saga does: every step is saved, and can be repeated or
+taken back.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant D as Director
+  participant K as Kafka
+  participant W as Wallet
+  B->>D: buy, with an order number the browser chose
+  D->>D: hold a place + "charge", one transaction
+  D->>K: charge this order
+  K->>W: charge this order
+  W->>W: ledger + answer, one transaction
+  W->>K: paid, or not enough points
+  K->>D: paid, or not enough points
+  D->>D: issue the ticket, or free the place
+  Note over D,W: No answer in time: the place is freed, and a late payment is paid back
+```
+
+More of the same: [uploading a recording](services/media-service/README.md),
+[everything that can go wrong with a ticket](services/wallet-service/README.md#buying-a-ticket),
+and the [system design](agent-system/plans/architecture/system-design.md) with the
+reasons (Vietnamese).
 
 ## Measured
 
