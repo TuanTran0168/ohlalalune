@@ -1,11 +1,12 @@
-# Compiled once and shared by both instances.
+# Compiled once and shared by both instances. The old program is replaced, not
+# overwritten, because a running program cannot be.
 services:
   realtime-build: &realtime
     image: ohlalalune-local-realtime-toolchain
     build:
       context: .
       dockerfile: Dockerfile.local
-    command: ["sh", "-ec", "cargo build --release --locked && cp /cargo-target/release/realtime-service /programs/"]
+    command: ["sh", "-ec", "cargo build --release --locked && cp --remove-destination /cargo-target/release/realtime-service /programs/"]
     volumes: &realtime-volumes
       - ../..:/workspace
       - cargo-registry:/usr/local/cargo/registry
@@ -24,7 +25,7 @@ services:
       RUST_LOG: ${RUST_LOG}
     ulimits: { nofile: 65536 }
     restart: unless-stopped
-    stop_grace_period: 20s
+    stop_grace_period: 25s
     healthcheck:
       # The image has neither curl nor wget; bash can open a socket itself.
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9090 && printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 204 ' <&3"]

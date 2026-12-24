@@ -35,7 +35,7 @@ impl Operations {
 
 /// Redis is not asked: without it the room is quieter, but it is still a room.
 async fn is_ready(State(operations): State<Operations>) -> StatusCode {
-    if operations.reader.is_caught_up() && operations.live.is_accepting() {
+    if operations.reader.is_caught_up() && operations.live.is_ready() {
         StatusCode::NO_CONTENT
     } else {
         StatusCode::SERVICE_UNAVAILABLE

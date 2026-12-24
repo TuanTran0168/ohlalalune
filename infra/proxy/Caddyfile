@@ -23,7 +23,9 @@
 		reverse_proxy realtime-1:8081 realtime-2:8081 {
 			lb_policy least_conn
 			lb_try_duration 3s
+			# An instance that is closing or full answers 503: try another one.
 			fail_duration 2s
+			unhealthy_status 503
 			health_uri /readyz
 			health_port 9090
 			health_interval 2s

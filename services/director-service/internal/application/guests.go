@@ -11,7 +11,9 @@ import (
 )
 
 var (
-	limitNewGuests  = RateLimit{Action: "new-guest", Count: 30, Per: time.Minute}
+	// Mobile carriers put many people behind one address, and before a show they
+	// all arrive together.
+	limitNewGuests  = RateLimit{Action: "new-guest", Count: 120, Per: time.Minute}
 	limitAdmissions = RateLimit{Action: "admission", Count: 20, Per: time.Minute}
 )
 

@@ -43,6 +43,7 @@ const CLOSE_GOING_AWAY: u16 = 1_001;
 pub struct LiveServer {
     lounge: Arc<Lounge>,
     verifier: Arc<dyn AdmissionVerifier>,
+    is_leaving: AtomicBool,
     is_draining: AtomicBool,
     strangers: AtomicUsize,
 }
@@ -52,9 +53,16 @@ impl LiveServer {
         Arc::new(Self {
             lounge,
             verifier,
+            is_leaving: AtomicBool::new(false),
             is_draining: AtomicBool::new(false),
             strangers: AtomicUsize::new(0),
         })
+    }
+
+    /// Reports "not ready" while still letting guests in, so the load balancer
+    /// has time to notice before anybody is turned away.
+    pub fn stop_advertising(&self) {
+        self.is_leaving.store(true, Relaxed);
     }
 
     /// Turns new guests away. Guests who are here stay until they leave.
@@ -69,7 +77,11 @@ impl LiveServer {
     }
 
     /// Whether the load balancer should send guests here.
-    pub fn is_accepting(&self) -> bool {
+    pub fn is_ready(&self) -> bool {
+        !self.is_leaving.load(Relaxed) && self.is_accepting()
+    }
+
+    fn is_accepting(&self) -> bool {
         !self.is_draining.load(Relaxed) && self.lounge.load.level() < LoadLevel::Full
     }
 }
@@ -163,7 +175,13 @@ async fn converse(server: &LiveServer, mut socket: WebSocket, mut session: Sessi
                     Some(Ok(Message::Binary(_))) => {
                         return refuse(server, &mut socket, ErrorKind::InvalidMessage).await;
                     }
-                    Some(Ok(Message::Close(_))) | None => return,
+                    Some(Ok(Message::Close(_))) => {
+                        // The library answers a goodbye while it waits for the next
+                        // message. Without the answer the browser keeps waiting.
+                        let _ = timeout(SEND_WITHIN, socket.recv()).await;
+                        return;
+                    }
+                    None => return,
                     Some(Err(error)) => {
                         tracing::debug!(%error, "a connection broke");
                         return refuse(server, &mut socket, ErrorKind::MessageTooLarge).await;

@@ -301,6 +301,14 @@ async fn two_instances_one_evening() {
     let (_, welcome) = Browser::enter(&third, &show_id, &binh).await;
     assert_eq!(welcome["table"]["tableNumber"], 7);
 
+    // A guest who says goodbye gets an answer, or a browser would keep waiting.
+    let (mut leaving, _) = Browser::enter(&two, &show_id, &binh).await;
+    leaving.0.send(Message::Close(None)).await.unwrap();
+    let answer = tokio::time::timeout(Duration::from_secs(2), leaving.0.next())
+        .await
+        .expect("no goodbye");
+    assert!(matches!(answer, Some(Ok(Message::Close(_)))), "{answer:?}");
+
     // The next revision, then the end: everything of this test is cleaned up.
     director
         .announce(TOPIC_SHOW_TIMELINE, &show_id, Some(&show(&show_id, 2)))

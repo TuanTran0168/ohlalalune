@@ -327,6 +327,8 @@ impl Journal for KafkaJournal {
         channel_id: &Identifier,
         entry: &ChatEntry,
     ) -> Result<(), JournalUnavailable> {
+        // One order per channel, and a crowded show spread over all partitions.
+        let key = format!("{show_id}:{channel_id}");
         let posted = ChatPosted {
             show_id: show_id.to_string(),
             channel_id: channel_id.to_string(),
@@ -334,7 +336,7 @@ impl Journal for KafkaJournal {
         };
         self.send(
             TOPIC_CHAT_MESSAGE,
-            show_id,
+            &key,
             serde_json::to_value(posted).map_err(|_| JournalUnavailable)?,
         )
     }

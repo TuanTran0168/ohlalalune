@@ -21,6 +21,8 @@ use crate::configuration::Configuration;
 
 mod configuration;
 
+/// Longer than the load balancer needs to notice that this instance is leaving.
+const TELL_THE_LOAD_BALANCER_FOR: Duration = Duration::from_secs(3);
 /// How long guests may take to leave after they were asked to.
 const EXTRA_TIME_TO_LEAVE: Duration = Duration::from_secs(3);
 const CHECK_WHO_IS_LEFT_EVERY: Duration = Duration::from_millis(100);
@@ -108,6 +110,8 @@ async fn serve(listener: TcpListener, router: Router) -> std::io::Result<()> {
 /// Waits for the signal to stop, then empties the room gently.
 async fn say_goodbye(lounge: &Arc<Lounge>, live: &LiveServer, within: Duration) {
     shutdown::requested_by_system().await;
+    live.stop_advertising();
+    tokio::time::sleep(TELL_THE_LOAD_BALANCER_FOR).await;
     tracing::info!(
         guests = lounge.statistics.connections.value(),
         "asking everybody to move to another instance"
