@@ -935,12 +935,12 @@ ohlalalune/
 │   ├── go/
 │   └── rust/
 ├── programmes/                      # chương trình diễn, YAML
-├── infra/                           # Caddy, Kafka, Postgres, Redis, LiveKit, Prometheus, Grafana
+├── infra/{postgres,redis,kafka,livekit,proxy,observability}/
 ├── tools/{chaos,load-test}/
 ├── demos/tea-room-show/             # demo gốc và BRIEF.md
 ├── agent-system/{rules,plans}/
 ├── docker-compose-local.yaml
-├── Makefile
+├── run.sh, run.cmd, Makefile        # mọi lệnh nằm trong run.sh
 ├── AGENTS.md
 └── CLAUDE.md
 ```

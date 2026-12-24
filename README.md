@@ -11,33 +11,104 @@ YouTube player, licensed recordings, or a small band synthesized in the browser.
 Guests can clap, cheer, light their phones, throw flowers, raise a glass, share
 a table with friends, chat, talk by voice, and ask for a song.
 
-## How it works
+## Architecture
+
+```mermaid
+flowchart TB
+  youtube["YouTube<br/>picture and sound"] --> lounge["Lounge, in the browser<br/>Next.js, Canvas 2D"]
+  lounge <-->|"HTTP and WebSocket"| proxy["Caddy<br/>one address"]
+  lounge <-->|"voice"| livekit["LiveKit<br/>voice at the tables"]
+
+  proxy <-->|"/api"| director["Director × N<br/>Go"]
+  proxy <-->|"/live"| realtime["Realtime × N<br/>Rust, Tokio"]
+
+  director <-->|"everything<br/>worth keeping"| postgres[("PostgreSQL<br/>the truth")]
+  director <-->|"shows, tables,<br/>who heard what"| kafka[["Kafka<br/>state and events"]]
+  kafka <-->|"the same,<br/>and chat"| realtime
+  realtime <-->|"gestures,<br/>who is online"| redis[("Redis<br/>the passing moment")]
+```
+
+The Director also keeps its rate limits in Redis, and opens and closes the voice
+rooms in LiveKit.
+
+**The server directs, it does not stream.** Picture and sound go straight from
+YouTube to the browser. The backend decides what is on stage right now, and
+tells every browser.
+
+### Who does what
+
+| Part | Its job | If it dies |
+|---|---|---|
+| **Lounge** (Next.js) | Draws the room, plays the song, reports where playback is. Decides nothing | Only that guest is affected |
+| **Director** (Go) | Programmes, tables, invitations, song requests, ticket stubs, moderation. The only one that touches the database | The show goes on; nobody can change it or choose a seat until it is back |
+| **Realtime** (Rust) | Holds the WebSockets, computes every stage cue, corrects each guest's playback, merges gestures, delivers chat | Guests reconnect to another instance; the music does not stop |
+| **PostgreSQL** | The single source of truth | Like losing the Director |
+| **Kafka** | Brings the latest state of every show to all Realtime instances, and events back to the Director. Compacted topics: a new instance reads the log and knows everything | Changes wait in the database until it is back |
+| **Redis** | Gestures and presence shared between Realtime instances. Nothing in it needs saving | People see only the gestures of guests on their own instance |
+| **LiveKit** | Voice between people at one table | No voice; everything else works |
+
+### Three things that happen all evening
+
+**The stage manager skips a song.** The change and its message are written in one
+transaction (outbox), so neither can exist without the other.
+
+```mermaid
+sequenceDiagram
+  participant D as Director
+  participant P as PostgreSQL
+  participant K as Kafka
+  participant R as Realtime × N
+  participant B as Every browser
+  D->>P: new timeline + message, one transaction
+  P-->>D: message waiting in the outbox
+  D->>K: whole timeline, revision 8
+  K->>R: whole timeline, revision 8
+  R->>R: compute the cue from the timeline and the clock
+  R->>B: stage cue: now, next, lights
+```
+
+A message holds the whole timeline, not the difference, and the highest revision
+wins. Lost, late or repeated messages cannot make the show wrong.
+
+**A guest claps.** Thousands of claps become four small messages a second.
+
+```mermaid
+sequenceDiagram
+  participant B as One browser
+  participant R1 as Realtime 1
+  participant X as Redis
+  participant R2 as Realtime 2
+  participant O as Everybody else
+  B->>R1: clap
+  R1->>R1: count, every 250 ms
+  R1->>X: one message with all gestures of its guests
+  X->>R2: the same message
+  R2->>O: one pulse: how loud, how many lights, how many flowers
+```
+
+**A guest's video falls behind.** The browser reports its position. Realtime
+compares it with the timeline and, when it is more than 1.5 seconds off, answers
+with the position to jump to. Browsers never decide this themselves, and a guest
+who paused on purpose is left alone.
+
+### Inside a service
+
+Both services are built the same way, and machines check it: one crate per layer
+in Rust, `depguard` in Go, import rules in ESLint for the lounge.
 
 ```mermaid
 flowchart LR
-  browser["Lounge<br/>Next.js, Canvas 2D"] <-->|WebSocket| realtime["Realtime × N<br/>Rust, Tokio"]
-  browser -->|HTTP| director["Director × N<br/>Go"]
-  browser <-->|voice| livekit["LiveKit"]
-  browser -->|"picture and sound"| youtube["YouTube"]
-  director <--> postgres[("PostgreSQL")]
-  director -->|"outbox"| kafka["Kafka"]
-  kafka <--> realtime
-  realtime <-->|"pulse of the room"| redis[("Redis")]
+  bootstrap["bootstrap<br/>starts and connects"] --> adapters["adapters<br/>HTTP, WebSocket, SQL,<br/>Kafka, Redis"]
+  adapters --> application["application<br/>use cases, and the ports<br/>they need"]
+  application --> domain["domain<br/>rules of the lounge,<br/>no input or output"]
 ```
 
-- **The server directs, it does not stream.** The state of a show is computed
-  from a timeline and the clock, so lost, late or repeated messages cannot make
-  it wrong.
-- **Director (Go)** owns the truth: programmes, tables, song requests, ticket
-  stubs. Changes and their messages are written in one transaction (outbox).
-- **Realtime (Rust)** holds the connections, computes every cue once for the
-  whole room, corrects each guest's playback, and merges thousands of gestures
-  into four small messages a second.
-- **If every Director dies, the show goes on.** `make chaos-director` proves it.
-- **Clean Architecture, checked by machines:** one crate per layer in Rust,
-  `depguard` in Go, import rules in ESLint.
-- **Contracts first:** JSON Schemas and fixtures that Go, Rust and TypeScript
-  must all read and write identically.
+What crosses between processes is described once in [`contracts`](contracts/README.md),
+with fixtures that Go, Rust and TypeScript must all read identically.
+
+More: [what runs where and how to look inside](infra/README.md), and the full
+[system design](agent-system/plans/architecture/system-design.md) (Vietnamese)
+with the reasons, the alternatives, and what is not built yet.
 
 ## Measured
 
@@ -92,6 +163,7 @@ docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager import-prog
 | [`services/realtime-service`](services/realtime-service) | Rust service |
 | [`contracts`](contracts/README.md) | Everything that crosses a process boundary |
 | [`shared`](shared) | Technical parts without business rules |
+| [`infra`](infra/README.md) | PostgreSQL, Redis, Kafka, LiveKit, proxy, Grafana: one folder each |
 | [`programmes`](programmes) | Evenings, as YAML |
 | [`agent-system/plans`](agent-system/plans) | [Requirements](agent-system/plans/product/product-requirements.md) and [system design](agent-system/plans/architecture/system-design.md), in Vietnamese |
 | [`demos/tea-room-show`](demos/tea-room-show) | The demo this grew from |
