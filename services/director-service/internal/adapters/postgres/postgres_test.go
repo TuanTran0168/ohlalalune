@@ -124,7 +124,7 @@ func newGuest(t *testing.T, name string) guest.Guest {
 }
 
 func tables() application.Tables {
-	return application.Tables{Work: work(), Shows: work().Direct().Shows, Areas: oneArea{}, Identifiers: identifiers, Limiter: allowAll{}, Clock: system.Clock{}}
+	return application.Tables{Work: work(), Shows: work().Direct().Shows, Areas: oneArea{}, Door: application.Door{Work: work(), Sales: work().Sales()}, Identifiers: identifiers, Limiter: allowAll{}, Clock: system.Clock{}}
 }
 
 func TestShowSurvivesTheRoundTrip(t *testing.T) {
@@ -350,7 +350,7 @@ func TestAnEveningFromRequestToTicketStub(t *testing.T) {
 	if _, err := tables().Open(t.Context(), visitor, timeline.ShowID, "bar_counter"); err != nil {
 		t.Fatal(err)
 	}
-	requests := application.SongRequests{Work: work(), Shows: work().Direct().Shows, Limiter: allowAll{}, Clock: system.Clock{}}
+	requests := application.SongRequests{Work: work(), Shows: work().Direct().Shows, Door: application.Door{Work: work(), Sales: work().Sales()}, Limiter: allowAll{}, Clock: system.Clock{}}
 	request := application.SongRequest{ShowID: timeline.ShowID, GuestID: visitor.ID, PerformanceID: wanted, DedicationKey: "for_my_friends"}
 	for range 2 {
 		if err := requests.Put(t.Context(), request); err != nil {

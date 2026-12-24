@@ -18,9 +18,11 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/kafka"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/livekit"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/postgres"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/programmefile"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/redis"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/security"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/voiceanalysis"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/shared/go/broker"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
@@ -36,6 +38,7 @@ const (
 	readConcurrency     = 256
 	writeConcurrency    = 64
 	entranceConcurrency = 128
+	staffConcurrency    = 8
 )
 
 func RunService(ctx context.Context, configuration Configuration, logger *slog.Logger) error {
@@ -68,11 +71,18 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 	work := postgres.NewUnitOfWork(pool, identifiers, clock)
 	history := postgres.History{Pool: pool}
 	shows := cache.NewShows(work.Direct().Shows)
+	sales := cache.NewSales(work.Sales())
+	door := application.Door{Work: work, Sales: sales, Clock: clock}
 	limiter := redis.NewRateLimiter(redisClient)
 	areas := redis.Areas{Client: redisClient, Clock: clock}
-	tables := application.Tables{Work: work, Shows: shows, Areas: areas, Identifiers: identifiers, Limiter: limiter, Clock: clock}
+	tables := application.Tables{Work: work, Shows: shows, Areas: areas, Door: door, Identifiers: identifiers, Limiter: limiter, Clock: clock}
 	totals := backstage.NewReader(pool, redisClient, clock, configuration.InstanceID)
 	attendance, err := kafka.NewAttendanceConsumer(configuration.KafkaBrokers, kafka.AttendanceGroup, history, logger)
+	if err != nil {
+		return err
+	}
+	office := application.BoxOffice{Work: work, Shows: shows, Sales: sales, Limiter: limiter, Clock: clock}
+	walletAnswers, err := kafka.NewWalletConsumer(configuration.KafkaBrokers, kafka.WalletGroup, office, logger)
 	if err != nil {
 		return err
 	}
@@ -81,18 +91,28 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}), totals)
 
 	useCases := httpapi.UseCases{
-		Shows:       application.ShowQueries{Shows: shows, Clock: clock},
-		Sessions:    application.GuestSessions{Work: work, Identifiers: identifiers, Clock: clock, Limiter: limiter, InvitationCode: configuration.InvitationCode},
-		Admissions:  application.AdmitGuest{Work: work, Shows: shows, Areas: areas, Signer: signer, Eligibility: configuration.Eligibility, Limiter: limiter, Clock: clock},
-		Tables:      tables,
-		Requests:    application.SongRequests{Work: work, Shows: shows, Limiter: limiter, Clock: clock},
-		Moderation:  application.Moderation{Work: work, Archive: redis.ChatArchive{Client: redisClient}, Limiter: limiter, Clock: clock},
+		Shows:         application.ShowQueries{Shows: shows, Sales: sales, Door: door, Clock: clock},
+		Sessions:      application.GuestSessions{Work: work, Identifiers: identifiers, Clock: clock, Limiter: limiter, InvitationCode: configuration.InvitationCode},
+		Admissions:    application.AdmitGuest{Work: work, Shows: shows, Areas: areas, Door: door, Signer: signer, Eligibility: configuration.Eligibility, Limiter: limiter, Clock: clock},
+		Tables:        tables,
+		Requests:      application.SongRequests{Work: work, Shows: shows, Door: door, Limiter: limiter, Clock: clock},
+		Moderation:    application.Moderation{Work: work, Archive: redis.ChatArchive{Client: redisClient}, Limiter: limiter, Clock: clock},
+		BoxOffice:     office,
+		Points:        application.Points{Work: work, Limiter: limiter, Clock: clock},
+		StaffSessions: application.StaffSessions{Work: work, Identifiers: identifiers, Passwords: security.NewPasswords(), Limiter: limiter, Clock: clock},
+		House: application.House{
+			Work: work, Reader: postgres.House{Pool: pool}, Library: programmefile.Library{Directory: configuration.ProgrammeDirectory},
+			Importer: application.ImportProgramme{Work: work, Identifiers: identifiers, Analyzer: voiceanalysis.NewAnalyzer(configuration.MediaDirectory)},
+			Changes:  application.ChangeShow{Work: work, Clock: clock}, Identifiers: identifiers, Clock: clock,
+		},
 		TicketStubs: history, Backstage: totals, Eligibility: configuration.Eligibility, Clock: clock,
 	}
 
 	tasks := []lifecycle.Task{
 		{Name: "conductor", Run: application.Conductor{Work: work, Leases: postgres.Leases{Pool: pool}, Clock: clock, Logger: logger, HolderID: configuration.InstanceID}.Run},
 		{Name: "attendance", Run: attendance.Run},
+		{Name: "wallet answers", Run: walletAnswers.Run},
+		{Name: "ticket sweeper", Run: application.Sweeper{Office: office, Logger: logger}.Run},
 		{Name: "maintenance", Run: application.Maintenance{Work: work, Tables: tables, Outbox: outbox.Cleaner{Pool: pool}, Clock: clock, Logger: logger}.Run},
 	}
 	for shard := range outbox.Shards {
@@ -113,7 +133,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 
 	api := httpapi.NewHandler(useCases, httpapi.Settings{
 		IsSecure: configuration.IsSecure, TrustsProxyHeaders: configuration.TrustsProxyHeaders,
-		ReadConcurrency: readConcurrency, WriteConcurrency: writeConcurrency, EntranceConcurrency: entranceConcurrency,
+		ReadConcurrency: readConcurrency, WriteConcurrency: writeConcurrency, EntranceConcurrency: entranceConcurrency, StaffConcurrency: staffConcurrency,
 	}, logger, httpapi.NewMetrics(registry))
 	operationsHandler := operations.Handler(promhttp.HandlerFor(registry, promhttp.HandlerOpts{ErrorHandling: promhttp.ContinueOnError}),
 		map[string]operations.Check{"database": pool.Ping})

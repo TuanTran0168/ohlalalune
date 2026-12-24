@@ -34,6 +34,8 @@ type IdentifierGenerator interface {
 	// NewSecret returns 256 random bits as text.
 	NewSecret() string
 	NewInviteCode() string
+	// NewVoucherCode is short enough to be read out and typed.
+	NewVoucherCode() string
 }
 
 // Stores is every piece of state a use case may touch. Inside UnitOfWork.Run
@@ -46,6 +48,10 @@ type Stores struct {
 	SongRequests SongRequestStore
 	Moderation   ModerationStore
 	Announcer    Announcer
+	Tickets      TicketStore
+	Points       PointStore
+	Wallet       WalletCommander
+	Staff        StaffStore
 }
 
 type UnitOfWork interface {
@@ -180,6 +186,9 @@ type RateLimit struct {
 	Action string
 	Count  int
 	Per    time.Duration
+	// RefusesWhenUnsure is for limits that protect something: they say no when
+	// the counter all instances share cannot be reached.
+	RefusesWhenUnsure bool
 }
 
 type RateLimiter interface {

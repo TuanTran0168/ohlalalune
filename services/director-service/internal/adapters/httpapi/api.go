@@ -9,21 +9,26 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/staff"
 	"github.com/TuanTran0168/ohlalalune/shared/go/resilience"
 )
 
 type UseCases struct {
-	Shows       application.ShowQueries
-	Sessions    application.GuestSessions
-	Admissions  application.AdmitGuest
-	Tables      application.Tables
-	Requests    application.SongRequests
-	Moderation  application.Moderation
-	Voice       *application.Voice // nil when no voice server is configured
-	TicketStubs application.TicketStubReader
-	Backstage   application.BackstageReader
-	Eligibility guest.ChatEligibility
-	Clock       application.Clock
+	Shows         application.ShowQueries
+	Sessions      application.GuestSessions
+	Admissions    application.AdmitGuest
+	Tables        application.Tables
+	Requests      application.SongRequests
+	Moderation    application.Moderation
+	Voice         *application.Voice // nil when no voice server is configured
+	BoxOffice     application.BoxOffice
+	Points        application.Points
+	House         application.House
+	StaffSessions application.StaffSessions
+	TicketStubs   application.TicketStubReader
+	Backstage     application.BackstageReader
+	Eligibility   guest.ChatEligibility
+	Clock         application.Clock
 }
 
 type Settings struct {
@@ -32,6 +37,7 @@ type Settings struct {
 	ReadConcurrency     int
 	WriteConcurrency    int
 	EntranceConcurrency int
+	StaffConcurrency    int
 }
 
 const (
@@ -59,6 +65,7 @@ const (
 	groupRead     group = "read"
 	groupWrite    group = "write"
 	groupEntrance group = "entrance"
+	groupStaff    group = "staff"
 )
 
 type route struct {
@@ -85,6 +92,24 @@ var routes = []route{
 	{http.MethodDelete, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).unblockGuest)},
 	{http.MethodPost, "/api/v1/chat-reports", groupWrite, asGuest((*API).reportMessage)},
 	{http.MethodGet, "/api/v1/ticket-stubs", groupRead, asGuest((*API).listTicketStubs)},
+	{http.MethodGet, "/api/v1/wallet", groupRead, asGuest((*API).readWallet)},
+	{http.MethodPost, "/api/v1/wallet/welcome-gift", groupWrite, asGuest((*API).takeWelcomeGift)},
+	{http.MethodPost, "/api/v1/wallet/voucher-redemptions", groupWrite, asGuest((*API).redeemVoucher)},
+	{http.MethodGet, "/api/v1/shows/{showId}/ticket-sale", groupRead, asGuest((*API).readTicketSale)},
+	{http.MethodPut, "/api/v1/ticket-orders/{orderId}", groupWrite, asGuest((*API).buyTicket)},
+	{http.MethodGet, "/api/v1/ticket-orders/{orderId}", groupRead, asGuest((*API).readTicketOrder)},
+	{http.MethodDelete, "/api/v1/ticket-orders/{orderId}", groupWrite, asGuest((*API).returnTicket)},
+	{http.MethodPost, "/api/v1/staff/session", groupStaff, (*API).openStaffSession},
+	{http.MethodGet, "/api/v1/staff/session", groupStaff, asStaff(staff.ViewHouse, (*API).readStaffSession)},
+	{http.MethodDelete, "/api/v1/staff/session", groupStaff, (*API).closeStaffSession},
+	{http.MethodGet, "/api/v1/staff/shows", groupStaff, asStaff(staff.ViewHouse, (*API).listHouse)},
+	{http.MethodPost, "/api/v1/staff/shows", groupStaff, asStaff(staff.ScheduleShows, (*API).scheduleShow)},
+	{http.MethodPut, "/api/v1/staff/shows/{showId}/ticket-sale", groupStaff, asStaff(staff.SellTickets, (*API).putTicketSale)},
+	{http.MethodPost, "/api/v1/staff/shows/{showId}/cancellation", groupStaff, asStaff(staff.CancelShows, (*API).cancelShow)},
+	{http.MethodGet, "/api/v1/staff/programmes", groupStaff, asStaff(staff.ScheduleShows, (*API).listProgrammes)},
+	{http.MethodGet, "/api/v1/staff/vouchers", groupStaff, asStaff(staff.CreateVouchers, (*API).listVouchers)},
+	{http.MethodPost, "/api/v1/staff/vouchers", groupStaff, asStaff(staff.CreateVouchers, (*API).createVoucher)},
+	{http.MethodGet, "/api/v1/staff/actions", groupStaff, asStaff(staff.ViewHouse, (*API).listActions)},
 	{http.MethodGet, "/api/v1/backstage", groupRead, (*API).readBackstage},
 }
 
@@ -94,6 +119,7 @@ func NewHandler(useCases UseCases, settings Settings, logger *slog.Logger, metri
 		groupRead:     resilience.NewBulkhead(settings.ReadConcurrency, bulkheadWait),
 		groupWrite:    resilience.NewBulkhead(settings.WriteConcurrency, bulkheadWait),
 		groupEntrance: resilience.NewBulkhead(settings.EntranceConcurrency, bulkheadWait),
+		groupStaff:    resilience.NewBulkhead(settings.StaffConcurrency, bulkheadWait),
 	}
 	mux := http.NewServeMux()
 	for _, route := range routes {

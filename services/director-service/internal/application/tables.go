@@ -18,6 +18,7 @@ type Tables struct {
 	Work        UnitOfWork
 	Shows       ShowReader
 	Areas       AreaAllocator
+	Door        Door
 	Identifiers IdentifierGenerator
 	Limiter     RateLimiter
 	Clock       Clock
@@ -33,6 +34,9 @@ func (tables Tables) Open(ctx context.Context, host guest.Guest, showID, rawPosi
 		return seating.Table{}, ErrRateLimited
 	}
 	if err := tables.requireOpenShow(ctx, showID); err != nil {
+		return seating.Table{}, err
+	}
+	if err := tables.Door.Check(ctx, showID, host.ID); err != nil {
 		return seating.Table{}, err
 	}
 	areaID, err := areaOf(ctx, tables.Work.Direct(), tables.Areas, showID, host.ID)
@@ -76,6 +80,9 @@ func (tables Tables) TakeSeat(ctx context.Context, visitor guest.Guest, tableID,
 		return seating.Table{}, ErrTableNotFound
 	}
 	if err := tables.requireOpenShow(ctx, table.ShowID); err != nil {
+		return seating.Table{}, err
+	}
+	if err := tables.Door.Check(ctx, table.ShowID, visitor.ID); err != nil {
 		return seating.Table{}, err
 	}
 	var changed seating.Table

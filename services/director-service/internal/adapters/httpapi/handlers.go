@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"slices"
@@ -81,33 +82,48 @@ type showSummary struct {
 	StartsAtMilliseconds    int64    `json:"startsAtMilliseconds"`
 	DurationMilliseconds    int64    `json:"durationMilliseconds"`
 	SongTitles              []string `json:"songTitles"`
+	TicketPricePoints       int64    `json:"ticketPricePoints,omitempty"` // missing when the show is free
+	TicketsRemaining        *int     `json:"ticketsRemaining,omitempty"`
 }
 
-func summarise(timeline show.Timeline, now time.Time) showSummary {
+func summarise(listed application.ListedShow, now time.Time) showSummary {
+	timeline := listed.Timeline
 	sceneryKey := timeline.Resolve(now).SceneryKey
 	summary := showSummary{
 		ShowID: timeline.ShowID, Title: timeline.Title, Mode: string(timeline.Mode),
 		SceneryKey: sceneryKey, AccentColor: timeline.Scenes[sceneryKey].AccentColor,
 		DoorsOpenAtMilliseconds: timeline.DoorsOpenAt.UnixMilli(), StartsAtMilliseconds: timeline.StartsAt.UnixMilli(),
-		DurationMilliseconds: timeline.TotalDuration().Milliseconds(), SongTitles: []string{},
+		DurationMilliseconds: timeline.TotalDuration().Milliseconds(), SongTitles: songTitles(timeline),
 	}
-	for _, segment := range timeline.Segments {
-		if segment.Kind == show.SegmentSong && !segment.IsRequestSlot {
-			summary.SongTitles = append(summary.SongTitles, timeline.Performances[segment.PerformanceID].Title)
+	if sale := listed.Sale; sale != nil {
+		remaining := 0
+		if sale.IsOpen {
+			remaining = sale.Remaining()
 		}
+		summary.TicketPricePoints, summary.TicketsRemaining = sale.Points, &remaining
 	}
 	return summary
 }
 
+func songTitles(timeline show.Timeline) []string {
+	titles := []string{}
+	for _, segment := range timeline.Segments {
+		if segment.Kind == show.SegmentSong && !segment.IsRequestSlot {
+			titles = append(titles, timeline.Performances[segment.PerformanceID].Title)
+		}
+	}
+	return titles
+}
+
 func (api *API) listShows(response http.ResponseWriter, request *http.Request) error {
-	timelines, err := api.useCases.Shows.List(request.Context())
+	listed, err := api.useCases.Shows.List(request.Context())
 	if err != nil {
 		return err
 	}
 	now := api.useCases.Clock.Now()
-	summaries := make([]showSummary, len(timelines))
-	for index, timeline := range timelines {
-		summaries[index] = summarise(timeline, now)
+	summaries := make([]showSummary, len(listed))
+	for index, item := range listed {
+		summaries[index] = summarise(item, now)
 	}
 	return writeJSON(response, http.StatusOK, struct {
 		ServerTimeMilliseconds int64         `json:"serverTimeMilliseconds"`
@@ -116,7 +132,10 @@ func (api *API) listShows(response http.ResponseWriter, request *http.Request) e
 }
 
 func (api *API) readStage(response http.ResponseWriter, request *http.Request) error {
-	timeline, cue, err := api.useCases.Shows.Stage(request.Context(), request.PathValue("showId"))
+	timeline, cue, err := api.useCases.Shows.Stage(request.Context(), request.PathValue("showId"), func(ctx context.Context) (string, error) {
+		visitor, err := api.useCases.Sessions.Authenticate(ctx, api.sessionSecret(request))
+		return visitor.ID, err
+	})
 	if err != nil {
 		return err
 	}
@@ -128,7 +147,7 @@ func (api *API) readStage(response http.ResponseWriter, request *http.Request) e
 }
 
 func (api *API) downloadCalendar(response http.ResponseWriter, request *http.Request) error {
-	timeline, _, err := api.useCases.Shows.Stage(request.Context(), request.PathValue("showId"))
+	timeline, err := api.useCases.Shows.Find(request.Context(), request.PathValue("showId"))
 	if err != nil {
 		return err
 	}

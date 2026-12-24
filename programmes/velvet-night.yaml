@@ -1,0 +1,43 @@
+# A ticketed evening. The house band plays everything: a show with YouTube
+# videos must not sell tickets, because its rules do not allow putting anything
+# a guest must do in front of the player.
+title: Đêm nhung đỏ
+mode: once
+sceneries: [velvet_room, jazz_cellar]
+seed: 915204
+startsAt: 2027-02-14T20:30:00+07:00
+doorsOpenBefore: 20m
+
+songs:
+  - key: late_ballad
+    title: Khúc ballad khuya
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 68
+    mood: warm
+    source: { kind: synthesized, arrangement: late_ballad }
+  - key: moon_bolero
+    title: Điệu bolero dưới trăng
+    artist: Ban nhạc nhà
+    singer: man
+    duration: 1m30s
+    beatsPerMinute: 90
+    mood: dreamy
+    source: { kind: synthesized, arrangement: moon_bolero }
+  - key: rain_waltz
+    title: Điệu valse ngày mưa
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 96
+    mood: melancholy
+    source: { kind: synthesized, arrangement: rain_waltz }
+
+runningOrder:
+  - { kind: blackout }
+  - { kind: walk_on, caption: Cảm ơn bạn đã giữ chỗ cho đêm nay. }
+  - { kind: song, song: late_ballad }
+  - { kind: interlude, duration: 20s, caption: Rèm nhung khép lại một chút thôi. }
+  - { kind: song, song: moon_bolero, staging: singer_solo }
+  - { kind: interlude, duration: 15s }
+  - { kind: song, song: rain_waltz }
+  - { kind: finale, caption: Giữ cuống vé lại nhé. }

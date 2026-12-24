@@ -31,6 +31,7 @@ type Configuration struct {
 	VoiceAPIKey             string
 	VoiceAPISecret          string
 	MediaDirectory          string
+	ProgrammeDirectory      string
 }
 
 const (
@@ -68,6 +69,7 @@ func ReadConfiguration() (Configuration, error) {
 	loaded := readStorage(reader)
 	loaded.HTTPAddress = reader.Text("HTTP_ADDRESS", ":8080")
 	loaded.OperationsAddress = reader.Text("OPERATIONS_ADDRESS", ":9090")
+	loaded.ProgrammeDirectory = reader.Text("PROGRAMME_DIRECTORY", "/programmes")
 	loaded.RedisURL = reader.Required("REDIS_URL")
 	loaded.AdmissionKeyID = reader.Required("ADMISSION_KEY_ID")
 	loaded.AdmissionPrivateKeyFile = reader.Required("ADMISSION_PRIVATE_KEY_FILE")

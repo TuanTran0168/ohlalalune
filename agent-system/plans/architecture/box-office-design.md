@@ -85,6 +85,8 @@ Mỗi đơn đang giữ hoặc đã có vé chiếm đúng một chỗ. Mọi tr
 | Tình huống | Điều xảy ra |
 |---|---|
 | Khách bấm mua hai lần | Cùng mã đơn do trình duyệt tạo: lần hai trả về đơn cũ. Khác mã đơn: `UNIQUE` cho phép mỗi khách một vé mỗi đêm |
+| Mua, trả lời của Ví và hủy đêm cùng lúc | Ở mọi nơi, đơn được khóa trước, dòng đếm chỗ sau. Cùng một thứ tự nên không khóa chéo nhau |
+| Giá đổi đúng lúc khách bấm mua | Trình duyệt gửi kèm giá khách đã thấy; khác giá thì từ chối, không trừ nhiều hơn |
 | Nhiều người giành chỗ cuối | `UPDATE … WHERE held < capacity` khóa một dòng; `CHECK (held <= capacity)` là lớp chặn thứ hai. Không bán quá |
 | Director sập sau khi giữ chỗ | Lệnh đã nằm trong outbox cùng giao dịch, bản khác gửi tiếp |
 | Ví sập | Lệnh nằm chờ trong Kafka. Quá 2 phút thì đơn hết hạn và nhả chỗ |
@@ -98,7 +100,7 @@ Mỗi đơn đang giữ hoặc đã có vé chiếm đúng một chỗ. Mọi tr
 
 ### Hủy đêm diễn có nhiều vé
 
-Hủy show chỉ đổi show và đóng bán, trong một giao dịch ngắn. Việc hoàn điểm do **bộ quét** làm sau đó: mỗi lượt 200 đơn, `FOR UPDATE SKIP LOCKED` để nhiều bản Director chia nhau mà không giẫm chân. Sập giữa chừng thì làm tiếp phần còn lại. Hủy bằng dòng lệnh cũng được hoàn, vì bộ quét chỉ nhìn trạng thái của show.
+Hủy show chỉ đổi show và đóng bán, trong một giao dịch ngắn. Việc hoàn điểm do **bộ quét** làm sau đó: mỗi lượt 200 đơn, mỗi đơn một giao dịch rất ngắn. Không gộp cả lượt vào một giao dịch, vì dòng đếm chỗ của đêm diễn là dòng mà mọi người đang mua đều cần. Hai bản Director cùng quét thì bản đến sau thấy đơn đã chuyển và bỏ qua. Sập giữa chừng thì làm tiếp phần còn lại. Hủy bằng dòng lệnh cũng được hoàn, vì bộ quét chỉ nhìn trạng thái của show.
 
 ## 5. Tin nhắn
 

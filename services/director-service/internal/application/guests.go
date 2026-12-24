@@ -97,6 +97,7 @@ type AdmitGuest struct {
 	Work        UnitOfWork
 	Shows       ShowReader
 	Areas       AreaAllocator
+	Door        Door
 	Signer      AdmissionSigner
 	Eligibility guest.ChatEligibility
 	Limiter     RateLimiter
@@ -121,6 +122,9 @@ func (useCase AdmitGuest) Execute(ctx context.Context, visitor guest.Guest, show
 	}
 	if !now.Before(expiresAt) {
 		return Admission{}, "", ErrShowOver
+	}
+	if err := useCase.Door.Enter(ctx, showID, visitor.ID); err != nil {
+		return Admission{}, "", err
 	}
 	stores := useCase.Work.Direct()
 	areaID, err := areaOf(ctx, stores, useCase.Areas, showID, visitor.ID)

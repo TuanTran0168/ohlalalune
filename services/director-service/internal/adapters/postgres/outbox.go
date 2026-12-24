@@ -41,6 +41,12 @@ func (box outboxWriter) ModerationChanged(ctx context.Context, state moderation.
 	return announce(ctx, box, contracts.TopicModerationState, state.GuestID, contractmapping.Moderation(state))
 }
 
+func (box outboxWriter) Command(ctx context.Context, command application.WalletCommand) error {
+	return announce(ctx, box, contracts.TopicWalletCommand, command.GuestID, contracts.WalletCommand{
+		CommandID: command.ID, GuestID: command.GuestID, Kind: string(command.Kind), Points: command.Points, ReferenceID: command.ReferenceID,
+	})
+}
+
 func tableKey(showID, tableID string) string { return showID + ":" + tableID }
 
 func announce[Data any](ctx context.Context, box outboxWriter, topic, key string, data Data) error {

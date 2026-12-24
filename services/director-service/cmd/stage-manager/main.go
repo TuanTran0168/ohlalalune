@@ -18,12 +18,14 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/postgres"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/programmefile"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/security"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/voiceanalysis"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/bootstrap"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/staff"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
 )
 
@@ -37,11 +39,10 @@ const (
   cancel-show --show <id>
   list-reports --show <id>
   mute-guest --guest <id> --minutes <n>
+  create-staff --username <name> --role <manager|usher>
   create-admission-key --directory <path>`
 	toolName         = "stage-manager"
 	toolConnections  = 4
-	voicePublicPath  = "/media/voice"
-	voiceDirectory   = "voice"
 	privateKeyFile   = "admission-private.pem"
 	publicKeyFile    = "admission-public.pem"
 	privateFileMode  = 0o600
@@ -75,6 +76,7 @@ type action func(ctx context.Context, arguments []string) error
 var commands = map[string]command{
 	"check-programme":      checkProgramme,
 	"create-admission-key": createKey,
+	"create-staff":         createStaff,
 	"import-programme":     importProgramme,
 	"list-shows":           listShows,
 	"skip-segment":         skipSegment,
@@ -136,6 +138,22 @@ func createKey(flags *flag.FlagSet) action {
 	return func(context.Context, []string) error { return createAdmissionKey(*directory) }
 }
 
+func createStaff(flags *flag.FlagSet) action {
+	username := flags.String("username", "", "the name to sign in with")
+	role := flags.String("role", "", "manager or usher")
+	return func(ctx context.Context, _ []string) error {
+		return withBackstage(ctx, func(stage backstage) error {
+			sessions := application.StaffSessions{Work: stage.work, Identifiers: system.Identifiers{}, Passwords: security.Passwords{}, Clock: system.Clock{}}
+			password, err := sessions.CreateAccount(ctx, *username, staff.Role(*role))
+			if err != nil {
+				return err
+			}
+			fmt.Printf("user name  %s\npassword   %s\nThe password is shown only now.\n", *username, password)
+			return nil
+		})
+	}
+}
+
 func importProgramme(flags *flag.FlagSet) action {
 	startsIn := flags.Duration("starts-in", 0, "start this long from now instead of at the planned time")
 	isOnlyIfEmpty := flags.Bool("only-if-empty", false, "do nothing when there already is a show")
@@ -148,9 +166,7 @@ func importProgramme(flags *flag.FlagSet) action {
 			if err != nil {
 				return err
 			}
-			importer := application.ImportProgramme{Work: stage.work, Identifiers: system.Identifiers{}, Analyzer: voiceanalysis.Analyzer{
-				OutputDirectory: filepath.Join(stage.mediaDirectory, voiceDirectory), PublicPath: voicePublicPath,
-			}}
+			importer := application.ImportProgramme{Work: stage.work, Identifiers: system.Identifiers{}, Analyzer: voiceanalysis.NewAnalyzer(stage.mediaDirectory)}
 			for _, plan := range plans {
 				if err := printResult(importer.Execute(ctx, plan)); err != nil {
 					return err

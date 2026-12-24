@@ -30,3 +30,8 @@ func (Identifiers) NewSecret() string {
 
 // NewInviteCode has at least 128 random bits, so it cannot be guessed.
 func (Identifiers) NewInviteCode() string { return rand.Text() }
+
+// voucherLength gives 50 random bits. A guest may try ten codes a minute.
+const voucherLength = 10
+
+func (Identifiers) NewVoucherCode() string { return rand.Text()[:voucherLength] }

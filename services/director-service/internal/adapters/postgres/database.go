@@ -45,11 +45,15 @@ func (unit *UnitOfWork) Run(ctx context.Context, work func(ctx context.Context, 
 
 func (unit *UnitOfWork) Direct() application.Stores { return unit.stores(unit.pool) }
 
+// Sales reads outside any transaction, for the cache.
+func (unit *UnitOfWork) Sales() application.SaleReader { return ticketStore{unit.pool} }
+
 func (unit *UnitOfWork) stores(connection database.Queryer) application.Stores {
 	return application.Stores{
 		Shows: showStore{connection}, Tables: tableStore{connection}, Guests: guestStore{connection},
 		SongRequests: songRequestStore{connection}, Moderation: moderationStore{connection},
-		Announcer: outboxWriter{connection, unit.identifiers, unit.clock},
+		Announcer: outboxWriter{connection, unit.identifiers, unit.clock}, Wallet: outboxWriter{connection, unit.identifiers, unit.clock},
+		Tickets: ticketStore{connection}, Points: pointStore{connection}, Staff: staffStore{connection},
 	}
 }
 
