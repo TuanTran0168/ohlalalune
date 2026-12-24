@@ -260,3 +260,23 @@ Outbox, relay và bên gửi Kafka giờ có hai người dùng thật (Director
 | Chọn chỗ ngồi khi mua vé | Khi khách hỏi; bàn vẫn chọn sau khi vào |
 | Xác thực hai bước cho quản trị | Trước khi mở công khai |
 | Soạn chương trình trên web | Khi có người vận hành không dùng được file |
+
+## 15. Khi chuyển sang tiền thật
+
+Hôm nay chỉ dùng điểm. Hướng đã chọn cho sau này là **trả tiền thẳng cho từng vé**, cổng thanh toán nằm sau service Ví. Chưa có dòng code nào cho phần này.
+
+| Phần | Hôm nay | Khi dùng tiền thật |
+|---|---|---|
+| Director: giữ chỗ, saga, xuất vé, bước bù | Hỏi Ví "trừ điểm cho đơn này" | Hỏi y như vậy. Không biết tiền đi qua cổng nào |
+| Ví | Trừ trong sổ cái, trả lời ngay | Mở một giao dịch ở cổng, trả lời khi cổng báo đã nhận tiền |
+| Sổ cái, chống làm hai lần, outbox | Mã lệnh | Giữ nguyên, thêm mã giao dịch của cổng |
+
+Những chỗ **sẽ phải đổi**, để không ai nghĩ là chỉ cần cắm vào:
+
+1. **Thời gian chờ.** Hai phút đủ cho sổ cái, không đủ cho khách mở ứng dụng ngân hàng. Chỗ phải được giữ lâu hơn, và khách cần thấy đồng hồ đếm ngược.
+2. **Câu trả lời mới:** "khách cần trả ở địa chỉ này", nằm giữa lệnh và kết quả. Đây là phiên bản mới của contract.
+3. **Số tiền và loại tiền** thay cho số điểm. Tiền là số nguyên theo đơn vị nhỏ nhất.
+4. **Cổng gọi ngược lại:** kiểm chữ ký, có thể đến hai lần, đến trễ, hoặc không đến. Phải tự hỏi lại cổng và đối soát mỗi ngày.
+5. **Hoàn tiền** chậm hơn nhiều và có thể bị từ chối, nên cần chỗ cho người xử lý tay.
+
+**Không bán điểm lấy tiền.** Điểm mua bằng tiền rồi giữ trong ví dễ bị coi là ví điện tử, loại dịch vụ thường cần giấy phép riêng. Phải hỏi người am hiểu luật trước khi đi hướng đó. Điểm tặng và phiếu điểm vẫn tồn tại song song.
