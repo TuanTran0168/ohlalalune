@@ -128,6 +128,12 @@ test("an old evening is lived through again", async ({ page }, info) => {
 
   await curve.fill(String(4 * MINUTE));
   await expect(page.locator(".screen iframe")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Âm thanh" }).click();
+  await page.getByRole("slider", { name: "Tiếng phòng" }).fill("30");
+  await expect(page.getByText("30%")).toBeVisible();
+  await expect(curve, "the evening can still be moved").toBeVisible();
+  await page.screenshot({ path: `test-results/memory-sound-${test.info().project.name}.png` });
 });
 
 test("somebody who was not there is told so", async ({ page }) => {

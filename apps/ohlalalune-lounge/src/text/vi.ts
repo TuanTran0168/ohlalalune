@@ -117,8 +117,14 @@ export const text = {
     finished: "Đêm diễn đã khép lại. Bạn cứ ngồi lại nhé.",
     bandFills: "Video chưa phát được, ban nhạc chơi thay một bài.",
     sip: "Nhấp môi",
-    panels: { chat: "Trò chuyện", table: "Bàn", request: "Xin bài", stub: "Cuống vé" },
+    panels: { chat: "Trò chuyện", table: "Bàn", request: "Xin bài", stub: "Cuống vé", sound: "Âm thanh" },
     closePanel: "Đóng",
+  },
+  sound: {
+    music: "Tiếng nhạc",
+    room: "Tiếng phòng",
+    contents: { music: "Ca sĩ, ban nhạc và video", room: "Mưa gió, tiếng khách, tiếng ly và tiếng vỗ tay" },
+    keepAwake: "Giữ màn hình sáng khi đang nghe",
   },
   gestures: {
     clap: "Vỗ tay",

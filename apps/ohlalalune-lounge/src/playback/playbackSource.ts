@@ -18,6 +18,7 @@ export interface PlaybackSource {
   /** How loudly somebody sings, from 0 to 1. */
   readonly energy: number;
   playFrom(position: number): void;
-  setMuted(isMuted: boolean): void;
+  /** From 0, which is silent, to 1. */
+  setVolume(volume: number): void;
   dispose(): void;
 }

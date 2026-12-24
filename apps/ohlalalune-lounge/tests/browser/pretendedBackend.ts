@@ -259,6 +259,9 @@ function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlocked?: bo
     unMute(): void {
       this.calls.push("unMute");
     }
+    setVolume(volume: number): void {
+      this.calls.push(`volume ${volume}`);
+    }
     destroy(): void {
       this.frame.remove();
     }

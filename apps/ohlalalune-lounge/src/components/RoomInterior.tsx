@@ -17,14 +17,18 @@ import { EncoreMeter } from "./EncoreMeter";
 import { PlaybackHint } from "./PlaybackHint";
 import { recall, remember } from "./remembered";
 import { RequestPanel } from "./RequestPanel";
+import { SoundPanel } from "./SoundPanel";
 import { StubPanel } from "./StubPanel";
 import { TablePanel } from "./TablePanel";
+import { useAwakeScreen } from "./useAwakeScreen";
 import { useStore } from "./useStore";
 import { VoicePanel } from "./VoicePanel";
 
 const CHAT_OFF_KEY = "isChatOff";
 const BLOCKED_KEY = "blockedGuests";
 const TOAST_MILLISECONDS = 3_500;
+/** Nothing plays any more. */
+const OVER = new Set(["closed", "finished", "cancelled"]);
 
 interface RoomInteriorProps {
   visit: Visit;
@@ -43,6 +47,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const kind = view.segment?.kind ?? "waiting";
   const { content, table } = state;
+  const [isAwake, setIsAwake] = useAwakeScreen(!OVER.has(kind));
   const isOnce = content?.mode === "once";
 
   const say = useCallback((words: string) => {
@@ -93,7 +98,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
     if (isOff) call.leave();
   };
 
-  const panels: PanelName[] = isOnce ? ["request", "table", "chat"] : ["table", "chat"];
+  const panels: PanelName[] = isOnce ? ["request", "table", "chat", "sound"] : ["table", "chat", "sound"];
   if (kind === "finished" && isOnce) panels.unshift("stub");
   // In the dark nothing asks for attention.
   const shownPanel = kind === "blackout" ? null : panel;
@@ -150,6 +155,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
             />
           )}
           {shownPanel === "request" && <RequestPanel showId={visit.showId} serverNow={visit.serverNow} />}
+          {shownPanel === "sound" && <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} />}
           {shownPanel === "stub" && <StubPanel showId={visit.showId} />}
           {shownPanel === "table" && (
             <>

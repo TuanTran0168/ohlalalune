@@ -579,6 +579,44 @@ p {
   border-bottom: 1px solid var(--line);
 }
 
+.sound {
+  display: grid;
+  gap: 22px;
+}
+
+.sound > * {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+}
+
+.sound :is(input[type="range"], small) {
+  grid-column: 1 / -1;
+}
+
+.sound input {
+  accent-color: var(--candle);
+}
+
+.sound input[type="range"] {
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sound .choice {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.sound .choice input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+}
+
 .dock small {
   display: block;
   font-weight: 400;
@@ -992,6 +1030,16 @@ button.ticketStub:disabled {
   /* The title of the song matters more than how many people are here. */
   .roomHeader:has(.inHeader) .count {
     display: none;
+  }
+
+  /* An old evening has one button more than the room of tonight. */
+  .status:has(.count ~ button ~ button) {
+    gap: 4px;
+    font-size: 13px;
+
+    > * {
+      padding: 0 9px;
+    }
   }
 
   .ticketStub {

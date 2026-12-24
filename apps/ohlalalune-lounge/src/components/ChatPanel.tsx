@@ -10,7 +10,7 @@ import { text } from "@/text/vi";
 
 import { useStore } from "./useStore";
 
-const LONGEST_MESSAGE = 300;
+const LONGEST_MESSAGE = 200;
 const REASONS = Object.keys(text.chat.reasons) as ReportReason[];
 const SCOPES: readonly ChatScope[] = ["area", "table"];
 /** Someone who scrolled further up than this is reading older messages. */

@@ -73,7 +73,7 @@ export class Performer {
   private song: Song | null = null;
   private source: PlaybackSource | null = null;
   private stagingMode: StagingMode | undefined;
-  private isMuted = false;
+  private volume = 1;
 
   constructor(
     private readonly stage: Stage,
@@ -134,9 +134,9 @@ export class Performer {
     });
   }
 
-  setMuted(isMuted: boolean): void {
-    this.isMuted = isMuted;
-    this.source?.setMuted(isMuted);
+  setVolume(volume: number): void {
+    this.volume = volume;
+    this.source?.setVolume(volume);
   }
 
   stop(): void {
@@ -154,7 +154,7 @@ export class Performer {
 
   private start(source: PlaybackSource): void {
     this.source = source;
-    source.setMuted(this.isMuted);
+    source.setVolume(this.volume);
     if (this.song) source.playFrom(this.stage.serverNow() - this.song.segment.startsAtMilliseconds);
   }
 

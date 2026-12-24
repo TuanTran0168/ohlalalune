@@ -2,6 +2,8 @@ import type { Evening } from "@/live/evening";
 import { Room } from "@/room/room";
 import { text } from "@/text/vi";
 
+import { recallVolumes } from "./rememberedVolumes";
+
 export interface StageElements {
   canvas: HTMLCanvasElement;
   screen: HTMLElement;
@@ -11,6 +13,7 @@ export interface StageElements {
 /** Runs a room in these elements and keeps the page around it at its measures. */
 export function openRoom({ canvas, screen, stage }: StageElements, evening: Evening): { room: Room; close(): void } {
   const room = new Room(canvas, screen, evening);
+  room.setVolumes(recallVolumes());
   const resize = () => {
     const { actionBarHeight, headerHeight } = room.resize(stage.clientWidth, stage.clientHeight);
     stage.parentElement?.style.setProperty("--bar", `${actionBarHeight}px`);

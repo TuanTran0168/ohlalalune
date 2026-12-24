@@ -13,6 +13,8 @@ import { text } from "@/text/vi";
 import { Caption } from "./Caption";
 import { openRoom } from "./openRoom";
 import { PlaybackHint } from "./PlaybackHint";
+import { SoundPanel } from "./SoundPanel";
+import { useAwakeScreen } from "./useAwakeScreen";
 import { useStore } from "./useStore";
 
 const CURVE_COLUMNS = 160;
@@ -110,6 +112,8 @@ function Doorway({ stay: { memory, room } }: { stay: Stay }) {
 function Interior({ stay: { memory, room } }: { stay: Stay }) {
   const view = useStore(room.view);
   const { positionMilliseconds, pulse } = useStore(memory.store);
+  const [isSoundOpen, setIsSoundOpen] = useState(false);
+  const [isAwake, setIsAwake] = useAwakeScreen(view.phase === "inside" && view.segment?.kind !== "finished");
   if (view.phase !== "inside") return null;
   return (
     <>
@@ -120,11 +124,25 @@ function Interior({ stay: { memory, room } }: { stay: Stay }) {
           <button type="button" aria-pressed={view.isMuted} onClick={() => room.toggleMute()}>
             {view.isMuted ? text.room.unmute : text.room.mute}
           </button>
+          <button type="button" aria-pressed={isSoundOpen} onClick={() => setIsSoundOpen(!isSoundOpen)}>
+            {text.room.panels.sound}
+          </button>
           <Link href="/ticket-stubs">{text.room.leave}</Link>
         </div>
       </header>
       <PlaybackHint room={room} view={view} />
       <NightCurve memory={memory} position={positionMilliseconds} />
+      {isSoundOpen && (
+        <aside className="dock" aria-label={text.room.panels.sound}>
+          <div className="dockHeader">
+            <h2>{text.room.panels.sound}</h2>
+            <button type="button" onClick={() => setIsSoundOpen(false)}>
+              {text.room.closePanel}
+            </button>
+          </div>
+          <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} />
+        </aside>
+      )}
     </>
   );
 }

@@ -31,6 +31,19 @@ const CLAPS_IN_APPLAUSE = 2_600;
 /** Applause that overlaps more than this is only noise. */
 const SHORTEST_APPLAUSE_GAP = 1.2;
 
+/** What a guest can set, from 0 to 1. */
+export interface Volumes {
+  /** What is played on stage. */
+  music: number;
+  /** Rain, voices, glasses and applause. */
+  room: number;
+}
+
+export const FULL_VOLUMES: Volumes = { music: 1, room: 1 };
+
+/** Ears hear in proportions: without this the lower half of a slider does nothing. */
+const gainOf = (volume: number) => volume ** 2;
+
 /** The mixing desk: every sound except YouTube's own player goes through it. */
 export class SoundDesk {
   readonly context = new AudioContext();
@@ -43,6 +56,11 @@ export class SoundDesk {
   private readonly door: BiquadFilterNode;
   private readonly crowd: GainNode;
   private readonly weather: GainNode;
+  /** What people in the room do, and its echo. */
+  private readonly room: GainNode;
+  private readonly roomEcho: GainNode;
+  /** Rain and wind do not come through the door. */
+  private readonly air: GainNode;
   private readonly applauseBuffer: AudioBuffer;
   private readonly random = createRandom(2024);
   private weatherSources: AudioScheduledSourceNode[] = [];
@@ -76,8 +94,14 @@ export class SoundDesk {
 
     this.noise = this.noiseBuffer(2);
     this.applauseBuffer = this.clapBuffer(APPLAUSE_SECONDS, CLAPS_IN_APPLAUSE);
-    this.crowd = this.quiet(this.door);
-    this.weather = this.quiet(this.master);
+    this.room = context.createGain();
+    this.room.connect(this.door);
+    this.roomEcho = context.createGain();
+    this.roomEcho.connect(this.reverb);
+    this.air = context.createGain();
+    this.air.connect(this.master);
+    this.crowd = this.quiet(this.room);
+    this.weather = this.quiet(this.air);
     void this.startMurmur();
   }
 
@@ -133,8 +157,8 @@ export class SoundDesk {
     level.gain.setTargetAtTime(0, time + seconds * 0.75, seconds * 0.12);
     const send = context.createGain();
     send.gain.value = 0.3;
-    source.connect(level).connect(this.door);
-    level.connect(send).connect(this.reverb);
+    source.connect(level).connect(this.room);
+    level.connect(send).connect(this.roomEcho);
     source.start(0, loudness < 0.4 ? 1 : 0);
   }
 
@@ -152,8 +176,8 @@ export class SoundDesk {
       envelope.gain.setValueAtTime(loudness, time);
       envelope.gain.exponentialRampToValueAtTime(0.0002, time + 0.7);
       tone.connect(envelope);
-      envelope.connect(this.door);
-      envelope.connect(this.reverb);
+      envelope.connect(this.room);
+      envelope.connect(this.roomEcho);
       tone.start();
       tone.stop(time + 0.75);
     }
@@ -161,6 +185,12 @@ export class SoundDesk {
 
   setMuted(isMuted: boolean): void {
     this.master.gain.setTargetAtTime(isMuted ? 0 : 1, this.context.currentTime, 0.05);
+  }
+
+  setVolumes({ music, room }: Volumes): void {
+    const time = this.context.currentTime;
+    this.stage.gain.setTargetAtTime(gainOf(music), time, 0.05);
+    for (const node of [this.room, this.roomEcho, this.air]) node.gain.setTargetAtTime(gainOf(room), time, 0.05);
   }
 
   dispose(): void {

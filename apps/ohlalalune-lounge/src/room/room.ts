@@ -5,7 +5,8 @@ import { segmentAt } from "@/live/cue";
 import { Store } from "@/live/store";
 import type { Evening, GestureKey } from "@/live/evening";
 import { Performer, type PerformerState } from "@/playback/performer";
-import { SoundDesk } from "@/playback/soundDesk";
+import { NowPlaying } from "@/playback/nowPlaying";
+import { FULL_VOLUMES, SoundDesk, type Volumes } from "@/playback/soundDesk";
 import { isOutdoor } from "@/sceneries";
 import type { StagingMode } from "@/stagings";
 
@@ -25,6 +26,7 @@ export interface RoomView {
   isWaitingForGuest: boolean;
   isFollowingShow: boolean;
   isMuted: boolean;
+  volumes: Volumes;
   isPhoneLit: boolean;
   isSwaying: boolean;
   isAskingForEncore: boolean;
@@ -75,6 +77,7 @@ export class Room {
     isWaitingForGuest: false,
     isFollowingShow: true,
     isMuted: false,
+    volumes: FULL_VOLUMES,
     isPhoneLit: false,
     isSwaying: false,
     isAskingForEncore: false,
@@ -83,6 +86,7 @@ export class Room {
   private readonly camera: RoomCamera;
   private readonly lookTimer: ReturnType<typeof setInterval>;
   private readonly stopListening: () => void;
+  private readonly nowPlaying = new NowPlaying((isSilent) => this.answerMediaKeys(isSilent));
   private desk: SoundDesk | null = null;
   private performer: Performer | null = null;
   private walkStartedAt = 0;
@@ -119,25 +123,25 @@ export class Room {
 
   /** Must run inside a click: browsers allow sound only then. */
   wakeSound(): void {
-    this.desk ??= new SoundDesk();
-    void this.desk.wake();
+    void this.openDesk().wake();
   }
 
   walkIn(isStraight: boolean): void {
     // The guest may have left the page while the ticket was being torn.
     if (this.isDisposed || this.view.read().phase !== "outside") return;
-    this.desk ??= new SoundDesk();
+    const desk = this.openDesk();
     this.performer = new Performer(
-      { desk: this.desk, screen: this.screen, serverNow: () => this.evening.serverNow() },
+      { desk, screen: this.screen, serverNow: () => this.evening.serverNow() },
       (report) => this.evening.report(report),
       (state) => this.handlePerformer(state),
     );
     const { cue, content } = this.evening.store.read();
     const scene = cue && content?.scenes[cue.sceneryKey];
     if (scene) {
-      this.desk.setAmbience(scene.ambienceKey);
-      this.desk.enterRoom(isOutdoor(cue.sceneryKey));
+      desk.setAmbience(scene.ambienceKey);
+      desk.enterRoom(isOutdoor(cue.sceneryKey));
     }
+    this.applyVolumes();
     this.walkSeconds = isStraight ? 0.01 : WALK_SECONDS;
     this.walkStartedAt = performance.now();
     this.view.change({ phase: "walking_in" });
@@ -190,10 +194,13 @@ export class Room {
   }
 
   toggleMute(): void {
-    const isMuted = !this.view.read().isMuted;
-    this.desk?.setMuted(isMuted);
-    this.performer?.setMuted(isMuted);
-    this.view.change({ isMuted });
+    this.view.change({ isMuted: !this.view.read().isMuted });
+    this.applyVolumes();
+  }
+
+  setVolumes(volumes: Volumes): void {
+    this.view.change({ volumes });
+    this.applyVolumes();
   }
 
   returnToShow(): void {
@@ -206,8 +213,31 @@ export class Room {
     clearInterval(this.lookTimer);
     this.stopListening();
     this.performer?.stop();
+    this.nowPlaying.dispose();
     this.desk?.dispose();
     this.desk = null;
+  }
+
+  private openDesk(): SoundDesk {
+    if (!this.desk) {
+      this.desk = new SoundDesk();
+      this.applyVolumes();
+    }
+    return this.desk;
+  }
+
+  private applyVolumes(): void {
+    const { isMuted, volumes } = this.view.read();
+    this.desk?.setMuted(isMuted);
+    this.desk?.setVolumes(volumes);
+    this.performer?.setVolume(isMuted ? 0 : volumes.music);
+    this.nowPlaying.setSilent(isMuted);
+  }
+
+  private answerMediaKeys(isSilent: boolean): void {
+    const { isFollowingShow, isMuted } = this.view.read();
+    if (isMuted !== isSilent) this.toggleMute();
+    if (!isSilent && !isFollowingShow) this.returnToShow();
   }
 
   private frame(): void {
@@ -278,6 +308,10 @@ export class Room {
     const isJustNow = this.evening.serverNow() - segment.startsAtMilliseconds < APPLAUSE_WITHIN_MILLISECONDS;
     if (applause && isJustNow) this.desk?.applaud(applause.loudness, applause.seconds);
     this.performer?.perform(segment, performance);
+    // YouTube's player tells the lock screen itself what it plays.
+    const isOurs = performance !== null && performance.source.kind !== "youtube";
+    const album = this.evening.store.read().content?.title ?? "";
+    this.nowPlaying.show(isOurs ? { title: performance.title, artist: performance.artist, album } : null);
     this.arrangeStage();
   }
 
