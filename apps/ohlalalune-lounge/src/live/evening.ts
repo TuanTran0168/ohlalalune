@@ -14,6 +14,8 @@ export interface EveningState {
 
 /** Things that happen once and are not worth remembering. */
 export interface EveningEvents {
+  /** The backend knows nothing of what this guest did before. */
+  onWelcome(): void;
   onSeek(instruction: ServerMessageOf<"playback_instruction">["data"]): void;
   onTableGesture(gesture: ServerMessageOf<"table_gesture">["data"]): void;
   onPulse(pulse: RoomPulse, sentAtMilliseconds: number): void;

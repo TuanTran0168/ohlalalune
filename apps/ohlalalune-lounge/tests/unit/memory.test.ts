@@ -10,6 +10,8 @@ const segment = (segmentId: string, kind: CueSegment["kind"], at: number): CueSe
   startsAtMilliseconds: STARTS_AT + at,
 });
 const cue = (index: number, current: CueSegment): StageCue => ({ order: [3, 0, index], sceneryKey: "velvet_room", current });
+const quiet: RoomPulse = { gestures: {} };
+const quietAfterwards: RoomPulse = { audienceCount: 40, gestures: {} };
 const clapping: RoomPulse = { audienceCount: 40, gestures: { clap: { rate: 0.8 } } };
 
 function openMemory() {
@@ -58,9 +60,9 @@ describe("Memory", () => {
     memory.jump(9_900);
     pass(200);
     pass(200);
-    expect(felt).toEqual([clapping]);
+    expect(felt).toEqual([quiet, clapping]);
     pass(2_000);
-    expect(felt).toEqual([clapping, { audienceCount: 40, gestures: {} }]);
+    expect(felt).toEqual([quiet, clapping, quietAfterwards]);
   });
 
   it("goes to any minute, also back", () => {
@@ -69,7 +71,7 @@ describe("Memory", () => {
     expect(segmentOf(memory)).toBe("end");
     memory.jump(10_500);
     memory.jump(10_600);
-    expect(felt).toEqual([clapping, clapping]);
+    expect(felt).toEqual([quietAfterwards, clapping, clapping]);
     expect(seeks).toEqual([
       ["end", 0],
       ["song", 6_500],
@@ -77,6 +79,7 @@ describe("Memory", () => {
     ]);
     memory.jump(0);
     expect(segmentOf(memory)).toBe("dark");
+    expect(memory.store.read().pulse, "the applause stays where it was").toEqual(quiet);
   });
 });
 

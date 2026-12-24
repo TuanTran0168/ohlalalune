@@ -29,7 +29,8 @@ export class Memory implements Evening {
   readonly durationMilliseconds: number;
   /** Local time minus the time of that night; `null` until the guest comes in. */
   private distance: number | null = null;
-  private pulseAt: number | null = null;
+  /** The moment that is felt, `null` in a quiet one, `undefined` when nothing was told yet. */
+  private pulseAt: number | null | undefined = null;
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly listeners = new Set<Partial<EveningEvents>>();
 
@@ -65,7 +66,7 @@ export class Memory implements Evening {
   jump(positionMilliseconds: number): void {
     const at = this.startsAt + clamp(positionMilliseconds, 0, this.durationMilliseconds);
     this.distance = this.now() - at;
-    this.pulseAt = null;
+    this.pulseAt = undefined;
     this.look();
     const segment = this.store.read().cue?.current;
     if (!segment) return;

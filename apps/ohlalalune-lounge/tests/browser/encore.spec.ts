@@ -38,6 +38,11 @@ test("the room asks for one more song, and sees how many do", async ({ page }) =
   });
   await expect(page.getByText("25% phòng đang xin hát thêm, cần 50%")).toBeVisible();
   await expect(page.getByRole("meter")).toHaveAttribute("aria-valuenow", "50");
+
+  // A lost connection must not cost the guest their voice.
+  await backend.disconnect();
+  await expect.poll(() => backend.messages("gesture").length, { timeout: 10_000 }).toBe(2);
+  expect(backend.messages("gesture").at(-1)?.data).toEqual({ key: "encore", isActive: true });
   await ask.click();
   await expect.poll(() => backend.messages("gesture").at(-1)?.data).toEqual({ key: "encore", isActive: false });
 
@@ -106,6 +111,8 @@ test("an old evening is lived through again", async ({ page }, info) => {
   await expect(page.getByText("57 khách đêm đó")).toBeVisible();
   await page.screenshot({ path: info.outputPath("memory.jpg"), type: "jpeg", quality: 75 });
 
+  // The second jump comes before the player is ready.
+  await curve.fill(String(2.5 * MINUTE));
   await curve.fill(String(3 * MINUTE));
   await expect(page.locator(".screen iframe")).toBeVisible();
   const videoTime = () =>

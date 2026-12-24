@@ -1,4 +1,4 @@
-import type { CueSegment, Performance, RoomPulse } from "@ohlalalune/contracts";
+import { type CueSegment, GESTURES, type Performance, type RoomPulse } from "@ohlalalune/contracts";
 
 import { clamp } from "@/drawing/numbers";
 import { segmentAt } from "@/live/cue";
@@ -56,6 +56,10 @@ const APPLAUSE_WITHIN_MILLISECONDS = 2_500;
 /** A hidden tab draws nothing, but its show has to go on. */
 const LOOK_EVERY = 250;
 
+/** What a guest holds up stays up for as long as Realtime allows it. */
+const isAvailable = (key: GestureKey, { kind }: CueSegment): boolean =>
+  GESTURES.some((gesture) => gesture.key === key && gesture.availableIn.includes(kind));
+
 /**
  * Runs the room. It follows the cue of the backend and decides nothing about the
  * show; React only hears about it when it changes. The camera draws it sixty
@@ -96,6 +100,7 @@ export class Room {
   ) {
     this.camera = new RoomCamera(canvas);
     this.stopListening = evening.listen({
+      onWelcome: () => this.repeatToggles(),
       onSeek: ({ atServerTimeMilliseconds, positionMilliseconds, segmentId }) =>
         this.performer?.seek(segmentId, positionMilliseconds, atServerTimeMilliseconds),
       onPulse: (pulse, sentAt) => this.feel(pulse, sentAt),
@@ -171,6 +176,15 @@ export class Room {
     }
   }
 
+  /** After a lost connection the light of this guest would be missing in the room. */
+  private repeatToggles(): void {
+    this.follow();
+    const { isAskingForEncore, isPhoneLit, isSwaying } = this.view.read();
+    if (isPhoneLit) this.evening.gesture("phone_light", true);
+    if (isSwaying) this.evening.gesture("sway", true);
+    if (isAskingForEncore) this.evening.gesture("encore", true);
+  }
+
   sip(): void {
     if (this.camera.sip(this.evening.serverNow())) setTimeout(() => this.desk?.clink(), 2_300);
   }
@@ -233,15 +247,16 @@ export class Room {
     const isContentLate = performance !== null && view.performance === null;
     const isNew = !isSameSegment || isContentLate;
     if (isNew) {
+      const isPhoneLit = view.isPhoneLit && isAvailable("phone_light", segment);
       this.view.change({
         segment,
         performance,
         stagingMode: segment.stagingMode,
-        isPhoneLit: false,
-        isSwaying: false,
-        isAskingForEncore: false,
+        isPhoneLit,
+        isSwaying: view.isSwaying && isAvailable("sway", segment),
+        isAskingForEncore: view.isAskingForEncore && isAvailable("encore", segment),
       });
-      this.camera.lightPhone(false);
+      this.camera.lightPhone(isPhoneLit);
     }
     if (view.phase === "walking_in" && this.walked(globalThis.performance.now()) >= 1) {
       this.camera.close();

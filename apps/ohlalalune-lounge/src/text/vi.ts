@@ -152,6 +152,7 @@ export const text = {
     enter: "Ngồi lại bàn cũ",
     audience: (count: number) => `${count.toLocaleString("vi-VN")} khách đêm đó`,
     jump: "Đi tới một lúc khác trong đêm",
+    minute: (minute: number) => `phút thứ ${minute}`,
   },
   table: {
     none: "Bạn đang ngồi một mình. Mở một bàn để rủ bạn bè, tối đa bốn người.",

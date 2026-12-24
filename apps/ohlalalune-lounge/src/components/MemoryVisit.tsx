@@ -20,6 +20,7 @@ const CURVE_HEIGHT = 30;
 /** Even a quiet stretch is a thin line, so that the evening is seen whole. */
 const QUIET = 0.04;
 const STEP_MILLISECONDS = 1_000;
+const MINUTE_MILLISECONDS = 60_000;
 
 interface Stay {
   memory: Memory;
@@ -169,7 +170,10 @@ function NightCurve({ memory, position }: { memory: Memory; position: number }) 
           step={STEP_MILLISECONDS}
           value={position}
           aria-label={text.memory.jump}
-          aria-valuetext={[formatLength(position), song?.title].filter(Boolean).join(", ")}
+          // A time that changes every second would be read out every second.
+          aria-valuetext={[song?.title, text.memory.minute(Math.floor(position / MINUTE_MILLISECONDS) + 1)]
+            .filter(Boolean)
+            .join(", ")}
           onChange={(event) => memory.jump(Number(event.target.value))}
         />
       </div>

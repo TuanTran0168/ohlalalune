@@ -167,6 +167,7 @@ export class Visit implements Evening {
         chat: data.recentChat,
         reportIntervalMilliseconds: data.reportIntervalMilliseconds,
       });
+      this.emit("onWelcome");
       this.emit("onPulse", data.pulse, sentAt);
     },
     stage_cue: (cue) => this.hold(cue),
