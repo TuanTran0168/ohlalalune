@@ -12,5 +12,13 @@
       "count": 0,
       "activeGuests": 22
     }
-  }
+  },
+  "tableGestures": [
+    {
+      "tableId": "0194a1f0-0000-7000-8000-0000000000b1",
+      "key": "clink_glass",
+      "guestId": "0194a1f0-0000-7000-8000-0000000000a2",
+      "displayName": "Mây"
+    }
+  ]
 }

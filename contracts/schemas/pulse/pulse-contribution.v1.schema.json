@@ -59,6 +59,47 @@
           }
         }
       }
+    },
+    "tableGestures": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "Gestures only the people at one table see; they may be connected to different instances.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tableId",
+          "key",
+          "guestId",
+          "displayName"
+        ],
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "key": {
+            "type": "string",
+            "enum": [
+              "clap",
+              "cheer",
+              "phone_light",
+              "sway",
+              "toss_flower",
+              "raise_glass",
+              "clink_glass"
+            ]
+          },
+          "guestId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     }
   }
 }
