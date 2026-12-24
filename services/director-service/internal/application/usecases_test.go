@@ -103,6 +103,37 @@ func TestConductorKeepsTheDefaultSongWhenNobodyAsked(t *testing.T) {
 	}
 }
 
+func TestTheRoomGetsItsEncoreWhenHalfOfItAsks(t *testing.T) {
+	timeline := evening()
+	timeline.Segments = append(timeline.Segments, show.Segment{ID: "goodbye", Kind: show.SegmentFinale, Duration: show.EncoreListen, EncoreShare: show.EncoreShare})
+	show.LayOut(timeline.Segments)
+	store := newMemory(timeline)
+	store.encore = show.Encore{PerformanceID: "encore", Performance: show.Performance{Title: "one more", Duration: time.Minute}}
+	store.now = timeline.EndsAt().Add(-30 * time.Second)
+	conductor := Conductor{Work: store, Leases: store, Clock: store, Logger: quiet, HolderID: "one"}
+	step := func() time.Duration {
+		t.Helper()
+		wait, _, err := conductor.Step(context.Background(), "show", map[string]bool{"s2": true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return wait
+	}
+
+	store.encoreShare = 0.45
+	if wait := step(); wait != weighEncoreEvery || store.shows["show"].Revision != 1 {
+		t.Fatalf("too few asked, waited %v", wait)
+	}
+	store.encoreShare = show.EncoreShare
+	store.conflictsToFake = 1 // another Director was faster
+	step()
+	step()
+	step()
+	if changed := store.shows["show"]; changed.Revision != 2 || !changed.Performs("encore") || !slices.Equal(store.announced, []string{"show changed"}) {
+		t.Errorf("revision %d, announced %v", changed.Revision, store.announced)
+	}
+}
+
 func TestOnlyTheLeaseHolderDecides(t *testing.T) {
 	store := newMemory(evening())
 	store.now, store.holder = startsAt.Add(time.Hour), "somebody else"
@@ -175,6 +206,15 @@ func TestALateDatabaseCostsNobodyTheirIdentity(t *testing.T) {
 	sessions := GuestSessions{Work: workWithLateDatabase{}, Limiter: alwaysAllow{}, Clock: newMemory()}
 	if _, secret, err := sessions.Open(context.Background(), "a known secret", "Lan", "", "address"); !errors.Is(err, context.DeadlineExceeded) || secret != "" {
 		t.Errorf("secret %q, %v", secret, err)
+	}
+}
+
+func TestNobodyIsAdmittedBeforeTheDoorsOpen(t *testing.T) {
+	store := newMemory(evening())
+	store.now = evening().DoorsOpenAt.Add(-time.Second)
+	_, _, err := AdmitGuest{Work: store, Shows: store.Direct().Shows, Limiter: alwaysAllow{}, Clock: store}.Execute(context.Background(), guest.Guest{ID: "guest"}, "show")
+	if !errors.Is(err, ErrDoorsClosed) {
+		t.Errorf("got %v", err)
 	}
 }
 

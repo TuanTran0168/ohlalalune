@@ -23,15 +23,15 @@ const REFRESH_PRESENCE_EVERY: u32 = 5; // counts, that is ten seconds
 const PRESENCE_LASTS: Milliseconds = 30_000;
 
 pub(crate) fn spawn(lounge: &Arc<Lounge>, room: &Arc<Room>, state: watch::Receiver<Option<Arc<ShowState>>>) {
-    let (stage_lounge, stage_room) = (lounge.clone(), room.clone());
-    tokio::spawn(async move { conduct(&stage_lounge, &stage_room, state).await });
-    let (pulse_lounge, pulse_room) = (lounge.clone(), room.clone());
+    let (pulse_lounge, pulse_room, pulse_state) = (lounge.clone(), room.clone(), state.clone());
     tokio::spawn(async move {
         let closing = pulse_room.closing.clone();
         closing
-            .run_until_cancelled(pulse::exchange(&pulse_lounge, &pulse_room))
+            .run_until_cancelled(pulse::exchange(&pulse_lounge, &pulse_room, pulse_state))
             .await;
     });
+    let (stage_lounge, stage_room) = (lounge.clone(), room.clone());
+    tokio::spawn(async move { conduct(&stage_lounge, &stage_room, state).await });
     let (presence_lounge, presence_room) = (lounge.clone(), room.clone());
     tokio::spawn(async move {
         let closing = presence_room.closing.clone();
@@ -68,7 +68,9 @@ async fn conduct(lounge: &Arc<Lounge>, room: &Arc<Room>, mut state: watch::Recei
             if show.timeline.mode == ShowMode::Once {
                 switch_song(lounge, room, &previous.cue.cue, &cue, now);
             }
-            let frame = services.encoder.encode(&ServerEvent::StageCue(cue.clone()), now);
+            let frame = services
+                .encoder
+                .encode(&ServerEvent::StageCue(Box::new(cue.clone())), now);
             let cue_frame = Arc::new(CueFrame {
                 cue: cue.clone(),
                 frame,

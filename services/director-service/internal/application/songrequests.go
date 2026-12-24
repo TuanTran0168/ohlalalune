@@ -14,6 +14,7 @@ var limitSongRequests = RateLimit{Action: "song-request", Count: 10, Per: time.M
 type SongRequests struct {
 	Work    UnitOfWork
 	Shows   ShowReader
+	Door    Door
 	Limiter RateLimiter
 	Clock   Clock
 }
@@ -28,6 +29,9 @@ type RequestBook struct {
 func (requests SongRequests) Book(ctx context.Context, visitor guest.Guest, showID string) (RequestBook, error) {
 	timeline, err := requests.Shows.Find(ctx, showID)
 	if err != nil {
+		return RequestBook{}, err
+	}
+	if err := requests.Door.Check(ctx, showID, visitor.ID); err != nil {
 		return RequestBook{}, err
 	}
 	stores := requests.Work.Direct()
@@ -66,6 +70,9 @@ func (requests SongRequests) Put(ctx context.Context, request SongRequest) error
 	}
 	timeline, err := requests.Shows.Find(ctx, request.ShowID)
 	if err != nil {
+		return err
+	}
+	if err := requests.Door.Check(ctx, request.ShowID, request.GuestID); err != nil {
 		return err
 	}
 	now := requests.Clock.Now()

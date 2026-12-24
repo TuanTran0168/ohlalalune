@@ -87,9 +87,22 @@
             "band_interlude"
           ]
         },
+        "singerKey": {
+          "type": "string",
+          "enum": [
+            "woman",
+            "man"
+          ]
+        },
         "caption": {
           "type": "string",
           "minLength": 1
+        },
+        "encoreShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "Which part of the room has to ask before a prepared song is added. Missing when there is none."
         }
       }
     }

@@ -21,19 +21,19 @@ func TestEveryProgrammeInTheRepositoryIsValid(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer file.Close()
-		plan, err := Read(file, filepath.Dir(path))
+		plan, err := Read(file)
 		if err != nil {
 			t.Errorf("%s: %v", path, err)
 			continue
 		}
-		if _, _, err := programme.Compile(plan, system.Identifiers{}.NewID); err != nil {
+		if _, err := programme.Compile(plan, system.Identifiers{}.NewID); err != nil {
 			t.Errorf("%s: %v", path, err)
 		}
 	}
 }
 
 func TestMisspelledFieldsAreRefused(t *testing.T) {
-	if _, err := Read(strings.NewReader("title: x\nscenerys: [velvet_room]\n"), "."); err == nil || !strings.Contains(err.Error(), "scenerys") {
+	if _, err := Read(strings.NewReader("title: x\nscenerys: [velvet_room]\n")); err == nil || !strings.Contains(err.Error(), "scenerys") {
 		t.Errorf("%v", err)
 	}
 }

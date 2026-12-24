@@ -1,5 +1,7 @@
 import type { DedicationKey, ReportReason, TablePosition } from "@/api/director";
-import type { GestureKey } from "@/live/visit";
+import type { GestureKey } from "@/live/evening";
+
+const formatPoints = (points: number) => `${points.toLocaleString("vi-VN")} điểm`;
 
 /** Every word on screen, apart from what the show itself brings. */
 export const text = {
@@ -13,7 +15,7 @@ export const text = {
         title: "Chúng tôi giữ gì",
         paragraphs: [
           "Bạn không cần tài khoản. Trình duyệt giữ một cookie ngẫu nhiên để nhận ra bạn khi quay lại. Chúng tôi không hỏi email, số điện thoại hay vị trí.",
-          "Chúng tôi giữ tên bạn tự đặt, bàn bạn ngồi, bài bạn xin và những bài bạn đã nghe, để làm cuống vé. Khách không quay lại trong 12 tháng thì các thông tin này bị xóa.",
+          "Chúng tôi giữ tên bạn tự đặt, bàn bạn ngồi, bài bạn xin và những bài bạn đã nghe, để làm cuống vé. Chúng tôi cũng giữ số điểm và vé bạn đã mua. Phòng ghi lại nhịp chung như tiếng vỗ tay hay số khách bật đèn để nghe lại đêm cũ, không ghi ai đã làm gì. Khách không quay lại trong 12 tháng thì các thông tin này bị xóa.",
         ],
       },
       {
@@ -43,6 +45,36 @@ export const text = {
     ticketStubs: "Cuống vé đã giữ",
     backstage: "Hậu trường",
     privacy: "Riêng tư và điều khoản",
+    buy: (points: number) => `Mua vé, ${formatPoints(points)}`,
+    remaining: (count: number) => (count === 0 ? "Hết chỗ" : `Còn ${count.toLocaleString("vi-VN")} chỗ`),
+  },
+  wallet: {
+    title: "Ví điểm",
+    intro: "Điểm dùng để mua vé những đêm diễn có bán vé. Điểm không phải tiền, không mua và không đổi được.",
+    points: (points: number) => formatPoints(points),
+    loading: "Đang mở ví…",
+    unavailable: "Chưa mở được ví. Thử lại sau nhé.",
+    welcome: "Nhận 100 điểm làm quen",
+    voucher: "Phiếu điểm",
+    voucherPlaceholder: "Nhập mã phiếu",
+    redeem: "Dùng phiếu",
+    redeemed: (points: number) => `Phiếu tặng bạn ${formatPoints(points)}.`,
+  },
+  counter: {
+    price: "Giá vé",
+    yourWallet: "Ví của bạn",
+    short: (points: number) => `Bạn còn thiếu ${formatPoints(points)}. Có phiếu điểm thì nhập ở đây nhé.`,
+    buy: "Mua vé",
+    soldOut: "Hết chỗ",
+    closed: "Chưa bán vé",
+    printing: "Đang in vé…",
+    refunding: "Đang trả điểm…",
+    refunded: "Điểm của vé đã về lại ví bạn.",
+    declined: "Ví không đủ điểm nên chưa giữ được chỗ.",
+    expired: "Chưa thanh toán kịp nên chỗ đã được nhả ra. Bạn chưa mất điểm nào.",
+    gone: "Đêm diễn này không còn mở.",
+    giveBack: "Trả vé",
+    confirmGiveBack: "Bấm lần nữa để trả vé",
   },
   ticket: {
     startsAt: (time: string) => `Mở màn ${time}`,
@@ -69,8 +101,9 @@ export const text = {
     reconnecting: "Đang nối lại, nhạc vẫn chạy",
     refused: {
       too_many_connections: "Bạn đang mở phòng này ở quá nhiều nơi. Đóng bớt rồi tải lại trang nhé.",
+      ticket_required: "Vé của bạn đã được trả lại. Ra quầy mua vé mới để vào lại nhé.",
       other: "Phòng này không còn mở.",
-    },
+    } as Record<string, string>,
     mute: "Tắt tiếng",
     unmute: "Bật tiếng",
     leave: "Ra về",
@@ -95,6 +128,7 @@ export const text = {
     toss_flower: "Tung hoa",
     raise_glass: "Nâng ly",
     clink_glass: "Cụng ly",
+    encore: "Hát nữa đi!",
   } satisfies Record<GestureKey, string>,
   tableGestures: {
     clap: "vỗ tay",
@@ -104,7 +138,22 @@ export const text = {
     toss_flower: "tung hoa",
     raise_glass: "nâng ly",
     clink_glass: "cụng ly với cả bàn",
+    encore: "xin hát thêm",
   } satisfies Record<GestureKey, string>,
+  encore: {
+    invite: "Muốn nghe thêm một bài? Nửa phòng cùng xin thì ca sĩ quay lại.",
+    progress: (percent: number, needed: number) => `${percent}% phòng đang xin hát thêm, cần ${needed}%`,
+    meter: "Số khách xin hát thêm",
+  },
+  memory: {
+    title: "Nghe lại đêm này",
+    loading: "Đang tìm lại đêm đó…",
+    promise: "Cùng căn phòng, cùng những bài hát, và tiếng vỗ tay của đêm đó ở đúng chỗ nó vang lên.",
+    enter: "Ngồi lại bàn cũ",
+    audience: (count: number) => `${count.toLocaleString("vi-VN")} khách đêm đó`,
+    jump: "Đi tới một lúc khác trong đêm",
+    minute: (minute: number) => `phút thứ ${minute}`,
+  },
   table: {
     none: "Bạn đang ngồi một mình. Mở một bàn để rủ bạn bè, tối đa bốn người.",
     open: "Mở bàn",
@@ -234,6 +283,21 @@ export const text = {
     too_many_blocks: "Bạn đã chặn tối đa số người cho phép.",
     may_not_talk: "Đêm nay chỉ khách có mã mời được nói chuyện.",
     voice_unavailable: "Voice đang tạm nghỉ. Mọi thứ khác vẫn chạy.",
+    memory_not_found: "Đêm này chưa khép lại, hoặc đã bị hủy nên không có gì để nghe lại.",
+    not_attended: "Chỉ ai đã nghe ít nhất một bài đêm đó mới nghe lại được.",
+    no_session: "Trình duyệt này chưa giữ cuống vé nào.",
+    doors_closed: "Phòng chưa mở cửa. Chờ một chút nhé.",
+    already_over: "Đêm diễn đã khép lại.",
+    ticket_required: "Đêm nay cần có vé. Mua vé ở quầy trước nhé.",
+    already_ordered: "Bạn đã có vé đêm này rồi.",
+    sale_closed: "Quầy vé đang đóng.",
+    sold_out: "Vừa hết chỗ mất rồi. Có người trả vé thì chỗ sẽ hiện lại ở đây.",
+    price_changed: "Giá vé vừa đổi. Bạn xem lại giá mới nhé.",
+    ticket_torn: "Vé đã xé thì không trả được.",
+    too_late_to_return: "Đêm diễn đã bắt đầu nên không trả vé được nữa.",
+    nothing_to_return: "Vé này không trả được nữa.",
+    voucher_invalid: "Mã phiếu chưa đúng hoặc đã hết hạn.",
+    voucher_used: "Phiếu này bạn dùng rồi, hoặc đã hết lượt.",
     other: "Chưa làm được. Thử lại sau nhé.",
   } as Record<string, string>,
 };

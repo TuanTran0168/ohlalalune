@@ -118,6 +118,9 @@ func (limiter *RateLimiter) Allow(ctx context.Context, limit application.RateLim
 	defer cancel()
 	count, err := countAttempt.Run(ctx, limiter.client, []string{key}, limit.Per.Milliseconds()).Int()
 	if err != nil {
+		if limit.RefusesWhenUnsure {
+			return false
+		}
 		count = limiter.countLocally(key, limit.Per, time.Now())
 	}
 	return count <= limit.Count

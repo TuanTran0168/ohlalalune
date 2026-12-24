@@ -1,52 +1,37 @@
-import type {
-  ChatEntry,
-  ClientMessage,
-  RoomPulse,
-  ServerMessage,
-  ServerMessageOf,
-  StageContent,
-  StageCue,
-  TableView,
-} from "@ohlalalune/contracts";
+import type { ChatEntry, ServerMessage, ServerMessageOf, StageContent, StageCue, TableView } from "@ohlalalune/contracts";
 
 import type { Director } from "@/api/director";
 
 import { Connection, type ConnectionState } from "./connection";
 import { isAtLeastAsNew } from "./cue";
+import {
+  EMPTY_PULSE,
+  type Evening,
+  type EveningEvents,
+  type EveningState,
+  type GestureKey,
+  type PlaybackReport,
+} from "./evening";
 import { ServerClock } from "./serverClock";
 import { Store } from "./store";
 
-export type GestureKey = Extract<ClientMessage, { type: "gesture" }>["data"]["key"];
-export type PlaybackReport = Extract<ClientMessage, { type: "playback_report" }>["data"];
 export type ChatScope = ChatEntry["scope"];
 
-export interface VisitState {
+export interface VisitState extends EveningState {
   connection: ConnectionState;
   refusal: string | null;
-  cue: StageCue | null;
-  content: StageContent | null;
   guestId: string | null;
   displayName: string;
   canChat: boolean;
   table: TableView | null;
-  pulse: RoomPulse;
   chat: readonly ChatEntry[];
   /** Why the last message was not sent. */
   chatRejection: string | null;
-  reportIntervalMilliseconds: number;
-}
-
-/** Things that happen once and are not worth remembering. */
-export interface VisitEvents {
-  onSeek(instruction: ServerMessageOf<"playback_instruction">["data"]): void;
-  onTableGesture(gesture: ServerMessageOf<"table_gesture">["data"]): void;
-  onPulse(pulse: RoomPulse, sentAtMilliseconds: number): void;
 }
 
 /** One handler for each kind of message that changes what the guest sees. */
 type Handlers = { [Type in ServerMessage["type"]]?: (data: ServerMessageOf<Type>["data"], sentAtMilliseconds: number) => void };
 
-const EMPTY_PULSE: RoomPulse = { gestures: {} };
 const DEFAULT_REPORT_INTERVAL = 5_000;
 const POLL_EVERY = 10_000;
 const REMEMBERED_MESSAGES = 200;
@@ -56,7 +41,7 @@ const REMEMBERED_MESSAGES = 200;
  * guest can do. When the WebSocket is down it asks the Director every ten
  * seconds, so that the show can still be watched.
  */
-export class Visit {
+export class Visit implements Evening {
   readonly clock = new ServerClock();
   readonly store = new Store<VisitState>({
     connection: "connecting",
@@ -77,7 +62,7 @@ export class Visit {
 
   private notice: string | null = null;
   private readonly connection: Connection;
-  private readonly listeners = new Set<Partial<VisitEvents>>();
+  private readonly listeners = new Set<Partial<EveningEvents>>();
   private poll: ReturnType<typeof setInterval> | undefined;
 
   constructor(
@@ -108,7 +93,7 @@ export class Visit {
     this.listeners.clear();
   }
 
-  listen(events: Partial<VisitEvents>): () => void {
+  listen(events: Partial<EveningEvents>): () => void {
     this.listeners.add(events);
     return () => this.listeners.delete(events);
   }
@@ -165,9 +150,9 @@ export class Visit {
     this.store.change(content ? { cue, content } : { cue });
   }
 
-  private emit<Name extends keyof VisitEvents>(name: Name, ...news: Parameters<VisitEvents[Name]>): void {
+  private emit<Name extends keyof EveningEvents>(name: Name, ...news: Parameters<EveningEvents[Name]>): void {
     for (const listener of this.listeners)
-      (listener[name] as ((...news: Parameters<VisitEvents[Name]>) => void) | undefined)?.(...news);
+      (listener[name] as ((...news: Parameters<EveningEvents[Name]>) => void) | undefined)?.(...news);
   }
 
   private readonly handlers: Handlers = {
@@ -182,6 +167,7 @@ export class Visit {
         chat: data.recentChat,
         reportIntervalMilliseconds: data.reportIntervalMilliseconds,
       });
+      this.emit("onWelcome");
       this.emit("onPulse", data.pulse, sentAt);
     },
     stage_cue: (cue) => this.hold(cue),

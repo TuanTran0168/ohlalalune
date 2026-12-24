@@ -1,0 +1,85 @@
+# Production on one machine
+
+The whole lounge on one always-on Linux machine with Docker Compose. Why one
+machine, why this one, and what can go wrong with it:
+[running for free](../../agent-system/plans/architecture/free-deployment.md)
+(Vietnamese).
+
+## Before you start
+
+- A machine that never sleeps, with 2 CPUs and 8 GB of memory or more, ARM or
+  x86. Oracle Cloud Always Free is enough.
+- Docker with Compose 2.24 or newer, and Git.
+- A domain with two records pointing at the machine: `lounge.example.org` and
+  `voice.lounge.example.org`. Without a domain of your own, `203-0-113-7.sslip.io`
+  points at the address `203.0.113.7`, and so does `voice.203-0-113-7.sslip.io`.
+- These ports open to everybody, in the firewall of the provider **and** of the
+  machine: TCP 80, 443 and 7881, UDP 443 and 7882. Nothing else is published
+  beyond the machine itself.
+
+## Start
+
+```sh
+git clone <this repository> ohlalalune && cd ohlalalune
+infra/production/create-environment.sh lounge.example.org
+docker compose --env-file .env.production -f infra/production/docker-compose.yaml up --build --detach
+```
+
+The first build takes a while, most of it for the Rust service. Caddy asks for
+the certificates by itself. `.env.production` holds new passwords and is ignored
+by Git. Keep a copy somewhere safe: the data cannot be opened without it.
+
+To save typing: `alias lounge='docker compose --env-file .env.production -f infra/production/docker-compose.yaml'`
+
+| To | Do |
+|---|---|
+| Make an account for `/admin` | `lounge exec director-1 stage-manager create-staff --username lan --role manager` |
+| Add an evening from a file | `lounge exec director-1 stage-manager import-programme --starts-in 2h /programmes/velvet-night.yaml` |
+| See what runs | `lounge ps` |
+| Follow the logs | `lounge logs --follow --tail 50` |
+| See the numbers | `lounge --profile observability up --detach prometheus grafana`, then open port 3030 through an SSH tunnel |
+
+Chat and voice are off. Read the legal part of the
+[requirements](../../agent-system/plans/product/product-requirements.md) before
+changing `CHAT_ELIGIBILITY`.
+
+## Update
+
+```sh
+git pull
+lounge build
+lounge up --detach
+```
+
+Not during a show: with one machine the instances are replaced almost together.
+Guests reconnect by themselves within seconds, and the music goes on meanwhile.
+
+## Backups
+
+The `backup` service saves both databases every day into
+`infra/production/backups` and keeps two weeks. A backup on the same machine does
+not survive the machine, so fetch it from another one, every day:
+
+```sh
+rsync --archive lounge.example.org:ohlalalune/infra/production/backups/ ./lounge-backups/
+```
+
+Restore into an empty database, with the services stopped:
+
+```sh
+lounge stop director-1 director-2 wallet-1 wallet-2
+lounge exec -T postgres sh -c 'pg_restore --clean --if-exists --username "$POSTGRES_USER" --dbname ohlalalune' < ohlalalune-….dump
+lounge exec -T postgres sh -c 'pg_restore --clean --if-exists --username "$POSTGRES_USER" --dbname ohlalalune_wallet' < ohlalalune_wallet-….dump
+lounge start wallet-1 wallet-2 director-1 director-2
+```
+
+Recordings are not part of it. Keep the original files, or move the recordings
+to a store that copies them.
+
+## Moving the recordings to Cloudflare R2
+
+When the disk is full, or guests far away wait too long. R2 speaks the same
+protocol, so the services only need its address and keys as `OBJECT_STORE_*`, and
+the proxy needs it instead of `object-store:8333`. Browsers would then upload to
+R2 directly, which needs a CORS rule there and its address in the security policy
+of the lounge. This has not been tried.

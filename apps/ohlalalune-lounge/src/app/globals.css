@@ -375,6 +375,97 @@ p {
   font-size: 15px;
 }
 
+/* Only at the goodbye, when no player is on the stage. */
+.encore {
+  grid-area: stage;
+  place-self: end center;
+  position: relative;
+  margin-bottom: calc(var(--bar) + 56px);
+  width: min(380px, calc(100% - 32px));
+  display: grid;
+  gap: 8px;
+  text-align: center;
+  text-shadow: 0 1px 6px #000;
+}
+
+.encore > div {
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #12060acc;
+}
+
+.encore span {
+  display: block;
+  height: 100%;
+  background: var(--candle);
+  transform-origin: left;
+  transition: scale 0.6s ease-out;
+}
+
+.nightCurve {
+  grid-area: stage;
+  align-self: end;
+  position: relative;
+  height: var(--bar);
+  padding: 0 16px 10px;
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nightCurve > div {
+  position: relative;
+  flex: 1;
+  height: min(52px, 100%);
+}
+
+.nightCurve :is(svg, input) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.nightCurve .ahead {
+  fill: #f7e3cf40;
+}
+
+.nightCurve .heard {
+  fill: var(--candle);
+}
+
+.nightCurve line {
+  stroke: #f7e3cf59;
+  stroke-dasharray: 2 3;
+}
+
+/* The curve is what is seen; the range is what is held. */
+.nightCurve input {
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.nightCurve input::-webkit-slider-thumb {
+  appearance: none;
+  width: 3px;
+  height: 52px;
+  background: var(--cream);
+}
+
+.nightCurve input::-moz-range-thumb {
+  width: 3px;
+  height: 52px;
+  border: 0;
+  border-radius: 0;
+  background: var(--cream);
+}
+
 .actions {
   grid-area: stage;
   align-self: end;
@@ -509,7 +600,7 @@ p {
   font-size: 14px;
 }
 
-:is(.dock, .ticket) :is(input, select) {
+:is(.dock, .ticket, .voucher) :is(input, select) {
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
@@ -760,6 +851,13 @@ button.ticketStub:hover {
   background: #ffe0d2;
 }
 
+/* Paper stays paper: a disabled button would let the street shine through. */
+button.ticketStub:disabled {
+  opacity: 1;
+  background: #e0bcae;
+  color: #5c1422b3;
+}
+
 .ticketStub svg {
   width: 34px;
   margin-bottom: 8px;
@@ -774,6 +872,7 @@ button.ticketStub:hover {
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  text-align: center;
   text-shadow: 0 1px 6px #000;
 }
 
@@ -781,6 +880,71 @@ button.ticketStub:hover {
   min-height: 44px;
   padding: 0 18px;
   text-decoration: underline;
+}
+
+/* ---------- the ticket desk ---------- */
+
+.deskBackdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.deskBackdrop canvas {
+  position: static;
+  object-fit: cover;
+}
+
+.priceTag {
+  margin: 10px 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+
+.priceTag dt {
+  font-size: 14px;
+}
+
+.priceTag dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.voucher {
+  width: min(420px, 100%);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  text-shadow: none;
+}
+
+.voucher input {
+  flex: 1;
+}
+
+.voucher p {
+  flex-basis: 100%;
+}
+
+.balance {
+  font-size: clamp(40px, 10vw, 64px);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--candle);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The ticket comes out of the machine while the wallet is asked. */
+.isPrinting .ticketStub {
+  animation: print 0.5s steps(4) infinite alternate;
+}
+
+@keyframes print {
+  to {
+    transform: translateY(5px);
+  }
 }
 
 .torn .ticketStub {

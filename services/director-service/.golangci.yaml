@@ -15,7 +15,7 @@ linters:
           files: ["**/internal/application/**", "!$test"]
           list-mode: strict
           # HTTP, SQL and JSON belong to the adapters.
-          allow: [context$, crypto/sha256$, crypto/subtle$, errors$, fmt$, log/slog$, maps$, runtime$, slices$, sync$, time$, golang.org/x/sync, github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain]
+          allow: [context$, crypto/sha256$, crypto/subtle$, errors$, fmt$, log/slog$, maps$, slices$, sync$, time$, github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain]
         adapters:
           files: ["**/internal/adapters/**"]
           deny:

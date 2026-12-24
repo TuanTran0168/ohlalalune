@@ -9,6 +9,7 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/moderation"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/songrequest"
@@ -22,6 +23,7 @@ var (
 	ErrMessageNotFound  = errors.New("the message is no longer available")
 	ErrRevisionConflict = errors.New("somebody else changed this first")
 	ErrShowOver         = errors.New("the show is over")
+	ErrDoorsClosed      = errors.New("the doors are not open yet")
 	ErrMayNotTalk       = errors.New("this guest may not talk")
 	ErrRateLimited      = errors.New("too many attempts, please wait a moment")
 	ErrVoiceUnavailable = errors.New("voice is not available")
@@ -34,6 +36,8 @@ type IdentifierGenerator interface {
 	// NewSecret returns 256 random bits as text.
 	NewSecret() string
 	NewInviteCode() string
+	// NewVoucherCode is short enough to be read out and typed.
+	NewVoucherCode() string
 }
 
 // Stores is every piece of state a use case may touch. Inside UnitOfWork.Run
@@ -46,6 +50,14 @@ type Stores struct {
 	SongRequests SongRequestStore
 	Moderation   ModerationStore
 	Announcer    Announcer
+	Tickets      TicketStore
+	Points       PointStore
+	Wallet       WalletCommander
+	Staff        StaffStore
+	Recordings   RecordingStore
+	Drafts       DraftStore
+	Preparations PreparationCommander
+	Moments      MomentStore
 }
 
 type UnitOfWork interface {
@@ -60,6 +72,7 @@ const (
 	EventImported      ShowEventKind = "imported"
 	EventSegmentSkip   ShowEventKind = "segment_skipped"
 	EventRequestChosen ShowEventKind = "request_chosen"
+	EventEncoreAdded   ShowEventKind = "encore_added"
 	EventFinished      ShowEventKind = "finished"
 	EventCancelled     ShowEventKind = "cancelled"
 )
@@ -70,7 +83,7 @@ type RequestableSong struct {
 }
 
 type ShowStore interface {
-	Insert(ctx context.Context, timeline show.Timeline, requestable map[string]show.Performance) error
+	Insert(ctx context.Context, evening programme.Evening) error
 	Find(ctx context.Context, showID string) (show.Timeline, error)
 	// Save writes a changed timeline if, and only if, the stored revision is the
 	// one before it. Otherwise it returns ErrRevisionConflict.
@@ -80,6 +93,8 @@ type ShowStore interface {
 	// before the first moment, and always-open rooms closed before the second.
 	ListConducted(ctx context.Context, startingBefore, closedBefore time.Time) ([]string, error)
 	ListRequestable(ctx context.Context, showID string) ([]RequestableSong, error)
+	// FindEncore returns show.ErrNoEncore when none was prepared.
+	FindEncore(ctx context.Context, showID string) (show.Encore, error)
 	MarkRetired(ctx context.Context, showID string) error
 	Count(ctx context.Context) (int, error)
 }
@@ -112,6 +127,7 @@ type GuestStore interface {
 	MarkSeen(ctx context.Context, guestID string, now time.Time) error
 	// Lock serialises everything one guest does at the same moment.
 	Lock(ctx context.Context, guestID string) error
+	// Forget keeps guests who ordered a ticket since then: buying counts as being here.
 	Forget(ctx context.Context, lastSeenBefore time.Time) (int64, error)
 }
 
@@ -125,6 +141,7 @@ type SongRequest struct {
 type SongRequestStore interface {
 	Put(ctx context.Context, request SongRequest, now time.Time) error
 	Find(ctx context.Context, showID, guestID string) (SongRequest, bool, error)
+	Withdraw(ctx context.Context, showID, guestID string) error
 	Tally(ctx context.Context, showID string) ([]songrequest.Tally, error)
 }
 
@@ -180,6 +197,9 @@ type RateLimit struct {
 	Action string
 	Count  int
 	Per    time.Duration
+	// RefusesWhenUnsure is for limits that protect something: they say no when
+	// the counter all instances share cannot be reached.
+	RefusesWhenUnsure bool
 }
 
 type RateLimiter interface {

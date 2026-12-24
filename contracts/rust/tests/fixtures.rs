@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use ohlalalune_contracts::envelope::{decode, DecodeError, Message};
 use ohlalalune_contracts::gestures::catalogue;
-use ohlalalune_contracts::kafka::{AttendanceRecorded, ChatPosted, ModerationState, TableState};
+use ohlalalune_contracts::kafka::{AttendanceRecorded, ChatPosted, ModerationState, RoomMoment, TableState};
 use ohlalalune_contracts::pulse::PulseContribution;
 use ohlalalune_contracts::stage::{StageCue, Timeline};
 use ohlalalune_contracts::websocket::{ClientMessage, ServerMessage};
@@ -49,6 +49,7 @@ fn kafka_fixtures_round_trip() {
     assert_round_trip::<Message<ModerationState>>(&fixture("kafka/moderation-state.v1"));
     assert_round_trip::<Message<ChatPosted>>(&fixture("kafka/chat-message.v1"));
     assert_round_trip::<Message<AttendanceRecorded>>(&fixture("kafka/attendance-recorded.v1"));
+    assert_round_trip::<Message<RoomMoment>>(&fixture("kafka/room-moment.v1"));
 }
 
 #[test]
@@ -64,7 +65,12 @@ fn websocket_and_pulse_fixtures_round_trip() {
 
 #[test]
 fn timeline_cases_round_trip() {
-    for name in ["timeline/once", "timeline/cancelled", "timeline/loop"] {
+    for name in [
+        "timeline/once",
+        "timeline/cancelled",
+        "timeline/loop",
+        "timeline/encore",
+    ] {
         let document = fixture(name);
         assert_round_trip::<Timeline>(&document["timeline"]);
         for case in document["cases"].as_array().unwrap() {

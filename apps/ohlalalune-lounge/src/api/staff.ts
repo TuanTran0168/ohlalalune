@@ -1,0 +1,172 @@
+import type { UploadPart } from "@/live/uploadDesk";
+import type { SceneryKey } from "@/sceneries";
+
+import { call } from "./call";
+
+export type Permission =
+  "view_house" | "schedule_shows" | "sell_tickets" | "cancel_shows" | "create_vouchers" | "manage_recordings";
+
+export interface StaffMember {
+  username: string;
+  role: "manager" | "usher";
+  permissions: Permission[];
+}
+
+export interface SaleTerms {
+  pricePoints: number;
+  capacity: number;
+  isOpen: boolean;
+}
+
+export interface HouseSale extends SaleTerms {
+  /** Places that are taken, paid or not yet. */
+  held: number;
+  awaiting: number;
+  issued: number;
+  admitted: number;
+  refunding: number;
+}
+
+export interface HouseShow {
+  showId: string;
+  title: string;
+  mode: "once" | "loop";
+  status: "scheduled" | "finished" | "cancelled";
+  isOver: boolean;
+  startsAtMilliseconds: number;
+  durationMilliseconds: number;
+  sceneryKey: SceneryKey;
+  canSellTickets: boolean;
+  ticketSale?: HouseSale;
+}
+
+export interface PlannedEvening {
+  programmeKey: string;
+  title: string;
+  sceneryKeys: SceneryKey[];
+  durationMilliseconds: number;
+  songTitles: string[];
+  canSellTickets: boolean;
+  /** Put together by the staff, who may remove it. */
+  isComposed?: boolean;
+}
+
+export type RecordingFailure = "missing" | "not_media" | "no_sound" | "too_short" | "too_long" | "broken" | "timed_out";
+
+export interface Recording {
+  recordingId: string;
+  title: string;
+  artist: string;
+  status: "uploading" | "processing" | "ready" | "failed";
+  sizeBytes: number;
+  canRetry: boolean;
+  isInUse: boolean;
+  createdAtMilliseconds: number;
+  failureReason?: RecordingFailure;
+  kind?: "audio" | "video";
+  durationMilliseconds?: number;
+  playableUrl?: string;
+}
+
+export interface RecordingArchive {
+  recordings: Recording[];
+  usedBytes: number;
+  limitBytes: number;
+  /** The largest file that can be uploaded. */
+  maximumBytes: number;
+}
+
+export interface RecordingDetails {
+  title: string;
+  artist: string;
+  rightsNote: string;
+  hasRights: boolean;
+  sizeBytes: number;
+}
+
+export type ArrangementKey = "rain_waltz" | "moon_bolero" | "late_ballad";
+export type Mood = "warm" | "melancholy" | "dreamy" | "lively";
+/** How a video can be shown. A song without one is always sung on stage. */
+export type StagingMode = "big_screen" | "singer_beside_screen" | "blended_video";
+
+export interface DraftSong {
+  recordingId?: string;
+  arrangementKey?: ArrangementKey;
+  title?: string;
+  artist?: string;
+  singer?: "woman" | "man";
+  mood: Mood;
+  stagingMode?: StagingMode;
+  captionAfter?: string;
+}
+
+export interface ProgrammeDraft {
+  title: string;
+  sceneryKeys: SceneryKey[];
+  openingCaption: string;
+  closingCaption: string;
+  songs: DraftSong[];
+  /** Performed only when the room asks for one more song. */
+  encore?: DraftSong;
+}
+
+export interface Voucher {
+  code: string;
+  points: number;
+  maximumUses: number;
+  used: number;
+  expiresAtMilliseconds: number;
+}
+
+export interface StaffAction {
+  username: string;
+  action:
+    | "show_scheduled"
+    | "ticket_sale_changed"
+    | "show_cancelled"
+    | "voucher_created"
+    | "recording_uploaded"
+    | "recording_retried"
+    | "recording_removed"
+    | "programme_composed"
+    | "programme_removed";
+  subject: string;
+  details: {
+    title?: string;
+    rightsNote?: string;
+    points?: number;
+    pricePoints?: number;
+    capacity?: number;
+    maximumUses?: number;
+    isOpen?: boolean;
+  };
+  createdAtMilliseconds: number;
+}
+
+const encode = encodeURIComponent;
+
+/** What the Director offers to the people who run the house. */
+export const house = {
+  signIn: (username: string, password: string) => call<StaffMember>("POST", "/staff/session", { username, password }),
+  whoAmI: () => call<StaffMember>("GET", "/staff/session"),
+  signOut: () => call<undefined>("DELETE", "/staff/session"),
+  listShows: () => call<{ serverTimeMilliseconds: number; shows: HouseShow[] }>("GET", "/staff/shows"),
+  listProgrammes: () => call<{ programmes: PlannedEvening[] }>("GET", "/staff/programmes"),
+  schedule: (programmeKey: string, startsAtMilliseconds: number, ticketSale?: SaleTerms) =>
+    call<{ showId: string }>("POST", "/staff/shows", { programmeKey, startsAtMilliseconds, ...(ticketSale && { ticketSale }) }),
+  sell: (showId: string, terms: SaleTerms) => call<undefined>("PUT", `/staff/shows/${encode(showId)}/ticket-sale`, terms),
+  cancel: (showId: string) => call<undefined>("POST", `/staff/shows/${encode(showId)}/cancellation`),
+  listVouchers: () => call<{ vouchers: Voucher[] }>("GET", "/staff/vouchers"),
+  createVoucher: (points: number, maximumUses: number, expiresAtMilliseconds: number) =>
+    call<Voucher>("POST", "/staff/vouchers", { points, maximumUses, expiresAtMilliseconds }),
+  composeProgramme: (draft: ProgrammeDraft) => call<{ programmeKey: string }>("POST", "/staff/programmes", draft),
+  removeProgramme: (programmeKey: string) => call<undefined>("DELETE", `/staff/programmes/${encode(programmeKey)}`),
+  listRecordings: () => call<RecordingArchive>("GET", "/staff/recordings"),
+  beginRecording: (details: RecordingDetails) => call<Recording>("POST", "/staff/recordings", details),
+  signUploadParts: (recordingId: string) =>
+    call<{ parts: UploadPart[] }>("POST", `/staff/recordings/${encode(recordingId)}/upload-parts`),
+  completeUpload: (recordingId: string) => call<Recording>("POST", `/staff/recordings/${encode(recordingId)}/completion`),
+  retryRecording: (recordingId: string) => call<Recording>("POST", `/staff/recordings/${encode(recordingId)}/retry`),
+  removeRecording: (recordingId: string) => call<undefined>("DELETE", `/staff/recordings/${encode(recordingId)}`),
+  listActions: () => call<{ actions: StaffAction[] }>("GET", "/staff/actions"),
+};

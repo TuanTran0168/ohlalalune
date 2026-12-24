@@ -29,6 +29,9 @@ go.work.sum
 # env file
 .env
 
+# Backups of the production machine
+infra/production/backups/
+
 # Editor/IDE
 # .idea/
 # .vscode/

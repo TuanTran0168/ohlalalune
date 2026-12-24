@@ -9,7 +9,9 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use bytes::Bytes;
-use realtime_application::events::{ChatEntry, ChatScope, ClientCommand, Frame, ServerEvent, TableGesture};
+use realtime_application::events::{
+    ChatEntry, ChatScope, ClientCommand, Frame, Pulse, ServerEvent, TableGesture,
+};
 use realtime_application::ports::*;
 use realtime_application::statistics::InstanceStatus;
 use realtime_application::{JoinError, Lounge, Services, Session, ShowState};
@@ -58,6 +60,7 @@ struct World {
     online: Mutex<HashMap<Identifier, Milliseconds>>,
     chat: Mutex<Vec<(Identifier, ChatEntry)>>,
     attendance: Mutex<Vec<(Identifier, usize)>>,
+    moments: Mutex<Vec<(Milliseconds, Pulse)>>,
 }
 
 struct Instance {
@@ -140,6 +143,16 @@ impl Journal for Instance {
             .push((segment_id.clone(), guests.len()));
         Ok(())
     }
+
+    fn record_moment(
+        &self,
+        _: &Identifier,
+        at: Milliseconds,
+        pulse: &Pulse,
+    ) -> Result<(), JournalUnavailable> {
+        self.world.moments.lock().unwrap().push((at, pulse.clone()));
+        Ok(())
+    }
 }
 
 impl ChatArchive for Instance {
@@ -201,7 +214,9 @@ fn show(revision: i64, songs: i64) -> ShowState {
         duration: SONG,
         performance_id: Some(format!("performance-{index}").into()),
         staging_mode: None,
+        singer_key: None,
         caption: None,
+        encore_share: None,
     });
     let timeline = Timeline {
         show_id: "show".into(),
@@ -650,4 +665,30 @@ async fn nothing_is_left_behind_after_thousands_of_visits() {
     session.handle(act("light", Some(true)));
     let pulse = expect(&mut watcher, "light").await;
     assert!(pulse.contains("share: Some(0.5)"), "a light was left on: {pulse}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_room_is_remembered_only_while_the_show_runs() {
+    let world = Arc::<World>::default();
+    let started = Instant::now();
+    let (one, two) = (instance("one", &world, started), instance("two", &world, started));
+    let (mut anna, mut binh) = (join(&one, "anna"), join(&two, "binh"));
+    expect(&mut anna, "order: [1, 0, 0]").await;
+    expect(&mut binh, "audience_count: Some(2)").await;
+    anna.handle(act("light", Some(true)));
+    collect(&mut binh, Duration::from_secs(5)).await;
+    let moments = std::mem::take(&mut *world.moments.lock().unwrap());
+    let share = |pulse: &Pulse| pulse.levels.first().and_then(|(_, level)| level.share);
+    assert!(moments
+        .iter()
+        .all(|(at, pulse)| at % 2_000 == 0 && *at >= STARTS_AT && share(pulse) == Some(0.5)));
+    let (first, _) = moments[0];
+    let said = moments.iter().filter(|(at, _)| *at == first).count();
+    assert_eq!(said, 2, "each instance tells it, in case the other one is lost");
+
+    expect(&mut binh, "Finished").await;
+    anna.handle(act("light", Some(true)));
+    collect(&mut binh, Duration::from_secs(10)).await;
+    let ends_at = STARTS_AT + 2 * SONG;
+    assert!(world.moments.lock().unwrap().iter().all(|(at, _)| *at < ends_at));
 }

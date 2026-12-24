@@ -80,8 +80,12 @@ type Segment struct {
 	Duration      time.Duration
 	PerformanceID string
 	StagingMode   StagingMode
+	Singer        Singer
 	IsRequestSlot bool
 	Caption       string
+	// EncoreShare is which part of the room has to ask for one more song. It is 0
+	// when there is none.
+	EncoreShare float64
 }
 
 // Cue tells a browser what is on stage now and what follows. Order grows with
@@ -100,7 +104,9 @@ type CueSegment struct {
 	EndsAt        time.Time // zero when nothing follows
 	PerformanceID string
 	StagingMode   StagingMode
+	Singer        Singer
 	Caption       string
+	EncoreShare   float64
 }
 
 const (
@@ -170,6 +176,15 @@ func (timeline Timeline) Resolve(now time.Time) Cue {
 	}
 }
 
+// Cues are what a guest who stayed from the first minute to the last was told.
+func (timeline Timeline) Cues() []Cue {
+	cues := make([]Cue, 0, len(timeline.Segments)+1)
+	for index := range timeline.Segments {
+		cues = append(cues, timeline.Resolve(timeline.segmentStart(index)))
+	}
+	return append(cues, timeline.Resolve(timeline.EndsAt()))
+}
+
 func (timeline Timeline) segmentAt(position time.Duration) int {
 	index, found := slices.BinarySearchFunc(timeline.Segments, position, func(segment Segment, target time.Duration) int {
 		return int(segment.Offset - target)
@@ -193,6 +208,7 @@ func (timeline Timeline) cueSegment(index int, loop int64) CueSegment {
 	startsAt := timeline.StartsAt.Add(time.Duration(loop)*timeline.TotalDuration() + segment.Offset)
 	return CueSegment{
 		SegmentID: segment.ID, Kind: segment.Kind, StartsAt: startsAt, EndsAt: startsAt.Add(segment.Duration),
-		PerformanceID: segment.PerformanceID, StagingMode: segment.StagingMode, Caption: segment.Caption,
+		PerformanceID: segment.PerformanceID, StagingMode: segment.StagingMode, Singer: segment.Singer, Caption: segment.Caption,
+		EncoreShare: segment.EncoreShare,
 	}
 }

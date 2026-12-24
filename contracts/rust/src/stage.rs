@@ -45,10 +45,14 @@ pub struct Segment {
     pub performance_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub staging_mode: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub singer_key: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub is_request_slot: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub encore_share: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -56,6 +60,8 @@ pub struct Segment {
 pub struct Performance {
     pub title: String,
     pub artist: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub singer_key: Option<String>,
     pub source: Source,
     pub beats_per_minute: u32,
     pub fallback_staging_mode: String,
@@ -135,11 +141,15 @@ pub struct CueSegment {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ends_at_milliseconds: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub singer_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub performance_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub staging_mode: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub encore_share: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

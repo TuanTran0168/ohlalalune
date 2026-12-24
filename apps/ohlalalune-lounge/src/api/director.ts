@@ -1,4 +1,8 @@
-import type { StageContent, StageCue, TableView } from "@ohlalalune/contracts";
+import type { RoomPulse, StageContent, StageCue, TableView } from "@ohlalalune/contracts";
+
+import { call } from "./call";
+
+export { RefusedError } from "./call";
 
 export interface Guest {
   guestId: string;
@@ -16,6 +20,32 @@ export interface ShowSummary {
   startsAtMilliseconds: number;
   durationMilliseconds: number;
   songTitles: string[];
+  /** Missing when the show is free. */
+  ticketPricePoints?: number;
+  ticketsRemaining?: number;
+}
+
+export interface WalletBalance {
+  points: number;
+  hasWelcomeGift: boolean;
+}
+
+export interface TicketOrder {
+  orderId: string;
+  showId: string;
+  pricePoints: number;
+  status: "awaiting_payment" | "issued" | "declined" | "expired" | "withdrawn" | "refunding" | "refunded";
+  /** The guest has been inside with it, so it cannot be returned. */
+  isAdmitted: boolean;
+}
+
+export interface TicketSale {
+  pricePoints: number;
+  capacity: number;
+  remaining: number;
+  isOpen: boolean;
+  /** The guest's own newest order. */
+  order?: TicketOrder;
 }
 
 export type TablePosition = TableView["position"];
@@ -43,7 +73,22 @@ export interface TicketStub {
   accentColor: string;
   tableNumber?: number;
   chairNumber?: number;
+  /** The evening can be lived through again. */
+  isRemembered: boolean;
   songs: { title: string; artist: string }[];
+}
+
+/** What the whole room did during a few seconds. */
+export interface Moment {
+  atMilliseconds: number;
+  pulse: RoomPulse;
+}
+
+export interface ShowMemory {
+  content: StageContent;
+  /** One for each part of the evening, in order; the last one is its end. */
+  cues: StageCue[];
+  moments: Moment[];
 }
 
 export interface Admission {
@@ -80,34 +125,6 @@ export interface Backstage {
   realtimeServers: RealtimeServer[];
 }
 
-/** The Director answered, but said no. `code` is stable; the message is not shown. */
-export class RefusedError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-  ) {
-    super(`${status} ${code}`);
-    this.name = "RefusedError";
-  }
-}
-
-const TIMEOUT_MILLISECONDS = 8_000;
-
-async function call<Answer>(method: string, path: string, body?: unknown): Promise<Answer> {
-  const response = await fetch(`/api/v1${path}`, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MILLISECONDS),
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    const problem = (await response.json().catch(() => null)) as { code?: string } | null;
-    throw new RefusedError(response.status, problem?.code ?? "unknown");
-  }
-  return (response.status === 204 ? undefined : await response.json()) as Answer;
-}
-
 const encode = encodeURIComponent;
 
 export const director = {
@@ -116,6 +133,7 @@ export const director = {
   listShows: () => call<{ serverTimeMilliseconds: number; shows: ShowSummary[] }>("GET", "/shows"),
   readStage: (showId: string) =>
     call<{ serverTimeMilliseconds: number; cue: StageCue; content: StageContent }>("GET", `/shows/${encode(showId)}/stage`),
+  readShow: (showId: string) => call<ShowSummary>("GET", `/shows/${encode(showId)}`),
   calendarUrl: (showId: string) => `/api/v1/shows/${encode(showId)}/calendar.ics`,
   admit: (showId: string) => call<Admission>("POST", `/shows/${encode(showId)}/admissions`),
   openTable: (showId: string, position: TablePosition) => call<Table>("POST", `/shows/${encode(showId)}/tables`, { position }),
@@ -132,6 +150,15 @@ export const director = {
   reportMessage: (chatMessageId: string, reason: ReportReason) =>
     call<undefined>("POST", "/chat-reports", { chatMessageId, reason }),
   listTicketStubs: () => call<{ ticketStubs: TicketStub[] }>("GET", "/ticket-stubs"),
+  readMemory: (showId: string) => call<ShowMemory>("GET", `/shows/${encode(showId)}/memory`),
+  readWallet: () => call<WalletBalance>("GET", "/wallet"),
+  takeWelcomeGift: () => call<undefined>("POST", "/wallet/welcome-gift"),
+  redeemVoucher: (code: string) => call<{ points: number }>("POST", "/wallet/voucher-redemptions", { code }),
+  readTicketSale: (showId: string) => call<TicketSale>("GET", `/shows/${encode(showId)}/ticket-sale`),
+  buyTicket: (orderId: string, showId: string, pricePoints: number) =>
+    call<TicketOrder>("PUT", `/ticket-orders/${encode(orderId)}`, { showId, pricePoints }),
+  readTicketOrder: (orderId: string) => call<TicketOrder>("GET", `/ticket-orders/${encode(orderId)}`),
+  returnTicket: (orderId: string) => call<TicketOrder>("DELETE", `/ticket-orders/${encode(orderId)}`),
   readBackstage: () => call<Backstage>("GET", "/backstage"),
 };
 

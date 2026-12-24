@@ -78,7 +78,9 @@ pub struct Segment {
     pub duration: Milliseconds,
     pub performance_id: Option<Identifier>,
     pub staging_mode: Option<Identifier>,
+    pub singer_key: Option<Identifier>,
     pub caption: Option<Identifier>,
+    pub encore_share: Option<f64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -108,7 +110,10 @@ pub struct CueSegment {
     pub ends_at: Option<Milliseconds>,
     pub performance_id: Option<Identifier>,
     pub staging_mode: Option<Identifier>,
+    pub singer_key: Option<Identifier>,
     pub caption: Option<Identifier>,
+    /// Which part of the room has to ask for one more song, if there is one.
+    pub encore_share: Option<f64>,
 }
 
 const ORDER_CLOSED: i64 = -2;
@@ -146,6 +151,14 @@ impl Timeline {
 
     pub fn ends_at(&self) -> Milliseconds {
         self.starts_at + self.total_duration()
+    }
+
+    /// Whether this moment of the show is worth remembering. A room that is
+    /// always open would be remembered without end.
+    pub fn is_performing(&self, at: Milliseconds) -> bool {
+        self.mode == ShowMode::Once
+            && self.status == ShowStatus::Scheduled
+            && (self.starts_at..self.ends_at()).contains(&at)
     }
 
     /// Answers "what is happening at this moment". The Director has the same
@@ -218,13 +231,15 @@ impl Timeline {
             ends_at: Some(starts_at + segment.duration),
             performance_id: segment.performance_id.clone(),
             staging_mode: segment.staging_mode.clone(),
+            singer_key: segment.singer_key.clone(),
             caption: segment.caption.clone(),
+            encore_share: segment.encore_share,
         }
     }
 }
 
 impl CueSegment {
-    /// The time around the segments has no song and no staging.
+    /// The time around the segments has no song, no staging and no singer.
     fn outside(kind: SegmentKind, starts_at: Milliseconds, ends_at: Option<Milliseconds>) -> Self {
         Self {
             segment_id: Identifier::from(kind.key()),
@@ -233,7 +248,9 @@ impl CueSegment {
             ends_at,
             performance_id: None,
             staging_mode: None,
+            singer_key: None,
             caption: None,
+            encore_share: None,
         }
     }
 }

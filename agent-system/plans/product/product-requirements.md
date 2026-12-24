@@ -38,10 +38,10 @@ ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn b�
 
 ### Không làm ở bản đầu
 
-- Thu tiền dưới mọi hình thức. Tấm vé chỉ để tạo cảm giác.
+- Thu tiền dưới mọi hình thức. Vé của đêm có bán vé trả bằng **điểm**; điểm không mua được bằng tiền và không đổi ra tiền.
 - 3D, gọi video, ứng dụng điện thoại.
 - Voice mở tự do cho cả phòng, vì sẽ át tiếng ca sĩ.
-- Trang quản trị. Lịch diễn được nạp bằng file và công cụ dòng lệnh.
+- Soạn chương trình trên web. Trang quản trị lên lịch từ các chương trình có sẵn trong file.
 - Người dùng tự tổ chức show công khai.
 - Đăng ký tài khoản bằng email hoặc mạng xã hội.
 
@@ -49,7 +49,7 @@ ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn b�
 
 1. **Căn phòng trước, giao diện sau.** Ưu tiên cử chỉ trong phòng hơn nút bấm và bảng số.
 2. **Bóng tối là một tính năng.** Khoảnh khắc đèn tắt không bị chèn thông báo hay hộp thoại.
-3. **Luôn vào được.** Hết bàn, đến trễ hay rớt mạng đều vẫn được nghe.
+3. **Luôn vào được.** Hết bàn, đến trễ hay rớt mạng đều vẫn được nghe. Đêm có bán vé là ngoại lệ được báo trước; phòng mở suốt không bao giờ bán vé.
 4. **Không giả làm người thật.** Bóng khán giả là trang trí. Mọi con số về số người phải là số thật.
 5. **Im lặng thì ẩn danh.** Người lạ chỉ thấy nghệ danh của bạn khi bạn chủ động nhắn tin. Cùng bàn thì luôn thấy tên nhau.
 6. **Nói chuyện không lấn át âm nhạc.** Chat tự thu lại lúc đèn tắt; tiếng nói nhỏ đi khi có bài.
@@ -107,6 +107,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-6 | Trình duyệt chặn tự phát thì hiện nút phát trên sân khấu | P0 | Bấm xong vào đúng đoạn đang diễn |
 | STG-7 | Khách tự dừng hoặc tua thì hệ thống không ép tua lại | P0 | Hiện nút **Quay lại đêm diễn** |
 | STG-8 | Video không phát được thì ban nhạc 2D lấp chỗ tới bài sau | P0 | Khách không gặp màn hình lỗi, các bài sau vẫn đúng giờ |
+| STG-10 | Ca sĩ nữ hoặc nam, chọn theo từng bài | P1 | Người hát bài sau đã đứng trên sân khấu từ lúc giao lưu; giọng ngân nga của ban nhạc đổi theo người hát |
 | STG-9 | Khách mở file trên máy mình, xem một mình | P2 | File không rời khỏi máy khách |
 
 ### Khung cảnh
@@ -126,7 +127,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | TOG-1 | Thao tác cho cả phòng: vỗ tay, hò reo, bật đèn, lắc lư, tung hoa, nâng ly | P1 | Khách thấy ngay thao tác của mình; cả phòng nhận được trong khoảng nửa giây |
 | TOG-2 | Thêm thao tác mới bằng khai báo | P1 | Thêm một thao tác dùng cách gộp có sẵn mà không sửa logic backend |
 | TOG-8 | Thao tác riêng trong bàn: cụng ly | P1 | Chỉ người cùng bàn thấy, có tên người làm |
-| TOG-9 | Xin hát thêm lúc kết đêm | P2 | Đủ tỉ lệ khách cùng xin thì thêm một bài đã chuẩn bị |
+| TOG-9 | Xin hát thêm lúc kết đêm | P2 | Nửa phòng cùng xin thì thêm một bài đã chuẩn bị; ai cũng thấy đang có bao nhiêu người xin |
 | TOG-3 | Bàn tối đa bốn người, mời bằng link | P1 | Hai người chọn cùng ghế thì chỉ một người được, người kia được báo ngay |
 | TOG-4 | Người cùng bàn thấy tên và cử chỉ của nhau | P1 | Người ngoài bàn không thấy tên, trừ khi người đó nhắn tin trong khu |
 | TOG-5 | Không giới hạn số bàn | P1 | Không ai bị từ chối vì hết chỗ |
@@ -153,6 +154,7 @@ Chat tự xóa sau 24 giờ; voice không ghi âm.
 |---|---|---|---|
 | STB-1 | Cuống vé ghi ngày, bàn, khung cảnh và các bài đã nghe | P1 | Chỉ ghi bài khách có mặt ít nhất nửa bài |
 | STB-2 | Bộ sưu tập cuống vé trên cùng trình duyệt | P1 | Còn sau khi đóng và mở lại trình duyệt |
+| STB-4 | Nghe lại đêm cũ từ cuống vé, có tiếng vỗ tay của đêm đó | P2 | Chỉ khách đã có mặt; nhảy tới được một lúc bất kỳ; không phát lại chat và voice |
 | STB-3 | Lưu cuống vé thành ảnh | P2 | Tải được ảnh PNG |
 
 ### Vận hành và portfolio
@@ -189,6 +191,43 @@ Tất cả vẽ 2D bằng code như demo, không phụ thuộc asset bên ngoài
 | Video hòa vào phòng | **Không** | Không | Có |
 
 YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung phát, nên hai ô **Không** ở cột YouTube là bắt buộc. Backend từ chối chương trình ghép sai.
+
+### Quầy vé
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| TIX-1 | Đêm diễn có thể bán vé bằng điểm, có giá và số vé | P1 | Trang đầu cho biết giá và số vé còn |
+| TIX-2 | Mua vé không bao giờ bán quá và không bao giờ trừ điểm hai lần | P1 | 200 người giành 20 vé thì đúng 20 người có vé |
+| TIX-3 | Mua hỏng thì điểm và chỗ tự trở về | P1 | Tắt Ví giữa lúc mua: không mất điểm, không kẹt chỗ |
+| TIX-4 | Không có vé thì không vào được đêm có bán vé | P1 | Kể cả khi gọi thẳng API |
+| TIX-5 | Trả vé trước giờ diễn nếu chưa vào phòng | P1 | Điểm trở về ví trong vài giây |
+| TIX-6 | Đêm có bán vé bị hủy thì mọi vé được hoàn | P1 | Không cần ai làm bằng tay |
+| TIX-7 | Quà chào mừng và phiếu điểm | P1 | Mỗi khách nhận mỗi nguồn một lần |
+| TIX-8 | Không bán vé cho đêm có video YouTube | P1, bắt buộc | Hệ thống từ chối mở bán |
+
+### Quản trị
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| ADM-1 | Đăng nhập riêng cho người vận hành ở `/admin` | P1 | Không có trang đăng ký; tài khoản tạo trên máy chủ |
+| ADM-2 | Lên lịch đêm diễn từ chương trình có sẵn, mở bán, đổi giá và số vé, đóng bán | P1 | Khách thấy thay đổi trong vài giây |
+| ADM-3 | Hủy đêm diễn, có hỏi lại | P1 | Hoàn điểm theo TIX-6 |
+| ADM-4 | Tạo phiếu điểm | P1 | Có số lượt và hạn dùng |
+| ADM-5 | Hai vai trò: quản lý và người soát vé | P1 | Người soát vé chỉ xem được |
+| ADM-6 | Nhật ký mọi thao tác quản trị | P1 | Không thao tác nào thiếu dòng nhật ký |
+
+### Bản thu và chương trình
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| REC-1 | Tải video hoặc file âm thanh lên từ `/admin` | P1 | File 500 MB tải được; đứt mạng thì tiếp tục, không gửi lại từ đầu |
+| REC-2 | File được kiểm tra và nén thành bản mọi trình duyệt phát được | P1 | Tua tới giữa bài trong 2 giây mà không tải cả file |
+| REC-3 | Mọi bài cùng âm lượng | P1 | Lệch không quá 1 LUFS |
+| REC-4 | File không phải nhạc hay video, quá dài, không có tiếng bị từ chối kèm lý do | P1 | Người quản lý biết phải làm gì tiếp |
+| REC-5 | Xử lý file không ảnh hưởng đêm đang diễn | P1, bắt buộc | Tắt service xử lý giữa đêm: khách không nhận ra |
+| REC-6 | Ghép bản thu và nhạc nhà thành chương trình ngay trong `/admin` | P1 | Lên lịch và bán vé được như chương trình có sẵn |
+| REC-7 | Người tải lên xác nhận quyền dùng bản thu | P1, bắt buộc | Có dòng nhật ký; không xác nhận thì không tải được |
+| REC-8 | Kho file không vượt trần đã đặt | P1 | Vượt trần thì từ chối trước khi tải |
 
 ## 10. Yêu cầu phi chức năng
 
@@ -252,6 +291,8 @@ Với 5–10 khách ở đêm thử, các tỉ lệ chỉ để gợi ý. Lời 
 | **4. Đêm diễn thử** | Hai đêm, 5–10 khách mời, hai khung cảnh khác nhau | Trả lời được các câu ở mục 12 |
 | **5a. Cùng nhau** | Các yêu cầu TOG, STB và trang Hậu trường | Có báo cáo thử tải |
 | **5b. Trò chuyện** | Các yêu cầu TLK mức P1 | Voice chạy tốt trên iPhone và Android thật; đã thử báo cáo và chặn |
+| **5c. Quầy vé** | Các yêu cầu TIX và ADM | Đếm lại sau thử tải: không bán quá, không lệch điểm |
+| **5d. Bản thu** | Các yêu cầu REC | Tải một video thật lên, ghép chương trình, hai trình duyệt xem cùng nhịp |
 | **6. Mở công khai** | Bốn khung cảnh, trang pháp lý, máy chủ luôn bật | Đã rõ tác quyền, nhãn hiệu, quy định YouTube và quy định về chat |
 
 **Điểm dừng:** nếu đợt 2 hoặc 4 không ra không khí, sửa trải nghiệm hoặc đổi nguồn nhạc trước khi làm đợt 5a.

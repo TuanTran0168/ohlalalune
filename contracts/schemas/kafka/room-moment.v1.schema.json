@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/kafka/room-moment.v1.schema.json",
+  "title": "RoomMomentMessage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messageId",
+    "schemaVersion",
+    "occurredAtMilliseconds",
+    "data"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "showId",
+        "atMilliseconds",
+        "pulse"
+      ],
+      "properties": {
+        "showId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "atMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When the moment began: a whole multiple of its length, so that every instance names it alike."
+        },
+        "pulse": {
+          "$ref": "../common/room-pulse.schema.json"
+        }
+      }
+    }
+  }
+}

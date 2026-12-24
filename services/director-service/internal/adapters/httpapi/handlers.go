@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"slices"
@@ -37,6 +38,14 @@ func (api *API) sessionSecret(request *http.Request) string {
 	return cookie.Value
 }
 
+// setGuestCookie also starts the lifetime of a cookie anew.
+func (api *API) setGuestCookie(response http.ResponseWriter, secret string) {
+	http.SetCookie(response, &http.Cookie{
+		Name: api.cookieName(), Value: secret, Path: "/", MaxAge: int(cookieLifetime.Seconds()),
+		HttpOnly: true, Secure: api.settings.IsSecure, SameSite: http.SameSiteLaxMode,
+	})
+}
+
 func (api *API) networkAddress(request *http.Request) string {
 	if address := request.Header.Get("X-Real-IP"); api.settings.TrustsProxyHeaders && address != "" {
 		return address
@@ -60,10 +69,7 @@ func (api *API) openGuestSession(response http.ResponseWriter, request *http.Req
 	if err != nil {
 		return err
 	}
-	http.SetCookie(response, &http.Cookie{
-		Name: api.cookieName(), Value: secret, Path: "/", MaxAge: int(cookieLifetime.Seconds()),
-		HttpOnly: true, Secure: api.settings.IsSecure, SameSite: http.SameSiteLaxMode,
-	})
+	api.setGuestCookie(response, secret)
 	return writeJSON(response, http.StatusOK, struct {
 		GuestID     string `json:"guestId"`
 		DisplayName string `json:"displayName"`
@@ -81,33 +87,48 @@ type showSummary struct {
 	StartsAtMilliseconds    int64    `json:"startsAtMilliseconds"`
 	DurationMilliseconds    int64    `json:"durationMilliseconds"`
 	SongTitles              []string `json:"songTitles"`
+	TicketPricePoints       int64    `json:"ticketPricePoints,omitempty"` // missing when the show is free
+	TicketsRemaining        *int     `json:"ticketsRemaining,omitempty"`
 }
 
-func summarise(timeline show.Timeline, now time.Time) showSummary {
+func summarise(listed application.ListedShow, now time.Time) showSummary {
+	timeline := listed.Timeline
 	sceneryKey := timeline.Resolve(now).SceneryKey
 	summary := showSummary{
 		ShowID: timeline.ShowID, Title: timeline.Title, Mode: string(timeline.Mode),
 		SceneryKey: sceneryKey, AccentColor: timeline.Scenes[sceneryKey].AccentColor,
 		DoorsOpenAtMilliseconds: timeline.DoorsOpenAt.UnixMilli(), StartsAtMilliseconds: timeline.StartsAt.UnixMilli(),
-		DurationMilliseconds: timeline.TotalDuration().Milliseconds(), SongTitles: []string{},
+		DurationMilliseconds: timeline.TotalDuration().Milliseconds(), SongTitles: songTitles(timeline),
 	}
-	for _, segment := range timeline.Segments {
-		if segment.Kind == show.SegmentSong && !segment.IsRequestSlot {
-			summary.SongTitles = append(summary.SongTitles, timeline.Performances[segment.PerformanceID].Title)
+	if sale := listed.Sale; sale != nil {
+		remaining := 0
+		if sale.IsOpen {
+			remaining = sale.Remaining()
 		}
+		summary.TicketPricePoints, summary.TicketsRemaining = sale.Points, &remaining
 	}
 	return summary
 }
 
+func songTitles(timeline show.Timeline) []string {
+	titles := []string{}
+	for _, segment := range timeline.Segments {
+		if segment.Kind == show.SegmentSong && !segment.IsRequestSlot {
+			titles = append(titles, timeline.Performances[segment.PerformanceID].Title)
+		}
+	}
+	return titles
+}
+
 func (api *API) listShows(response http.ResponseWriter, request *http.Request) error {
-	timelines, err := api.useCases.Shows.List(request.Context())
+	listed, err := api.useCases.Shows.List(request.Context())
 	if err != nil {
 		return err
 	}
 	now := api.useCases.Clock.Now()
-	summaries := make([]showSummary, len(timelines))
-	for index, timeline := range timelines {
-		summaries[index] = summarise(timeline, now)
+	summaries := make([]showSummary, len(listed))
+	for index, item := range listed {
+		summaries[index] = summarise(item, now)
 	}
 	return writeJSON(response, http.StatusOK, struct {
 		ServerTimeMilliseconds int64         `json:"serverTimeMilliseconds"`
@@ -115,8 +136,19 @@ func (api *API) listShows(response http.ResponseWriter, request *http.Request) e
 	}{now.UnixMilli(), summaries})
 }
 
+func (api *API) readShow(response http.ResponseWriter, request *http.Request) error {
+	listed, err := api.useCases.Shows.Announce(request.Context(), request.PathValue("showId"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusOK, summarise(listed, api.useCases.Clock.Now()))
+}
+
 func (api *API) readStage(response http.ResponseWriter, request *http.Request) error {
-	timeline, cue, err := api.useCases.Shows.Stage(request.Context(), request.PathValue("showId"))
+	timeline, cue, err := api.useCases.Shows.Stage(request.Context(), request.PathValue("showId"), func(ctx context.Context) (string, error) {
+		visitor, err := api.useCases.Sessions.Authenticate(ctx, api.sessionSecret(request))
+		return visitor.ID, err
+	})
 	if err != nil {
 		return err
 	}
@@ -128,7 +160,7 @@ func (api *API) readStage(response http.ResponseWriter, request *http.Request) e
 }
 
 func (api *API) downloadCalendar(response http.ResponseWriter, request *http.Request) error {
-	timeline, _, err := api.useCases.Shows.Stage(request.Context(), request.PathValue("showId"))
+	timeline, err := api.useCases.Shows.Find(request.Context(), request.PathValue("showId"))
 	if err != nil {
 		return err
 	}
@@ -309,6 +341,7 @@ type ticketStub struct {
 	AccentColor          string      `json:"accentColor"`
 	TableNumber          int         `json:"tableNumber,omitempty"`
 	ChairNumber          int         `json:"chairNumber,omitempty"`
+	IsRemembered         bool        `json:"isRemembered"`
 	Songs                []heardSong `json:"songs"`
 }
 
@@ -328,11 +361,35 @@ func (api *API) listTicketStubs(response http.ResponseWriter, request *http.Requ
 		for position, song := range stub.Songs {
 			songs[position] = heardSong(song)
 		}
-		bodies[index] = ticketStub{stub.ShowID, stub.ShowTitle, stub.StartsAt.UnixMilli(), stub.SceneryKey, stub.AccentColor, stub.TableNumber, stub.ChairNumber, songs}
+		bodies[index] = ticketStub{stub.ShowID, stub.ShowTitle, stub.StartsAt.UnixMilli(), stub.SceneryKey, stub.AccentColor, stub.TableNumber, stub.ChairNumber, stub.IsRemembered, songs}
 	}
 	return writeJSON(response, http.StatusOK, struct {
 		TicketStubs []ticketStub `json:"ticketStubs"`
 	}{bodies})
+}
+
+type moment struct {
+	AtMilliseconds int64               `json:"atMilliseconds"`
+	Pulse          contracts.RoomPulse `json:"pulse"`
+}
+
+func (api *API) readMemory(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	memory, err := api.useCases.Memories.Relive(request.Context(), request.PathValue("showId"), visitor.ID)
+	if err != nil {
+		return err
+	}
+	cues, moments := make([]contracts.StageCue, len(memory.Cues)), make([]moment, len(memory.Moments))
+	for index, cue := range memory.Cues {
+		cues[index] = contractmapping.Cue(cue)
+	}
+	for index, felt := range memory.Moments {
+		moments[index] = moment{felt.At.UnixMilli(), contractmapping.Pulse(felt)}
+	}
+	return writeJSON(response, http.StatusOK, struct {
+		Content contracts.StageContent `json:"content"`
+		Cues    []contracts.StageCue   `json:"cues"`
+		Moments []moment               `json:"moments"`
+	}{contractmapping.Content(memory.Timeline), cues, moments})
 }
 
 type backstageShow struct {

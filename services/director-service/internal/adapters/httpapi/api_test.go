@@ -1,7 +1,9 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"io"
@@ -21,6 +23,8 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/staff"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
 )
 
 func TestRoutesAndContractNameTheSameOperations(t *testing.T) {
@@ -36,6 +40,7 @@ func TestRoutesAndContractNameTheSameOperations(t *testing.T) {
 	}
 	var promised, served []string
 	for path, operations := range contract.Paths {
+		delete(operations, "parameters") // belongs to all operations of the path
 		for method := range operations {
 			promised = append(promised, strings.ToUpper(method)+" "+path)
 		}
@@ -67,6 +72,15 @@ func (reader showReader) Find(_ context.Context, showID string) (show.Timeline, 
 }
 func (reader showReader) ListScheduled(context.Context) ([]show.Timeline, error) {
 	return []show.Timeline{reader.timeline}, nil
+}
+
+type noSales struct{ application.SaleReader }
+
+func (noSales) FindSale(context.Context, string) (ticketing.Sale, error) {
+	return ticketing.Sale{}, ticketing.ErrNoSale
+}
+func (noSales) ListSales(context.Context) (map[string]ticketing.Sale, error) {
+	return map[string]ticketing.Sale{}, nil
 }
 
 type noGuests struct{ application.GuestStore }
@@ -111,11 +125,11 @@ func newTestHandler(isSecure bool) http.Handler {
 	}}
 	clock := fixedClock{startsAt}
 	return NewHandler(UseCases{
-		Shows:       application.ShowQueries{Shows: reader, Clock: clock},
+		Shows:       application.ShowQueries{Shows: reader, Sales: noSales{}, Door: application.Door{Sales: noSales{}}, Clock: clock},
 		Sessions:    application.GuestSessions{Work: fakeWork{}, Identifiers: fakeIdentifiers{}, Clock: clock, Limiter: allowAll{}},
 		Tables:      application.Tables{Work: fakeWork{}, Limiter: allowAll{}},
 		Eligibility: guest.NobodyTalks{}, Clock: clock,
-	}, Settings{IsSecure: isSecure, ReadConcurrency: 4, WriteConcurrency: 4, EntranceConcurrency: 4},
+	}, Settings{IsSecure: isSecure, ReadConcurrency: 4, WriteConcurrency: 4, EntranceConcurrency: 4, StaffConcurrency: 4},
 		slog.New(slog.NewTextHandler(io.Discard, nil)), NewMetrics(prometheus.NewRegistry()))
 }
 
@@ -142,6 +156,8 @@ func TestAnswers(t *testing.T) {
 		code               string
 	}{
 		"shows":                {"GET", "/api/v1/shows", "", nil, 200, ""},
+		"one show":             {"GET", "/api/v1/shows/show", "", nil, 200, ""},
+		"one unknown show":     {"GET", "/api/v1/shows/other", "", nil, 404, "show_not_found"},
 		"stage":                {"GET", "/api/v1/shows/show/stage", "", nil, 200, ""},
 		"unknown show":         {"GET", "/api/v1/shows/other/stage", "", nil, 404, "show_not_found"},
 		"invited friend":       {"GET", "/api/v1/table-invitations/code", "", nil, 200, ""},
@@ -192,5 +208,50 @@ func TestCalendarFollowsTheStandard(t *testing.T) {
 		if !strings.Contains(unfolded, expected) {
 			t.Errorf("missing %q in %s", expected, unfolded)
 		}
+	}
+}
+
+type staffAccounts struct{ application.StaffStore }
+
+func (staffAccounts) FindBySession(_ context.Context, tokenHash []byte, _ time.Time) (staff.Member, error) {
+	digest := sha256.Sum256([]byte("usher"))
+	if !bytes.Equal(tokenHash, digest[:]) {
+		return staff.Member{}, application.ErrStaffUnknown
+	}
+	return staff.Member{ID: "id", Username: "lan", Role: staff.RoleUsher}, nil
+}
+
+type staffWork struct{ application.UnitOfWork }
+
+func (staffWork) Direct() application.Stores { return application.Stores{Staff: staffAccounts{}} }
+
+// Walks through the route table itself, so a route added later is checked too.
+func TestStaffRoutesAreLocked(t *testing.T) {
+	clock := fixedClock{time.Now()}
+	handler := NewHandler(UseCases{Clock: clock, StaffSessions: application.StaffSessions{Work: staffWork{}, Clock: clock}},
+		Settings{StaffConcurrency: 1}, slog.New(slog.NewTextHandler(io.Discard, nil)), NewMetrics(prometheus.NewRegistry()))
+	forUshers := []string{"GET /api/v1/staff/session", "GET /api/v1/staff/shows", "GET /api/v1/staff/actions"}
+	checked := 0
+	for _, route := range routes {
+		name := route.method + " " + route.path
+		if !strings.HasPrefix(route.path, "/api/v1/staff/") || (route.path == "/api/v1/staff/session" && route.method != http.MethodGet) {
+			continue
+		}
+		checked++
+		if route.group != groupStaff {
+			t.Errorf("%s shares its queue with guests", name)
+		}
+		if answer, code := call(t, handler, route.method, route.path, "", nil); answer.Code != http.StatusUnauthorized || code != "no_staff_session" {
+			t.Errorf("%s without a session: %d %s", name, answer.Code, code)
+		}
+		if slices.Contains(forUshers, name) {
+			continue
+		}
+		if answer, code := call(t, handler, route.method, route.path, "", map[string]string{"Cookie": staffCookieName + "=usher"}); answer.Code != http.StatusForbidden || code != "not_permitted" {
+			t.Errorf("%s as an usher: %d %s", name, answer.Code, code)
+		}
+	}
+	if checked < len(forUshers) {
+		t.Error("no staff routes were found")
 	}
 }

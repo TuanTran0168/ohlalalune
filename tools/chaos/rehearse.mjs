@@ -5,39 +5,12 @@
 // 2. The Directors return: a skipped song must reach everybody.
 // 3. One Realtime instance is restarted: its guests move to the other one.
 
-import { execFile } from "node:child_process";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import { ADDRESS, callApi, check, docker, finish, sleep, stageManager, waitFor } from "./stack.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const ADDRESS = process.env.LOUNGE_ADDRESS ?? "http://localhost:42300";
 const GUEST_COUNT = 24;
 const STARTS_IN_SECONDS = 15;
 const LARGEST_LATENESS_MILLISECONDS = 100;
 const RECONNECT_WITHIN_MILLISECONDS = 15_000;
-const STAGE_MANAGER = ["exec", "-T", "director-1", "go", "run", "./cmd/stage-manager"];
-
-const run = promisify(execFile);
-const sleep = (milliseconds) => new Promise((done) => setTimeout(done, milliseconds));
-const compose = (...parameters) =>
-  run("docker", ["compose", "--env-file", ".env.local", "-f", "docker-compose-local.yaml", ...parameters], { cwd: ROOT });
-/** Straight to Docker: Compose would also run the build and the preparation again. */
-const docker = (command, ...services) =>
-  run("docker", [command, ...services.map((service) => `ohlalalune-local-${service}-1`)]);
-
-const problems = [];
-function check(isTrue, text) {
-  console.log(`${isTrue ? "ok  " : "FAIL"} ${text}`);
-  if (!isTrue) problems.push(text);
-}
-
-async function callApi(method, path, { body, cookie } = {}) {
-  const headers = { "Content-Type": "application/json", Origin: ADDRESS, ...(cookie && { Cookie: cookie }) };
-  const response = await fetch(ADDRESS + path, { method, headers, body: body && JSON.stringify(body) });
-  if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
-  return { data: await response.json(), cookie: response.headers.get("set-cookie")?.split(";")[0] };
-}
 
 class Guest {
   cues = new Map();
@@ -127,17 +100,8 @@ function judge(guests, revision, segments) {
 
 const isApiAlive = () => callApi("GET", "/api/v1/shows").then(() => true, () => false);
 
-async function waitFor(condition, within) {
-  const deadline = Date.now() + within;
-  while (Date.now() < deadline) {
-    if (await condition()) return true;
-    await sleep(100);
-  }
-  return false;
-}
-
 async function rehearse() {
-  await compose(...STAGE_MANAGER, "import-programme", "--starts-in", `${STARTS_IN_SECONDS}s`, "/workspace/tools/chaos/rehearsal.yaml");
+  await stageManager("import-programme", "--starts-in", `${STARTS_IN_SECONDS}s`, "/workspace/tools/chaos/rehearsal.yaml");
   const { data } = await callApi("GET", "/api/v1/shows");
   const show = data.shows
     .filter((candidate) => candidate.title === "Buổi diễn tập")
@@ -161,7 +125,7 @@ async function rehearse() {
   await docker("start", "director-1", "director-2");
   check(await waitFor(isApiAlive, 60_000), "the Directors are back");
   // Refused during the last seconds of a segment, so it may take a second try.
-  const skip = () => compose(...STAGE_MANAGER, "skip-segment", "--show", show.showId).then(() => true, () => false);
+  const skip = () => stageManager("skip-segment", "--show", show.showId).then(() => true, () => false);
   check(await waitFor(skip, 10_000), "the stage manager skips a segment");
   const heardSkip = () => guests.every((guest) => [...guest.cues.keys()].some((order) => order.startsWith("2.")));
   check(await waitFor(heardSkip, 10_000), "everybody heard about the skipped segment");
@@ -182,4 +146,4 @@ async function rehearse() {
 }
 
 await rehearse().finally(() => docker("start", "director-1", "director-2", "realtime-1", "realtime-2"));
-if (problems.length > 0) process.exitCode = 1;
+finish();

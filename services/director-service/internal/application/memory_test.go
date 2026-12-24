@@ -19,6 +19,8 @@ import (
 type memory struct {
 	shows           map[string]show.Timeline
 	requestable     []RequestableSong
+	encore          show.Encore
+	encoreShare     float64
 	tallies         []songrequest.Tally
 	states          map[string]moderation.State
 	reports         map[string]map[string]bool
@@ -42,7 +44,7 @@ func (store *memory) Now() time.Time { return store.now }
 func (store *memory) Direct() Stores {
 	return Stores{
 		Shows: memoryShows{memory: store}, SongRequests: memoryRequests{memory: store}, Tables: memoryTables{},
-		Guests: memoryGuests{}, Moderation: memoryModeration{memory: store}, Announcer: memoryAnnouncer{store},
+		Guests: memoryGuests{}, Moderation: memoryModeration{memory: store}, Announcer: memoryAnnouncer{store}, Moments: memoryMoments{memory: store},
 	}
 }
 
@@ -82,6 +84,19 @@ func (shows memoryShows) Save(_ context.Context, changed show.Timeline, _ ShowEv
 
 func (shows memoryShows) ListRequestable(context.Context, string) ([]RequestableSong, error) {
 	return shows.requestable, nil
+}
+
+func (shows memoryShows) FindEncore(context.Context, string) (show.Encore, error) {
+	return shows.encore, nil
+}
+
+type memoryMoments struct {
+	MomentStore
+	*memory
+}
+
+func (moments memoryMoments) LargestShare(context.Context, string, string, time.Time) (float64, error) {
+	return moments.encoreShare, nil
 }
 
 func (shows memoryShows) MarkRetired(context.Context, string) error {

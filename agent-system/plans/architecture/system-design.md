@@ -8,21 +8,25 @@
 
 ## 1. Ý chính
 
-1. **Server làm đạo diễn, không phát nhạc.** Hình và tiếng đi thẳng từ YouTube hoặc CDN tới trình duyệt.
+1. **Server làm đạo diễn, không phát nhạc.** Hình và tiếng đi thẳng từ YouTube hoặc kho file tới trình duyệt.
 2. **Backend tính, trình duyệt vẽ.** Backend quyết định đang ở bài nào, đèn màu gì, thời tiết ra sao, khi nào phải tua lại. Trình duyệt nhận *cue* (lệnh sân khấu) đã tính xong rồi vẽ và phát.
 3. **Trạng thái show được tính ra từ timeline và giờ hiện tại.** Mỗi thay đổi là một bản timeline đầy đủ, có số thứ tự; bản số lớn hơn thắng. Mất, trùng hay đến muộn đều không gây sai.
-4. **Hai service vì hai loại tải khác nhau.** Director (Go) giữ sự thật và quyết định. Realtime (Rust) giữ rất nhiều kết nối và gộp tín hiệu.
+4. **Tách service khi có lý do thật.** Director (Go) giữ sự thật và quyết định. Realtime (Rust) giữ rất nhiều kết nối và gộp tín hiệu. Ví điểm (Go) là một cuốn sổ cái riêng, có database riêng, xem [Quầy vé](box-office-design.md). Media (Go và ffmpeg) nén và đo các bản thu tải lên, để việc nặng CPU không đụng tới đêm diễn, xem [Bản thu](recordings-design.md).
 
 ## 2. Tổng quan
 
 ```mermaid
 flowchart TB
   browser["Trình duyệt<br/>Next.js, canvas 2D"]
-  media["YouTube / CDN"]
+  media["YouTube"]
   proxy["Reverse proxy<br/>TLS, định tuyến"]
   director["Director × N<br/>Go"]
   realtime["Realtime × N<br/>Rust"]
+  wallet["Ví × N<br/>Go"]
+  workshop["Media × N<br/>Go, ffmpeg"]
+  store[("Kho file S3<br/>bản thu")]
   postgres[("PostgreSQL<br/>nguồn sự thật")]
+  ledger[("Database của Ví<br/>sổ cái điểm")]
   kafka["Kafka<br/>trạng thái và sự kiện"]
   redis[("Redis<br/>dữ liệu tạm")]
   livekit["LiveKit<br/>voice, WebRTC"]
@@ -37,6 +41,11 @@ flowchart TB
   kafka -->|"timeline, bàn"| realtime
   realtime -->|"ai đã nghe bài nào"| kafka
   kafka -->|"ai đã nghe bài nào"| director
+  kafka <-->|"lệnh trừ, hoàn điểm<br/>và câu trả lời"| wallet
+  wallet <--> ledger
+  kafka <-->|"bản thu cần xử lý<br/>và kết quả"| workshop
+  workshop <--> store
+  proxy <-->|"tải lên, phát bản thu"| store
   realtime <-->|"thao tác trong phòng, ai đang online"| redis
   director <-->|"giới hạn tần suất"| redis
   browser <-->|"tiếng nói"| livekit
@@ -45,14 +54,17 @@ flowchart TB
 
 | Thành phần | Trách nhiệm | Mất nó thì sao |
 |---|---|---|
-| **Director** (Go) | API, lịch diễn, dựng khung cảnh và ánh sáng, bàn, xin bài, cầm nhịp, cuống vé | Show đang diễn vẫn chạy; tạm không đổi bài hay chọn ghế được |
+| **Director** (Go) | API, lịch diễn, dựng khung cảnh và ánh sáng, bàn, xin bài, cầm nhịp, cuống vé, bán vé, trang quản lý | Show đang diễn vẫn chạy; tạm không đổi bài hay chọn ghế được |
 | **Realtime** (Rust) | Kết nối WebSocket, tính và phát cue, sửa lệch nhịp cho từng khách, gộp thao tác của cả phòng, ghi nhận ai đang nghe | Nhạc không ngắt; trình duyệt nối sang bản khác |
-| **PostgreSQL** | Nguồn sự thật duy nhất. Chỉ Director được truy cập | Như mất Director |
+| **Ví điểm** (Go) | Giữ điểm của khách, làm mỗi lệnh đúng một lần | Đơn mua vé phải chờ; không ai mất điểm hay mất chỗ. Mọi thứ khác vẫn chạy |
+| **Media** (Go, ffmpeg) | Kiểm tra, nén, cân âm lượng và đo tiếng hát của bản thu tải lên | Bản thu mới phải chờ; đêm diễn không bị ảnh hưởng |
+| **Kho file** (SeaweedFS, giao thức S3) | Giữ bản thu gốc cho tới khi nén xong, và bản để phát | Bài lấy từ kho được thay bằng ban nhạc nhà |
+| **PostgreSQL** | Nguồn sự thật duy nhất. Director và Ví mỗi bên một database và một tài khoản riêng | Như mất Director |
 | **Kafka** | Mang trạng thái mới nhất tới mọi Realtime; mang sự kiện nghe nhạc về Director | Thay đổi bị hoãn và nằm lại trong outbox; Realtime dùng bản đang có |
 | **Redis** | Gộp thao tác giữa các bản Realtime, ai đang online, giới hạn tần suất | Thao tác chỉ còn thấy trong cùng một bản; số khách tạm ẩn |
 | **LiveKit** (có sẵn, tự chạy) | Truyền tiếng nói giữa người cùng bàn | Mất voice; nhạc, chat và thao tác vẫn chạy |
 
-**Khác Myunivokai:** không có API gateway riêng. Chỉ có hai service công khai, nên reverse proxy chia theo đường dẫn là đủ. LiveKit có địa chỉ và cổng riêng.
+**Khác Myunivokai:** không có API gateway riêng. Chỉ có hai service công khai (Ví và Media không mở cổng nào cho bên ngoài), nên reverse proxy chia theo đường dẫn là đủ. LiveKit có địa chỉ và cổng riêng.
 
 ### Việc nào ở đâu
 
@@ -61,7 +73,7 @@ flowchart TB
 | Đang ở đoạn nào, đoạn sau là gì | Realtime tính | Nhận `current` và `next` |
 | Thời tiết, hoa, trang phục, pha trăng | Director dựng một lần cho mỗi show | Vẽ theo số liệu nhận được |
 | Màu đèn, nhịp đèn theo bài | Director dựng khi nạp chương trình | Chuyển màu cho mượt giữa hai mốc |
-| Miệng ca sĩ 2D theo tiếng hát | Director phân tích file nhạc trước | Đọc giá trị tại vị trí đang phát |
+| Miệng ca sĩ 2D theo tiếng hát | Media đo file nhạc trước | Đọc giá trị tại vị trí đang phát |
 | Lệch nhịp: có cần tua không, tua tới đâu | Realtime quyết định | Báo vị trí, làm theo lệnh |
 | Video lỗi thì thay bằng gì | Có sẵn trong cue | Chuyển sang cảnh thay thế |
 | Vỗ tay, đèn, tung hoa và mọi thao tác khác; số khách | Realtime gộp | Phát tiếng và vẽ |
@@ -147,6 +159,7 @@ Hàm này có hai bản: **Rust** để tạo cue, **Go** để cầm nhịp và
 - Bản mới không được sửa các đoạn đã diễn xong.
 - Bỏ qua bài đang diễn: rút ngắn đoạn đó tới `now + 3 giây` để kịp tắt đèn, các đoạn sau dồn lên.
 - Chèn bài khách xin: thay `performanceId` ở đoạn `isRequestSlot`, tính lại các đoạn sau.
+- Hát thêm: rút ngắn đoạn kết tới `now + 3 giây`, rồi nối thêm bước ra, bài hát thêm và lời kết mới. Chỉ một lần mỗi đêm, xem [Đòi hát thêm](room-memory-design.md#4-đòi-hát-thêm).
 
 ### 3.4. Cue: thứ trình duyệt nhận
 
@@ -185,6 +198,7 @@ Director dựng sẵn `scenes` và `lighting` lúc nạp chương trình, rồi 
 
 - **Khung cảnh:** từ `seed` của show, trong các giới hạn an toàn của từng cảnh. Pha trăng tính theo ngày diễn. Cùng `seed` luôn cho cùng kết quả, nên mọi khách thấy giống nhau. Cách này giống `WorldSceneConfig` của Myunivokai, và cũng khóa kết quả bằng golden fixture.
 - **Ánh sáng:** từ nhịp, bảng màu và các mốc trong bài do người soạn khai báo.
+- **Ai đứng trên sân khấu:** mỗi bài khai báo ca sĩ nữ hoặc nam. Director xếp người cho từng đoạn, kể cả lúc giao lưu và khi bài khách xin thay bài mặc định; cue mang theo `singerKey` nên mọi khách thấy cùng một người.
 - **Cử động miệng và độ lớn tiếng hát** (chỉ với file nhạc được phép dùng): phân tích một lần lúc nạp, lưu thành file trên CDN. Không làm được với YouTube, vì không được tải hay tách tiếng của họ; ca sĩ 2D khi đó đung đưa theo nhịp khai báo.
 
 ## 4. Đồng bộ thời gian
@@ -232,6 +246,7 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 |---|---|---|
 | `POST` | `/api/v1/guest-sessions` | Tạo khách ẩn danh, đặt cookie |
 | `GET` | `/api/v1/shows` | Đêm sắp diễn và phòng mở suốt |
+| `GET` | `/api/v1/shows/{showId}` | Một đêm diễn như trên lịch |
 | `GET` | `/api/v1/shows/{showId}/stage` | Cue hiện tại, khung cảnh và giờ server, dùng khi WebSocket hỏng |
 | `GET` | `/api/v1/shows/{showId}/calendar.ics` | File lịch để thêm vào lịch cá nhân |
 | `POST` | `/api/v1/shows/{showId}/admissions` | Thẻ vào cửa để mở WebSocket |
@@ -245,6 +260,7 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `PUT`, `DELETE` | `/api/v1/blocked-guests/{guestId}` | Chặn, bỏ chặn một người |
 | `POST` | `/api/v1/chat-reports` | Báo cáo một tin nhắn |
 | `GET` | `/api/v1/ticket-stubs` | Cuống vé của khách |
+| `GET` | `/api/v1/shows/{showId}/memory` | Mọi cue và nhịp phòng của một đêm đã diễn xong, cho khách đã có mặt |
 | `GET` | `/api/v1/backstage` | Số liệu cho trang Hậu trường |
 
 Lỗi trả về một dạng thống nhất: `code`, `message`. Mô tả đầy đủ nằm ở `contracts/openapi.yaml`.
@@ -263,7 +279,7 @@ stage-manager list-reports     --show <showId>
 stage-manager mute-guest       --guest <guestId> --minutes 60
 ```
 
-`import-programme` làm cả phần nặng: kiểm tra cách ghép nguồn nhạc với kiểu sân khấu, dựng khung cảnh và ánh sáng, phân tích file nhạc bằng `ffmpeg`. Làm trước giờ diễn nên lúc diễn không phải tính lại.
+`import-programme` làm cả phần nặng: kiểm tra cách ghép nguồn nhạc với kiểu sân khấu, dựng khung cảnh và ánh sáng. Bản thu thì Media đã đo và nén từ lúc tải lên. Làm trước giờ diễn nên lúc diễn không phải tính lại.
 
 ### 5.3. Cầm nhịp
 
@@ -273,6 +289,7 @@ Với mỗi show, một bản Director làm *conductor*. Nó chỉ thức dậy 
 |---|---|
 | 30 giây trước chỗ dành cho bài khách xin | Chọn bài được xin nhiều nhất; bằng phiếu thì bài được xin trước. Không ai xin thì giữ bài mặc định |
 | 10 giây trước chỗ đó | Khóa, không đổi nữa để trình duyệt kịp chuẩn bị |
+| Mỗi giây trong đoạn kết, nếu có bài để dành | Nửa phòng cùng xin thì thêm bài hát thêm; tới 3 giây cuối thì thôi |
 | Hết show | Đổi trạng thái sang `finished` |
 | 48 giờ sau khi hết, hoặc sau khi phòng mở suốt bị đóng | Dọn trạng thái của show khỏi Kafka |
 
@@ -387,6 +404,7 @@ Mọi thao tác đi chung một đường. Mỗi thao tác được khai báo tr
 | `cheer` | `rate` | 1 lần/2 giây | Cả phòng | Từ lúc mở màn |
 | `phone_light` | `share` | 2 lần/giây | Cả phòng | Trong bài |
 | `sway` | `share` | 2 lần/giây | Cả phòng | Trong bài |
+| `encore` | `share` | 2 lần/giây | Cả phòng | Lúc kết đêm, khi có bài để dành |
 | `toss_flower` | `burst` | 1 lần/3 giây | Cả phòng | Cuối bài, lúc kết |
 | `raise_glass` | `burst` và `table` | 1 lần/2 giây | Cả phòng, bàn thấy tên | Luôn được |
 | `clink_glass` | `table` | 1 lần/giây | Chỉ cùng bàn | Luôn được |
@@ -430,6 +448,8 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 | `ohlalalune.moderation.state.v1` (tắt tiếng, danh sách chặn) | `guestId` | Compacted | Director | Mọi bản Realtime |
 | `ohlalalune.attendance.recorded.v1` | `showId` | Giữ 7 ngày | Realtime | Director |
 | `ohlalalune.attendance.dead-letter.v1` | `showId` | Giữ 30 ngày | Director | Người vận hành |
+| `ohlalalune.room.moment.v1` (nhịp cả phòng, mỗi 2 giây) | `showId` | Giữ 7 ngày | Realtime | Director |
+| `ohlalalune.room.moment.dead-letter.v1` | `showId` | Giữ 30 ngày | Director | Người vận hành |
 
 **Vì sao compacted:** Kafka giữ lại bản mới nhất của mỗi khóa. Bản Realtime mới bật chỉ cần đọc topic là có đủ trạng thái, và thêm bản không làm Director nặng hơn.
 
@@ -438,7 +458,7 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 **Hai cách đọc khác nhau:**
 
 - **Realtime:** mỗi bản tự gán mọi partition và không commit offset. Mất kết nối thì đọc tiếp từ chỗ đang dở; khởi động lại thì đọc lại từ đầu. Nếu dùng chung consumer group, mỗi bản chỉ nhận một phần và khách sẽ thiếu tin.
-- **Director:** các bản chung group `director-attendance` để chia việc. Ghi database xong mới commit offset.
+- **Director:** các bản chung một group cho mỗi topic (`director-attendance`, `director-moments`) để chia việc. Ghi database xong mới commit offset.
 
 **Các thiết lập chính:**
 
@@ -450,7 +470,7 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 
 **Nói thẳng về quy mô:** lượng tin của dự án này thấp hơn nhiều so với khả năng của Kafka. Lý do chọn là compacted topic, khả năng đọc lại, thứ tự theo khóa và giá trị portfolio, không phải thông lượng. Cái giá là tốn RAM và công vận hành hơn NATS.
 
-**Vì sao thao tác trong phòng không đi qua Kafka:** dữ liệu chỉ có giá trị trong khoảng một giây, mất cũng không sao, và không cần lưu.
+**Vì sao thao tác trong phòng không đi qua Kafka:** dữ liệu chỉ có giá trị trong khoảng một giây, mất cũng không sao, và không cần lưu. Thứ đi qua Kafka là nhịp đã gộp của cả phòng, mỗi 2 giây một tin, để [nghe lại đêm cũ](room-memory-design.md).
 
 ## 8. Chạy song song và chịu tải
 
@@ -607,7 +627,7 @@ sequenceDiagram
 ```mermaid
 flowchart LR
   bootstrap["Bootstrap<br/>ghép mọi thứ, cấu hình"] --> adapters
-  adapters["Adapters<br/>HTTP, WebSocket, Postgres,<br/>Kafka, Redis, ffmpeg"] --> application
+  adapters["Adapters<br/>HTTP, WebSocket, Postgres,<br/>Kafka, Redis, kho file"] --> application
   application["Application<br/>use case và port"] --> domain
   domain["Domain<br/>luật của phòng trà"]
 ```
@@ -750,20 +770,22 @@ Luật sửa nhịp (`CorrectionPolicy`) không phải Strategy: mọi nguồn p
 | **Bulkhead** | Nhóm việc trong Director | Một chức năng nghẽn làm nghẽn tất cả |
 | **Load shedding, backpressure** | Mục 8.4 | Quá tải thành sập |
 | **Retry có độ trễ ngẫu nhiên** | Trình duyệt, Kafka | Cả phòng nối lại cùng lúc |
-| **Dead-letter** | Attendance | Một tin hỏng chặn cả partition |
+| **Dead-letter** | Attendance, lệnh và câu trả lời của Ví | Một tin hỏng chặn cả partition |
+| **Saga (orchestration)** | Mua vé, trả vé, hủy đêm diễn. Director điều phối, xem [Quầy vé](box-office-design.md) | Đã trừ điểm mà không có vé, hoặc giữ chỗ mà không trả điểm |
+
+Saga chỉ dùng cho việc trải qua hai database. Mọi việc nằm trong một service vẫn là một giao dịch; saga cũng không thay outbox, hai thứ giải quyết hai việc khác nhau.
 
 ### 12.3. Đã cân nhắc và không dùng
 
 | Pattern | Vì sao không | Khi nào cần |
 |---|---|---|
-| **Saga** | Dùng cho một nghiệp vụ trải qua nhiều service có database riêng. Ở đây chỉ Director ghi database, một giao dịch là đủ. Saga cũng không thay outbox, hai thứ giải quyết hai việc khác nhau | Có bán vé, thanh toán hoặc thêm service sở hữu dữ liệu |
 | **Event sourcing** | `show_events` là nhật ký để tra cứu; trạng thái đọc thẳng từ `shows`. Dựng lại từ sự kiện chỉ thêm việc | Cần tua lại hoặc phân nhánh lịch sử show |
 | **CQRS đầy đủ** | Realtime đã là bên đọc riêng qua Kafka. Tách thêm model đọc trong Director chưa có lợi | Trang thống kê làm chậm đường ghi |
 | **Two-phase commit** | Chậm, và khóa lẫn nhau khi có sự cố | Không dự kiến |
 
 ## 13. Dữ liệu
 
-Một database, chỉ Director truy cập.
+Một database, chỉ Director truy cập. Ví điểm có database riêng; các bảng của vé, quản trị và ví nằm ở [thiết kế quầy vé](box-office-design.md#6-dữ-liệu).
 
 | Bảng | Cột chính | Ràng buộc đáng chú ý |
 |---|---|---|
@@ -777,6 +799,8 @@ Một database, chỉ Director truy cập.
 | `seat_assignments` | `show_id`, `table_id`, `chair_number`, `guest_id` | PK `(table_id, chair_number)`; `UNIQUE (show_id, guest_id)`; ghế 1–4 |
 | `song_requests` | `show_id`, `guest_id`, `performance_id`, `dedication_key` | PK `(show_id, guest_id)` |
 | `attendances` | `show_id`, `guest_id`, `segment_id` | PK `(show_id, guest_id, segment_id)` |
+| `show_encores` | `show_id`, `performance_id`, `performance` | PK `show_id`; để riêng vì timeline được gửi cho khách |
+| `show_moments` | `show_id`, `at`, `pulse` | PK `(show_id, at)`; không có khách nào trong đó |
 | `guest_blocks` | `guest_id`, `blocked_guest_id` | PK cả hai cột |
 | `chat_reports` | `message_id`, `reporter_guest_id`, `author_guest_id`, `message_text`, `reason` | PK `(message_id, reporter_guest_id)` |
 | `guest_mutes` | `guest_id`, `muted_until`, `reason` | |
@@ -843,7 +867,7 @@ flowchart TB
 | **Kafka** | Director chỉ ghi topic trạng thái, Realtime chỉ ghi topic attendance và chat |
 | **Xóa dữ liệu** | Khách không quay lại 12 tháng thì xóa cùng ghế, giấy xin bài và lịch sử nghe |
 
-Thẻ vào cửa không thu hồi được trước hạn. Chấp nhận vì khách ẩn danh và nội dung miễn phí.
+Thẻ vào cửa không thu hồi được trước hạn, nên chỉ phát từ giờ mở cửa. Với đêm có bán vé, vé bị xé ở đúng bước đó và không trả lại được nữa.
 
 ## 16. Khi có sự cố
 
@@ -857,6 +881,8 @@ Thẻ vào cửa không thu hồi được trước hạn. Chấp nhận vì kh�
 | Redis chết | Thao tác chỉ thấy trong cùng một bản, số khách ẩn | Giới hạn tần suất dùng bộ đếm trong từng bản |
 | PostgreSQL chết | Như mọi Director chết | Realtime không bị ảnh hưởng |
 | Tin trùng hoặc cũ | Không gì cả | Bỏ qua theo `revision` |
+| Media chết giữa chừng | Không gì cả | Kafka giao lại việc; kết quả ghi đè đúng chỗ cũ |
+| Kho file chết | Ban nhạc nhà chơi thay các bài lấy từ kho | Việc tải lên và xử lý chờ tới khi kho sống lại |
 | LiveKit chết | Voice ngắt, chat và mọi thứ khác vẫn chạy | Trình duyệt thử nối lại; Director ngừng cấp thẻ voice |
 | Video bị gỡ | Ban nhạc chơi giữa giờ tới bài sau | Ghi nhận lỗi để người vận hành thay bài |
 
@@ -901,7 +927,7 @@ ohlalalune/
 ├── apps/
 │   └── ohlalalune-lounge/             # Next.js
 │       ├── src/
-│       │   ├── app/                 # trang
+│       │   ├── app/                 # trang, gồm /admin và /wallet
 │       │   ├── components/          # bảng, nút, vé
 │       │   ├── api/, live/          # gọi Director; WebSocket, đồng hồ, cue, voice
 │       │   ├── playback/            # YouTube, file nhạc, ban nhạc nhà
@@ -916,10 +942,16 @@ ohlalalune/
 │   ├── director-service/            # Go
 │   │   ├── cmd/{service,migrate,stage-manager}/
 │   │   ├── internal/
-│   │   │   ├── domain/              # show, timeline, table, songrequest, guest
+│   │   │   ├── domain/              # show, table, songrequest, guest, ticketing, points, staff…
 │   │   │   ├── application/         # use case và port
 │   │   │   ├── adapters/            # httpapi, postgres (có migrations), kafka, redis, livekit…
 │   │   │   └── bootstrap/
+│   ├── wallet-service/              # Go, cùng cách chia tầng
+│   │   ├── cmd/{service,migrate,ledger-audit}/
+│   │   └── internal/{domain,application,adapters,bootstrap}/
+│   ├── media-service/               # Go và ffmpeg, không có database
+│   │   ├── cmd/{service,prepare}/
+│   │   └── internal/{domain,application,adapters,bootstrap}/
 │   └── realtime-service/            # Rust, Cargo workspace
 │       └── crates/
 │           ├── domain/              # timeline, cue, sửa nhịp, thao tác
@@ -935,10 +967,10 @@ ohlalalune/
 │   ├── rust/
 │   └── typescript/
 ├── shared/
-│   ├── go/
+│   ├── go/                          # database, outbox, broker, kho file, log, máy chủ HTTP
 │   └── rust/
 ├── programmes/                      # chương trình diễn, YAML
-├── infra/{postgres,redis,kafka,livekit,proxy,observability}/
+├── infra/{postgres,redis,kafka,object-store,livekit,proxy,observability}/
 ├── tools/{chaos,load-test}/
 ├── demos/tea-room-show/             # demo gốc và BRIEF.md
 ├── agent-system/{rules,plans}/
@@ -952,13 +984,13 @@ ohlalalune/
 
 **Đổi:** Myunivokai chia thư mục theo `handlers`, `services`, `repositories`; ở đây chia theo tầng để luật phụ thuộc kiểm được bằng máy.
 
-**Bỏ:** API gateway, mỗi service một database, và phần lớn `agent-system/`. Chỉ thêm tài liệu khi có nội dung thật.
+**Bỏ:** API gateway và phần lớn `agent-system/`. Chỉ thêm tài liệu khi có nội dung thật.
 
 **Cổng trên máy** tránh trùng để chạy song song với Myunivokai:
 
-| Lounge, API và WebSocket (qua Caddy) | Postgres | Kafka | Redis | LiveKit | Grafana |
-|---|---|---|---|---|---|
-| 42300 | 25432 | 29092 | 26379 | 42880–42882 | 42030 |
+| Lounge, API và WebSocket (qua Caddy) | Postgres | Kafka | Redis | Kho file | LiveKit | Grafana |
+|---|---|---|---|---|---|---|
+| 42300 | 25432 | 29092 | 26379 | 42833 | 42880–42882 | 42030 |
 
 ## 19. Kiểm thử và CI
 
@@ -971,8 +1003,9 @@ ohlalalune/
 | Golden | Cùng `seed` cho cùng khung cảnh và ánh sáng | So từng byte |
 | Tích hợp | Tranh ghế, tranh cầm nhịp, outbox khi sập giữa chừng, Kafka gửi trùng | Máy chủ thật, địa chỉ qua biến `TEST_DATABASE_URL`, `TEST_KAFKA_BROKERS`, `TEST_REDIS_URL`; không có thì bỏ qua |
 | Giao diện | Vào trễ, rớt mạng, video lỗi, không gì đè lên YouTube ở bảy cỡ màn hình | Playwright, backend và trình phát giả |
-| Toàn tuyến | Hai khách trọn một đêm: bàn, voice, YouTube thật, chat, xin bài, cuống vé | `make test-stack`, cần hệ thống đang chạy |
+| Toàn tuyến | Hai khách trọn một đêm: bàn, voice, YouTube thật, chat, xin bài, cuống vé. Một đêm bán đúng một vé: mua, hết chỗ, trả vé, hủy đêm. Một video tải lên rồi được xem trong phòng | `make test-stack`, cần hệ thống đang chạy |
 | Hình ảnh và tiếng | Sáng tối đúng pha, 60 hình/giây, có tiếng và không vỡ, ở sáu khung cảnh | `make measure-room` |
+| Tập sự cố | Giết Director, Realtime, Ví giữa buổi diễn và giữa lúc bán vé, rồi đếm lại từng điểm | `make chaos-director`, `make chaos-box-office` |
 | Máy thật | YouTube, quảng cáo, tự phát trên iPhone và Android | Làm tay, có danh sách kiểm |
 
 CI chạy song song một job cho mỗi module, cộng job contracts và job kiểm tra file Compose. CI không gọi YouTube.
@@ -994,13 +1027,15 @@ CI chạy song song một job cho mỗi module, cộng job contracts và job ki�
 | Gửi cả timeline mỗi lần đổi | Gửi phần thay đổi | Mất hay trùng tin đều tự lành; timeline nhỏ | Timeline vượt khoảng 50 KB |
 | Kafka | NATS, Redis Streams | Compacted topic, đọc lại được; chủ dự án đã dùng NATS ở Myunivokai | Chi phí vận hành vượt lợi ích |
 | Redis Pub/Sub cho thao tác | Kafka | Dữ liệu tạm, cần nhanh, mất được | Một kênh vượt khả năng một Redis |
+| Ghi nhịp phòng đã gộp để nghe lại | Quay video, hoặc ghi từng thao tác | Vài trăm KB một đêm, không có dữ liệu cá nhân, trình duyệt dựng lại đúng căn phòng từ seed | Cần nghe lại cả giọng khách |
 | Rust cho Realtime | Go | Nhiều kết nối, độ trễ đều; mục tiêu học và portfolio | Số đo cho thấy không có lợi |
 | Dòng thuê và `revision` | Advisory lock, etcd | Không thêm hạ tầng; đúng ngay cả khi có hai người cầm nhịp | |
 | Outbox đọc định kỳ, chia 8 phần | Debezium | Ít thành phần hơn; trễ 200 ms là đủ | Outbox thành điểm nghẽn |
 | Clean Architecture, chia theo tầng | Chia theo `handlers`, `services` | Luật nghiệp vụ test nhanh, đổi hạ tầng không đụng tới | |
+| Kho kiểu S3 cho bản thu | MongoDB GridFS, ổ đĩa | Trình duyệt tải lên và tua thẳng với kho; đổi nhà cung cấp bằng cấu hình | Có khách mạng yếu: thêm HLS |
 | Dùng LiveKit cho voice | Tự viết media server, gọi trực tiếp giữa các máy (mesh) | Truyền tiếng qua mạng thật rất khó làm đúng; có sẵn TURN và cách chạy nhiều máy | Chi phí băng thông quá lớn |
 | Chat đi qua Kafka | Redis Pub/Sub, lưu Postgres | Cần đúng thứ tự và cần lịch sử ngắn cho người vào sau; tự xóa sau 24 giờ | Độ trễ đo được quá cao |
-| Hai service | Một chương trình, hoặc nhiều service | Hai loại tải khác hẳn; vẫn đủ nhỏ để một người vận hành | Có miền nghiệp vụ mới thật sự độc lập |
+| Ba service: Director, Realtime, Ví | Một chương trình, hoặc nhiều service nhỏ | Director và Realtime có hai loại tải khác hẳn; Ví là miền độc lập có sổ cái riêng | Có miền nghiệp vụ mới thật sự độc lập |
 | JSON và JSON Schema cho mọi tin | Protobuf, Avro với schema registry | Dễ đọc khi gỡ lỗi, dễ cho người xem repo | Băng thông thành vấn đề khi đo |
 
 ## 22. Còn lại

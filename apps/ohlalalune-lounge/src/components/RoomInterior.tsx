@@ -13,6 +13,8 @@ import { text } from "@/text/vi";
 import { ActionBar, type PanelName } from "./ActionBar";
 import { Caption } from "./Caption";
 import { ChatPanel } from "./ChatPanel";
+import { EncoreMeter } from "./EncoreMeter";
+import { PlaybackHint } from "./PlaybackHint";
 import { recall, remember } from "./remembered";
 import { RequestPanel } from "./RequestPanel";
 import { StubPanel } from "./StubPanel";
@@ -95,8 +97,8 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
   if (kind === "finished" && isOnce) panels.unshift("stub");
   // In the dark nothing asks for attention.
   const shownPanel = kind === "blackout" ? null : panel;
-  const { screen } = view;
-  const audienceCount = state.pulse.audienceCount;
+  const { audienceCount, gestures } = state.pulse;
+  const encoreShare = view.segment?.encoreShare;
 
   return (
     <>
@@ -113,30 +115,17 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
           <Link href="/">{text.room.leave}</Link>
         </div>
       </header>
-      {screen && (view.isWaitingForGuest || !view.isFollowingShow) && (
-        <div className="underScreen" style={{ top: screen.y + screen.height + 10, left: screen.x, width: screen.width }}>
-          {view.isWaitingForGuest ? (
-            <p role="status">{text.room.pressPlay}</p>
-          ) : (
-            <button type="button" className="primary" onClick={() => room.returnToShow()}>
-              {text.room.returnToShow}
-            </button>
-          )}
-        </div>
-      )}
-      {!screen && view.isWaitingForGuest && (
-        <button type="button" className="primary startSound" onClick={() => room.returnToShow()}>
-          {text.room.startSound}
-        </button>
-      )}
+      <PlaybackHint room={room} view={view} />
+      {encoreShare !== undefined && <EncoreMeter share={gestures.encore?.share ?? 0} needed={encoreShare} />}
       {(toast ?? state.refusal) && (
         <p className="toast" role="status">
-          {toast ?? (state.refusal === "too_many_connections" ? text.room.refused.too_many_connections : text.room.refused.other)}
+          {toast ?? text.room.refused[state.refusal ?? ""] ?? text.room.refused.other}
         </p>
       )}
       <ActionBar
         segmentKind={kind}
         hasTable={table !== null}
+        isEncorePossible={encoreShare !== undefined}
         panels={panels}
         openPanel={shownPanel}
         lit={view}

@@ -1,0 +1,23 @@
+{
+  "messageId": "0194a1f0-0000-7000-8000-0000000000f5",
+  "schemaVersion": 1,
+  "occurredAtMilliseconds": 1800106702250,
+  "data": {
+    "showId": "0194a1f0-0000-7000-8000-000000000001",
+    "atMilliseconds": 1800106700000,
+    "pulse": {
+      "audienceCount": 48,
+      "gestures": {
+        "clap": {
+          "rate": 0.85
+        },
+        "encore": {
+          "share": 0.5
+        },
+        "toss_flower": {
+          "burst": 3
+        }
+      }
+    }
+  }
+}

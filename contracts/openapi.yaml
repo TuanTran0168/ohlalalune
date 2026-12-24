@@ -28,6 +28,15 @@ paths:
       responses:
         "200": { description: Shows, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, shows], properties: { serverTimeMilliseconds: { type: integer }, shows: { type: array, items: { $ref: "#/components/schemas/ShowSummary" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}:
+    get:
+      operationId: readShow
+      summary: One show as it is announced on the street
+      security: []
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200": { description: The show, content: { application/json: { schema: { $ref: "#/components/schemas/ShowSummary" } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/shows/{showId}/stage:
     get:
       operationId: readStage
@@ -36,6 +45,16 @@ paths:
       parameters: [{ $ref: "#/components/parameters/showId" }]
       responses:
         "200": { description: The stage, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, cue, content], properties: { serverTimeMilliseconds: { type: integer }, cue: { $ref: "./schemas/common/stage-cue.schema.json" }, content: { $ref: "./schemas/common/stage-content.schema.json" } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/memory:
+    get:
+      operationId: readMemory
+      summary: An evening that is over, for the guests who were there
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200":
+          description: Every cue in order, and what the whole room did, a few seconds at a time
+          content: { application/json: { schema: { type: object, required: [content, cues, moments], properties: { content: { $ref: "./schemas/common/stage-content.schema.json" }, cues: { type: array, items: { $ref: "./schemas/common/stage-cue.schema.json" } }, moments: { type: array, items: { type: object, required: [atMilliseconds, pulse], properties: { atMilliseconds: { type: integer }, pulse: { $ref: "./schemas/common/room-pulse.schema.json" } } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/shows/{showId}/calendar.ics:
     get:
@@ -143,6 +162,221 @@ paths:
       responses:
         "200": { description: The shows this guest attended, content: { application/json: { schema: { type: object, required: [ticketStubs], properties: { ticketStubs: { type: array, items: { $ref: "#/components/schemas/TicketStub" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/wallet:
+    get:
+      operationId: readWallet
+      summary: The points of the guest, as the wallet last reported them
+      responses:
+        "200": { description: The balance, content: { application/json: { schema: { type: object, required: [points, hasWelcomeGift], properties: { points: { type: integer }, hasWelcomeGift: { type: boolean } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/wallet/welcome-gift:
+    post:
+      operationId: takeWelcomeGift
+      summary: Points for a new guest, once
+      responses:
+        "202": { description: The wallet adds them in a moment; asking again changes nothing }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/wallet/voucher-redemptions:
+    post:
+      operationId: redeemVoucher
+      summary: Use a voucher
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 40 } } } } } }
+      responses:
+        "202": { description: The wallet adds the points in a moment, content: { application/json: { schema: { type: object, required: [points], properties: { points: { type: integer } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/ticket-sale:
+    get:
+      operationId: readTicketSale
+      summary: Price, places left, and the newest order of the guest
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200": { description: The sale; `no_ticket_sale` when the show is free, content: { application/json: { schema: { $ref: "#/components/schemas/TicketSale" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/ticket-orders/{orderId}:
+    put:
+      operationId: buyTicket
+      summary: Order a ticket
+      description: The browser chooses the identifier, a UUID, so sending the same request twice buys one ticket.
+      parameters: [{ $ref: "#/components/parameters/orderId" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [showId, pricePoints], properties: { showId: { type: string }, pricePoints: { type: integer, description: The price the guest agreed to } } } } } }
+      responses:
+        "202": { description: The order; ask again until its status is no longer awaiting_payment, content: { application/json: { schema: { $ref: "#/components/schemas/TicketOrder" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    get:
+      operationId: readTicketOrder
+      summary: How far an order is
+      parameters: [{ $ref: "#/components/parameters/orderId" }]
+      responses:
+        "200": { description: The order, content: { application/json: { schema: { $ref: "#/components/schemas/TicketOrder" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: returnTicket
+      summary: Return an unused ticket before the show
+      parameters: [{ $ref: "#/components/parameters/orderId" }]
+      responses:
+        "202": { description: The order; the points come back in a moment, content: { application/json: { schema: { $ref: "#/components/schemas/TicketOrder" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/session:
+    post:
+      operationId: openStaffSession
+      summary: Sign in as staff
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [username, password], properties: { username: { type: string }, password: { type: string } } } } } }
+      responses:
+        "200": { description: Who signed in. A cookie is set., content: { application/json: { schema: { $ref: "#/components/schemas/StaffMember" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    get:
+      operationId: readStaffSession
+      summary: Who is signed in
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: The account, content: { application/json: { schema: { $ref: "#/components/schemas/StaffMember" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: closeStaffSession
+      summary: Sign out
+      security: [{ staffSession: [] }]
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/shows:
+    get:
+      operationId: listHouse
+      summary: Every show with its tickets counted
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Shows, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, shows], properties: { serverTimeMilliseconds: { type: integer }, shows: { type: array, items: { $ref: "#/components/schemas/HouseShow" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: scheduleShow
+      summary: Put a programme on the calendar
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [programmeKey, startsAtMilliseconds], properties: { programmeKey: { type: string }, startsAtMilliseconds: { type: integer }, ticketSale: { $ref: "#/components/schemas/SaleTerms" } } } } } }
+      responses:
+        "201": { description: The new show, content: { application/json: { schema: { type: object, required: [showId], properties: { showId: { type: string } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/shows/{showId}/ticket-sale:
+    put:
+      operationId: putTicketSale
+      summary: Open, change or close the sale
+      security: [{ staffSession: [] }]
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SaleTerms" } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/shows/{showId}/cancellation:
+    post:
+      operationId: cancelShow
+      summary: Cancel a show and pay the tickets back
+      security: [{ staffSession: [] }]
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "204": { description: Cancelled; points go back in the minutes after }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/programmes:
+    get:
+      operationId: listProgrammes
+      summary: Programmes that can be scheduled
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Programmes, content: { application/json: { schema: { type: object, required: [programmes], properties: { programmes: { type: array, items: { type: object, required: [programmeKey, title, sceneryKeys, durationMilliseconds, songTitles, canSellTickets], properties: { programmeKey: { type: string }, title: { type: string }, sceneryKeys: { type: array, items: { type: string } }, durationMilliseconds: { type: integer }, songTitles: { type: array, items: { type: string } }, canSellTickets: { type: boolean }, isComposed: { type: boolean, description: Put together by the staff and may be removed } } } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: composeProgramme
+      summary: Put an evening together
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProgrammeDraft" } } } }
+      responses:
+        "201": { description: The programme, content: { application/json: { schema: { type: object, required: [programmeKey], properties: { programmeKey: { type: string } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/programmes/{programmeKey}:
+    parameters: [{ $ref: "#/components/parameters/programmeKey" }]
+    delete:
+      operationId: removeProgramme
+      summary: Remove a programme that was put together here
+      security: [{ staffSession: [] }]
+      responses:
+        "204": { description: Removed; shows that are scheduled already stay }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/recordings:
+    get:
+      operationId: listRecordings
+      summary: Uploaded songs, newest first
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Recordings, content: { application/json: { schema: { type: object, required: [recordings, usedBytes, limitBytes, maximumBytes], properties: { recordings: { type: array, items: { $ref: "#/components/schemas/Recording" } }, usedBytes: { type: integer }, limitBytes: { type: integer }, maximumBytes: { type: integer, description: The largest file that can be uploaded } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: beginRecording
+      summary: Announce a file that will be uploaded
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [title, artist, rightsNote, hasRights, sizeBytes], properties: { title: { type: string, minLength: 1, maxLength: 120 }, artist: { type: string, minLength: 1, maxLength: 120 }, rightsNote: { type: string, minLength: 1, maxLength: 300 }, hasRights: { const: true, description: The person confirms that the song may be used here }, sizeBytes: { type: integer, minimum: 1 } } } } } }
+      responses:
+        "201": { description: The recording, content: { application/json: { schema: { $ref: "#/components/schemas/Recording" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/recordings/{recordingId}:
+    parameters: [{ $ref: "#/components/parameters/recordingId" }]
+    delete:
+      operationId: removeRecording
+      summary: Remove a recording that no programme uses
+      security: [{ staffSession: [] }]
+      responses:
+        "204": { description: Removed }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/recordings/{recordingId}/upload-parts:
+    parameters: [{ $ref: "#/components/parameters/recordingId" }]
+    post:
+      operationId: signUploadParts
+      summary: Addresses for the parts that have not arrived
+      description: Ask again after a lost connection. Each address works for one part and for one hour.
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Parts, content: { application/json: { schema: { type: object, required: [parts], properties: { parts: { type: array, items: { type: object, required: [partNumber, offsetBytes, sizeBytes, url], properties: { partNumber: { type: integer, minimum: 1 }, offsetBytes: { type: integer }, sizeBytes: { type: integer }, url: { type: string, description: Send exactly these bytes here with PUT and without cookies } } } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/recordings/{recordingId}/completion:
+    parameters: [{ $ref: "#/components/parameters/recordingId" }]
+    post:
+      operationId: completeUpload
+      summary: Everything is uploaded
+      description: Answers `upload_incomplete` when parts are missing. Repeating it is harmless.
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: The recording, content: { application/json: { schema: { $ref: "#/components/schemas/Recording" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/recordings/{recordingId}/retry:
+    parameters: [{ $ref: "#/components/parameters/recordingId" }]
+    post:
+      operationId: retryRecording
+      summary: Prepare the same file once more
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: The recording, content: { application/json: { schema: { $ref: "#/components/schemas/Recording" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/vouchers:
+    get:
+      operationId: listVouchers
+      summary: The newest vouchers
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Vouchers, content: { application/json: { schema: { type: object, required: [vouchers], properties: { vouchers: { type: array, items: { $ref: "#/components/schemas/Voucher" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createVoucher
+      summary: Create a voucher
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [points, maximumUses, expiresAtMilliseconds], properties: { points: { type: integer, minimum: 1, maximum: 10000 }, maximumUses: { type: integer, minimum: 1, maximum: 100000 }, expiresAtMilliseconds: { type: integer } } } } } }
+      responses:
+        "201": { description: The voucher, content: { application/json: { schema: { $ref: "#/components/schemas/Voucher" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/actions:
+    get:
+      operationId: listActions
+      summary: What the staff did, newest first
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Actions, content: { application/json: { schema: { type: object, required: [actions], properties: { actions: { type: array, items: { type: object, required: [username, action, subject, details, createdAtMilliseconds], properties: { username: { type: string }, action: { enum: [show_scheduled, ticket_sale_changed, show_cancelled, voucher_created, recording_uploaded, recording_retried, recording_removed, programme_composed, programme_removed] }, subject: { type: string }, details: { type: object }, createdAtMilliseconds: { type: integer } } } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/backstage:
     get:
       operationId: readBackstage
@@ -154,9 +388,13 @@ paths:
 components:
   securitySchemes:
     guestSession: { type: apiKey, in: cookie, name: __Host-ohlalalune_guest, description: Called ohlalalune_guest without HTTPS }
+    staffSession: { type: apiKey, in: cookie, name: __Host-ohlalalune_staff, description: Called ohlalalune_staff without HTTPS }
   parameters:
     showId: { name: showId, in: path, required: true, schema: { type: string } }
     tableId: { name: tableId, in: path, required: true, schema: { type: string } }
+    orderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    recordingId: { name: recordingId, in: path, required: true, schema: { type: string } }
+    programmeKey: { name: programmeKey, in: path, required: true, schema: { type: string } }
     guestId: { name: guestId, in: path, required: true, schema: { type: string } }
   requestBodies:
     GuestSession:
@@ -178,7 +416,7 @@ components:
     ShowSummary:
       type: object
       required: [showId, title, mode, sceneryKey, accentColor, doorsOpenAtMilliseconds, startsAtMilliseconds, durationMilliseconds, songTitles]
-      properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, sceneryKey: { type: string }, accentColor: { type: string }, doorsOpenAtMilliseconds: { type: integer }, startsAtMilliseconds: { type: integer }, durationMilliseconds: { type: integer }, songTitles: { type: array, items: { type: string } } }
+      properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, sceneryKey: { type: string }, accentColor: { type: string }, doorsOpenAtMilliseconds: { type: integer }, startsAtMilliseconds: { type: integer }, durationMilliseconds: { type: integer }, songTitles: { type: array, items: { type: string } }, ticketPricePoints: { type: integer, description: Missing when the show is free }, ticketsRemaining: { type: integer, description: 0 also when the sale is closed } }
     Table:
       type: object
       required: [showId, tableId, tableNumber, position, inviteCode, seats]
@@ -189,8 +427,52 @@ components:
       properties: { closesAtMilliseconds: { type: integer }, ownPerformanceId: { type: string }, ownDedicationKey: { type: string }, songs: { type: array, items: { type: object, required: [performanceId, title, artist, requestCount], properties: { performanceId: { type: string }, title: { type: string }, artist: { type: string }, requestCount: { type: integer } } } } }
     TicketStub:
       type: object
-      required: [showId, showTitle, startsAtMilliseconds, sceneryKey, accentColor, songs]
-      properties: { showId: { type: string }, showTitle: { type: string }, startsAtMilliseconds: { type: integer }, sceneryKey: { type: string }, accentColor: { type: string }, tableNumber: { type: integer }, chairNumber: { type: integer }, songs: { type: array, items: { type: object, required: [title, artist], properties: { title: { type: string }, artist: { type: string } } } } }
+      required: [showId, showTitle, startsAtMilliseconds, sceneryKey, accentColor, isRemembered, songs]
+      properties: { showId: { type: string }, showTitle: { type: string }, startsAtMilliseconds: { type: integer }, sceneryKey: { type: string }, accentColor: { type: string }, tableNumber: { type: integer }, chairNumber: { type: integer }, isRemembered: { type: boolean, description: The evening can be lived through again }, songs: { type: array, items: { type: object, required: [title, artist], properties: { title: { type: string }, artist: { type: string } } } } }
+    TicketSale:
+      type: object
+      required: [pricePoints, capacity, remaining, isOpen]
+      properties: { pricePoints: { type: integer }, capacity: { type: integer }, remaining: { type: integer }, isOpen: { type: boolean }, order: { $ref: "#/components/schemas/TicketOrder" } }
+    TicketOrder:
+      type: object
+      required: [orderId, showId, pricePoints, status, isAdmitted]
+      properties: { orderId: { type: string }, showId: { type: string }, pricePoints: { type: integer }, status: { enum: [awaiting_payment, issued, declined, expired, withdrawn, refunding, refunded] }, isAdmitted: { type: boolean } }
+    StaffMember:
+      type: object
+      required: [username, role, permissions]
+      properties: { username: { type: string }, role: { enum: [manager, usher] }, permissions: { type: array, items: { enum: [view_house, schedule_shows, sell_tickets, cancel_shows, create_vouchers, manage_recordings] } } }
+    SaleTerms:
+      type: object
+      required: [pricePoints, capacity, isOpen]
+      properties: { pricePoints: { type: integer, minimum: 1, maximum: 10000 }, capacity: { type: integer, minimum: 1, maximum: 100000 }, isOpen: { type: boolean } }
+    HouseShow:
+      type: object
+      required: [showId, title, mode, status, isOver, startsAtMilliseconds, durationMilliseconds, sceneryKey, canSellTickets]
+      properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, status: { enum: [scheduled, finished, cancelled] }, isOver: { type: boolean }, startsAtMilliseconds: { type: integer }, durationMilliseconds: { type: integer }, sceneryKey: { type: string }, canSellTickets: { type: boolean }, ticketSale: { type: object, required: [pricePoints, capacity, isOpen, held, awaiting, issued, admitted, refunding], properties: { pricePoints: { type: integer }, capacity: { type: integer }, isOpen: { type: boolean }, held: { type: integer }, awaiting: { type: integer }, issued: { type: integer }, admitted: { type: integer }, refunding: { type: integer } } } }
+    Voucher:
+      type: object
+      required: [code, points, maximumUses, used, expiresAtMilliseconds]
+      properties: { code: { type: string }, points: { type: integer }, maximumUses: { type: integer }, used: { type: integer }, expiresAtMilliseconds: { type: integer } }
+    Recording:
+      type: object
+      required: [recordingId, title, artist, status, sizeBytes, canRetry, isInUse, createdAtMilliseconds]
+      properties: { recordingId: { type: string }, title: { type: string }, artist: { type: string }, status: { enum: [uploading, processing, ready, failed] }, sizeBytes: { type: integer }, canRetry: { type: boolean }, isInUse: { type: boolean }, createdAtMilliseconds: { type: integer }, failureReason: { enum: [missing, not_media, no_sound, too_short, too_long, broken, timed_out] }, kind: { enum: [audio, video] }, durationMilliseconds: { type: integer }, playableUrl: { type: string } }
+    ProgrammeDraft:
+      type: object
+      required: [title, sceneryKeys, songs]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        sceneryKeys: { type: array, minItems: 1, items: { type: string } }
+        openingCaption: { type: string, maxLength: 160 }
+        closingCaption: { type: string, maxLength: 160 }
+        songs:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: Each song names either a recording or an arrangement of the house band.
+          items: { $ref: "#/components/schemas/DraftSong" }
+        encore: { $ref: "#/components/schemas/DraftSong", description: Performed only when half of the room asks for it }
+    DraftSong: { type: object, required: [mood], properties: { recordingId: { type: string }, arrangementKey: { enum: [rain_waltz, moon_bolero, late_ballad] }, title: { type: string, maxLength: 120, description: For an arrangement; a recording has its own }, artist: { type: string, maxLength: 120 }, singer: { enum: [woman, man] }, mood: { enum: [warm, melancholy, dreamy, lively] }, stagingMode: { enum: [big_screen, singer_beside_screen, singer_solo, blended_video] }, captionAfter: { type: string, maxLength: 160 } } }
     Backstage:
       type: object
       required: [measuredAtMilliseconds, directorInstance, isRealtimeKnown, outboxBacklog, oldestUnsentMilliseconds, databaseLatencyMilliseconds, shows, realtimeServers]

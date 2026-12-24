@@ -1,11 +1,14 @@
 # One address for everything, as in production: the lounge, the API and the
 # WebSocket share an origin, so cookies stay first-party and CORS is not needed.
 {
-	auto_https off
 	admin off
 }
 
-:80 {
+# Production adds the voice server here.
+import /etc/caddy/sites/*.caddy
+
+# With a domain name instead of a port, Caddy gets a certificate by itself.
+{$LOUNGE_ADDRESS} {
 	encode gzip
 
 	handle /api/* {
@@ -33,10 +36,31 @@
 			stream_close_delay 5m
 		}
 	}
-	handle /media/* {
-		root * /srv
-		header Cache-Control "public, max-age=31536000, immutable"
-		file_server
+	# Recordings come from this address too: the browser may then draw them and
+	# listen to them. The store itself refuses everything but reading them.
+	handle_path /media/* {
+		@reading method GET HEAD
+		handle @reading {
+			rewrite * /{$PUBLISHED_BUCKET}{path}?
+			reverse_proxy {$OBJECT_STORE} {
+				header_up -Cookie
+				header_up -Authorization
+			}
+		}
+		respond 405
+	}
+	# Parts of uploads, with an address the Director signed for exactly that part.
+	handle /{$ORIGINALS_BUCKET}/* {
+		@uploading {
+			method PUT
+			query X-Amz-Signature=*
+		}
+		handle @uploading {
+			reverse_proxy {$OBJECT_STORE} {
+				header_up -Cookie
+			}
+		}
+		respond 405
 	}
 	handle {
 		reverse_proxy {$LOUNGE_UPSTREAM}

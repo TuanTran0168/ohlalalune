@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path/filepath"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -27,12 +26,19 @@ type document struct {
 	Songs           []song        `yaml:"songs"`
 	RunningOrder    []segment     `yaml:"runningOrder"`
 	Requestable     []string      `yaml:"requestable"`
+	Encore          *encore       `yaml:"encore"`
+}
+
+type encore struct {
+	Song    string `yaml:"song"`
+	Staging string `yaml:"staging"`
 }
 
 type song struct {
 	Key            string        `yaml:"key"`
 	Title          string        `yaml:"title"`
 	Artist         string        `yaml:"artist"`
+	Singer         string        `yaml:"singer"`
 	Duration       time.Duration `yaml:"duration"`
 	BeatsPerMinute int           `yaml:"beatsPerMinute"`
 	Mood           string        `yaml:"mood"`
@@ -42,7 +48,6 @@ type song struct {
 		VideoID     string        `yaml:"videoId"`
 		StartAt     time.Duration `yaml:"startAt"`
 		URL         string        `yaml:"url"`
-		Recording   string        `yaml:"recording"`
 		Arrangement string        `yaml:"arrangement"`
 	} `yaml:"source"`
 }
@@ -57,8 +62,7 @@ type segment struct {
 }
 
 // Read refuses fields it does not know: a misspelled one must not be ignored.
-// Recordings are looked up next to the programme.
-func Read(source io.Reader, directory string) (programme.Programme, error) {
+func Read(source io.Reader) (programme.Programme, error) {
 	decoder := yaml.NewDecoder(source)
 	decoder.KnownFields(true)
 	var file document
@@ -75,17 +79,17 @@ func Read(source io.Reader, directory string) (programme.Programme, error) {
 		Title: file.Title, Mode: show.Mode(file.Mode), SceneryKeys: file.Sceneries, Seed: file.Seed,
 		StartsAt: file.StartsAt, DoorsOpenBefore: file.DoorsOpenBefore, RequestableSongKeys: file.Requestable,
 	}
+	if file.Encore != nil {
+		plan.Encore = &programme.PlannedEncore{SongKey: file.Encore.Song, StagingMode: show.StagingMode(file.Encore.Staging)}
+	}
 	for _, item := range file.Songs {
 		planned := programme.PlannedPerformance{Key: item.Key, Mood: scene.Mood(item.Mood), Performance: show.Performance{
-			Title: item.Title, Artist: item.Artist, Duration: item.Duration, BeatsPerMinute: item.BeatsPerMinute, RightsNote: item.RightsNote,
+			Title: item.Title, Artist: item.Artist, Singer: show.Singer(item.Singer), Duration: item.Duration, BeatsPerMinute: item.BeatsPerMinute, RightsNote: item.RightsNote,
 			Source: show.Source{
 				Kind: show.SourceKind(item.Source.Kind), VideoID: item.Source.VideoID, StartAt: item.Source.StartAt,
 				URL: item.Source.URL, ArrangementKey: item.Source.Arrangement,
 			},
 		}}
-		if item.Source.Recording != "" {
-			planned.RecordingPath = filepath.Join(directory, item.Source.Recording)
-		}
 		plan.Performances = append(plan.Performances, planned)
 	}
 	for _, item := range file.RunningOrder {

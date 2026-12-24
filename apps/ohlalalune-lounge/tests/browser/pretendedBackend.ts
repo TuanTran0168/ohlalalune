@@ -1,6 +1,8 @@
 import type { ClientMessage, CueSegment, Performance, Scene, ServerMessage, StageContent, StageCue } from "@ohlalalune/contracts";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
+import type { ShowMemory } from "../../src/api/director";
+
 export const SHOW_ID = "show-1";
 export const GUEST_ID = "guest-1";
 
@@ -18,6 +20,9 @@ export interface Evening {
   instancesBehind?: number;
   /** Makes the pretended player fail with this YouTube error. */
   youTubeError?: number;
+  /** The answers of the Director about old evenings. */
+  ticketStubs?: object[];
+  memory?: ShowMemory;
   /** Makes the pretended browser refuse to play by itself. */
   isAutoplayBlocked?: boolean;
 }
@@ -72,7 +77,7 @@ export class PretendedBackend {
   private socket: WebSocketRoute | null = null;
   private revision = 1;
   private cue: StageCue;
-  private readonly content: StageContent;
+  readonly content: StageContent;
 
   constructor(
     private readonly page: Page,
@@ -125,7 +130,8 @@ export class PretendedBackend {
       if (path.endsWith("/admissions")) {
         return json({ admissionToken: "pretended", expiresAtMilliseconds: Date.now() + 3_600_000, canChat: true });
       }
-      if (path === "/ticket-stubs") return json({ ticketStubs: [] });
+      if (path === "/ticket-stubs") return json({ ticketStubs: this.evening.ticketStubs ?? [] });
+      if (path.endsWith("/memory") && this.evening.memory) return json(this.evening.memory);
       if (path.endsWith("/song-request")) {
         return request.method() === "GET"
           ? json({
@@ -272,4 +278,6 @@ export async function openEvening(page: Page, evening: Evening = {}): Promise<Pr
 export async function goIn(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Vào thẳng" }).click();
   await page.getByRole("button", { name: "Tắt tiếng" }).waitFor();
+  // Known only from the welcome. What is sent before it would be lost.
+  await page.getByText("128 khách").waitFor({ state: "attached" });
 }

@@ -5,12 +5,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use realtime_domain::gestures::{PulseAggregator, Tally};
+use realtime_domain::moments::{Moment, MomentKeeper};
 use realtime_domain::Milliseconds;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 use tokio::time::Instant;
 
 use crate::events::{Pulse, ServerEvent, TableGesture};
-use crate::lounge::Lounge;
+use crate::lounge::{Lounge, ShowState};
 use crate::ports::Contribution;
 use crate::room::Room;
 use crate::stage::to_duration;
@@ -20,10 +21,15 @@ const REPEAT_SHARES_EVERY: Milliseconds = 1_000;
 /// After a longer pause the missed pulses are not made up for.
 const LONGEST_DELAY: Duration = Duration::from_secs(1);
 
-pub(crate) async fn exchange(lounge: &Arc<Lounge>, room: &Arc<Room>) {
+pub(crate) async fn exchange(
+    lounge: &Arc<Lounge>,
+    room: &Arc<Room>,
+    state: watch::Receiver<Option<Arc<ShowState>>>,
+) {
     let services = &lounge.services;
     let mut others = Some(services.pulse.join(&room.show_id));
     let mut aggregator = PulseAggregator::new(&services.gestures);
+    let mut keeper = MomentKeeper::default();
     let mut news = News::new(services.gestures.len());
     let mut next_tick = Instant::now();
     loop {
@@ -48,7 +54,18 @@ pub(crate) async fn exchange(lounge: &Arc<Lounge>, room: &Arc<Room>) {
         if news.is_worth_telling(&tallies, now) || !table_gestures.is_empty() {
             tell_others(lounge, room, tallies, table_gestures, now);
         }
-        tell_guests(lounge, room, &mut aggregator, now);
+        let audience_count = room.audience();
+        let audience = audience_count.unwrap_or(0).max(room.local_guests());
+        let pulse = Pulse {
+            audience_count,
+            levels: aggregator.conclude(audience, now),
+        };
+        // Alone, this instance knows only its own guests. That is not the room.
+        let moment = keeper.observe(&pulse.levels, now);
+        if let (Some(moment), Some(_)) = (moment, audience_count) {
+            remember(lounge, room, &state, moment, audience_count);
+        }
+        tell_guests(lounge, room, pulse, now);
     }
 }
 
@@ -130,13 +147,31 @@ fn tell_others(
     });
 }
 
-fn tell_guests(lounge: &Lounge, room: &Room, aggregator: &mut PulseAggregator, now: Milliseconds) {
-    let audience_count = room.audience();
-    let audience = audience_count.unwrap_or(0).max(room.local_guests());
+fn remember(
+    lounge: &Lounge,
+    room: &Room,
+    state: &watch::Receiver<Option<Arc<ShowState>>>,
+    moment: Moment,
+    audience_count: Option<u64>,
+) {
+    let is_performing = state
+        .borrow()
+        .as_ref()
+        .is_some_and(|show| show.timeline.is_performing(moment.at));
+    if !is_performing {
+        return;
+    }
     let pulse = Pulse {
         audience_count,
-        levels: aggregator.conclude(audience, now),
+        levels: moment.levels,
     };
+    let journal = &lounge.services.journal;
+    if journal.record_moment(&room.show_id, moment.at, &pulse).is_err() {
+        tracing::warn!(show_id = %room.show_id, "a moment was lost");
+    }
+}
+
+fn tell_guests(lounge: &Lounge, room: &Room, pulse: Pulse, now: Milliseconds) {
     let has_burst = pulse.levels.iter().any(|(_, level)| level.burst.unwrap_or(0) > 0);
     if !has_burst && pulse == room.latest().pulse {
         return;

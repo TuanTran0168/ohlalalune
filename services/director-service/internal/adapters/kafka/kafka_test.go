@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -14,9 +15,10 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 
 	contracts "github.com/TuanTran0168/ohlalalune/contracts/go"
-	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/outbox"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+	"github.com/TuanTran0168/ohlalalune/shared/go/broker"
+	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
 )
 
 func TestDecodeAttendance(t *testing.T) {
@@ -36,7 +38,10 @@ func TestDecodeAttendance(t *testing.T) {
 }
 
 type recordingStore struct {
-	mutex    sync.Mutex
+	mutex sync.Mutex
+	// refused fails this many times. Older messages in the topic must not use
+	// the failures up.
+	refused  string
 	failures int
 	seen     []string
 }
@@ -44,7 +49,8 @@ type recordingStore struct {
 func (store *recordingStore) Record(_ context.Context, attendances []application.Attendance) error {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
-	if store.failures > 0 {
+	isRefused := slices.ContainsFunc(attendances, func(attendance application.Attendance) bool { return attendance.GuestID == store.refused })
+	if isRefused && store.failures > 0 {
 		store.failures--
 		return context.DeadlineExceeded
 	}
@@ -62,11 +68,11 @@ func (store *recordingStore) has(guestID string) bool {
 
 // Needs a broker: TEST_KAFKA_BROKERS=localhost:29092
 func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
-	broker := os.Getenv("TEST_KAFKA_BROKERS")
-	if broker == "" {
+	address := os.Getenv("TEST_KAFKA_BROKERS")
+	if address == "" {
 		t.Skip("TEST_KAFKA_BROKERS is not set")
 	}
-	client, err := NewClient([]string{broker})
+	client, err := NewClient([]string{address})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,15 +89,15 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 		MessageID: "m", SchemaVersion: contracts.SchemaVersion, OccurredAtMilliseconds: 1,
 		Data: contracts.AttendanceRecorded{ShowID: showID, SegmentID: "s1", PerformanceID: showID, GuestIDs: []string{guestID}},
 	})
-	if err := (Publisher{client}).Publish(t.Context(), []outbox.Message{
+	if err := (broker.Publisher{Client: client}).Publish(t.Context(), []outbox.Message{
 		{Topic: contracts.TopicAttendanceRecorded, Key: showID, Payload: []byte("broken " + guestID)},
 		{Topic: contracts.TopicAttendanceRecorded, Key: showID, Payload: good},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	// Four failures are more than one round of retries, so the offsets are reset once.
-	store := &recordingStore{failures: saveAttempts + 1}
-	consumer, err := NewAttendanceConsumer([]string{broker}, "test-"+guestID, store, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	// Every failure makes the consumer go back to where the batch began.
+	store := &recordingStore{refused: guestID, failures: 3}
+	consumer, err := NewAttendanceConsumer([]string{address}, "test-"+guestID, store, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +112,10 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 	if !store.has(guestID) {
 		t.Fatal("the good message behind the broken one was never saved")
 	}
-	letters, err := NewClient([]string{broker}, kgo.ConsumeTopics(contracts.TopicAttendanceDeadLetter), kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
+	if store.failures != 0 {
+		t.Fatalf("%d failures were never met", store.failures)
+	}
+	letters, err := NewClient([]string{address}, kgo.ConsumeTopics(contracts.TopicAttendanceDeadLetter), kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,4 +130,18 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 		}
 	}
 	t.Error("the broken message was not set aside")
+}
+
+func TestDecodeMoment(t *testing.T) {
+	body, err := os.ReadFile("../../../../../contracts/fixtures/kafka/room-moment.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	moment, err := decodeMoment(body)
+	if err != nil || moment.At.UnixMilli() != 1_800_106_700_000 || *moment.AudienceCount != 48 || *moment.Gestures[application.GestureEncore].Share != 0.5 || moment.Gestures["clap"].Share != nil {
+		t.Errorf("%+v, %v", moment, err)
+	}
+	if _, err := decodeMoment([]byte(strings.ReplaceAll(string(body), "0194a1f0-0000-7000-8000-000000000001", "nowhere"))); err == nil {
+		t.Error("a moment of no show was accepted")
+	}
 }

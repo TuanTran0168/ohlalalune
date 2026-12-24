@@ -97,6 +97,7 @@ type AdmitGuest struct {
 	Work        UnitOfWork
 	Shows       ShowReader
 	Areas       AreaAllocator
+	Door        Door
 	Signer      AdmissionSigner
 	Eligibility guest.ChatEligibility
 	Limiter     RateLimiter
@@ -112,6 +113,11 @@ func (useCase AdmitGuest) Execute(ctx context.Context, visitor guest.Guest, show
 		return Admission{}, "", err
 	}
 	now := useCase.Clock.Now()
+	// An admission cannot be taken back, so none is given for a show that may
+	// still begin to sell tickets.
+	if now.Before(timeline.DoorsOpenAt) {
+		return Admission{}, "", ErrDoorsClosed
+	}
 	expiresAt := timeline.EndsAt().Add(admissionAfterShow)
 	if timeline.Mode == show.ModeLoop {
 		if timeline.IsOver(now) {
@@ -121,6 +127,9 @@ func (useCase AdmitGuest) Execute(ctx context.Context, visitor guest.Guest, show
 	}
 	if !now.Before(expiresAt) {
 		return Admission{}, "", ErrShowOver
+	}
+	if err := useCase.Door.Enter(ctx, showID, visitor.ID); err != nil {
+		return Admission{}, "", err
 	}
 	stores := useCase.Work.Direct()
 	areaID, err := areaOf(ctx, stores, useCase.Areas, showID, visitor.ID)

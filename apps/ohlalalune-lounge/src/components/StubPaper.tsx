@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { TicketStub } from "@/api/director";
 import { nameOfScenery } from "@/sceneries";
 import { formatDate, formatTime } from "@/text/format";
@@ -22,6 +24,7 @@ export function StubPaper({ stub }: { stub: TicketStub }) {
           </li>
         ))}
       </ol>
+      {stub.isRemembered && <Link href={`/memories/${stub.showId}`}>{text.memory.title}</Link>}
     </article>
   );
 }

@@ -7,13 +7,16 @@ import type { Table } from "@/api/director";
 import { formatDate, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
 
-import { recall } from "./remembered";
+import { ConfirmButton } from "./ConfirmButton";
+import { recallName, LONGEST_NAME } from "./guestName";
 
 export interface TicketDetails {
   title: string;
   mode: "once" | "loop";
   sceneryName: string;
   startsAtMilliseconds: number | null;
+  /** Known while the doors are still closed. */
+  doorsOpenAtMilliseconds: number | null;
   /** Why nobody can go in now. */
   closedBecause: "closed" | "over" | "cancelled" | null;
 }
@@ -24,13 +27,12 @@ interface TicketProps {
   notice: string | null;
   isTorn: boolean;
   onEnter(displayName: string, isStraight: boolean): void;
+  /** Missing when there is no ticket that could be returned. */
+  onGiveBack?: () => void;
 }
 
-export const NAME_KEY = "displayName";
-const LONGEST_NAME = 24;
-
-export function Ticket({ details, invitation, isTorn, notice, onEnter }: TicketProps) {
-  const [name, setName] = useState(() => recall(NAME_KEY) ?? "");
+export function Ticket({ details, invitation, isTorn, notice, onEnter, onGiveBack }: TicketProps) {
+  const [name, setName] = useState(() => recallName());
   const enter = (isStraight: boolean) => onEnter(name.trim() || text.ticket.defaultName, isStraight);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -68,7 +70,11 @@ export function Ticket({ details, invitation, isTorn, notice, onEnter }: TicketP
           </label>
         </div>
         {closedBecause ? (
-          <div className="ticketStub isClosed">{text.ticket[closedBecause]}</div>
+          <div className="ticketStub isClosed">
+            {details.doorsOpenAtMilliseconds === null
+              ? text.ticket[closedBecause]
+              : text.ticket.doorsOpenAt(formatTime(details.doorsOpenAtMilliseconds))}
+          </div>
         ) : (
           <button className="ticketStub" type="submit">
             <svg viewBox="0 0 34 34" aria-hidden="true">
@@ -88,6 +94,11 @@ export function Ticket({ details, invitation, isTorn, notice, onEnter }: TicketP
           <button type="button" onClick={() => enter(true)}>
             {text.ticket.goStraight}
           </button>
+        )}
+        {onGiveBack && (
+          <ConfirmButton question={text.counter.confirmGiveBack} onConfirm={onGiveBack}>
+            {text.counter.giveBack}
+          </ConfirmButton>
         )}
       </p>
     </form>

@@ -1,0 +1,13 @@
+{
+  "messageId": "0194a1f0-0000-7000-8000-0000000000f1",
+  "schemaVersion": 1,
+  "occurredAtMilliseconds": 1800106200000,
+  "data": {
+    "commandId": "charge:0194a1f0-0000-7000-8000-0000000000e1",
+    "guestId": "0194a1f0-0000-7000-8000-0000000000a1",
+    "kind": "charge",
+    "points": 50,
+    "referenceId": "0194a1f0-0000-7000-8000-0000000000e1",
+    "expiresAtMilliseconds": 1800106320000
+  }
+}

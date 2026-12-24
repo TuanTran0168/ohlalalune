@@ -1,0 +1,15 @@
+{
+  "messageId": "0194a1f0-0000-7000-8000-0000000000f4",
+  "schemaVersion": 1,
+  "occurredAtMilliseconds": 1800106200000,
+  "data": {
+    "recordingId": "0194a1f0-0000-7000-8000-0000000000c1",
+    "expiresAtMilliseconds": 1800109800000,
+    "outcome": "ready",
+    "kind": "video",
+    "durationMilliseconds": 245000,
+    "sizeBytes": 48211904,
+    "playableKey": "0194a1f0-0000-7000-8000-0000000000c1.mp4",
+    "voiceTrackKey": "0194a1f0-0000-7000-8000-0000000000c1.json"
+  }
+}

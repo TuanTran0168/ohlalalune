@@ -18,6 +18,7 @@ type Tables struct {
 	Work        UnitOfWork
 	Shows       ShowReader
 	Areas       AreaAllocator
+	Door        Door
 	Identifiers IdentifierGenerator
 	Limiter     RateLimiter
 	Clock       Clock
@@ -33,6 +34,9 @@ func (tables Tables) Open(ctx context.Context, host guest.Guest, showID, rawPosi
 		return seating.Table{}, ErrRateLimited
 	}
 	if err := tables.requireOpenShow(ctx, showID); err != nil {
+		return seating.Table{}, err
+	}
+	if err := tables.Door.Check(ctx, showID, host.ID); err != nil {
 		return seating.Table{}, err
 	}
 	areaID, err := areaOf(ctx, tables.Work.Direct(), tables.Areas, showID, host.ID)
@@ -78,6 +82,9 @@ func (tables Tables) TakeSeat(ctx context.Context, visitor guest.Guest, tableID,
 	if err := tables.requireOpenShow(ctx, table.ShowID); err != nil {
 		return seating.Table{}, err
 	}
+	if err := tables.Door.Check(ctx, table.ShowID, visitor.ID); err != nil {
+		return seating.Table{}, err
+	}
 	var changed seating.Table
 	err = tables.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
 		changed, err = moveGuest(ctx, stores, tableID, chairNumber, visitor.ID)
@@ -107,17 +114,21 @@ func (tables Tables) LeaveSeat(ctx context.Context, visitor guest.Guest, tableID
 
 func (tables Tables) freeSeat(ctx context.Context, tableID, guestID string) error {
 	return tables.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
-		if err := stores.Guests.Lock(ctx, guestID); err != nil {
-			return err
-		}
-		if err := stores.Tables.Lock(ctx, tableID); err != nil {
-			return err
-		}
-		if err := stores.Tables.RemoveSeat(ctx, tableID, guestID); err != nil {
-			return err
-		}
-		return announceTables(ctx, stores, tableID)
+		return removeSeat(ctx, stores, tableID, guestID)
 	})
+}
+
+func removeSeat(ctx context.Context, stores Stores, tableID, guestID string) error {
+	if err := stores.Guests.Lock(ctx, guestID); err != nil {
+		return err
+	}
+	if err := stores.Tables.Lock(ctx, tableID); err != nil {
+		return err
+	}
+	if err := stores.Tables.RemoveSeat(ctx, tableID, guestID); err != nil {
+		return err
+	}
+	return announceTables(ctx, stores, tableID)
 }
 
 // moveGuest gives a guest a chair and frees the one they had. When the chair is

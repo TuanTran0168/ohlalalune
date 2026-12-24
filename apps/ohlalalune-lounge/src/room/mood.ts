@@ -2,6 +2,7 @@ import type { CueSegment, Performance } from "@ohlalalune/contracts";
 
 import { type Color, mix, parseColor } from "@/drawing/color";
 import { approach, clamp } from "@/drawing/numbers";
+import { type SingerKey, singerOf } from "@/performers/singer";
 
 /** How the room feels right now. Every value eases towards its target. */
 export interface Mood {
@@ -11,6 +12,8 @@ export interface Mood {
   stage: number;
   spot: number;
   singer: number;
+  /** Who that is. Changes only while nobody can be seen. */
+  singerKey: SingerKey;
   band: number;
   /** How far the singer has walked in from the wings. */
   walk: number;
@@ -45,6 +48,8 @@ const BLACKOUT_SPEED = 1.3;
 const LIGHT_SPEED = 1.6;
 const WALK_STARTS_AFTER = 0.6;
 const WALK_SECONDS = 3.6;
+/** Below this the singer has left, and another one may come in. */
+const SINGER_GONE = 0.04;
 const REST_BEATS_PER_SECOND = 1.1;
 /** Part of the intensity that follows the beat; the rest is steady. */
 const PULSE_DEPTH = 0.16;
@@ -71,6 +76,7 @@ export function createMood(input: MoodInput): Mood {
   const mood: Mood = {
     ...TARGETS[input.segment.kind],
     singer: 0,
+    singerKey: singerOf(input.segment),
     band: 1,
     walk: 1,
     beat: 0,
@@ -97,7 +103,10 @@ export function advanceMood(mood: Mood, input: MoodInput): void {
   mood.house = ease(mood.house, targets.house, lightSpeed);
   mood.stage = ease(mood.stage, targets.stage * (lighting?.intensity ?? 1), LIGHT_SPEED);
   mood.spot = ease(mood.spot, input.hasSinger ? targets.spot : 0, 2);
-  mood.singer = ease(mood.singer, input.hasSinger ? targets.singer : 0, 2.4);
+  const singerKey = singerOf(segment);
+  if (mood.singer < SINGER_GONE) mood.singerKey = singerKey;
+  const isOnStage = input.hasSinger && mood.singerKey === singerKey;
+  mood.singer = ease(mood.singer, isOnStage ? targets.singer : 0, 2.4);
   mood.groove = ease(mood.groove, targets.groove, 1.2);
   mood.walk = segment.kind === "walk_on" ? clamp((seconds - WALK_STARTS_AFTER) / WALK_SECONDS, 0, 1) : 1;
 

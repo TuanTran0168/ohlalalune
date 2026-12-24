@@ -6,6 +6,8 @@ Schemas are the source of truth; the packages are held to them by tests.
 | Boundary | Definition | Go | Rust | TypeScript |
 |---|---|---|---|---|
 | Kafka | `schemas/kafka` | hand-written, fixture-tested | hand-written, fixture-tested | not used |
+| Kafka, points wallet | `schemas/kafka/wallet-*` | hand-written, fixture-tested | not used | not used |
+| Kafka, recordings | `schemas/kafka/media-*` | hand-written, fixture-tested | not used | not used |
 | WebSocket | `schemas/websocket` | not used | hand-written, fixture-tested | generated |
 | Redis pulse | `schemas/pulse` | not used | hand-written, fixture-tested | not used |
 | HTTP | `openapi.yaml` | hand-written | not used | hand-written |

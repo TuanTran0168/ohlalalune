@@ -10,8 +10,8 @@ use std::time::Duration;
 
 use ohlalalune_contracts::envelope::{decode, DecodeError, Message, SCHEMA_VERSION};
 use ohlalalune_contracts::kafka::{
-    AttendanceRecorded, ChatPosted, ModerationState, TableState, TOPIC_ATTENDANCE_RECORDED,
-    TOPIC_CHAT_MESSAGE, TOPIC_MODERATION_STATE, TOPIC_SHOW_TIMELINE, TOPIC_TABLE_STATE,
+    AttendanceRecorded, ChatPosted, ModerationState, RoomMoment, TableState, TOPIC_ATTENDANCE_RECORDED,
+    TOPIC_CHAT_MESSAGE, TOPIC_MODERATION_STATE, TOPIC_ROOM_MOMENT, TOPIC_SHOW_TIMELINE, TOPIC_TABLE_STATE,
 };
 use ohlalalune_contracts::stage::Timeline;
 use ohlalalune_shared::retry::Backoff;
@@ -22,15 +22,16 @@ use rdkafka::error::{KafkaError, KafkaResult};
 use rdkafka::message::{BorrowedMessage, DeliveryResult};
 use rdkafka::producer::{BaseRecord, Producer, ProducerContext, ThreadedProducer};
 use rdkafka::{Message as _, Offset, TopicPartitionList};
-use realtime_application::events::ChatEntry;
+use realtime_application::events::{ChatEntry, Pulse};
 use realtime_application::ports::{Clock, IdentifierGenerator, Journal, JournalUnavailable};
 use realtime_application::Lounge;
-use realtime_domain::Identifier;
+use realtime_domain::{Identifier, Milliseconds};
 use serde_json::Value;
 use tokio::sync::watch;
 
 use crate::mapping::{
-    chat_to_contract, chat_to_domain, moderation_to_domain, show_to_domain, table_to_domain, MappingError,
+    chat_to_contract, chat_to_domain, moderation_to_domain, pulse_to_contract, show_to_domain,
+    table_to_domain, MappingError,
 };
 
 const TOPICS: [&str; 4] = [
@@ -379,6 +380,24 @@ impl Journal for KafkaJournal {
             TOPIC_ATTENDANCE_RECORDED,
             show_id,
             serde_json::to_value(recorded).map_err(|_| JournalUnavailable)?,
+        )
+    }
+
+    fn record_moment(
+        &self,
+        show_id: &Identifier,
+        at: Milliseconds,
+        pulse: &Pulse,
+    ) -> Result<(), JournalUnavailable> {
+        let moment = RoomMoment {
+            show_id: show_id.to_string(),
+            at_milliseconds: at,
+            pulse: pulse_to_contract(pulse),
+        };
+        self.send(
+            TOPIC_ROOM_MOMENT,
+            show_id,
+            serde_json::to_value(moment).map_err(|_| JournalUnavailable)?,
         )
     }
 }

@@ -1,6 +1,7 @@
 import type { CueSegment, Performance } from "@ohlalalune/contracts";
 
-import type { PlaybackReport } from "@/live/visit";
+import type { PlaybackReport } from "@/live/evening";
+import { type SingerKey, singerOf } from "@/performers/singer";
 import type { StagingMode } from "@/stagings";
 
 import { ARRANGEMENTS, type ArrangementKey } from "./arrangements";
@@ -39,16 +40,21 @@ const FACTORIES: { [Kind in SourceKind]: Factory<Kind> } = {
     if (segment.stagingMode !== "blended_video") screen.replaceChildren(video);
     return new MediaFile(video, source.url, undefined, desk, listener);
   },
-  synthesized: (source, song, { desk }) => playHouseBand(source.arrangementKey, song, desk, true),
+  synthesized: (source, song, { desk }) => playHouseBand(source.arrangementKey, song, desk, singerOf(song.segment)),
 };
 
-function playHouseBand(key: ArrangementKey, { performance, segment }: Song, desk: SoundDesk, hasSinger: boolean): HouseBand {
+function playHouseBand(
+  key: ArrangementKey,
+  { performance, segment }: Song,
+  desk: SoundDesk,
+  singer: SingerKey | null,
+): HouseBand {
   const end = segment.endsAtMilliseconds ?? segment.startsAtMilliseconds;
   return new HouseBand(desk, {
     arrangement: ARRANGEMENTS[key],
     beatsPerMinute: performance.beatsPerMinute,
     durationMilliseconds: end - segment.startsAtMilliseconds,
-    hasSinger,
+    singer,
   });
 }
 
@@ -159,7 +165,7 @@ export class Performer {
     this.source?.dispose();
     this.stage.screen.replaceChildren();
     this.stagingMode = this.song.performance.fallbackStagingMode;
-    this.start(playHouseBand(FALLBACK_ARRANGEMENT, this.song, this.stage.desk, false));
+    this.start(playHouseBand(FALLBACK_ARRANGEMENT, this.song, this.stage.desk, null));
     this.announce();
   }
 

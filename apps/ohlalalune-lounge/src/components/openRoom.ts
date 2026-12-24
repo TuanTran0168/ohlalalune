@@ -1,0 +1,30 @@
+import type { Evening } from "@/live/evening";
+import { Room } from "@/room/room";
+import { text } from "@/text/vi";
+
+export interface StageElements {
+  canvas: HTMLCanvasElement;
+  screen: HTMLElement;
+  stage: HTMLElement;
+}
+
+/** Runs a room in these elements and keeps the page around it at its measures. */
+export function openRoom({ canvas, screen, stage }: StageElements, evening: Evening): { room: Room; close(): void } {
+  const room = new Room(canvas, screen, evening);
+  const resize = () => {
+    const { actionBarHeight, headerHeight } = room.resize(stage.clientWidth, stage.clientHeight);
+    stage.parentElement?.style.setProperty("--bar", `${actionBarHeight}px`);
+    stage.parentElement?.style.setProperty("--header", `${headerHeight}px`);
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(stage);
+  // The signs outside are written with a font that may still be loading.
+  void document.fonts.load("40px Playball", text.tagline).then(resize);
+  return {
+    room,
+    close() {
+      observer.disconnect();
+      room.dispose();
+    },
+  };
+}

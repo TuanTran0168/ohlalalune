@@ -1,17 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
-
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
-const ROOT = resolve(import.meta.dirname, "../../../..");
-const TITLE = "Đêm thử hai khách";
+import { stageManager } from "./localStack";
 
-function importEvening(startsIn: string): void {
-  const file = "/workspace/apps/ohlalalune-lounge/tests/stack/evening.yaml";
-  const compose = ["compose", "--env-file", ".env.local", "-f", "docker-compose-local.yaml", "exec", "-T", "director-1"];
-  const command = ["go", "run", "./cmd/stage-manager", "import-programme", "--starts-in", startsIn, file];
-  execFileSync("docker", [...compose, ...command], { cwd: ROOT });
-}
+const TITLE = "Đêm thử hai khách";
+const PROGRAMME = "/workspace/apps/ohlalalune-lounge/tests/stack/evening.yaml";
 
 interface ListedShow {
   showId: string;
@@ -42,7 +34,7 @@ const videoTime = (page: Page) =>
     .evaluate((video: HTMLVideoElement) => video.currentTime);
 
 test("two guests spend a whole evening together", async ({ browser, request }, info) => {
-  importEvening("30s");
+  stageManager("import-programme", "--starts-in", "30s", PROGRAMME);
   const { shows } = (await (await request.get("/api/v1/shows")).json()) as { shows: ListedShow[] };
   const show = shows
     .filter((candidate) => candidate.title === TITLE)
@@ -115,14 +107,40 @@ test("two guests spend a whole evening together", async ({ browser, request }, i
     await picture(an, "requested");
   });
 
-  await test.step("they keep a ticket stub", async () => {
+  await test.step("both ask for one more song, and the singer comes back", async () => {
     await expect(an.getByText("Cảm ơn bạn đã ngồi lại.")).toBeVisible({ timeout: 25_000 });
+    for (const page of [an, binh]) await action(page, "Hát nữa đi!").click();
+    await expect(binh.getByText(/100% phòng đang xin hát thêm/)).toBeVisible();
+    await picture(binh, "encore");
+    await expect(an.getByRole("heading", { name: "Bài hát thêm" })).toBeVisible({ timeout: 25_000 });
+    await expect(action(an, "Hát nữa đi!")).toHaveCount(0);
+  });
+
+  await test.step("they keep a ticket stub", async () => {
     // Handed out by itself when the show is over.
-    await expect(action(an, "Cuống vé")).toBeVisible({ timeout: 20_000 });
+    await expect(action(an, "Cuống vé")).toBeVisible({ timeout: 45_000 });
     await expect(an.getByRole("complementary").getByText("Bài khách xin")).toBeVisible();
     await picture(an, "stub");
     await an.goto("/ticket-stubs");
     await expect(an.getByText(TITLE)).toBeVisible();
+  });
+
+  await test.step("the evening is lived through again, with its applause", async () => {
+    const stub = an.locator("article").filter({ hasText: "Bài khách xin" }).first();
+    await stub.getByRole("link", { name: "Nghe lại đêm này" }).click();
+    await an.getByRole("button", { name: "Ngồi lại bàn cũ" }).click();
+    const curve = an.getByRole("slider");
+    await expect(curve).toBeVisible();
+    const { moments } = (await (await an.request.get(`/api/v1/shows/${show.showId}/memory`)).json()) as {
+      moments: { atMilliseconds: number; pulse: { gestures: { encore?: { share: number } } } }[];
+    };
+    const asked = moments.find(({ pulse }) => (pulse.gestures.encore?.share ?? 0) >= 0.5);
+    expect(asked, "what the room did was remembered").toBeDefined();
+    // The goodbye after it takes 20 s, and the song 12 s. The slider goes in whole seconds.
+    const seconds = Math.floor(Number(await curve.getAttribute("max")) / 1_000) - 25;
+    await curve.fill(String(seconds * 1_000));
+    await expect(an.getByRole("heading", { name: "Bài hát thêm" })).toBeVisible();
+    await picture(an, "memory");
   });
   expect(problems).toEqual([]);
 });
