@@ -1,0 +1,19 @@
+[package]
+name = "ohlalalune-shared"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Technical building blocks with no knowledge of shows, seats or songs"
+
+[dependencies]
+rand = "0.9"
+thiserror = "2"
+tokio = { version = "1", features = ["signal", "sync", "time", "macros", "rt"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util", "rt-multi-thread"] }
+
+[lints.rust]
+unsafe_code = "forbid"
