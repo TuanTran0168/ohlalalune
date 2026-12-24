@@ -86,7 +86,7 @@ export const text = {
       giveUp: "Thôi, nhả chỗ",
       confirming: "Đang xác nhận…",
       confirmingHint: "Ngân hàng đang báo về. Thường mất vài giây.",
-      refunding: "Đang hoàn tiền…",
+      refunding: "Đang hoàn tiền vé cũ về thẻ của bạn. Bạn vẫn mua vé mới được.",
       refunded: "Tiền vé đang về lại thẻ của bạn. Ngân hàng thường cần vài ngày.",
       declined: "Cổng thanh toán không nhận đơn này. Bạn chưa mất tiền.",
       expired: "Chưa trả kịp nên chỗ đã được nhả ra. Tiền tới sau giờ đó sẽ tự hoàn lại.",

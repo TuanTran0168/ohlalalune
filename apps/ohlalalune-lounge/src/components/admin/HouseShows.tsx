@@ -157,15 +157,16 @@ interface SaleFormProps {
   onSave(terms: SaleTerms): void;
 }
 
-const termsOf = ({ capacity, isOpen, pricePoints, priceVnd }: SaleTerms): SaleTerms => ({
+/** A price for cards from earlier is dropped when the house takes none now: it would be refused. */
+const termsOf = ({ capacity, isOpen, pricePoints, priceVnd }: SaleTerms, acceptsCards: boolean): SaleTerms => ({
   pricePoints,
   capacity,
   isOpen,
-  ...(priceVnd !== undefined && { priceVnd }),
+  ...(acceptsCards && priceVnd !== undefined && { priceVnd }),
 });
 
 function SaleForm({ acceptsCards, isBusy, onSave, sale }: SaleFormProps) {
-  const [terms, setTerms] = useState<SaleTerms>(() => termsOf(sale ?? USUAL_TERMS));
+  const [terms, setTerms] = useState<SaleTerms>(() => termsOf(sale ?? USUAL_TERMS, acceptsCards));
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSave(terms);

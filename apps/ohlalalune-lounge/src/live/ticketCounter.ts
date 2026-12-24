@@ -23,7 +23,9 @@ const SETTLEMENT = {
 /** The gateway makes the page to pay on within a second, unless it has trouble. */
 const FINDING_PAGE = { every: 500, within: 20_000 };
 const SENDING = { every: 1_000, within: 10_000 };
-const isSettled = ({ status }: TicketOrder) => status !== "awaiting_payment" && status !== "refunding";
+/** Points are back within a second. A bank may take weeks, and nobody has to wait for it. */
+const isSettled = ({ method, status }: TicketOrder) =>
+  status !== "awaiting_payment" && (status !== "refunding" || method === "card");
 
 /**
  * Buys and returns the ticket for one show. An order that is under way is found

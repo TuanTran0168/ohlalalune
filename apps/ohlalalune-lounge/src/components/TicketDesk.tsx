@@ -31,6 +31,7 @@ const ENDINGS: Record<PaymentMethod, Partial<Record<TicketOrder["status"], strin
   card: {
     declined: words.card.declined,
     expired: words.card.expired,
+    refunding: words.card.refunding,
     refunded: words.card.refunded,
     refund_failed: words.card.refundFailed,
     repaid: words.card.repaid,
@@ -98,15 +99,13 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
   const isShort = isKnown && !needsWelcome && points < price;
   const isPrinting = status === "awaiting_payment";
   const isCard = order?.method === "card";
-  const isRefunding = status === "refunding";
+  const isRefunding = status === "refunding" && !isCard;
   const label = isPrinting
     ? isCard
       ? cardLabel(order, isSent)
       : words.printing
     : isRefunding
-      ? isCard
-        ? words.card.refunding
-        : words.refunding
+      ? words.refunding
       : show === undefined
         ? text.ticket.loading
         : !show

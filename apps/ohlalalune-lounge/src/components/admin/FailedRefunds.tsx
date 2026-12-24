@@ -12,8 +12,10 @@ const REFRESH_EVERY = 10_000;
 
 /** Money that the bank did not take back. Shown only when there is some. */
 export function FailedRefunds({ onSignedOut }: { onSignedOut(): void }) {
-  const { answer, refresh } = useFresh(house.listFailedRefunds, REFRESH_EVERY, onSignedOut);
+  const { answer, isUnavailable, refresh } = useFresh(house.listFailedRefunds, REFRESH_EVERY, onSignedOut);
   const { change, isBusy, problem } = useChange(onSignedOut);
+  // "Nothing to pay back" and "not known" must not look the same.
+  if (isUnavailable && !answer) return <p role="status">{words.unavailable}</p>;
   if (!answer?.failedRefunds.length) return null;
   const repay = ({ orderId }: FailedRefund) =>
     void change(async () => {

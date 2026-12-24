@@ -57,6 +57,7 @@ export const houseText = {
     confirmCancel: (held: number) => (held ? `Bấm lần nữa: hủy và hoàn ${count(held)} vé` : "Bấm lần nữa để hủy"),
   },
   failedRefunds: {
+    unavailable: "Chưa đọc được danh sách tiền phải trả lại. Trang sẽ tự thử lại.",
     title: "Cần trả tiền bằng tay",
     hint: "Ngân hàng không nhận lại tiền của các vé này. Trả cho khách bằng cách khác, rồi đánh dấu ở đây.",
     order: (orderId: string) => `đơn ${orderId}`,
