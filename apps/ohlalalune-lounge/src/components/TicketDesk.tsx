@@ -156,7 +156,7 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
                 </div>
               )}
             </dl>
-            {show && <p>{text.home.remaining(remaining)}</p>}
+            {show && !isPrinting && <p>{text.home.remaining(remaining)}</p>}
             {isStranger && (
               <label>
                 {text.ticket.yourName}
