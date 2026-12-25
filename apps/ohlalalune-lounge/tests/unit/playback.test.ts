@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ARRANGEMENTS, readNote } from "@/playback/arrangements";
+import { ARRANGEMENTS, CHORDS, LONG_SWING_NOTE, readNote, swing } from "@/playback/arrangements";
 import { secondsPerRound } from "@/playback/houseBand";
 import { isGuestJump } from "@/playback/youtubeSource";
 import { volumeBeforeSleep } from "@/playback/sleepTimer";
@@ -30,6 +30,24 @@ describe("arrangements", () => {
   it.each(Object.entries(ARRANGEMENTS))("%s: the tune is as long as its chords", (_, arrangement) => {
     const beats = arrangement.melody.reduce((sum, note) => sum + note.beats, 0);
     expect(beats).toBe(arrangement.chords.length * arrangement.beatsPerBar);
+  });
+
+  it("swings two short notes, and leaves the others alone", () => {
+    const beats = swing(["A4:.5", "C5:.5", "E5:1", "D5:1.5", "C5:.5"].map(readNote)).map((note) => note.beats);
+    expect(beats).toEqual([LONG_SWING_NOTE, 1 - LONG_SWING_NOTE, 1, 1.5, 1 - LONG_SWING_NOTE]);
+  });
+
+  /** A long note that rubs against the bass sounds like a mistake, however nice the tune. */
+  it.each(Object.entries(ARRANGEMENTS))("%s: long notes belong to their chord", (_, { beatsPerBar, chords, melody }) => {
+    const COLOURS = new Set([2, 5, 7, 9]); // the ninth, the fourth, the fifth of the bass and the sixth
+    let beat = 0;
+    for (const note of melody) {
+      const [root, ...upper] = CHORDS[chords[Math.floor(beat / beatsPerBar)] ?? "C"];
+      const above = (((note.midi - root) % 12) + 12) % 12;
+      const isInChord = [root, ...upper].some((midi) => (note.midi - midi) % 12 === 0);
+      if (note.beats >= 1.5) expect.soft(isInChord || COLOURS.has(above), `beat ${beat}: ${note.midi}`).toBe(true);
+      beat += note.beats;
+    }
   });
 
   it("knows how long one round takes", () => {

@@ -51,7 +51,8 @@ function playHouseBand(
 ): HouseBand {
   const end = segment.endsAtMilliseconds ?? segment.startsAtMilliseconds;
   return new HouseBand(desk, {
-    arrangement: ARRANGEMENTS[key],
+    // A page that has been open for a day may not know the newest tune.
+    arrangement: ARRANGEMENTS[key] ?? ARRANGEMENTS[FALLBACK_ARRANGEMENT],
     beatsPerMinute: performance.beatsPerMinute,
     durationMilliseconds: end - segment.startsAtMilliseconds,
     singer,
