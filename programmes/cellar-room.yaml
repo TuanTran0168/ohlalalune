@@ -1,0 +1,40 @@
+# The livelier room: swing and bossa between brick walls.
+title: Hầm nhạc jazz
+mode: loop
+sceneries: [jazz_cellar]
+seed: 1959
+startsAt: 2026-01-01T00:01:00+07:00
+
+songs:
+  - key: cellar_swing
+    title: Điệu swing dưới hầm
+    artist: Ban nhạc nhà
+    singer: man
+    duration: 1m30s
+    beatsPerMinute: 132
+    mood: lively
+    source: { kind: synthesized, arrangement: cellar_swing }
+  - key: porch_bossa
+    title: Điệu bossa dưới hiên
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 124
+    mood: warm
+    source: { kind: synthesized, arrangement: porch_bossa }
+  - key: late_ballad
+    title: Khúc ballad khuya
+    artist: Ban nhạc nhà
+    singer: man
+    duration: 1m30s
+    beatsPerMinute: 68
+    mood: warm
+    source: { kind: synthesized, arrangement: late_ballad }
+
+runningOrder:
+  - { kind: walk_on }
+  - { kind: song, song: cellar_swing }
+  - { kind: interlude }
+  - { kind: song, song: porch_bossa }
+  - { kind: interlude }
+  - { kind: song, song: late_ballad }
+  - { kind: finale }
