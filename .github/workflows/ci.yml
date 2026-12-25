@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, staging]
   # Everything, whatever changed: tools and images from outside change as well.
   schedule:
     - cron: "0 20 * * 0"
