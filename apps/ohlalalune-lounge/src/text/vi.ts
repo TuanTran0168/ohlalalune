@@ -209,6 +209,14 @@ export const text = {
     room: "Tiếng phòng",
     contents: { music: "Ca sĩ, ban nhạc và video", room: "Mưa gió, tiếng khách, tiếng ly và tiếng vỗ tay" },
     keepAwake: "Giữ màn hình sáng khi đang nghe",
+    sleep: {
+      title: "Hẹn giờ tắt nhạc",
+      about: "Nhạc nhỏ dần trong nửa phút cuối rồi tắt.",
+      at: (time: string) => `Nhạc tắt dần lúc ${time}.`,
+      asleep: "Nhạc đã tắt theo giờ hẹn. Bấm “Bật tiếng” để nghe tiếp.",
+      minutes: (minutes: number) => `${minutes} phút`,
+      cancel: "Bỏ hẹn giờ",
+    },
   },
   gestures: {
     clap: "Vỗ tay",

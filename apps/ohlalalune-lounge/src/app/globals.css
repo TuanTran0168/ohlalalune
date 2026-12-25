@@ -639,6 +639,15 @@ p {
   background: none;
 }
 
+.sound .sleep {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.sound .sleep h3 {
+  font: inherit;
+}
+
 .sound .choice {
   grid-template-columns: auto 1fr;
   align-items: center;

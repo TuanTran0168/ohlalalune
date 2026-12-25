@@ -51,7 +51,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const kind = view.segment?.kind ?? "waiting";
   const { content, table } = state;
-  const [isAwake, setIsAwake] = useAwakeScreen(!OVER.has(kind));
+  const [isAwake, setIsAwake] = useAwakeScreen(!OVER.has(kind) && !view.isAsleep);
   const isOnce = content?.mode === "once";
 
   const say = useCallback((words: string) => {

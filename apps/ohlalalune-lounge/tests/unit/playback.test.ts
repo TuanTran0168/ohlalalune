@@ -3,6 +3,21 @@ import { describe, expect, it } from "vitest";
 import { ARRANGEMENTS, readNote } from "@/playback/arrangements";
 import { secondsPerRound } from "@/playback/houseBand";
 import { isGuestJump } from "@/playback/youtubeSource";
+import { volumeBeforeSleep } from "@/playback/sleepTimer";
+
+describe("the sleep timer", () => {
+  const NOW = 1_000_000;
+
+  it.each([
+    [null, 1],
+    [NOW + 60_000, 1],
+    [NOW + 15_000, 0.5],
+    [NOW, 0],
+    [NOW - 3_600_000, 0],
+  ])("with sleep at %s leaves %d of the volume", (sleepsAt, left) => {
+    expect(volumeBeforeSleep(sleepsAt, NOW)).toBe(left);
+  });
+});
 
 describe("arrangements", () => {
   it("reads notes", () => {

@@ -2,6 +2,7 @@ import type { Evening } from "@/live/evening";
 import { Room } from "@/room/room";
 import { text } from "@/text/vi";
 
+import { recallSleep } from "./rememberedSleep";
 import { recallVolumes } from "./rememberedVolumes";
 
 export interface StageElements {
@@ -18,6 +19,7 @@ export function openRoom(
 ): { room: Room; close(): void } {
   const room = new Room(canvas, screen, evening);
   room.setVolumes(recallVolumes());
+  room.sleepAt(recallSleep());
   const resize = () => {
     const { actionBarHeight, hasTwoRows, headerHeight } = room.resize(stage.clientWidth, stage.clientHeight, mayHaveTwoRows);
     stage.parentElement?.style.setProperty("--bar", `${actionBarHeight}px`);
