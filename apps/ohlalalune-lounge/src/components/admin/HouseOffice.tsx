@@ -19,6 +19,7 @@ import { NEW_ROOM, Rooms } from "./Rooms";
 import { ScheduleForm } from "./ScheduleForm";
 import { SeasonSwitches } from "./SeasonSwitches";
 import { SignIn } from "./SignIn";
+import { Statistics } from "./Statistics";
 import { isSignedOut, useFresh } from "./useHouse";
 import { Vouchers } from "./Vouchers";
 
@@ -69,6 +70,8 @@ export function HouseOffice() {
         retry = setTimeout(() => void recognise(), RECOGNISE_AGAIN_AFTER);
         return;
       }
+      const asked = TAB_KEYS.find((key) => location.hash === `#${key}`);
+      if (asked) setTab(asked);
       setMember(known);
       setIsKnown(true);
     };
@@ -117,7 +120,14 @@ export function HouseOffice() {
         <>
           <div className="tabs" role="tablist">
             {tabsFor(member).map((key) => (
-              <button key={key} type="button" role="tab" aria-selected={shownTab === key} onClick={() => setTab(key)}>
+              <button
+                key={key}
+                ref={shownTab === key ? bringIntoView : undefined}
+                type="button"
+                role="tab"
+                aria-selected={shownTab === key}
+                onClick={() => setTab(key)}
+              >
                 {houseText.tabs[key]}
               </button>
             ))}
@@ -151,6 +161,9 @@ function useUploadGuard(desk: UploadDesk) {
   }, [isSending]);
 }
 
+/** On a phone the row of tabs is longer than the screen. */
+const bringIntoView = (tab: HTMLElement | null) => tab?.scrollIntoView({ block: "nearest", inline: "nearest" });
+
 const tabsFor = (member: StaffMember): TabKey[] =>
   TAB_KEYS.filter((key) => {
     const needed = NEEDED_PERMISSIONS[key];
@@ -169,6 +182,7 @@ function OpenTab({
   onSignedOut(): void;
 }) {
   const may = (permission: Permission) => member.permissions.includes(permission);
+  if (tab === "statistics") return <Statistics onSignedOut={onSignedOut} />;
   if (tab === "recordings") return <Recordings desk={desk} onSignedOut={onSignedOut} />;
   if (tab === "vouchers") return <Vouchers may={may} onSignedOut={onSignedOut} />;
   if (tab === "notices") return <NoticeSwitches onSignedOut={onSignedOut} />;

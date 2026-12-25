@@ -24,13 +24,29 @@ const QUIET = 0.04;
 const STEP_MILLISECONDS = 1_000;
 const MINUTE_MILLISECONDS = 60_000;
 
+/** Where the door leads. Staff come from another place than guests. */
+interface WayBack {
+  href: string;
+  label: string;
+}
+
+const TO_THE_STUBS: WayBack = { href: "/ticket-stubs", label: text.stub.collection };
+
 interface Stay {
   memory: Memory;
   room: Room;
 }
 
 /** An evening from the box of ticket stubs, with the applause of that night. */
-export function MemoryVisit({ showId }: { showId: string }) {
+export function MemoryVisit({
+  read = director.readMemory,
+  showId,
+  wayBack = TO_THE_STUBS,
+}: {
+  showId: string;
+  read?(showId: string): Promise<ShowMemory>;
+  wayBack?: WayBack;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -39,11 +55,10 @@ export function MemoryVisit({ showId }: { showId: string }) {
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
-    director
-      .readMemory(showId)
+    read(showId)
       .then(setEvening)
       .catch((error: unknown) => setProblem(explain(error)));
-  }, [showId]);
+  }, [read, showId]);
 
   useEffect(() => {
     if (!evening || !canvas.current || !screen.current || !stage.current) return;
@@ -62,22 +77,22 @@ export function MemoryVisit({ showId }: { showId: string }) {
         <canvas ref={canvas} role="img" aria-label={text.room.canvas} />
         <div className="screen" ref={screen} hidden />
         {stay ? (
-          <Doorway stay={stay} />
+          <Doorway stay={stay} wayBack={wayBack} />
         ) : (
           <div className="ticket">
             <p className="ticketFoot">
               <span role={problem ? "alert" : undefined}>{problem ?? text.memory.loading}</span>
-              {problem && <Link href="/ticket-stubs">{text.stub.collection}</Link>}
+              {problem && <Link href={wayBack.href}>{wayBack.label}</Link>}
             </p>
           </div>
         )}
       </div>
-      {stay && <Interior stay={stay} />}
+      {stay && <Interior stay={stay} wayBack={wayBack} />}
     </main>
   );
 }
 
-function Doorway({ stay: { memory, room } }: { stay: Stay }) {
+function Doorway({ stay: { memory, room }, wayBack }: { stay: Stay; wayBack: WayBack }) {
   const { phase } = useStore(room.view);
   if (phase !== "outside") return null;
   const { content, cues } = memory.evening;
@@ -103,13 +118,13 @@ function Doorway({ stay: { memory, room } }: { stay: Stay }) {
         </button>
       </div>
       <p className="ticketFoot">
-        <Link href="/ticket-stubs">{text.stub.collection}</Link>
+        <Link href={wayBack.href}>{wayBack.label}</Link>
       </p>
     </div>
   );
 }
 
-function Interior({ stay: { memory, room } }: { stay: Stay }) {
+function Interior({ stay: { memory, room }, wayBack }: { stay: Stay; wayBack: WayBack }) {
   const view = useStore(room.view);
   const { positionMilliseconds, pulse } = useStore(memory.store);
   const [isSoundOpen, setIsSoundOpen] = useState(false);
@@ -127,7 +142,7 @@ function Interior({ stay: { memory, room } }: { stay: Stay }) {
           <button type="button" aria-pressed={isSoundOpen} onClick={() => setIsSoundOpen(!isSoundOpen)}>
             {text.room.panels.sound}
           </button>
-          <Link href="/ticket-stubs">{text.room.leave}</Link>
+          <Link href={wayBack.href}>{text.room.leave}</Link>
         </div>
       </header>
       <PlaybackHint room={room} view={view} />

@@ -2,7 +2,7 @@ import type { UploadPart } from "@/live/uploadDesk";
 import type { SceneryKey } from "@/sceneries";
 
 import { call } from "./call";
-import type { NoticeKind, Season } from "./director";
+import type { NoticeKind, Season, ShowMemory } from "./director";
 
 export type Permission =
   | "view_house"
@@ -181,6 +181,80 @@ export interface SeasonSwitch extends Season {
   isOn: boolean;
 }
 
+/** The periods the Director compares. */
+export const STATISTICS_DAYS = [7, 30, 90] as const;
+export type StatisticsDays = (typeof STATISTICS_DAYS)[number];
+
+export interface Gathering {
+  /** Of all guests together. */
+  listenedMilliseconds: number;
+  largestAudience: number;
+  /** As if the whole room had clapped all that time. */
+  applauseMilliseconds: number;
+  flowers: number;
+  messages: number;
+}
+
+export interface HouseTotals extends Gathering {
+  evenings: number;
+  guests: number;
+  returningGuests: number;
+  ticketsSold: number;
+  points: number;
+  vnd: number;
+}
+
+export interface ShowStatistics extends Gathering {
+  showId: string;
+  title: string;
+  mode: "once" | "loop";
+  status: "scheduled" | "finished" | "cancelled";
+  startsAtMilliseconds: number;
+  sceneryKey: string;
+  guests: number;
+  ticketsSold: number;
+}
+
+export interface HouseStatistics {
+  sinceAtMilliseconds: number;
+  untilAtMilliseconds: number;
+  totals: HouseTotals;
+  before: HouseTotals;
+  days: (Gathering & { dayAtMilliseconds: number })[];
+  /** Weekday 0 is Sunday. */
+  hours: { weekday: number; hour: number; averageAudience: number }[];
+  songs: (Gathering & { songKey: string; title: string; artist: string; shows: number; likedBy: number })[];
+  shows: ShowStatistics[];
+}
+
+export interface ShowStatisticsReport {
+  sinceAtMilliseconds: number;
+  untilAtMilliseconds: number;
+  stepMilliseconds: number;
+  show: ShowStatistics;
+  /** Empty before the show begins. */
+  curve: { atMilliseconds: number; audience: number; applause: number; messages: number }[];
+  songs: (Gathering & {
+    performanceId: string;
+    title: string;
+    artist: string;
+    /** Missing in a room that never closes. */
+    startsAtMilliseconds?: number;
+    guests: number;
+  })[];
+  highlights: {
+    kind: "fullest" | "loudest" | "most_flowers" | "chattiest";
+    atMilliseconds: number;
+    value: number;
+    songTitle?: string;
+  }[];
+  requests: { title: string; guests: number }[];
+  changes: {
+    kind: "segment_skipped" | "request_chosen" | "encore_added" | "room_changed" | "finished" | "cancelled";
+    atMilliseconds: number;
+  }[];
+}
+
 export interface StaffAction {
   username: string;
   action:
@@ -221,6 +295,9 @@ const encode = encodeURIComponent;
 export const house = {
   signIn: (username: string, password: string) => call<StaffMember>("POST", "/staff/session", { username, password }),
   whoAmI: () => call<StaffMember>("GET", "/staff/session"),
+  readStatistics: (days: StatisticsDays) => call<HouseStatistics>("GET", `/staff/statistics?days=${days}`),
+  readShowStatistics: (showId: string) => call<ShowStatisticsReport>("GET", `/staff/shows/${encode(showId)}/statistics`),
+  readMemory: (showId: string) => call<ShowMemory>("GET", `/staff/shows/${encode(showId)}/memory`),
   signOut: () => call<undefined>("DELETE", "/staff/session"),
   listShows: () => call<HouseCalendar>("GET", "/staff/shows"),
   listProgrammes: () => call<{ programmes: PlannedEvening[] }>("GET", "/staff/programmes"),

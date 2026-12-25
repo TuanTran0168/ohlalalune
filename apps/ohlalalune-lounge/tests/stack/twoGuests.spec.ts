@@ -35,10 +35,15 @@ const videoTime = (page: Page) =>
 
 test("two guests spend a whole evening together", async ({ browser, request }, info) => {
   stageManager("import-programme", "--starts-in", "30s", PROGRAMME);
-  const { shows } = (await (await request.get("/api/v1/shows")).json()) as { shows: ListedShow[] };
-  const show = shows
-    .filter((candidate) => candidate.title === TITLE)
-    .sort((a, b) => b.startsAtMilliseconds - a.startsAtMilliseconds)[0];
+  const newest = async (): Promise<ListedShow | undefined> => {
+    const { shows } = (await (await request.get("/api/v1/shows")).json()) as { shows: ListedShow[] };
+    return shows
+      .filter(({ startsAtMilliseconds, title }) => title === TITLE && startsAtMilliseconds > Date.now())
+      .sort((a, b) => b.startsAtMilliseconds - a.startsAtMilliseconds)[0];
+  };
+  // Each Director keeps the calendar for a moment.
+  await expect.poll(async () => (await newest()) !== undefined).toBe(true);
+  const show = await newest();
   if (!show) throw new Error("the evening is not listed");
   const picture = (page: Page, name: string) =>
     page.screenshot({ path: info.outputPath(`${name}.jpg`), type: "jpeg", quality: 75 });
