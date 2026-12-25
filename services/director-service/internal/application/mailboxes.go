@@ -108,14 +108,21 @@ type Postman struct {
 }
 
 func (postman Postman) Run(ctx context.Context) error {
+	return carryOn(ctx, func() (isMore bool) {
+		isMore, err := postman.Deliver(ctx)
+		if err != nil && ctx.Err() == nil {
+			postman.Logger.Warn("some letters wait for the next round", "error", err)
+		}
+		return isMore
+	})
+}
+
+// carryOn delivers batch after batch, and rests when nothing is waiting.
+func carryOn(ctx context.Context, deliver func() (isMore bool)) error {
 	ticker := time.NewTicker(postEvery)
 	defer ticker.Stop()
 	for {
-		for isMore := true; isMore && ctx.Err() == nil; {
-			var err error
-			if isMore, err = postman.Deliver(ctx); err != nil && ctx.Err() == nil {
-				postman.Logger.Warn("some letters wait for the next round", "error", err)
-			}
+		for ctx.Err() == nil && deliver() {
 		}
 		select {
 		case <-ctx.Done():

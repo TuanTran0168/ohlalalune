@@ -133,6 +133,37 @@ func (api *API) cancelMail(response http.ResponseWriter, request *http.Request) 
 	return answerNothing(response, api.useCases.Mailboxes.Cancel(request.Context(), body.Code, api.networkAddress(request)))
 }
 
+// readPushKey answers without a key where nothing is pushed.
+func (api *API) readPushKey(response http.ResponseWriter, _ *http.Request) error {
+	return writeJSON(response, http.StatusOK, struct {
+		PublicKey string `json:"publicKey,omitempty"`
+	}{api.useCases.Devices.PublicKey()})
+}
+
+func (api *API) putDevice(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	body, err := readJSON[struct {
+		Endpoint  string `json:"endpoint"`
+		PublicKey string `json:"publicKey"`
+		Secret    string `json:"secret"`
+		TimeZone  string `json:"timeZone"`
+	}](request)
+	if err != nil {
+		return err
+	}
+	device := notice.Device{Endpoint: body.Endpoint, PublicKey: body.PublicKey, Secret: body.Secret, TimeZone: body.TimeZone}
+	return answerNothing(response, api.useCases.Devices.Put(request.Context(), visitor, device))
+}
+
+func (api *API) removeDevice(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	body, err := readJSON[struct {
+		Endpoint string `json:"endpoint"`
+	}](request)
+	if err != nil {
+		return err
+	}
+	return answerNothing(response, api.useCases.Devices.Remove(request.Context(), visitor, body.Endpoint))
+}
+
 type switchBody struct {
 	Kind    string `json:"kind"`
 	Channel string `json:"channel"`
@@ -150,8 +181,9 @@ func (api *API) listNoticeSwitches(response http.ResponseWriter, request *http.R
 	}
 	return writeJSON(response, http.StatusOK, struct {
 		HasMailServer bool         `json:"hasMailServer"`
+		IsPushOn      bool         `json:"isPushOn"`
 		Switches      []switchBody `json:"switches"`
-	}{api.useCases.Mailboxes.IsOffered(), bodies})
+	}{api.useCases.Mailboxes.IsOffered(), api.useCases.Devices.PublicKey() != "", bodies})
 }
 
 func (api *API) putNoticeSwitch(response http.ResponseWriter, request *http.Request, member staff.Member) error {

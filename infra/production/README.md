@@ -72,6 +72,19 @@ MAIL_FROM=Ohlalalune <house@lounge.example.org>
 The provider will ask for two or three DNS records of your domain. Without them most
 letters end up as spam. Which letters are sent is decided in `/admin`, not here.
 
+## Notices on phones
+
+On by itself: `create-environment.sh` makes the key, and the push services of
+browsers cost nothing and need no account. For an `.env.production` from before:
+
+```sh
+echo "PUSH_PRIVATE_KEY=$(openssl rand -hex 32)" >> .env.production
+```
+
+Keep the key. With another one every guest has to turn notices on again. The
+Director only calls the push services of known browsers; `PUSH_EXTRA_SERVICES`
+adds others, like `https://push.example.org`.
+
 ## Update
 
 ```sh

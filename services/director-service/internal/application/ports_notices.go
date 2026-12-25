@@ -12,7 +12,10 @@ var (
 	ErrMailUnavailable = errors.New("letters cannot be sent at the moment")
 	ErrUnknownSwitch   = errors.New("this switch does not exist")
 	// ErrMailRefused is final: trying again would not help.
-	ErrMailRefused = errors.New("the mail server refuses this letter")
+	ErrMailRefused     = errors.New("the mail server refuses this letter")
+	ErrPushUnavailable = errors.New("this browser cannot be reached at the moment")
+	// ErrPushRefused is final as well, for this notice and not for the device.
+	ErrPushRefused = errors.New("the push service refuses this notice")
 )
 
 // News is one thing to tell. Reference tells apart two notices of the same kind
@@ -125,4 +128,45 @@ type LetterStore interface {
 type Mailer interface {
 	SendCode(ctx context.Context, address, code string) error
 	Send(ctx context.Context, letter Letter) error
+}
+
+type DeviceStore interface {
+	// Put reports whether the device is new. Of too many the oldest are forgotten.
+	Put(ctx context.Context, device notice.Device, now time.Time, keep int) (isNew bool, err error)
+	Remove(ctx context.Context, guestID, endpoint string) error
+}
+
+// Push is one notice on its way to one device.
+type Push struct {
+	NoticeID    string
+	Kind        notice.Kind
+	ShowID      string
+	ShowTitle   string
+	StartsAt    time.Time
+	UsefulUntil time.Time
+	Attempts    int // including the one that is being made
+	Device      notice.Device
+}
+
+type PushStore interface {
+	// Take returns what is due and promises it to the caller until the next
+	// attempt. What is not useful any more is dropped.
+	Take(ctx context.Context, now, nextAttempt time.Time, limit int) ([]Push, error)
+	Postpone(ctx context.Context, push Push, until time.Time) error
+	// Finish drops a push that arrived, or never will.
+	Finish(ctx context.Context, push Push) error
+	// Forget drops a device and everything on its way there.
+	Forget(ctx context.Context, deviceID string) error
+}
+
+// Pusher reaches a browser that may be closed. It returns notice.ErrNoDevice
+// when the browser is gone for good, and ErrPushRefused when trying again would
+// not help.
+type Pusher interface {
+	// PublicKey is what a browser has to know before it accepts anything.
+	PublicKey() string
+	// Accepts returns notice.ErrInvalidDevice for an endpoint of an unknown service.
+	Accepts(device notice.Device) error
+	Greet(ctx context.Context, device notice.Device) error
+	Send(ctx context.Context, push Push) error
 }

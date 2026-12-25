@@ -22,7 +22,6 @@ import (
 	"strings"
 	texttemplate "text/template"
 	"time"
-	_ "time/tzdata" // the image of the service has no list of time zones
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 )

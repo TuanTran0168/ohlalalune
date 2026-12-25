@@ -16,15 +16,19 @@ type noticeStore struct{ connection database.Queryer }
 const maximumListedNotices = 30
 
 func (store noticeStore) Tell(ctx context.Context, news application.News, guestIDs []string, now time.Time) error {
-	// A letter is only written for somebody who can get one. Who adds an address
-	// later is not sent what is past.
+	// Letters and pushes are only for somebody who can get them. Who adds an
+	// address or a device later is not sent what is past.
 	_, err := store.connection.Exec(ctx,
-		`INSERT INTO notices (guest_id, show_id, kind, reference, is_on_site, created_at, mail_state, next_attempt_at, useful_until)
+		`WITH told AS (
+		 INSERT INTO notices (guest_id, show_id, kind, reference, is_on_site, created_at, mail_state, next_attempt_at, useful_until)
 		 SELECT guests.id, $2, $3, $4, $5, $6, CASE WHEN $7 AND mailboxes.is_confirmed THEN 'waiting' ELSE 'none' END, $6, $8
 		 FROM guests LEFT JOIN mailboxes ON mailboxes.guest_id = guests.id
 		 WHERE guests.id = ANY ($1::uuid[]) ORDER BY guests.id
-		 ON CONFLICT (show_id, kind, guest_id, reference) DO NOTHING`,
-		guestIDs, news.ShowID, string(news.Kind), news.Reference, news.Routes.OnSite, now, news.Routes.ByMail, news.UsefulUntil)
+		 ON CONFLICT (show_id, kind, guest_id, reference) DO NOTHING
+		 RETURNING id, guest_id)
+		 INSERT INTO pushes (notice_id, device_id, next_attempt_at, useful_until)
+		 SELECT told.id, devices.id, $6, $8 FROM told JOIN devices USING (guest_id) WHERE $9`,
+		guestIDs, news.ShowID, string(news.Kind), news.Reference, news.Routes.OnSite, now, news.Routes.ByMail, news.UsefulUntil, news.Routes.ByPush)
 	return err
 }
 

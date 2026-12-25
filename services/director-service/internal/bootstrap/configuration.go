@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/mail"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/push"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/shared/go/configuration"
 	"github.com/TuanTran0168/ohlalalune/shared/go/objectstore"
@@ -39,6 +40,7 @@ type Configuration struct {
 	RecordingLimitBytes     int64
 	AcceptsCards            bool
 	Mail                    mail.Settings
+	Push                    push.Settings
 }
 
 const (
@@ -89,6 +91,9 @@ func ReadConfiguration() (Configuration, error) {
 	loaded.AcceptsCards = reader.Text("CARD_PAYMENTS", "") == yes
 	loaded.Mail = mail.Settings{
 		ServerURL: reader.Text("SMTP_URL", ""), From: reader.Text("MAIL_FROM", ""), Origin: reader.Text("PUBLIC_ORIGIN", ""),
+	}
+	loaded.Push = push.Settings{
+		PrivateKey: reader.Text("PUSH_PRIVATE_KEY", ""), Origin: loaded.Mail.Origin, ExtraServices: reader.List("PUSH_EXTRA_SERVICES"),
 	}
 	loaded.IsSecure = reader.Text("IS_SECURE", yes) == yes
 	loaded.TrustsProxyHeaders = reader.Text("TRUST_PROXY_HEADERS", "") == yes

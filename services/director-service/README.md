@@ -66,11 +66,16 @@ sequenceDiagram
   O->>P: sent, or try again later
 ```
 
-Four kinds of notice on two ways, the site and mail, each with a switch in the
-office. Letters about a bought ticket are written but switched off. Nobody gets a
+Four kinds of notice on three ways, the site, mail and the phone, each with a switch
+in the office. Letters about a bought ticket are written but switched off. Nobody gets a
 letter before a code sent to that address was typed in, and every letter has a link
 that ends them and deletes the address. On your machine every letter stays in the
-trial mailbox at <http://localhost:42025>. Reasons:
+trial mailbox at <http://localhost:42025>.
+
+Phones are told through the push service of their browser (Web Push). It cannot read
+the notice, which is encrypted for that one browser, and only known services are
+called, because the address comes from the browser. A courier sends ten at a time, and
+a service that is down only holds up its own devices. Reasons:
 [design of notices](../../agent-system/plans/architecture/notices-design.md).
 
 ## The office of the staff
@@ -100,6 +105,7 @@ docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager import-prog
 | Kafka | Changes wait in the outbox |
 | Redis | Rate limits are looser, and nobody can add a mail address |
 | Mail server | Letters wait; notices on the site go on |
+| A push service | Its phones are told later; others are told as always |
 | LiveKit | No voice |
 
 `./run.sh chaos-director` breaks these on purpose during a show.

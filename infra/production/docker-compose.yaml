@@ -44,6 +44,8 @@ x-director: &director
     SMTP_URL: ${SMTP_URL:-}
     MAIL_FROM: ${MAIL_FROM:-}
     PUBLIC_ORIGIN: ${PUBLIC_ADDRESS:?}
+    # Without a key nothing is pushed to phones.
+    PUSH_PRIVATE_KEY: ${PUSH_PRIVATE_KEY:-}
     TRUST_PROXY_HEADERS: "true"
     LIVEKIT_PUBLIC_URL: wss://${VOICE_DOMAIN:?}
     LIVEKIT_API_URL: http://livekit:7880
