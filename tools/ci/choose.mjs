@@ -4,7 +4,7 @@ import { appendFileSync } from "node:fs";
 
 import { EVERYTHING, NOTHING, partsFor } from "./parts.mjs";
 
-const { GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: output, PUSHED_AFTER: pushedAfter } = process.env;
+const { GITHUB_BASE_REF: base, GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: output, PUSHED_AFTER: pushedAfter } = process.env;
 const LONGEST_COMMAND_MILLISECONDS = 60_000;
 const NO_COMMIT = /^0*$/;
 
@@ -27,7 +27,8 @@ function wasCheckedAsPullRequest() {
 }
 
 function choose() {
-  if (event === "pull_request") return changedSince("HEAD^1");
+  // What goes to main may go to a server next, so nothing is left out.
+  if (event === "pull_request") return base === "main" ? EVERYTHING : changedSince("HEAD^1");
   if (event !== "push" || NO_COMMIT.test(pushedAfter ?? "")) return EVERYTHING;
   return wasCheckedAsPullRequest() ? NOTHING : changedSince(pushedAfter);
 }

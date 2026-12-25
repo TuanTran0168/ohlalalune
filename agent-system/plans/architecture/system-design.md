@@ -1054,7 +1054,8 @@ CI chạy song song một job cho mỗi module, cộng job contracts và job ki�
 **CI chỉ kiểm phần bị đụng tới.** Kho riêng tư có 2.000 phút miễn phí mỗi tháng, GitHub làm tròn mỗi job lên một phút, nên một lượt đủ mọi job tốn khoảng 30 phút. Vì vậy:
 
 - Job đầu tiên đọc danh sách file đã đổi và chọn job, theo bảng trong [`tools/ci/parts.mjs`](../../../tools/ci/parts.mjs). Đổi `contracts/` thì kiểm mọi bên dùng nó; đổi chính CI thì kiểm tất cả; chỉ đổi tài liệu thì không kiểm gì thêm.
-- Merge vào `main` không kiểm lại, nếu pull request đã xanh trên đúng những file đó.
+- Pull request từ `staging` lên `main` thì kiểm tất cả. [Quy ước Git](../../rules/git-convention.md).
+- Merge xong không kiểm lại, nếu pull request đã xanh trên đúng những file đó.
 - Mỗi tuần một lần, và khi bấm tay, CI kiểm tất cả.
 
 | Thay đổi | Trước, cả pull request lẫn merge | Bây giờ (ước tính) |
