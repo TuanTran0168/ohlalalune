@@ -13,10 +13,12 @@ concurrency:
   cancel-in-progress: true
 
 # This repository uses SHA-256 commit names, which actions/checkout reads from v6.0.3 on.
+# Every job ends after a while. A mirror of Ubuntu once hung, and the default is six hours.
 jobs:
   contracts:
     name: Contracts (Go, Rust, TypeScript, OpenAPI)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
@@ -34,6 +36,7 @@ jobs:
   shared:
     name: Shared (Go, Rust)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
@@ -54,6 +57,7 @@ jobs:
   director:
     name: Director (layers, lint, race, integration)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults: { run: { working-directory: services/director-service } }
     services:
       postgres:
@@ -85,6 +89,7 @@ jobs:
   wallet:
     name: Wallet (layers, lint, race, integration)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults: { run: { working-directory: services/wallet-service } }
     services:
       postgres:
@@ -106,12 +111,14 @@ jobs:
   media:
     name: Media (layers, lint, race, ffmpeg)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults: { run: { working-directory: services/media-service } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version-file: services/media-service/go.mod, cache-dependency-path: services/media-service/go.sum }
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
+        timeout-minutes: 5
       - uses: golangci/golangci-lint-action@v8
         with: { version: v2.16, working-directory: services/media-service }
       - run: go mod verify
@@ -121,6 +128,7 @@ jobs:
   realtime:
     name: Realtime (lint, integration)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults: { run: { working-directory: services/realtime-service } }
     services:
       redis:
@@ -144,6 +152,7 @@ jobs:
     name: Lounge (types, lint, unit, browser)
     # Playwright supports only named releases; `latest` moved on before it did.
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     defaults: { run: { working-directory: apps/ohlalalune-lounge } }
     env: { NEXT_TELEMETRY_DISABLED: "1" }
     steps:
@@ -163,6 +172,7 @@ jobs:
   tools:
     name: Compose file and tools
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
@@ -182,6 +192,7 @@ jobs:
   images:
     name: Production images
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       matrix:
         path: [services/director-service, services/wallet-service, services/media-service, services/realtime-service, apps/ohlalalune-lounge]
