@@ -69,6 +69,20 @@ func (sessions StaffSessions) CreateAccount(ctx context.Context, username string
 	return password, sessions.Work.Direct().Staff.Insert(ctx, member, sessions.Passwords.Hash(password))
 }
 
+// EnsureAccount is for a developer's machine, where everybody may know the
+// password. An account that exists is left as it is.
+func (sessions StaffSessions) EnsureAccount(ctx context.Context, username, password string, role staff.Role) (isNew bool, err error) {
+	member := staff.Member{ID: sessions.Identifiers.NewID(), Username: username, Role: role}
+	if err := member.Check(); err != nil {
+		return false, err
+	}
+	err = sessions.Work.Direct().Staff.Insert(ctx, member, sessions.Passwords.Hash(password))
+	if errors.Is(err, ErrUsernameTaken) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 const (
 	actionSchedule = "show_scheduled"
 	actionSell     = "ticket_sale_changed"

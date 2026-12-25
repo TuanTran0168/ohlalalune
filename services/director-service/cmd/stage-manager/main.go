@@ -39,6 +39,7 @@ const (
   list-reports --show <id>
   mute-guest --guest <id> --minutes <n>
   create-staff --username <name> --role <manager|usher>
+  seed-local-staff
   create-admission-key --directory <path>`
 	toolName         = "stage-manager"
 	toolConnections  = 4
@@ -78,6 +79,7 @@ var commands = map[string]command{
 	"create-staff":         createStaff,
 	"import-programme":     importProgramme,
 	"list-shows":           listShows,
+	"seed-local-staff":     seedLocalStaff,
 	"skip-segment":         skipSegment,
 	"cancel-show":          cancelShow,
 	"list-reports":         listReports,
@@ -117,6 +119,10 @@ func (stage backstage) changeShow() application.ChangeShow {
 	return application.ChangeShow{Work: stage.work, Clock: system.Clock{}}
 }
 
+func (stage backstage) staffSessions() application.StaffSessions {
+	return application.StaffSessions{Work: stage.work, Identifiers: system.Identifiers{}, Passwords: security.Passwords{}, Clock: system.Clock{}}
+}
+
 func showFlag(flags *flag.FlagSet) *string { return flags.String("show", "", "the show") }
 
 func checkProgramme(*flag.FlagSet) action {
@@ -136,13 +142,29 @@ func createStaff(flags *flag.FlagSet) action {
 	role := flags.String("role", "", "manager or usher")
 	return func(ctx context.Context, _ []string) error {
 		return withBackstage(ctx, func(stage backstage) error {
-			sessions := application.StaffSessions{Work: stage.work, Identifiers: system.Identifiers{}, Passwords: security.Passwords{}, Clock: system.Clock{}}
-			password, err := sessions.CreateAccount(ctx, *username, staff.Role(*role))
+			password, err := stage.staffSessions().CreateAccount(ctx, *username, staff.Role(*role))
 			if err != nil {
 				return err
 			}
 			fmt.Printf("user name  %s\npassword   %s\nThe password is shown only now.\n", *username, password)
 			return nil
+		})
+	}
+}
+
+// seedLocalStaff gives a developer a manager's account without looking for a password.
+func seedLocalStaff(*flag.FlagSet) action {
+	return func(ctx context.Context, _ []string) error {
+		account, err := bootstrap.ReadLocalStaff(os.Getenv)
+		if err != nil || account.Username == "" {
+			return err
+		}
+		return withBackstage(ctx, func(stage backstage) error {
+			isNew, err := stage.staffSessions().EnsureAccount(ctx, account.Username, account.Password, staff.RoleManager)
+			if isNew {
+				fmt.Printf("%s can sign in at /admin\n", account.Username)
+			}
+			return err
 		})
 	}
 }
