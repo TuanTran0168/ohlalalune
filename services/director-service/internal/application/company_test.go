@@ -181,15 +181,15 @@ type plainScript struct{}
 
 func (plainScript) Name(guest int) string { return fmt.Sprint("guest ", guest) }
 
-func (plainScript) LineCounts() map[company.Topic]int {
+func (plainScript) Cast() company.Cast {
 	counts := map[company.Topic]int{}
 	for _, topic := range company.Topics {
 		counts[topic] = 3
 	}
-	return counts
+	return company.Cast{Voices: []company.Voice{company.VoiceWarm}, Lines: map[company.Voice]map[company.Topic]int{company.VoiceWarm: counts}}
 }
 
-func (plainScript) Line(topic company.Topic, _ int, songTitle string) string {
+func (plainScript) Line(_ int, topic company.Topic, _ int, songTitle string) string {
 	return string(topic) + " " + songTitle
 }
 
