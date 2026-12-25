@@ -131,7 +131,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
   if (kind === "finished" && isOnce) panels.unshift("stub");
   // In the dark nothing asks for attention.
   const shownPanel = kind === "blackout" ? null : panel;
-  const { audienceCount, gestures } = state.pulse;
+  const { audienceCount, companionCount = 0, gestures } = state.pulse;
   const encoreShare = view.segment?.encoreShare;
 
   return (
@@ -146,7 +146,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
         <div className="status">
           {state.connection === "lost" && <span role="status">{text.room.reconnecting}</span>}
           {state.connection === "open" && audienceCount !== undefined && (
-            <span className="count">{text.room.audience(audienceCount)}</span>
+            <span className="count">{text.room.audience(Math.max(0, audienceCount - companionCount), companionCount)}</span>
           )}
           <button type="button" aria-pressed={view.isMuted} onClick={() => room.toggleMute()}>
             {view.isMuted ? text.room.unmute : text.room.mute}

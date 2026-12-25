@@ -92,9 +92,17 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
         {entries.map((entry) => (
           <li key={entry.chatMessageId}>
             <p>
-              <strong>{entry.displayName}</strong> {entry.text}
+              <strong>{entry.displayName}</strong>{" "}
+              {entry.isCompanion && (
+                <>
+                  <span className="companion" title={text.chat.companionHint}>
+                    {text.chat.companion}
+                  </span>{" "}
+                </>
+              )}
+              {entry.text}
             </p>
-            {entry.guestId !== guestId && (
+            {entry.guestId !== guestId && !entry.isCompanion && (
               <details>
                 <summary aria-label={text.chat.more(entry.displayName)}>⋯</summary>
                 <div className="menu">

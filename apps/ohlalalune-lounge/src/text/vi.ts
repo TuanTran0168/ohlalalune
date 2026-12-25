@@ -215,7 +215,8 @@ export const text = {
   },
   room: {
     canvas: "Khung cảnh phòng trà nhìn từ bàn của bạn",
-    audience: (count: number) => `${count.toLocaleString("vi-VN")} khách`,
+    audience: (people: number, companions: number) =>
+      `${people.toLocaleString("vi-VN")} khách${companions ? `, ${companions.toLocaleString("vi-VN")} giả lập` : ""}`,
     reconnecting: "Đang nối lại, nhạc vẫn chạy",
     refused: {
       too_many_connections: "Bạn đang mở phòng này ở quá nhiều nơi. Đóng bớt rồi tải lại trang nhé.",
@@ -352,6 +353,8 @@ export const text = {
     kept: "Tin nhắn tự xóa sau 24 giờ.",
     off: "Tắt chat",
     turnOn: "Bật chat",
+    companion: "giả lập",
+    companionHint: "Khách này do máy giả lập cho vui, không phải người thật",
     isOff: "Bạn đã tắt chat.",
     notAllowed: "Đêm nay chỉ khách có mã mời được nhắn tin và nói chuyện.",
     invitationCode: "Mã mời",

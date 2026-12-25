@@ -307,6 +307,9 @@ export const houseText = {
     change: "Đổi bài",
     close: "Đóng phòng",
     confirmClose: "Bấm lần nữa: mọi khách phải ra về",
+    company: "Khách giả lập",
+    companySeats: (seats: number) => (seats ? `Cho đủ ${count(seats)} người` : "Không có"),
+    companyHint: "Họ vỗ tay và trò chuyện cho phòng đỡ vắng, nhường chỗ khi có người thật, và luôn có dấu “giả lập”.",
   },
   vouchers: {
     title: "Tạo phiếu điểm",
@@ -336,6 +339,10 @@ export const houseText = {
       programme_removed: ({ title }) => `xóa chương trình “${title ?? ""}”`,
       room_opened: ({ songs, title }) => `mở phòng 24/7 “${title ?? ""}” với ${count(songs ?? 0)} bài`,
       room_changed: ({ songs, title }) => `đổi bài trong phòng “${title ?? ""}”, còn ${count(songs ?? 0)} bài`,
+      room_company_changed: ({ seats, title }) =>
+        seats
+          ? `mời khách giả lập vào phòng “${title ?? ""}” cho đủ ${count(seats)} người`
+          : `cho khách giả lập rời phòng “${title ?? ""}”`,
       notice_switched: ({ channel, isOn }, subject) =>
         `${isOn ? "bật" : "tắt"} “${NOTICE_KINDS[subject as NoticeKind]?.title ?? subject}” ${(channel ? CHANNELS[channel] : "").toLowerCase()}`,
       season_switched: ({ isOn }, subject) =>
@@ -387,6 +394,9 @@ export const houseText = {
     cannot_retry: "Xử lý lại cũng không giúp được. Tải file khác lên nhé.",
     too_many_rooms: "Đã có 20 phòng. Đóng bớt một phòng nhé.",
     room_not_found: "Phòng này đã đóng.",
+    room_from_file: "Phòng này mở từ tệp chương trình, nên chỉ đổi bài được trong tệp.",
+    no_company: "Nhà này chưa bật khách giả lập.",
+    invalid_seats: "Chỉ mời được tới 60 người.",
     changed_elsewhere: "Có người vừa đổi phòng này. Bấm “Đổi bài” để lấy danh sách mới nhất rồi sửa lại nhé.",
     invalid_programme: "Chưa hợp lệ. Xem lại tên, khung cảnh và các bài.",
     too_many_programmes: "Đã có 200 chương trình. Xóa bớt một cái nhé.",
