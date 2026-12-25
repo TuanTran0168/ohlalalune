@@ -528,8 +528,11 @@ p {
   line-height: 1.15;
 }
 
-.action:hover {
-  background: #f7e3cf1f;
+/* A finger leaves its last button lit up behind it. */
+@media (hover: hover) {
+  .action:hover {
+    background: #f7e3cf1f;
+  }
 }
 
 .action[aria-pressed="true"] {
@@ -630,7 +633,7 @@ p {
 
 .sound input[type="range"] {
   width: 100%;
-  min-height: 32px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;

@@ -17,7 +17,8 @@ always on top; the requirements and the system design say why.
 | [Music rooms around the clock](../architecture/music-rooms-design.md): arranged by the Director, changed while guests listen | Done, [pull request 11](https://github.com/TuanTran0168/ohlalalune/pull/11) | `feat/repo/music-rooms` |
 | [Tickets paid by card](../architecture/payments-design.md), test mode: gateway behind the wallet, reconciliation, refunds by hand | Done, [pull request 13](https://github.com/TuanTran0168/ohlalalune/pull/13). Never tried with Stripe itself: that needs a key | `feat/repo/card-payments` |
 | [Many rooms at once](../architecture/parallel-rooms-design.md): walk from room to room, a calendar without end, one round of leases, load test with ten rooms | Done, [pull request 15](https://github.com/TuanTran0168/ohlalalune/pull/15) | `feat/repo/parallel-rooms` |
-| [Notices and letters](../architecture/notices-design.md): reminders, free places, cancellations, a switch for each | In review. No real letter was ever sent: that needs an account at a mail provider | `feat/repo/notifications` |
+| [Notices and letters](../architecture/notices-design.md): reminders, free places, cancellations, a switch for each | Done, [pull request 16](https://github.com/TuanTran0168/ohlalalune/pull/16). No real letter was ever sent: that needs an account at a mail provider | `feat/repo/notifications` |
+| Every screen at phone size: two rows of actions, a clear face for the singer, a shorter office | In review. Never tried on a real phone | `feat/fe/phone-screens` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

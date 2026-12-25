@@ -446,7 +446,12 @@ video.preview {
     min-height: 44px;
   }
 
+  .officeHeader {
+    row-gap: 0;
+  }
+
   .officeHeader p {
+    gap: 0 14px;
     font-size: 15px;
   }
 
