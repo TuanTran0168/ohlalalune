@@ -50,6 +50,29 @@ The same record lets guests live through the evening again later. Why it works t
 Tickets are explained at the [wallet](../wallet-service/README.md#buying-a-ticket),
 uploads at [media](../media-service/README.md).
 
+## Telling guests something
+
+```mermaid
+sequenceDiagram
+  participant H as Herald, every 30 s
+  participant P as PostgreSQL
+  participant O as Postman, every 5 s
+  participant M as Mail server
+  H->>P: who has to be told, and was not?
+  H->>P: one notice for each, never a second one
+  Note over P: a sold ticket writes its notice in the same transaction
+  O->>P: take what is due
+  O->>M: the letter
+  O->>P: sent, or try again later
+```
+
+Four kinds of notice on two ways, the site and mail, each with a switch in the
+office. Letters about a bought ticket are written but switched off. Nobody gets a
+letter before a code sent to that address was typed in, and every letter has a link
+that ends them and deletes the address. On your machine every letter stays in the
+trial mailbox at <http://localhost:42025>. Reasons:
+[design of notices](../../agent-system/plans/architecture/notices-design.md).
+
 ## The office of the staff
 
 At <http://localhost:42300/admin> recordings are uploaded, evenings composed and
@@ -75,7 +98,8 @@ docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager import-prog
 |---|---|
 | Every Director | The show goes on. Nobody can choose a seat or change the show until one is back |
 | Kafka | Changes wait in the outbox |
-| Redis | Rate limits are looser |
+| Redis | Rate limits are looser, and nobody can add a mail address |
+| Mail server | Letters wait; notices on the site go on |
 | LiveKit | No voice |
 
 `./run.sh chaos-director` breaks these on purpose during a show.
@@ -84,9 +108,9 @@ docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager import-prog
 
 | Folder | What is there |
 |---|---|
-| `internal/domain` | The rules: `show`, `programme`, `seating`, `ticketing`, `songrequest`, `recording`, `staff`, `moderation` and others |
+| `internal/domain` | The rules: `show`, `programme`, `seating`, `ticketing`, `songrequest`, `recording`, `notice`, `staff`, `moderation` and others |
 | `internal/application` | Use cases, and the ports they need |
-| `internal/adapters` | HTTP, PostgreSQL with its migrations, Kafka, Redis, LiveKit, object store |
+| `internal/adapters` | HTTP, PostgreSQL with its migrations, Kafka, Redis, LiveKit, object store, mail |
 | `internal/bootstrap` | Reads the settings and puts everything together |
 | `cmd` | `service`, `migrate`, `stage-manager` |
 
@@ -103,6 +127,7 @@ Port 8080 serves it. Port 9090 has `/readyz` and `/metrics`, for the inside only
 | `RECORDING_LIMIT_BYTES` | 8 GB | All recordings together |
 | `CHAT_ELIGIBILITY` | `disabled` | Or `invited_only` with `CHAT_INVITATION_CODE`, or `everyone` |
 | `LIVEKIT_PUBLIC_URL`, `LIVEKIT_API_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | empty | Without them there is no voice |
+| `SMTP_URL`, `MAIL_FROM`, `PUBLIC_ORIGIN` | empty | Like `smtps://user:password@smtp.example.org:465`. Without them there are no letters |
 | `IS_SECURE` | `true` | `false` only without HTTPS |
 
 All of them: [`configuration.go`](internal/bootstrap/configuration.go).

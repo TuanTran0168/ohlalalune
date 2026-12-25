@@ -262,6 +262,9 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `POST` | `/api/v1/chat-reports` | Báo cáo một tin nhắn |
 | `GET` | `/api/v1/ticket-stubs` | Cuống vé của khách |
 | `GET` | `/api/v1/shows/{showId}/memory` | Mọi cue và nhịp phòng của một đêm đã diễn xong, cho khách đã có mặt |
+| `GET` | `/api/v1/notices` | Tin đã báo cho khách; `POST …/seen` khi đã xem |
+| `PUT`, `DELETE` | `/api/v1/shows/{showId}/wish` | Xin nhắc giờ, hoặc xin báo khi có chỗ; `GET /api/v1/show-wishes` để xem lại |
+| `GET`, `PUT`, `DELETE` | `/api/v1/mailbox` | Địa chỉ nhận thư, cùng `…/confirmation` và `…/cancellation` |
 | `GET` | `/api/v1/backstage` | Số liệu cho trang Hậu trường |
 
 Lỗi trả về một dạng thống nhất: `code`, `message`. Mô tả đầy đủ nằm ở `contracts/openapi.yaml`.
@@ -345,6 +348,10 @@ ON CONFLICT (table_id, chair_number) DO NOTHING;
 Không thêm được dòng nào thì hủy giao dịch, khách giữ nguyên ghế cũ và nhận mã `chair_taken`. `UNIQUE (show_id, guest_id)` bảo đảm mỗi người một ghế.
 
 Số bàn không giới hạn và ghế không quyết định quyền xem, nên không cần giữ chỗ có hạn như brief ban đầu.
+
+### 5.6. Thông báo và thư
+
+Bốn loại tin, hai đường báo, mỗi ô một công tắc trong `/admin`. Tin ghi vào bảng `notices`, cũng là hàng đợi cho thư; máy chủ thư hỏng thì thư chờ, phòng nhạc không hay biết. Chi tiết và lý do không tách service: [thiết kế thông báo](notices-design.md).
 
 ## 6. Realtime (Rust)
 
@@ -797,7 +804,7 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 | `show_events` | `show_id`, `revision`, `kind`, `timeline`, `created_at` | PK `(show_id, revision)`; chỉ thêm |
 | `show_table_counters` | `show_id`, `last_number` | Cấp số bàn liên tục mà không khóa cả show |
 | `show_leases` | `show_id`, `holder_id`, `expires_at` | PK `show_id` |
-| `guests` | `display_name`, `session_token_hash`, `last_seen_at` | Không có email hay IP |
+| `guests` | `display_name`, `session_token_hash`, `last_seen_at` | Không có IP; địa chỉ thư nằm riêng ở `mailboxes` |
 | `show_tables` | `show_id`, `table_number`, `position`, `invite_code`, `revision` | `UNIQUE (show_id, table_number)`, `UNIQUE (invite_code)` |
 | `seat_assignments` | `show_id`, `table_id`, `chair_number`, `guest_id` | PK `(table_id, chair_number)`; `UNIQUE (show_id, guest_id)`; ghế 1–4 |
 | `song_requests` | `show_id`, `guest_id`, `performance_id`, `dedication_key` | PK `(show_id, guest_id)` |
@@ -807,6 +814,10 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 | `guest_blocks` | `guest_id`, `blocked_guest_id` | PK cả hai cột |
 | `chat_reports` | `message_id`, `reporter_guest_id`, `author_guest_id`, `message_text`, `reason` | PK `(message_id, reporter_guest_id)` |
 | `guest_mutes` | `guest_id`, `muted_until`, `reason` | |
+| `notices` | `guest_id`, `show_id`, `kind`, `reference`, `mail_state`, `next_attempt_at`, `useful_until` | `UNIQUE (show_id, kind, guest_id, reference)`: một tin chỉ ghi một lần |
+| `mailboxes` | `guest_id`, `address`, `time_zone`, `is_confirmed`, `off_code` | Chỉ khi khách tự nhập; tắt là xóa |
+| `show_wishes` | `show_id`, `guest_id`, `wish`, `told_at` | PK `(show_id, guest_id)` |
+| `notice_switches` | `kind`, `channel`, `is_on` | Chỉ có dòng khi khác mặc định |
 | `outbox_messages` | `id`, `shard`, `topic`, `message_key`, `payload`, `published_at` | Index một phần `(shard, id)` với `published_at IS NULL` |
 
 - **Cuống vé không có bảng riêng.** Nó được ghép từ `attendances`, `shows` và `seat_assignments`, vì show đã kết thúc thì không đổi nữa.
@@ -866,6 +877,7 @@ flowchart TB
 | **API** | Từ chối yêu cầu ghi do trang khác gửi (`CrossOriginProtection`); tối đa 120 khách mới mỗi phút từ một địa chỉ mạng, đủ cho nhiều người chung mạng di động |
 | **Link mời bàn** | Mã ngẫu nhiên 128 bit, giới hạn số lần thử theo địa chỉ mạng |
 | **Tên hiển thị** | Tối đa 24 ký tự, bỏ ký tự điều khiển, chỉ người cùng bàn thấy |
+| **Địa chỉ thư** | Chỉ nhận sau khi gõ đúng mã 6 số; không vào log hay Kafka. Mã tắt thư nằm sau dấu `#` của link nên không tới log nào, và chỉ làm được việc tắt thư |
 | **Trang Hậu trường** | Chỉ số tổng hợp, không có tên hay mã khách |
 | **Kafka** | Director chỉ ghi topic trạng thái, Realtime chỉ ghi topic attendance và chat |
 | **Xóa dữ liệu** | Khách không quay lại 12 tháng thì xóa cùng ghế, giấy xin bài và lịch sử nghe |
@@ -887,6 +899,7 @@ Thẻ vào cửa không thu hồi được trước hạn, nên chỉ phát từ
 | Media chết giữa chừng | Không gì cả | Kafka giao lại việc; kết quả ghi đè đúng chỗ cũ |
 | Kho file chết | Ban nhạc nhà chơi thay các bài lấy từ kho | Việc tải lên và xử lý chờ tới khi kho sống lại |
 | Cổng thanh toán chết | Không trả thẻ được, trả điểm vẫn được. Vé đã có vẫn vào cửa | Lệnh hoàn tiền nằm chờ và tự gửi lại; đơn mới hết hạn thì nhả chỗ |
+| Máy chủ thư chết | Thông báo trên trang vẫn có | Thư chờ và thử lại, giãn từ 1 phút tới 1 giờ; quá giờ mở màn thì bỏ |
 | LiveKit chết | Voice ngắt, chat và mọi thứ khác vẫn chạy | Trình duyệt thử nối lại; Director ngừng cấp thẻ voice |
 | Video bị gỡ | Ban nhạc chơi giữa giờ tới bài sau | Ghi nhận lỗi để người vận hành thay bài |
 

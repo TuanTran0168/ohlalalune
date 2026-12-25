@@ -10,7 +10,7 @@
 | `ticket_issued` | Vé đã trả xong | Người mua | Bật | **Tắt** |
 | `evening_reminder` | 2 giờ trước giờ mở màn | Người có vé, và người đã bấm "Nhắc tôi" ở đêm miễn phí | Bật | Bật |
 | `evening_cancelled` | Đêm diễn bị hủy | Người có vé và người đã xin nhắc | Bật | Bật |
-| `place_free` | Đêm hết vé có chỗ trống lại | Người đã bấm "Báo tôi khi có chỗ", ai xin trước báo trước | Bật | Bật |
+| `place_free` | Đêm hết vé có chỗ trống lại | Người đã bấm "Báo khi có chỗ", ai xin trước báo trước | Bật | Bật |
 
 Tám ô "Bật/Tắt" là tám **công tắc**, chủ phòng trà đổi trong `/admin` mà không phải khởi động lại. Bảng trên là giá trị ban đầu. Không nối hộp thư nào thì cả cột "Qua thư" nghỉ, phần còn lại vẫn chạy.
 
@@ -33,7 +33,7 @@ flowchart LR
   H[Herald, mỗi 30 giây] -->|nhắc giờ, chỗ trống, đêm hủy| N
   N -->|trên trang| T[Chuông và trang Thông báo]
   N -->|qua thư| P[Postman, mỗi 5 giây]
-  P -->|SMTP, hạn 10 giây| M[Hộp thư]
+  P -->|SMTP, hạn 6 giây| M[Hộp thư]
 ```
 
 - **Không báo hai lần.** Mỗi tin có khóa duy nhất (khách, loại, đêm, lần). Chạy lại bao nhiêu lần, trên bao nhiêu bản Director, vẫn một tin.
