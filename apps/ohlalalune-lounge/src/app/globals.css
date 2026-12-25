@@ -23,6 +23,7 @@ body {
 
 body {
   margin: 0;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--night);
   color: var(--cream);
   font:
@@ -231,7 +232,8 @@ p {
    end up in front of the YouTube player. */
 .visit {
   position: fixed;
-  inset: 0;
+  /* From a home screen the page also lies under the notch and the line of the phone. */
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: grid;
   grid-template: "stage dock" minmax(0, 1fr) / minmax(0, 1fr) auto;
   overflow: hidden;
@@ -822,7 +824,7 @@ p {
   .dock {
     width: auto;
     /* The stage keeps enough height for a whole player and both bars. */
-    height: min(46dvh, 380px, 100dvh - 140px - max(200px, 56.25vw));
+    height: min(46dvh, 380px, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 140px - max(200px, 56.25vw));
     border-left: 0;
     border-top: 1px solid var(--line);
   }
@@ -1039,6 +1041,13 @@ button.ticketStub:disabled {
   background: var(--cream);
   color: var(--print);
   font-weight: 600;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 6px;
 }
 
 .voucher {

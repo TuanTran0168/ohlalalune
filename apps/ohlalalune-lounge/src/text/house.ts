@@ -12,6 +12,8 @@ import type {
 
 import { formatMoney } from "./format";
 
+const CHANNELS: Record<NoticeChannel, string> = { site: "Trên trang", mail: "Qua thư", push: "Trên máy" };
+
 const NOTICE_KINDS: Record<NoticeKind, { title: string; explanation: string }> = {
   ticket_issued: { title: "Mua vé xong", explanation: "Khách đã thấy vé ngay lúc mua, nên thư tắt sẵn." },
   evening_reminder: { title: "Nhắc giờ mở màn", explanation: "Hai giờ trước, cho người có vé và người đã bấm “Nhắc tôi”." },
@@ -222,14 +224,15 @@ export const houseText = {
       room_opened: ({ songs, title }) => `mở phòng 24/7 “${title ?? ""}” với ${count(songs ?? 0)} bài`,
       room_changed: ({ songs, title }) => `đổi bài trong phòng “${title ?? ""}”, còn ${count(songs ?? 0)} bài`,
       notice_switched: ({ channel, isOn }, subject) =>
-        `${isOn ? "bật" : "tắt"} “${NOTICE_KINDS[subject as NoticeKind]?.title ?? subject}” ${channel === "mail" ? "qua thư" : "trên trang"}`,
+        `${isOn ? "bật" : "tắt"} “${NOTICE_KINDS[subject as NoticeKind]?.title ?? subject}” ${(channel ? CHANNELS[channel] : "").toLowerCase()}`,
       ticket_repaid: ({ priceVnd }) => `trả tay ${formatMoney(priceVnd ?? 0)} cho một khách`,
     } satisfies Record<StaffAction["action"], (details: StaffAction["details"], subject: string) => string>,
   },
   notices: {
-    intro: "Đổi là có hiệu lực ngay. Khách chỉ nhận thư khi tự đăng ký địa chỉ.",
+    intro: "Đổi là có hiệu lực ngay. Khách chỉ nhận thư hay tin trên máy khi tự bật.",
     noMailServer: "Máy chủ chưa nối hộp thư gửi đi nên phần thư đang nghỉ.",
-    channels: { site: "Trên trang", mail: "Qua thư" } satisfies Record<NoticeChannel, string>,
+    noPushKey: "Máy chủ chưa có khóa đẩy nên phần báo trên máy đang nghỉ.",
+    channels: CHANNELS,
     kinds: NOTICE_KINDS,
   },
   missingPermission: {

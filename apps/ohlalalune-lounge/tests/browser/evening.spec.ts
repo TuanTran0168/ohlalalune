@@ -305,3 +305,20 @@ test("the room can be used with the keyboard and with less motion", async ({ pag
   await page.keyboard.press("Enter");
   await expect.poll(() => backend.messages("gesture").length).toBe(1);
 });
+
+test("the bar stays above the line at the bottom of a phone without a home button", async ({ context, page }) => {
+  const insets = { top: 47, bottom: 34 };
+  await page.setViewportSize({ width: 390, height: 844 });
+  const backend = await openEvening(page);
+  const devTools = await context.newCDPSession(page);
+  await devTools.send("Emulation.setSafeAreaInsetsOverride", { insets });
+  await goIn(page);
+  backend.change(song("youtube", "big_screen"));
+  await expect(page.locator(".screen iframe")).toBeVisible();
+  for (const isDockOpen of [false, true]) {
+    if (isDockOpen) await page.getByRole("button", { name: "Trò chuyện" }).click();
+    const room = await page.locator(".visit").boundingBox();
+    expect(room).toMatchObject({ y: insets.top, height: 844 - insets.top - insets.bottom });
+    await expect.poll(() => coveredBy(page)).toEqual([]);
+  }
+});

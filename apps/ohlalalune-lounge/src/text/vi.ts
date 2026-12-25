@@ -23,6 +23,7 @@ export const text = {
         paragraphs: [
           "Bạn không cần tài khoản. Trình duyệt giữ một cookie ngẫu nhiên để nhận ra bạn khi quay lại. Chúng tôi không hỏi số điện thoại hay vị trí.",
           "Muốn được nhắc lịch qua thư thì bạn tự nhập địa chỉ email. Chúng tôi chỉ dùng nó để gửi thư nhắc, không đưa cho ai ngoài dịch vụ chuyển thư. Tắt thư là địa chỉ bị xóa ngay, và thư nào cũng có link để tắt.",
+          "Bật báo trên máy thì trình duyệt cho chúng tôi một địa chỉ để gửi tin tới đúng máy đó, qua dịch vụ của hãng làm trình duyệt. Tin được mã hóa nên hãng không đọc được. Tắt là địa chỉ bị xóa.",
           "Chúng tôi giữ tên bạn tự đặt, bàn bạn ngồi, bài bạn xin và những bài bạn đã nghe, để làm cuống vé. Chúng tôi cũng giữ số điểm và vé bạn đã mua. Phòng ghi lại nhịp chung như tiếng vỗ tay hay số khách bật đèn để nghe lại đêm cũ, không ghi ai đã làm gì. Khi trả bằng thẻ, bạn nhập số thẻ trên trang của Stripe. Chúng tôi không thấy số thẻ, chỉ giữ số tiền và kết quả. Khách không quay lại trong 12 tháng thì các thông tin này bị xóa.",
         ],
       },
@@ -77,6 +78,20 @@ export const text = {
       place_free: "Mua vé",
     } satisfies Record<NoticeKind, string>,
   },
+  pushes: {
+    title: "Báo trên máy này",
+    intro: "Sắp mở màn, có chỗ trống hay đêm diễn bị hủy là máy báo ngay, kể cả khi bạn đã đóng trang.",
+    turnOn: "Bật trên máy này",
+    isOn: "Máy này sẽ báo khi có tin.",
+    turnOff: "Tắt trên máy này",
+    blocked: "Trình duyệt đang chặn thông báo của Ohlalalune. Mở phần cài đặt trang web của trình duyệt để cho phép lại.",
+    homeScreen: "iPhone chỉ báo tin cho trang nằm trên màn hình chính:",
+    steps: [
+      "Bấm nút Chia sẻ của trình duyệt.",
+      "Chọn “Thêm vào MH chính”.",
+      "Mở Ohlalalune từ biểu tượng mới, vào Thông báo và bật.",
+    ],
+  },
   mailbox: {
     title: "Nhận qua thư",
     intro: "Không bắt buộc. Nhập email để được nhắc khi bạn không mở trang này. Tắt lúc nào cũng được.",
@@ -101,7 +116,8 @@ export const text = {
   wishes: {
     reminder: { ask: "Nhắc tôi", asked: "Đã hẹn nhắc" },
     place: { ask: "Báo khi có chỗ", asked: "Sẽ báo bạn" },
-  } satisfies Record<ShowWish, { ask: string; asked: string }>,
+    how: "Chọn cách báo",
+  } satisfies Record<ShowWish, { ask: string; asked: string }> & { how: string },
   wallet: {
     title: "Ví điểm",
     intro: "Điểm dùng để mua vé những đêm diễn có bán vé. Điểm không phải tiền, không mua và không đổi được.",
@@ -399,6 +415,8 @@ export const text = {
     voucher_invalid: "Mã phiếu chưa đúng hoặc đã hết hạn.",
     voucher_used: "Phiếu này bạn dùng rồi, hoặc đã hết lượt.",
     invalid_address: "Địa chỉ email này chưa đúng.",
+    invalid_device: "Trình duyệt này chưa nhận tin được. Bạn thử nhận qua thư nhé.",
+    push_unavailable: "Chưa gửi thử được tới máy này. Thử lại sau ít phút nhé.",
     unknown_time_zone: "Trình duyệt không cho biết múi giờ, nên chưa nhắc được.",
     wrong_code: "Mã chưa đúng. Xem lại thư nhé.",
     code_over: "Mã đã hết hạn hoặc nhập sai nhiều lần. Bấm “Dùng địa chỉ khác” để lấy mã mới.",

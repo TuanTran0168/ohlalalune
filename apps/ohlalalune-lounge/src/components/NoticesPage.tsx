@@ -8,6 +8,7 @@ import { formatDate, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
 
 import { MailboxForm } from "./MailboxForm";
+import { PushChoice } from "./PushChoice";
 
 const words = text.notices;
 
@@ -66,6 +67,7 @@ export function NoticesPage() {
           </ol>
         )}
       </section>
+      <PushChoice />
       <MailboxForm />
     </main>
   );
