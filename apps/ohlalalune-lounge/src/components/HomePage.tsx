@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { director, type ShowSummary, type ShowWish } from "@/api/director";
 import { OpenWindow } from "@/components/OpenWindow";
 import { PlacePoster } from "@/components/PlacePoster";
+import { useSeason } from "@/components/useSeason";
 import { WishButton } from "@/components/WishButton";
 import { countUnseen } from "@/live/noticeBoard";
 import { isOpen } from "@/live/otherRooms";
@@ -56,6 +57,7 @@ export function HomePage() {
     };
   }, [pageCount]);
 
+  const seasonKey = useSeason();
   const shows = calendar?.shows;
   const heldIds = new Set(tickets.map((show) => show.showId));
   const evenings = shows?.filter((show) => show.mode === "once" && !heldIds.has(show.showId)) ?? [];
@@ -68,7 +70,7 @@ export function HomePage() {
         <div className="windowTop">
           <div>
             <h1>{text.siteName}</h1>
-            <p>{text.tagline}</p>
+            <p>{seasonKey ? text.home.greetings[seasonKey] : text.tagline}</p>
           </div>
           <Link className="button" href="/notices">
             {text.notices.link(unseen)}
@@ -169,10 +171,11 @@ interface ShowCardProps {
 function ShowCard({ hasTicket = false, isWished = false, onWish, show }: ShowCardProps) {
   const wish = wishFor(show);
   const isEvening = show.mode === "once";
+  const seasonKey = useSeason(isEvening ? show.startsAtMilliseconds : undefined);
   const hiddenSongs = show.songTitles.length - SHOWN_SONGS;
   return (
     <article className="showCard">
-      <PlacePoster sceneryKey={show.sceneryKey} accentColor={show.accentColor} />
+      <PlacePoster sceneryKey={show.sceneryKey} accentColor={show.accentColor} seasonKey={seasonKey} />
       <div className="showDetails">
         <h3>{show.title}</h3>
         <p>

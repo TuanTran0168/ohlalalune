@@ -35,6 +35,7 @@ type UseCases struct {
 	Mailboxes     application.Mailboxes
 	Devices       application.Devices
 	Favourites    application.Favourites
+	Seasons       application.Seasons
 	Backstage     application.BackstageReader
 	Eligibility   guest.ChatEligibility
 	Clock         application.Clock
@@ -100,6 +101,7 @@ var routes = []route{
 	{http.MethodPost, "/api/v1/guest-sessions", groupEntrance, (*API).openGuestSession},
 	{http.MethodGet, "/api/v1/shows", groupRead, (*API).listShows},
 	{http.MethodGet, "/api/v1/shows/{showId}", groupRead, (*API).readShow},
+	{http.MethodGet, "/api/v1/seasons", groupRead, (*API).listSeasons},
 	{http.MethodGet, "/api/v1/shows/{showId}/stage", groupRead, (*API).readStage},
 	{http.MethodGet, "/api/v1/shows/{showId}/calendar.ics", groupRead, (*API).downloadCalendar},
 	{http.MethodPost, "/api/v1/shows/{showId}/admissions", groupEntrance, asGuest((*API).admitGuest)},
@@ -165,6 +167,8 @@ var routes = []route{
 	{http.MethodPost, "/api/v1/staff/failed-refunds/{orderId}/repayment", groupStaff, asStaff(staff.RepayTickets, (*API).repayTicket)},
 	{http.MethodGet, "/api/v1/staff/notice-switches", groupStaff, asStaff(staff.SwitchNotices, (*API).listNoticeSwitches)},
 	{http.MethodPut, "/api/v1/staff/notice-switches", groupStaff, asStaff(staff.SwitchNotices, (*API).putNoticeSwitch)},
+	{http.MethodGet, "/api/v1/staff/season-switches", groupStaff, asStaff(staff.DecorateHouse, (*API).listSeasonSwitches)},
+	{http.MethodPut, "/api/v1/staff/season-switches", groupStaff, asStaff(staff.DecorateHouse, (*API).putSeasonSwitch)},
 	{http.MethodGet, "/api/v1/staff/actions", groupStaff, asStaff(staff.ViewHouse, (*API).listActions)},
 	{http.MethodGet, "/api/v1/backstage", groupRead, (*API).readBackstage},
 }

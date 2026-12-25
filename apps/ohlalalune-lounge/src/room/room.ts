@@ -9,6 +9,7 @@ import { NowPlaying } from "@/playback/nowPlaying";
 import { FULL_VOLUMES, SoundDesk, type Volumes } from "@/playback/soundDesk";
 import { volumeBeforeSleep } from "@/playback/sleepTimer";
 import { isOutdoor } from "@/sceneries";
+import type { SeasonKey } from "@/seasons";
 import type { StagingMode } from "@/stagings";
 
 import type { Layout, Rectangle } from "./layout";
@@ -108,6 +109,7 @@ export class Room {
     canvas: HTMLCanvasElement,
     private readonly screen: HTMLElement,
     private readonly evening: Evening,
+    private readonly seasonAt: (atMilliseconds: number) => SeasonKey | null,
   ) {
     this.camera = new RoomCamera(canvas);
     this.stopListening = evening.listen({
@@ -289,7 +291,8 @@ export class Room {
     const { cue, content } = this.evening.store.read();
     if (!cue || !content) return;
     const scene = content.scenes[cue.sceneryKey];
-    if (scene && this.camera.moveTo({ sceneryKey: cue.sceneryKey, scene }) && this.view.read().phase === "inside") {
+    const seasonKey = this.seasonAt(this.evening.serverNow());
+    if (scene && this.camera.moveTo({ sceneryKey: cue.sceneryKey, scene, seasonKey }) && this.view.read().phase === "inside") {
       this.camera.close();
       this.desk?.setAmbience(scene.ambienceKey);
       this.desk?.enterRoom(isOutdoor(cue.sceneryKey));

@@ -10,6 +10,7 @@ import { nameOfScenery } from "@/sceneries";
 import { text } from "@/text/vi";
 
 import { SongProgress } from "./SongProgress";
+import { seasonCalendar } from "./useSeason";
 import { useStore } from "./useStore";
 
 interface Seen {
@@ -25,7 +26,7 @@ export function OpenWindow({ show }: { show: ShowSummary }) {
   useEffect(() => {
     if (!canvas.current) return;
     const stage = new OpenStage(() => director.readStage(showId));
-    const room = new RoomWindow(canvas.current, stage);
+    const room = new RoomWindow(canvas.current, stage, seasonCalendar.keyAt);
     setSeen({ stage, room });
     return () => {
       room.dispose();

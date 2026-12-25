@@ -127,6 +127,7 @@ class PretendedBoxOffice {
               "create_vouchers",
               "repay_tickets",
               "switch_notices",
+              "decorate_house",
             ];
       return method === "DELETE" ? null : { username: "lan", role: this.role, permissions };
     }

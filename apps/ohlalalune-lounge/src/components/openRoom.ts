@@ -4,6 +4,7 @@ import { text } from "@/text/vi";
 
 import { recallSleep } from "./rememberedSleep";
 import { recallVolumes } from "./rememberedVolumes";
+import { seasonCalendar } from "./useSeason";
 
 export interface StageElements {
   canvas: HTMLCanvasElement;
@@ -17,7 +18,8 @@ export function openRoom(
   evening: Evening,
   { mayHaveTwoRows = false } = {},
 ): { room: Room; close(): void } {
-  const room = new Room(canvas, screen, evening);
+  const room = new Room(canvas, screen, evening, seasonCalendar.keyAt);
+  const stopSeasons = seasonCalendar.follow();
   room.setVolumes(recallVolumes());
   room.sleepAt(recallSleep());
   const resize = () => {
@@ -34,6 +36,7 @@ export function openRoom(
     room,
     close() {
       observer.disconnect();
+      stopSeasons();
       room.dispose();
     },
   };

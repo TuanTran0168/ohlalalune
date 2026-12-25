@@ -17,6 +17,7 @@ import { NoticeSwitches } from "./NoticeSwitches";
 import { Recordings } from "./Recordings";
 import { NEW_ROOM, Rooms } from "./Rooms";
 import { ScheduleForm } from "./ScheduleForm";
+import { SeasonSwitches } from "./SeasonSwitches";
 import { SignIn } from "./SignIn";
 import { isSignedOut, useFresh } from "./useHouse";
 import { Vouchers } from "./Vouchers";
@@ -29,6 +30,7 @@ const NEEDED_PERMISSIONS: Partial<Record<TabKey, Permission>> = {
   composer: "schedule_shows",
   recordings: "manage_recordings",
   notices: "switch_notices",
+  seasons: "decorate_house",
 };
 /** Often enough to watch tickets being sold. */
 const SHOWS_EVERY = 2_000;
@@ -170,6 +172,7 @@ function OpenTab({
   if (tab === "recordings") return <Recordings desk={desk} onSignedOut={onSignedOut} />;
   if (tab === "vouchers") return <Vouchers may={may} onSignedOut={onSignedOut} />;
   if (tab === "notices") return <NoticeSwitches onSignedOut={onSignedOut} />;
+  if (tab === "seasons") return <SeasonSwitches onSignedOut={onSignedOut} />;
   if (tab === "actions") return <ActionLog onSignedOut={onSignedOut} />;
   return <Calendar may={may} onSignedOut={onSignedOut} />;
 }

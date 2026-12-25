@@ -26,7 +26,7 @@ export default typescript.config(
   ...typescript.configs.strict,
   reactHooks.configs.flat["recommended-latest"],
   {
-    files: ["src/{drawing,room,sceneries,stagings,performers}/**/*.ts"],
+    files: ["src/{drawing,room,sceneries,seasons,stagings,performers}/**/*.ts"],
     rules: {
       "no-restricted-properties": [
         "error",
@@ -44,12 +44,13 @@ export default typescript.config(
   },
   layer(
     "drawing",
-    ["room", "sceneries", "stagings", "performers", "playback", "live", "api", "components", "text"],
+    ["room", "sceneries", "seasons", "stagings", "performers", "playback", "live", "api", "components", "text"],
     "Drawing knows nothing about the lounge.",
   ),
   layer("sceneries", ["playback", "live", "api", "components"], "A scenery only draws."),
+  layer("seasons", ["playback", "live", "api", "components"], "A season only draws."),
   layer("performers", ["playback", "live", "api", "components"], "A performer only draws."),
-  layer("playback", ["components", "sceneries", "api"], "Playback does not depend on the page."),
-  layer("live", ["components", "room", "sceneries", "playback"], "The connection does not know how the room looks."),
+  layer("playback", ["components", "sceneries", "seasons", "api"], "Playback does not depend on the page."),
+  layer("live", ["components", "room", "sceneries", "seasons", "playback"], "The connection does not know how the room looks."),
   layer("room", ["components", "api"], "The room does not depend on the page."),
 );

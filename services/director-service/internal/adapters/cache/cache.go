@@ -11,6 +11,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/season"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
 )
@@ -136,6 +137,17 @@ func (sales *Sales) FindSale(ctx context.Context, showID string) (ticketing.Sale
 
 func (sales *Sales) ListSales(ctx context.Context) (map[string]ticketing.Sale, error) {
 	return sales.list.Get(ctx, "")
+}
+
+// Seasons holds the one answer that every page asks for.
+type Seasons struct{ switches *Loader[season.Switches] }
+
+func NewSeasons(source application.SeasonSwitchReader) Seasons {
+	return Seasons{NewLoader(func(ctx context.Context, _ string) (season.Switches, error) { return source.ReadSwitches(ctx) })}
+}
+
+func (seasons Seasons) ReadSwitches(ctx context.Context) (season.Switches, error) {
+	return seasons.switches.Get(ctx, "")
 }
 
 type Shows struct {

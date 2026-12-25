@@ -178,6 +178,7 @@ p {
 }
 
 .windowTop .button {
+  flex: none;
   background: #12060acc;
 }
 

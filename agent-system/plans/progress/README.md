@@ -23,7 +23,8 @@ always on top; the requirements and the system design say why.
 | [Notices on the phone](../architecture/notices-design.md): Web Push, and the lounge on the home screen | Done, [pull request 19](https://github.com/TuanTran0168/ohlalalune/pull/19). Never tried with a real phone or a real push service | `feat/repo/web-push` |
 | [Favourite songs](../architecture/favourite-songs-design.md): a heart in the room, where to hear a song again, news of evenings that have it | Done, [pull request 20](https://github.com/TuanTran0168/ohlalalune/pull/20) | `feat/repo/favourite-songs` |
 | The front page looks into the room that plays now, the calendar shows the inside of each place, and the name of the song stays in the room. Every card used to show the same closed door | Done, [pull request 21](https://github.com/TuanTran0168/ohlalalune/pull/21) | `feat/fe/open-window` |
-| Three more tunes of the house band (slow rock, bossa, swing), and three music rooms instead of one | In review | `feat/repo/more-music` |
+| Three more tunes of the house band (slow rock, bossa, swing), and three music rooms instead of one | Done, [pull request 22](https://github.com/TuanTran0168/ohlalalune/pull/22) | `feat/repo/more-music` |
+| [Seasons](../architecture/seasons-design.md): Christmas, Tết and mid-autumn in every scenery, a switch for each | In review | `feat/repo/seasons` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

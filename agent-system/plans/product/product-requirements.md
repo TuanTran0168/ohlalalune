@@ -130,7 +130,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | SCN-2 | Hai khung cảnh cho đêm diễn thử, bốn cho lúc mở công khai | P0/P1 | Mỗi cảnh chạy được với mọi kiểu sân khấu đang có |
 | SCN-3 | Biến tấu theo show: thời tiết, hoa, màu rèm, trang phục | P1 | Mọi khách trong cùng show thấy giống nhau |
 | SCN-4 | Bên ngoài, tấm vé và cách tắt đèn đổi theo khung cảnh | P1 | Có đủ ở mọi khung cảnh |
-| SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu |
+| SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu; tự vào mùa theo giờ Việt Nam, mỗi mùa có công tắc và xem trước được ở `/admin` |
 
 ### Cùng nhau
 

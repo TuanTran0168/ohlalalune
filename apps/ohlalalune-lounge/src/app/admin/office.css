@@ -227,14 +227,16 @@
   border-bottom: 1px solid var(--line);
 }
 
-.switches label {
+.switches label,
+.seasonSwitch {
   min-height: 44px;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.switches input {
+.switches input,
+.seasonSwitch input {
   flex: none;
   margin: 0;
   width: 22px;

@@ -27,6 +27,13 @@ export interface ShowSummary {
   ticketsRemaining?: number;
 }
 
+/** The lounge is decorated from the first moment until just before the last. */
+export interface Season {
+  seasonKey: "christmas" | "tet" | "mid_autumn";
+  startsAtMilliseconds: number;
+  endsAtMilliseconds: number;
+}
+
 export interface CalendarPage {
   serverTimeMilliseconds: number;
   shows: ShowSummary[];
@@ -213,6 +220,7 @@ export const director = {
     call<Guest>("POST", "/guest-sessions", { displayName, ...(invitationCode && { invitationCode }) }),
   listShows: (page = "") => call<CalendarPage>("GET", page ? `/shows?after=${encode(page)}` : "/shows"),
   listTickets: () => call<{ shows: ShowSummary[] }>("GET", "/tickets"),
+  listSeasons: () => call<{ serverTimeMilliseconds: number; seasons: Season[] }>("GET", "/seasons"),
   readStage: (showId: string) =>
     call<{ serverTimeMilliseconds: number; cue: StageCue; content: StageContent }>("GET", `/shows/${encode(showId)}/stage`),
   readShow: (showId: string) => call<ShowSummary>("GET", `/shows/${encode(showId)}`),
