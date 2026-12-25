@@ -7,6 +7,7 @@ import type { Evening, GestureKey } from "@/live/evening";
 import { Performer, type PerformerState } from "@/playback/performer";
 import { NowPlaying } from "@/playback/nowPlaying";
 import { FULL_VOLUMES, SoundDesk, type Volumes } from "@/playback/soundDesk";
+import { volumeBeforeSleep } from "@/playback/sleepTimer";
 import { isOutdoor } from "@/sceneries";
 import type { StagingMode } from "@/stagings";
 
@@ -27,6 +28,10 @@ export interface RoomView {
   isFollowingShow: boolean;
   isMuted: boolean;
   volumes: Volumes;
+  /** When the music goes out for a guest who wants to sleep, by the clock of this device. */
+  sleepsAtMilliseconds: number | null;
+  /** The music went out by itself, and stays out until the guest wants it back. */
+  isAsleep: boolean;
   isPhoneLit: boolean;
   isSwaying: boolean;
   isAskingForEncore: boolean;
@@ -78,6 +83,8 @@ export class Room {
     isFollowingShow: true,
     isMuted: false,
     volumes: FULL_VOLUMES,
+    sleepsAtMilliseconds: null,
+    isAsleep: false,
     isPhoneLit: false,
     isSwaying: false,
     isAskingForEncore: false,
@@ -194,7 +201,13 @@ export class Room {
   }
 
   toggleMute(): void {
-    this.view.change({ isMuted: !this.view.read().isMuted });
+    this.view.change({ isMuted: !this.view.read().isMuted, isAsleep: false });
+    this.applyVolumes();
+  }
+
+  /** The room goes on; only this guest hears it fade out. */
+  sleepAt(sleepsAtMilliseconds: number | null): void {
+    this.view.change({ sleepsAtMilliseconds });
     this.applyVolumes();
   }
 
@@ -227,7 +240,9 @@ export class Room {
   }
 
   private applyVolumes(): void {
-    const { isMuted, volumes } = this.view.read();
+    const { isMuted, sleepsAtMilliseconds, volumes: chosen } = this.view.read();
+    const left = volumeBeforeSleep(sleepsAtMilliseconds, Date.now());
+    const volumes = { music: chosen.music * left, room: chosen.room * left };
     this.desk?.setMuted(isMuted);
     this.desk?.setVolumes(volumes);
     this.performer?.setVolume(isMuted ? 0 : volumes.music);
@@ -252,11 +267,21 @@ export class Room {
   /** What has to happen whether or not anybody is looking. */
   private look(): void {
     this.follow();
+    this.fallAsleep();
     const { reportIntervalMilliseconds } = this.evening.store.read();
     const now = performance.now();
     if (!this.performer || now - this.reportedAt < reportIntervalMilliseconds) return;
     this.reportedAt = now;
     this.performer.report();
+  }
+
+  private fallAsleep(): void {
+    const { sleepsAtMilliseconds } = this.view.read();
+    if (sleepsAtMilliseconds === null) return;
+    const left = volumeBeforeSleep(sleepsAtMilliseconds, Date.now());
+    if (left === 1) return;
+    if (left === 0) this.view.change({ isMuted: true, isAsleep: true, sleepsAtMilliseconds: null });
+    this.applyVolumes();
   }
 
   /** Brings the room in line with the cue that is held. */

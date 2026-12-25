@@ -177,6 +177,29 @@ test("the screen stays on while there is something to hear", async ({ page }) =>
   await expect.poll(() => isAwake(page)).toBe(false);
 });
 
+test("the music goes out at the chosen time, and comes back when it is wanted", async ({ page }) => {
+  await page.clock.install();
+  await openEvening(page, { current: { ...during("house"), endsAtMilliseconds: Date.now() + 3_600_000 } });
+  await goIn(page);
+  await openSound(page);
+  await page.getByRole("button", { name: "30 phút" }).click();
+  await expect(page.getByText(/Nhạc tắt dần lúc \d\d:\d\d/)).toBeVisible();
+  await page.reload();
+  await goIn(page);
+  await openSound(page);
+  await expect(page.getByText(/Nhạc tắt dần lúc/), "a new visit keeps the hour").toBeVisible();
+  await page.getByRole("button", { name: "Bỏ hẹn giờ" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/sleep-${test.info().project.name}.png` });
+  await expect(page.getByRole("button", { name: "Tắt tiếng" })).toBeVisible();
+  await page.clock.fastForward(31 * 60_000);
+  await expect(page.getByText("Nhạc đã tắt theo giờ hẹn")).toBeVisible();
+  await expect.poll(() => loudness(page)).toBeLessThan(0.000_1);
+  await expect.poll(() => isAwake(page), { message: "the phone may sleep too" }).toBe(false);
+  await page.getByRole("button", { name: "Bật tiếng" }).click();
+  await expect.poll(() => loudness(page)).toBeGreaterThan(0.000_5);
+  await expect.poll(() => isAwake(page)).toBe(true);
+});
+
 test("the panel of the sound leaves the player free", async ({ page }) => {
   await openEvening(page, { current: during("youtube") });
   await goIn(page);

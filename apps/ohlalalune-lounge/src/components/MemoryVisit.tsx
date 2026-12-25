@@ -113,7 +113,7 @@ function Interior({ stay: { memory, room } }: { stay: Stay }) {
   const view = useStore(room.view);
   const { positionMilliseconds, pulse } = useStore(memory.store);
   const [isSoundOpen, setIsSoundOpen] = useState(false);
-  const [isAwake, setIsAwake] = useAwakeScreen(view.phase === "inside" && view.segment?.kind !== "finished");
+  const [isAwake, setIsAwake] = useAwakeScreen(view.phase === "inside" && view.segment?.kind !== "finished" && !view.isAsleep);
   if (view.phase !== "inside") return null;
   return (
     <>

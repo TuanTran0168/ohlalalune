@@ -118,6 +118,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | LIS-2 | Màn hình không tự tắt khi đang nghe | P1 | Có nút tắt tính năng này; đêm diễn kết thúc thì trả lại cho máy |
 | LIS-3 | Tên bài và nút của tai nghe, màn hình khóa, với nhạc của nhà | P1 | Bấm dừng thì phòng im, bấm phát thì nghe lại đúng lúc cả phòng đang nghe |
 | LIS-4 | Cuộc gọi hay ứng dụng khác chen vào thì không bị ép phát lại | P1 | Hiện nút **Quay lại đêm diễn** |
+| LIS-5 | Hẹn giờ tắt nhạc: 15, 30 hoặc 60 phút | P1 | Nhạc nhỏ dần trong 30 giây cuối rồi tắt, màn hình được phép tắt theo; sang phòng khác vẫn giữ giờ hẹn; bấm **Bật tiếng** thì nghe tiếp. Chỉ máy của khách đó im, đêm diễn không đổi |
 
 ### Khung cảnh
 

@@ -3,6 +3,7 @@ import type { Room } from "@/room/room";
 import { text } from "@/text/vi";
 
 import { rememberVolume } from "./rememberedVolumes";
+import { SleepChoice } from "./SleepChoice";
 import { useStore } from "./useStore";
 
 const PERCENT = 100;
@@ -44,6 +45,7 @@ export function SoundPanel({ isAwake, onAwake, room }: SoundPanelProps) {
           </div>
         );
       })}
+      <SleepChoice room={room} />
       <label className="choice">
         <input type="checkbox" checked={isAwake} onChange={(event) => onAwake(event.target.checked)} />
         {text.sound.keepAwake}
