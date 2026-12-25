@@ -234,8 +234,11 @@ test("a link from YouTube becomes a song", async ({ page }) => {
   await expect(page.getByText("Đây chưa phải link", { exact: false })).toBeVisible();
   await link.fill(YOUTUBE_LINK);
   await expect(page.locator(".videoTrial iframe")).toBeVisible();
-  await expect(page.getByLabel("Người trình bày")).toHaveValue("Kênh của nghệ sĩ");
+  await expect(page.getByLabel("Người trình bày")).toHaveValue("");
   await page.getByLabel("Tên bài").fill("Vì em tất cả");
+  await page.evaluate(() => (window as unknown as { player: { press(isPlaying: boolean): void } }).player.press(true));
+  await expect(page.getByLabel("Người trình bày")).toHaveValue("Kênh của nghệ sĩ");
+  await expect(page.getByLabel("Tên bài")).toHaveValue("Vì em tất cả");
   await page.getByRole("button", { name: "Thêm video, 3:46" }).click();
   await expect(link).toHaveValue("");
   // YouTube forbids drawing into its picture.

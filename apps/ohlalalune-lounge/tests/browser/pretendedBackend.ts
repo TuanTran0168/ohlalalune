@@ -311,7 +311,8 @@ export function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlock
       return 226.1;
     }
     getVideoData() {
-      return { title: "Bài trên kênh chính thức", author: "Kênh của nghệ sĩ" };
+      // As the real one: whose channel it is comes with the first second of the video.
+      return { title: "Bài trên kênh chính thức", author: this.isPlaying ? "Kênh của nghệ sĩ" : "" };
     }
     mute(): void {
       this.calls.push("mute");

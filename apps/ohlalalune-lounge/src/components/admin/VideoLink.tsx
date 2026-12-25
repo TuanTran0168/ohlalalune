@@ -61,8 +61,7 @@ function VideoTrial({ onPick, videoId }: { videoId: string; onPick(song: ChosenS
   useEffect(() => {
     if (!holder.current) return;
     const preview = new VideoPreview(holder.current, videoId, {
-      // What somebody typed stays: the player tells the same again while it plays.
-      onFacts: (told) => setFacts((known) => known ?? shortened(told)),
+      onFacts: (told) => setFacts((known) => completed(known, shortened(told))),
       onRefused: () => setIsRefused(true),
     });
     return () => preview.dispose();
@@ -90,6 +89,7 @@ function VideoTrial({ onPick, videoId }: { videoId: string; onPick(song: ChosenS
               {words.artist}
               <input
                 maxLength={LONGEST_NAME}
+                placeholder={words.artistHint}
                 value={facts.channel}
                 onChange={(event) => setFacts({ ...facts, channel: event.target.value })}
               />
@@ -108,6 +108,10 @@ function VideoTrial({ onPick, videoId }: { videoId: string; onPick(song: ChosenS
     </>
   );
 }
+
+/** The player tells whose channel it is only when the video plays. What somebody typed stays. */
+const completed = (known: VideoFacts | null, told: VideoFacts): VideoFacts =>
+  known ? { ...known, title: known.title || told.title, channel: known.channel || told.channel } : told;
 
 const shortened = (facts: VideoFacts): VideoFacts => ({
   ...facts,
