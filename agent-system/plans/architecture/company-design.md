@@ -97,7 +97,7 @@ Test giữ các điều đó: mỗi tính cách có ít nhất ba câu cho mỗi
 
 ## 6. Đối đáp với nhau
 
-Khi phòng im lâu, thay vì một câu lẻ, đôi khi hai khách giả lập nói qua nói lại hai tới bốn câu và gọi tên nhau.
+Khi phòng im lâu, thay vì một câu lẻ, thường là hai khách giả lập nói qua nói lại hai tới bốn câu và gọi tên nhau.
 
 ```mermaid
 stateDiagram-v2

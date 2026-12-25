@@ -3,7 +3,7 @@ package company
 import "time"
 
 const (
-	exchanging = 0.45 // a long silence is broken by two guests instead of one
+	exchanging = 0.7 // a long silence is broken by two guests instead of one
 
 	// A turn leaves enough time to read the one before.
 	shortestTurn = 4 * time.Second
