@@ -174,6 +174,15 @@ for (const [width, height] of [
   });
 }
 
+test("a video that loads slowly is not called blocked", async ({ page }) => {
+  await openEvening(page, { current: song("youtube", "big_screen"), isVideoSlow: true });
+  await goIn(page);
+  await expect(page.locator(".screen iframe")).toBeVisible();
+  // Longer than the lounge waits before it asks the guest for a press.
+  await page.waitForTimeout(7_000);
+  await expect(page.getByText(/Bấm nút phát/)).toBeHidden();
+});
+
 test("the next segment comes in time without a connection", async ({ page }) => {
   const next = { ...song("house", "singer_solo", -4_000) };
   const backend = await openEvening(page, { next });
