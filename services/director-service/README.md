@@ -21,7 +21,7 @@ sequenceDiagram
 ```
 
 - **One conductor per show.** All instances run; a lease in PostgreSQL says which one
-  conducts. It is renewed every 3 seconds and ends after 10, so another takes over by itself.
+  conducts. Every 2 seconds one statement renews all of them; they end after 10, so another takes over by itself.
 - **The highest revision wins.** Two people changing a show at once cannot overwrite each other.
 - **A crowd asks once.** What every guest asks at the door is cached for a second, so
   thousands of guests share one trip to the database.

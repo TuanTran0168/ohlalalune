@@ -123,6 +123,9 @@ reasons (Vietnamese).
 | A skipped song reaching everybody, p99 | 2 s | 106 ms |
 | All 5,000 back after losing the network | 30 s | 1.6 s; 5.8 s in the run before |
 
+The same crowd in ten rooms at once, 500 of them changing rooms every few seconds, meets the same
+goals in the slowest room ([report](tools/load-test/parallel-rooms-report.md)).
+
 ## Run it
 
 You need Docker. The first start compiles everything and takes a few minutes.

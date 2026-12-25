@@ -15,7 +15,8 @@ always on top; the requirements and the system design say why.
 | [Running for free](../architecture/free-deployment.md): research and decision | Done | `feat/repo/recordings` |
 | [Production on one machine](../../../infra/production/README.md) | Done, [pull request 5](https://github.com/TuanTran0168/ohlalalune/pull/5). Tried on a local machine, not on a rented one | `feat/repo/production` |
 | [Music rooms around the clock](../architecture/music-rooms-design.md): arranged by the Director, changed while guests listen | Done, [pull request 11](https://github.com/TuanTran0168/ohlalalune/pull/11) | `feat/repo/music-rooms` |
-| [Tickets paid by card](../architecture/payments-design.md), test mode: gateway behind the wallet, reconciliation, refunds by hand | In review. Never tried with Stripe itself: that needs a key | `feat/repo/card-payments` |
+| [Tickets paid by card](../architecture/payments-design.md), test mode: gateway behind the wallet, reconciliation, refunds by hand | Done, [pull request 13](https://github.com/TuanTran0168/ohlalalune/pull/13). Never tried with Stripe itself: that needs a key | `feat/repo/card-payments` |
+| [Many rooms at once](../architecture/parallel-rooms-design.md): walk from room to room, a calendar without end, one round of leases, load test with ten rooms | In review | `feat/repo/parallel-rooms` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 
