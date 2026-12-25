@@ -64,6 +64,15 @@ export function HomePage() {
               ))}
             </section>
           )}
+          {/* What can be heard now comes before what is still to come. */}
+          {openRooms.length > 0 && (
+            <section>
+              <h2>{text.home.alwaysOpen}</h2>
+              {openRooms.map((show) => (
+                <ShowCard key={show.showId} show={show} />
+              ))}
+            </section>
+          )}
           <section>
             <h2>{text.home.upcoming}</h2>
             {evenings.length === 0 && <p>{text.home.empty}</p>}
@@ -76,14 +85,6 @@ export function HomePage() {
               </button>
             )}
           </section>
-          {openRooms.length > 0 && (
-            <section>
-              <h2>{text.home.alwaysOpen}</h2>
-              {openRooms.map((show) => (
-                <ShowCard key={show.showId} show={show} />
-              ))}
-            </section>
-          )}
         </>
       )}
       <footer className="pageFooter">
