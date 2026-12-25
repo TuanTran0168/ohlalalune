@@ -32,7 +32,16 @@ export function StubCollection() {
         </p>
       </header>
       {isUnavailable && <p role="alert">{text.stub.unavailable}</p>}
-      {stubs?.length === 0 && <p>{text.stub.none}</p>}
+      {stubs?.length === 0 && (
+        <section>
+          <p>{text.stub.none}</p>
+          <div className="choices">
+            <Link className="button primary" href="/">
+              {text.stub.goListen}
+            </Link>
+          </div>
+        </section>
+      )}
       <div className="stubs">
         {stubs?.map((stub) => (
           <StubPaper key={stub.showId} stub={stub} />

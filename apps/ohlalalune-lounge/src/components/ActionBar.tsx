@@ -47,19 +47,23 @@ export function ActionBar(props: ActionBarProps) {
   return (
     <div className="actions">
       <div className="actionRow">
-        {gesturesDuring(props).map((key) => (
-          <Action key={key} icon={key} label={text.gestures[key]} isPressed={pressed[key]} onPress={() => onGesture(key)} />
-        ))}
-        <Action icon="sip" label={text.room.sip} onPress={onSip} />
-        {panels.map((name) => (
-          <Action
-            key={name}
-            icon={name}
-            label={text.room.panels[name]}
-            isPressed={openPanel === name}
-            onPress={() => onPanel(name)}
-          />
-        ))}
+        <div className="actionGroup">
+          {gesturesDuring(props).map((key) => (
+            <Action key={key} icon={key} label={text.gestures[key]} isPressed={pressed[key]} onPress={() => onGesture(key)} />
+          ))}
+          <Action icon="sip" label={text.room.sip} onPress={onSip} />
+        </div>
+        <div className="actionGroup">
+          {panels.map((name) => (
+            <Action
+              key={name}
+              icon={name}
+              label={text.room.panels[name]}
+              isPressed={openPanel === name}
+              onPress={() => onPanel(name)}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -52,8 +52,8 @@ export class RoomCamera {
     return this.painter.layout;
   }
 
-  resize(width: number, height: number): void {
-    this.painter.resize(width, height);
+  resize(width: number, height: number, mayHaveTwoRows = false): void {
+    this.painter.resize(width, height, mayHaveTwoRows);
   }
 
   /** Returns true when the guest arrives somewhere else. */
