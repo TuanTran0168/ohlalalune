@@ -5,7 +5,8 @@ import type { StyleKey } from "./styles";
 export type ArrangementKey = Extract<Performance["source"], { kind: "synthesized" }>["arrangementKey"];
 
 export interface Note {
-  midi: number;
+  /** Nothing while the singer takes a breath. */
+  midi: number | null;
   beats: number;
 }
 
@@ -44,8 +45,12 @@ const NOTES_PER_OCTAVE = 12;
 /** Close to a triplet, and still exact in binary, so that a round ends on the beat. */
 export const LONG_SWING_NOTE = 0.625;
 
-/** Reads "G#4:1.5": the note, its octave and how many beats it lasts. */
+const REST = /^-:([\d.]+)$/;
+
+/** Reads "G#4:1.5": the note, its octave and how many beats it lasts. "-:2" is two beats of silence. */
 export function readNote(token: string): Note {
+  const rest = REST.exec(token);
+  if (rest) return { midi: null, beats: Number(rest[1]) };
   const match = /^([A-G])(#?)(\d):([\d.]+)$/.exec(token);
   const step = NOTE_STEPS[match?.[1] ?? ""];
   if (!match || step === undefined) throw new Error(`not a note: ${token}`);
@@ -65,7 +70,10 @@ export function swing(melody: readonly Note[]): Note[] {
 
 const readChords = (text: string) => text.split(" ") as (keyof typeof CHORDS)[];
 
-/** Tunes written for this project, so nobody else holds rights to them. */
+/**
+ * The first six were written for this project. The others are older than any
+ * copyright, and their accompaniment was written here: agent-system/plans/product/music-rights.md.
+ */
 export const ARRANGEMENTS: Record<ArrangementKey, Arrangement> = {
   moon_bolero: {
     style: "bolero",
@@ -121,6 +129,51 @@ export const ARRANGEMENTS: Record<ArrangementKey, Arrangement> = {
       readMelody(
         "A4:.5 C5:.5 E5:1 D5:.5 C5:.5 A4:1 F#4:.5 A4:.5 C5:1 A4:2 G4:.5 A4:.5 C5:1 E5:.5 G5:.5 E5:1 D5:1 B4:1 G#4:2 A4:.5 C5:.5 E5:1 A5:.5 G5:.5 E5:1 F#5:1 D5:.5 C5:.5 A4:2 B4:.5 D5:.5 F5:1 D5:.5 B4:.5 A4:1 G#4:1 B4:1 E4:2 F4:.5 A4:.5 D5:1 C5:.5 A4:.5 F4:1 B4:1 D5:.5 F5:.5 D5:2 E5:.5 D5:.5 C5:1 B4:.5 C5:.5 G4:1 A4:1 C5:.5 E5:.5 C5:2 D5:.5 F5:.5 D5:1 B4:.5 A4:.5 F4:1 E4:.5 G#4:.5 B4:1 D5:1 B4:1 C5:.5 B4:.5 A4:1 E4:.5 G4:.5 A4:1 A4:4",
       ),
+    ),
+  },
+  greensleeves: {
+    style: "waltz",
+    beatsPerBar: 3,
+    loudness: 0.9,
+    chords: readChords("Am Am C G Em F Am E7 E7 Am C G Em Am E7 Am Am C C G Em F Am E7 E7 C C G Em Am E7 Am Am"),
+    melody: readMelody(
+      "-:2 A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:2 A4:1 A4:1.5 G#4:.5 A4:1 B4:2 G#4:1 E4:2 A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:1.5 B4:.5 A4:1 G#4:1.5 F#4:.5 G#4:1 A4:3 A4:2 -:1 G5:3 G5:1.5 F#5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:2 A4:1 A4:1.5 G#4:.5 A4:1 B4:2 G#4:1 E4:3 G5:3 G5:1.5 F#5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:1.5 B4:.5 A4:1 G#4:1.5 F#4:.5 G#4:1 A4:3 A4:2 -:1",
+    ),
+  },
+  auld_lang_syne: {
+    style: "ballad",
+    beatsPerBar: 4,
+    loudness: 0.8,
+    chords: readChords("G G D7 G C G D7 Em G G D7 G C G D7 C G"),
+    melody: readMelody(
+      "-:3 D4:1 G4:1.5 G4:.5 G4:1 B4:1 A4:1.5 G4:.5 A4:1 B4:1 G4:1.5 G4:.5 B4:1 D5:1 E5:3 E5:1 D5:1.5 B4:.5 B4:1 G4:1 A4:1.5 G4:.5 A4:1 B4:1 G4:1.5 E4:.5 E4:1 D4:1 G4:3 E5:1 D5:1.5 B4:.5 B4:1 G4:1 A4:1.5 G4:.5 A4:1 E5:1 D5:1.5 B4:.5 B4:1 D5:1 E5:3 E5:1 D5:1.5 B4:.5 B4:1 G4:1 A4:1.5 G4:.5 A4:1 B4:1 G4:1.5 E4:.5 E4:1 D4:1 G4:3 -:1",
+    ),
+  },
+  amazing_grace: {
+    style: "waltz",
+    beatsPerBar: 3,
+    loudness: 0.85,
+    chords: readChords("G G Em C G G D G G G C G Em D7 G G"),
+    melody: readMelody(
+      "-:2 D4:1 G4:2 B4:.5 G4:.5 B4:2 A4:1 G4:2 E4:1 D4:2 D4:1 G4:2 B4:.5 G4:.5 B4:2 A4:1 D5:2 B4:1 D5:1.5 B4:.5 D5:.5 B4:.5 G4:2 D4:1 E4:1.5 G4:.5 G4:.5 E4:.5 D4:2 D4:1 G4:2 B4:.5 G4:.5 B4:2 A4:1 G4:3 G4:2 -:1",
+    ),
+  },
+  aura_lea: {
+    style: "slow_rock",
+    beatsPerBar: 4,
+    loudness: 0.85,
+    chords: readChords("G A7 D7 G G A7 D7 G G B7 Em G G A7 D7 G"),
+    melody: readMelody(
+      "D4:1 G4:1 F#4:1 G4:1 A4:1 E4:1 A4:2 G4:1 F#4:1 E4:1 F#4:1 G4:3 -:1 D4:1 G4:1 F#4:1 G4:1 A4:1 E4:1 A4:2 G4:1 F#4:1 E4:1 F#4:1 G4:3 -:1 B4:1 B4:1 B4:2 B4:1 B4:1 B4:2 B4:1 A4:1 G4:1 A4:1 B4:3 -:1 B4:1 B4:1 C5:1 B4:1 A4:1 E4:1 A4:2 G4:1 F#4:1 E4:1 F#4:1 G4:3 -:1",
+    ),
+  },
+  saints_march: {
+    style: "swing",
+    beatsPerBar: 4,
+    loudness: 0.95,
+    chords: readChords("G G G G G G Em7 D7 D7 G G7 C C G Am7 G"),
+    melody: readMelody(
+      "-:1 G4:1 B4:1 C5:1 D5:4 -:1 G4:1 B4:1 C5:1 D5:4 -:1 G4:1 B4:1 C5:1 D5:2 B4:2 G4:2 B4:2 A4:3 -:1 -:1 B4:1 B4:1 A4:1 G4:3 G4:1 B4:2 D5:1 D5:1 C5:4 -:2 B4:1 C5:1 D5:2 B4:2 G4:2 A4:2 G4:3 -:1",
     ),
   },
 };

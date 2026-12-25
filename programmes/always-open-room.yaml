@@ -1,5 +1,6 @@
-# The room that never closes: it plays the house band and changes scenery every
-# time the programme starts again.
+# The room that never closes: tunes of the house and very old ones from England,
+# Scotland and America take turns. The scenery changes every time the programme
+# starts again. Why the old tunes are free: agent-system/plans/product/music-rights.md
 title: Phòng trà mở suốt đêm
 mode: loop
 sceneries: [velvet_room, moonlit_wharf, pine_hill, rainy_rooftop, lantern_porch, jazz_cellar]
@@ -14,6 +15,30 @@ songs:
     beatsPerMinute: 90
     mood: dreamy
     source: { kind: synthesized, arrangement: moon_bolero }
+  - key: greensleeves
+    title: Greensleeves
+    artist: Dân ca Anh, ban nhạc nhà chơi
+    duration: 1m40s
+    beatsPerMinute: 126
+    mood: melancholy
+    rightsNote: Traditional, registered in London in 1580
+    source: { kind: synthesized, arrangement: greensleeves }
+  - key: porch_bossa
+    title: Điệu bossa dưới hiên
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 124
+    mood: warm
+    source: { kind: synthesized, arrangement: porch_bossa }
+  - key: aura_lea
+    title: Aura Lea
+    artist: George R. Poulton, ban nhạc nhà chơi
+    singer: man
+    duration: 1m48s
+    beatsPerMinute: 80
+    mood: warm
+    rightsNote: George R. Poulton, printed in 1861
+    source: { kind: synthesized, arrangement: aura_lea }
   - key: rain_waltz
     title: Điệu valse ngày mưa
     artist: Ban nhạc nhà
@@ -22,13 +47,15 @@ songs:
     beatsPerMinute: 96
     mood: melancholy
     source: { kind: synthesized, arrangement: rain_waltz }
-  - key: porch_bossa
-    title: Điệu bossa dưới hiên
-    artist: Ban nhạc nhà
-    duration: 1m30s
-    beatsPerMinute: 124
-    mood: warm
-    source: { kind: synthesized, arrangement: porch_bossa }
+  - key: saints_march
+    title: When the Saints Go Marching In
+    artist: Dân ca Mỹ, ban nhạc nhà chơi
+    singer: man
+    duration: 1m48s
+    beatsPerMinute: 160
+    mood: lively
+    rightsNote: Traditional spiritual, recorded in 1923
+    source: { kind: synthesized, arrangement: saints_march }
   - key: late_ballad
     title: Khúc ballad khuya
     artist: Ban nhạc nhà
@@ -36,6 +63,15 @@ songs:
     beatsPerMinute: 68
     mood: warm
     source: { kind: synthesized, arrangement: late_ballad }
+  - key: auld_lang_syne
+    title: Auld Lang Syne
+    artist: Dân ca Scotland, ban nhạc nhà chơi
+    singer: man
+    duration: 1m35s
+    beatsPerMinute: 96
+    mood: warm
+    rightsNote: Traditional, this melody printed in 1799
+    source: { kind: synthesized, arrangement: auld_lang_syne }
   - key: cellar_swing
     title: Điệu swing dưới hầm
     artist: Ban nhạc nhà
@@ -44,6 +80,14 @@ songs:
     beatsPerMinute: 132
     mood: lively
     source: { kind: synthesized, arrangement: cellar_swing }
+  - key: amazing_grace
+    title: Amazing Grace
+    artist: Thánh ca Mỹ, ban nhạc nhà chơi
+    duration: 2m
+    beatsPerMinute: 81
+    mood: dreamy
+    rightsNote: Traditional, melody New Britain, printed in 1829
+    source: { kind: synthesized, arrangement: amazing_grace }
   - key: pine_slow_rock
     title: Khúc slow rock đồi thông
     artist: Ban nhạc nhà
@@ -56,13 +100,23 @@ runningOrder:
   - { kind: walk_on }
   - { kind: song, song: moon_bolero }
   - { kind: interlude }
-  - { kind: song, song: rain_waltz }
+  - { kind: song, song: greensleeves }
   - { kind: interlude }
   - { kind: song, song: porch_bossa }
   - { kind: interlude }
+  - { kind: song, song: aura_lea }
+  - { kind: interlude }
+  - { kind: song, song: rain_waltz }
+  - { kind: interlude }
+  - { kind: song, song: saints_march }
+  - { kind: interlude }
   - { kind: song, song: late_ballad }
   - { kind: interlude }
+  - { kind: song, song: auld_lang_syne }
+  - { kind: interlude }
   - { kind: song, song: cellar_swing }
+  - { kind: interlude }
+  - { kind: song, song: amazing_grace }
   - { kind: interlude }
   - { kind: song, song: pine_slow_rock }
   - { kind: finale }

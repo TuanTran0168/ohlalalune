@@ -13,6 +13,15 @@ songs:
     beatsPerMinute: 66
     mood: melancholy
     source: { kind: synthesized, arrangement: pine_slow_rock }
+  - key: aura_lea
+    title: Aura Lea
+    artist: George R. Poulton, ban nhạc nhà chơi
+    singer: man
+    duration: 1m48s
+    beatsPerMinute: 80
+    mood: warm
+    rightsNote: George R. Poulton, printed in 1861
+    source: { kind: synthesized, arrangement: aura_lea }
   - key: moon_bolero
     title: Điệu bolero dưới trăng
     artist: Ban nhạc nhà
@@ -21,6 +30,14 @@ songs:
     beatsPerMinute: 90
     mood: dreamy
     source: { kind: synthesized, arrangement: moon_bolero }
+  - key: greensleeves
+    title: Greensleeves
+    artist: Dân ca Anh, ban nhạc nhà chơi
+    duration: 1m40s
+    beatsPerMinute: 126
+    mood: melancholy
+    rightsNote: Traditional, registered in London in 1580
+    source: { kind: synthesized, arrangement: greensleeves }
   - key: rain_waltz
     title: Điệu valse ngày mưa
     artist: Ban nhạc nhà
@@ -28,6 +45,14 @@ songs:
     beatsPerMinute: 96
     mood: melancholy
     source: { kind: synthesized, arrangement: rain_waltz }
+  - key: amazing_grace
+    title: Amazing Grace
+    artist: Thánh ca Mỹ, ban nhạc nhà chơi
+    duration: 2m
+    beatsPerMinute: 81
+    mood: dreamy
+    rightsNote: Traditional, melody New Britain, printed in 1829
+    source: { kind: synthesized, arrangement: amazing_grace }
   - key: late_ballad
     title: Khúc ballad khuya
     artist: Ban nhạc nhà
@@ -35,14 +60,31 @@ songs:
     beatsPerMinute: 68
     mood: warm
     source: { kind: synthesized, arrangement: late_ballad }
+  - key: auld_lang_syne
+    title: Auld Lang Syne
+    artist: Dân ca Scotland, ban nhạc nhà chơi
+    singer: man
+    duration: 1m35s
+    beatsPerMinute: 96
+    mood: warm
+    rightsNote: Traditional, this melody printed in 1799
+    source: { kind: synthesized, arrangement: auld_lang_syne }
 
 runningOrder:
   - { kind: walk_on }
   - { kind: song, song: pine_slow_rock }
   - { kind: interlude }
+  - { kind: song, song: aura_lea }
+  - { kind: interlude }
   - { kind: song, song: moon_bolero }
+  - { kind: interlude }
+  - { kind: song, song: greensleeves }
   - { kind: interlude }
   - { kind: song, song: rain_waltz }
   - { kind: interlude }
+  - { kind: song, song: amazing_grace }
+  - { kind: interlude }
   - { kind: song, song: late_ballad }
+  - { kind: interlude }
+  - { kind: song, song: auld_lang_syne }
   - { kind: finale }

@@ -76,8 +76,12 @@ type fromHouseBand struct{}
 func (fromHouseBand) key(song DraftSong) string { return song.ArrangementKey }
 
 func (fromHouseBand) perform(song DraftSong, _ map[string]recording.Recording) (show.Performance, error) {
+	tune, isKnown := show.FindHouseTune(song.ArrangementKey)
+	if !isKnown {
+		return show.Performance{}, fmt.Errorf("the band does not know %q", song.ArrangementKey)
+	}
 	return show.Performance{
-		Title: song.Title, Artist: song.Artist, Singer: song.Singer, Duration: houseSongLength, BeatsPerMinute: houseTempos[song.ArrangementKey],
+		Title: song.Title, Artist: song.Artist, Singer: song.Singer, Duration: houseSongLength, BeatsPerMinute: tune.BeatsPerMinute,
 		Source: show.Source{Kind: show.SourceSynthesized, ArrangementKey: song.ArrangementKey},
 	}, nil
 }

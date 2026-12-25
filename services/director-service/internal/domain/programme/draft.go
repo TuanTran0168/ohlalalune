@@ -50,12 +50,6 @@ const (
 	publishedAddress = "/media/"
 )
 
-// houseTempos are beats per minute.
-var houseTempos = map[string]int{
-	"rain_waltz": 96, "moon_bolero": 90, "late_ballad": 68,
-	"pine_slow_rock": 66, "porch_bossa": 124, "cellar_swing": 132,
-}
-
 // ErrInvalidDraft wraps everything that is wrong with what a person planned.
 var ErrInvalidDraft = errors.New("this cannot be performed")
 
