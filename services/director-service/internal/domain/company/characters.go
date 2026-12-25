@@ -22,6 +22,8 @@ var Voices = []Voice{
 type Cast struct {
 	Voices []Voice // by guest
 	Lines  map[Voice]map[Topic]int
+	// Exchanges are what two guests can talk about with each other.
+	Exchanges []Exchange
 }
 
 // character is how a guest with a certain voice behaves. Chances go from 0 to 1.

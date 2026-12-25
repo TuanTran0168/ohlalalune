@@ -72,6 +72,8 @@ const (
 
 	// TopicSignature is the one line that only this guest says.
 	TopicSignature Topic = "signature"
+	// TopicExchange is a turn of two guests who talk with each other.
+	TopicExchange Topic = "exchange"
 )
 
 // Topics are those that every voice has lines about.
@@ -89,7 +91,9 @@ type Act struct {
 	Gesture Gesture
 	Times   int // how often a gesture is repeated
 	Topic   Topic
-	Line    int // which of the lines that the voice of the guest has about the topic
+	Line    int // which of the lines that the voice of the guest has about the topic, or which exchange
+	Turn    int // how far the exchange is
+	Partner int // the other guest of the exchange
 }
 
 const (
@@ -119,14 +123,18 @@ const (
 // Party is the company in one room. It is told what happens and answers with
 // what the simulated guests do. It is used by one goroutine.
 type Party struct {
-	random  *rand.Rand
-	voices  []Voice
-	lines   map[Voice]map[Topic]*deck
-	signed  map[int]bool // who has said the signature to those who listen now
-	guests  []int
-	people  int
-	isSong  bool
-	lastSay int // the guest who talked last
+	random *rand.Rand
+	voices []Voice
+	lines  map[Voice]map[Topic]*deck
+	signed map[int]bool // who has said the signature to those who listen now
+	guests []int
+	people int
+
+	exchanges []Exchange
+	told      map[int]bool // the exchanges that those who listen now have heard
+	talk      *talk        // nil unless two guests talk with each other
+	isSong    bool
+	lastSay   int // the guest who talked last
 
 	quietUntil  time.Time
 	answerAfter time.Time
@@ -144,6 +152,7 @@ func NewParty(seed uint64, cast Cast) *Party {
 	return &Party{
 		random: rand.New(rand.NewPCG(seed, partyStream)),
 		voices: cast.Voices, lines: lines, signed: map[int]bool{}, lastSay: -1,
+		exchanges: cast.Exchanges, told: map[int]bool{},
 	}
 }
 
@@ -166,6 +175,9 @@ func (party *Party) Leaves(guest int) {
 		}
 	}
 	party.guests = kept
+	if party.talk != nil && party.talk.includes(guest) {
+		party.talk = nil
+	}
 }
 
 // PeopleAre is told how many real people are in the room, as often as it is known.
@@ -178,6 +190,7 @@ func (party *Party) PeopleAre(people int, now time.Time) []Act {
 	}
 	if wasAlone {
 		clear(party.signed)
+		clear(party.told)
 		party.smallTalkAt = now.Add(party.between(shortestSilence, longestSilence))
 	}
 	return party.remark(TopicWelcome, now, 3*time.Second, 6*time.Second)
@@ -243,8 +256,10 @@ var answers = map[Meaning]Topic{
 }
 
 // PersonSays lets one guest answer. What needs no answer gets one when somebody
-// is alone; several people talk with each other.
+// is alone; several people talk with each other. Whatever two simulated guests
+// were talking about ends here.
 func (party *Party) PersonSays(meaning Meaning, now time.Time) []Act {
+	party.talk = nil
 	party.beQuiet(now)
 	topic := answers[meaning]
 	if topic == TopicSongName && !party.isSong {
@@ -261,10 +276,19 @@ func (party *Party) PersonSays(meaning Meaning, now time.Time) []Act {
 	return party.say(topic, now, 2*time.Second, 5*time.Second)
 }
 
-// Idle is asked every now and then and breaks a long silence.
+// Idle is asked about every second. It breaks a long silence and goes on with
+// what two guests are talking about.
 func (party *Party) Idle(now time.Time) []Act {
-	if now.Before(party.smallTalkAt) {
+	if party.talk != nil {
+		return party.nextTurn(now)
+	}
+	if now.Before(party.smallTalkAt) || now.Before(party.quietUntil) {
 		return nil
+	}
+	if party.people > 0 && party.happens(exchanging) {
+		if acts := party.startTalk(now); len(acts) > 0 {
+			return acts
+		}
 	}
 	return party.remark(TopicSmallTalk, now, 0, 2*time.Second)
 }

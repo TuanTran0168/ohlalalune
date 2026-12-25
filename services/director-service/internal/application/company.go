@@ -59,7 +59,7 @@ type Script interface {
 	Name(guest int) string
 	Cast() company.Cast
 	// Line is empty when it needs a title and there is none.
-	Line(guest int, topic company.Topic, line int, songTitle string) string
+	Line(act company.Act, songTitle string) string
 	Understand(text string) company.Meaning
 }
 
@@ -258,7 +258,7 @@ func (room *hostedRoom) perform(ctx context.Context, acts []company.Act) {
 		}
 		if act.Topic == "" {
 			room.everybody.Go(func() { gesture(ctx, visit, act) })
-		} else if text := room.host.Script.Line(act.Guest, act.Topic, act.Line, room.songTitle); text != "" {
+		} else if text := room.host.Script.Line(act, room.songTitle); text != "" {
 			room.everybody.Go(func() { say(ctx, visit, act.After, text) })
 		}
 	}

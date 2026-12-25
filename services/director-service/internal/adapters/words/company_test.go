@@ -43,12 +43,12 @@ func TestEveryVoiceHasLinesOfItsOwnAboutEveryTopic(t *testing.T) {
 				t.Errorf("the %s voice has only %d lines about %s", voice, count, topic)
 			}
 			for line := range cast.Lines[voice][topic] {
-				check(Company{}.Line(speaker, topic, line, "Mưa đêm"))
+				check(Company{}.Line(company.Act{Guest: speaker, Topic: topic, Line: line}, "Mưa đêm"))
 			}
 		}
 	}
 	for number := range company.MaximumSeats {
-		check(Company{}.Line(number, company.TopicSignature, 0, ""))
+		check(Company{}.Line(company.Act{Guest: number, Topic: company.TopicSignature}, ""))
 	}
 }
 
@@ -56,7 +56,7 @@ func TestATitleNobodyKnowsIsNotTold(t *testing.T) {
 	cast := Company{}.Cast()
 	for speaker := range company.Voices {
 		for line := range cast.Lines[cast.Voices[speaker]][company.TopicSongName] {
-			if text := (Company{}).Line(speaker, company.TopicSongName, line, ""); text != "" {
+			if text := (Company{}).Line(company.Act{Guest: speaker, Topic: company.TopicSongName, Line: line}, ""); text != "" {
 				t.Errorf("a title nobody knows: %q", text)
 			}
 		}
@@ -95,5 +95,48 @@ func TestWhatPeopleSayIsUnderstood(t *testing.T) {
 		if got := (Company{}).Understand(text); got != meaning {
 			t.Errorf("%q means %s, not %s", text, meaning, got)
 		}
+	}
+}
+
+func TestAnyTwoVoicesHaveSomethingToTalkAbout(t *testing.T) {
+	cast := Company{}.Cast()
+	canTalk, smallestRoom := map[[2]company.Voice]bool{}, 0
+	for number, exchange := range cast.Exchanges {
+		if len(exchange) < 2 || len(exchange) > 4 {
+			t.Errorf("exchange %d has %d turns", number, len(exchange))
+			continue
+		}
+		one, other := exchange[0], exchange[1]
+		canTalk[[2]company.Voice{one, other}], canTalk[[2]company.Voice{other, one}] = true, true
+		speakers := map[company.Voice]int{one: slices.Index(cast.Voices, one), other: slices.Index(cast.Voices, other)}
+		if max(speakers[one], speakers[other]) < 3 {
+			smallestRoom++
+		}
+		text := ""
+		for turn, voice := range exchange {
+			if voice != exchange[turn%2] {
+				t.Errorf("exchange %d: it is not the turn of the %s voice", number, voice)
+			}
+			line := Company{}.Line(company.Act{
+				Guest: speakers[voice], Partner: speakers[exchange[(turn+1)%2]], Topic: company.TopicExchange, Line: number, Turn: turn,
+			}, "")
+			if line == "" || strings.Contains(line, partner) || utf8.RuneCountInString(line) > longestLine {
+				t.Errorf("exchange %d: %q", number, line)
+			}
+			text += line
+		}
+		if !strings.Contains(text, Company{}.Name(speakers[one])) && !strings.Contains(text, Company{}.Name(speakers[other])) {
+			t.Errorf("exchange %d calls nobody by name", number)
+		}
+	}
+	for index, one := range company.Voices {
+		for _, other := range company.Voices[index+1:] {
+			if !canTalk[[2]company.Voice{one, other}] {
+				t.Errorf("%s and %s have nothing to say to each other", one, other)
+			}
+		}
+	}
+	if smallestRoom < 3 {
+		t.Errorf("three guests have only %d exchanges", smallestRoom)
 	}
 }

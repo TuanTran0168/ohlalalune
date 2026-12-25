@@ -189,8 +189,8 @@ func (plainScript) Cast() company.Cast {
 	return company.Cast{Voices: []company.Voice{company.VoiceWarm}, Lines: map[company.Voice]map[company.Topic]int{company.VoiceWarm: counts}}
 }
 
-func (plainScript) Line(_ int, topic company.Topic, _ int, songTitle string) string {
-	return string(topic) + " " + songTitle
+func (plainScript) Line(act company.Act, songTitle string) string {
+	return string(act.Topic) + " " + songTitle
 }
 
 func (plainScript) Understand(text string) company.Meaning { return company.Meaning(text) }
