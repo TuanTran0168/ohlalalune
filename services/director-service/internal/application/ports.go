@@ -64,6 +64,7 @@ type Stores struct {
 	Rooms        RoomStore
 	Notices      NoticeStore
 	Mailboxes    MailboxStore
+	Devices      DeviceStore
 }
 
 type UnitOfWork interface {

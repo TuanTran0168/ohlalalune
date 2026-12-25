@@ -22,11 +22,12 @@ type Channel string
 const (
 	OnSite Channel = "site"
 	ByMail Channel = "mail"
+	ByPush Channel = "push"
 )
 
 var (
 	EveryKind    = []Kind{TicketIssued, EveningReminder, EveningCancelled, PlaceFree}
-	EveryChannel = []Channel{OnSite, ByMail}
+	EveryChannel = []Channel{OnSite, ByMail, ByPush}
 )
 
 // Switch turns one kind on one channel on or off.
@@ -42,7 +43,7 @@ func (wanted Switch) IsKnown() bool {
 // isOnAtFirst is what holds until the staff changes a switch.
 func (wanted Switch) isOnAtFirst() bool {
 	// Whoever buys a ticket sees it on the screen already.
-	return wanted != Switch{TicketIssued, ByMail}
+	return wanted.Kind != TicketIssued || wanted.Channel == OnSite
 }
 
 // Switches are those the staff has changed.
@@ -56,13 +57,13 @@ func (switches Switches) IsOn(wanted Switch) bool {
 }
 
 // Routes are the ways one notice takes.
-type Routes struct{ OnSite, ByMail bool }
+type Routes struct{ OnSite, ByMail, ByPush bool }
 
 func (switches Switches) RoutesOf(kind Kind) Routes {
-	return Routes{OnSite: switches.IsOn(Switch{kind, OnSite}), ByMail: switches.IsOn(Switch{kind, ByMail})}
+	return Routes{OnSite: switches.IsOn(Switch{kind, OnSite}), ByMail: switches.IsOn(Switch{kind, ByMail}), ByPush: switches.IsOn(Switch{kind, ByPush})}
 }
 
-func (routes Routes) IsSilent() bool { return !routes.OnSite && !routes.ByMail }
+func (routes Routes) IsSilent() bool { return routes == Routes{} }
 
 const (
 	// RemindBefore leaves time to eat, and to find the headphones.
@@ -71,7 +72,7 @@ const (
 	lifetime = 24 * time.Hour
 )
 
-// UsefulUntil is when a letter that could not be sent is not worth sending any more.
+// UsefulUntil is when news that could not be sent is not worth sending any more.
 func UsefulUntil(kind Kind, startsAt, now time.Time) time.Time {
 	if kind == EveningReminder || kind == PlaceFree {
 		return startsAt
@@ -102,7 +103,7 @@ const (
 	longestRetry = time.Hour
 )
 
-// RetryAfter grows with every attempt, so that a mail server that comes back is
+// RetryAfter grows with every attempt, so that a server that comes back is
 // not buried at once.
 func RetryAfter(attempts int) time.Duration {
 	wait := firstRetry

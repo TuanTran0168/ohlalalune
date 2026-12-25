@@ -157,6 +157,14 @@ export interface Mailbox {
   isConfirmed: boolean;
 }
 
+/** A browser that wants to be told, as it describes itself. */
+export interface PushDevice {
+  endpoint: string;
+  publicKey: string;
+  secret: string;
+  timeZone: string;
+}
+
 export type ReportReason = "insult" | "harassment" | "spam" | "sexual" | "other";
 
 export interface RealtimeServer {
@@ -223,6 +231,9 @@ export const director = {
   putMailbox: (address: string, timeZone: string) => call<undefined>("PUT", "/mailbox", { address, timeZone }),
   confirmMailbox: (code: string) => call<undefined>("POST", "/mailbox/confirmation", { code }),
   removeMailbox: () => call<undefined>("DELETE", "/mailbox"),
+  readPushKey: () => call<{ publicKey?: string }>("GET", "/push"),
+  putPushDevice: (device: PushDevice) => call<undefined>("PUT", "/push/device", device),
+  removePushDevice: (endpoint: string) => call<undefined>("POST", "/push/device/removal", { endpoint }),
   cancelMail: (code: string) => call<undefined>("POST", "/mailbox/cancellation", { code }),
   readBackstage: () => call<Backstage>("GET", "/backstage"),
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { house, type NoticeSwitch } from "@/api/staff";
+import { house, type NoticeChannel, type NoticeSwitch } from "@/api/staff";
 import { houseText } from "@/text/house";
 
 import { useChange, useFresh } from "./useHouse";
@@ -18,12 +18,18 @@ export function NoticeSwitches({ onSignedOut }: { onSignedOut(): void }) {
       await refresh();
     });
   const kinds = [...new Set(answer?.switches.map(({ kind }) => kind))];
+  const isConnected: Record<NoticeChannel, boolean> = {
+    site: true,
+    mail: answer?.hasMailServer ?? false,
+    push: answer?.isPushOn ?? false,
+  };
   return (
     <section>
       {isUnavailable && <p role="alert">{houseText.unavailable}</p>}
       {problem && <p role="alert">{problem}</p>}
       <p>{words.intro}</p>
       {answer?.hasMailServer === false && <p>{words.noMailServer}</p>}
+      {answer?.isPushOn === false && <p>{words.noPushKey}</p>}
       <ul className="switches">
         {kinds.map((kind) => (
           <li key={kind}>
@@ -39,7 +45,7 @@ export function NoticeSwitches({ onSignedOut }: { onSignedOut(): void }) {
                     type="checkbox"
                     role="switch"
                     checked={shown.isOn}
-                    disabled={isBusy || (shown.channel === "mail" && !answer.hasMailServer)}
+                    disabled={isBusy || !isConnected[shown.channel]}
                     onChange={(event) => turn({ ...shown, isOn: event.target.checked })}
                     aria-label={`${words.kinds[kind].title}: ${words.channels[shown.channel]}`}
                   />

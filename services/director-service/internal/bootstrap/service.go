@@ -20,6 +20,7 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/mail"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/postgres"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/programmefile"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/push"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/recordingfiles"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/redis"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/security"
@@ -118,6 +119,13 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		}
 	}
 
+	devices := application.Devices{Work: work, Limiter: limiter, Clock: clock}
+	if configuration.Push.PrivateKey != "" {
+		if devices.Pusher, err = push.NewSender(configuration.Push); err != nil {
+			return err
+		}
+	}
+
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}), totals)
 
@@ -143,6 +151,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Memories:    application.Memories{Shows: shows, Moments: work.Direct().Moments, Attendance: history},
 		Notices:     application.Notices{Work: work, Limiter: limiter, Clock: clock},
 		Mailboxes:   mailboxes,
+		Devices:     devices,
 		TicketStubs: history, Backstage: totals, Eligibility: configuration.Eligibility, Clock: clock,
 	}
 
@@ -167,6 +176,12 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		tasks = append(tasks, lifecycle.Task{Name: "postman", Run: postman.Run})
 	} else {
 		logger.Info("letters are off: SMTP_URL is not set")
+	}
+	if devices.Pusher != nil {
+		courier := application.Courier{Pushes: postgres.Pushes{Pool: pool}, Pusher: devices.Pusher, Clock: clock, Logger: logger}
+		tasks = append(tasks, lifecycle.Task{Name: "courier", Run: courier.Run})
+	} else {
+		logger.Info("pushes are off: PUSH_PRIVATE_KEY is not set")
 	}
 	if configuration.VoiceAPIURL != "" {
 		voice := application.Voice{

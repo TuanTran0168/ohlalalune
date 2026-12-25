@@ -5,14 +5,14 @@ import (
 	"time"
 )
 
-func TestOnlyTheTicketLetterIsOffAtFirst(t *testing.T) {
+func TestATicketIsOnlyToldOnTheSiteAtFirst(t *testing.T) {
 	for _, kind := range EveryKind {
 		routes := Switches{}.RoutesOf(kind)
-		if !routes.OnSite || routes.ByMail != (kind != TicketIssued) {
+		if !routes.OnSite || routes.ByMail != (kind != TicketIssued) || routes.ByPush != routes.ByMail {
 			t.Errorf("%s: %+v", kind, routes)
 		}
 	}
-	changed := Switches{{TicketIssued, ByMail}: true, {PlaceFree, OnSite}: false, {PlaceFree, ByMail}: false}
+	changed := Switches{{TicketIssued, ByMail}: true, {PlaceFree, OnSite}: false, {PlaceFree, ByMail}: false, {PlaceFree, ByPush}: false}
 	if !changed.RoutesOf(TicketIssued).ByMail || !changed.RoutesOf(PlaceFree).IsSilent() || changed.RoutesOf(EveningReminder).IsSilent() {
 		t.Error("a switch changes one kind on one channel")
 	}

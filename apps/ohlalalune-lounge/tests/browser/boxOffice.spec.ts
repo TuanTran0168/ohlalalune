@@ -119,7 +119,15 @@ class PretendedBoxOffice {
       const permissions =
         this.role === "usher"
           ? ["view_house"]
-          : ["view_house", "schedule_shows", "sell_tickets", "cancel_shows", "create_vouchers", "repay_tickets"];
+          : [
+              "view_house",
+              "schedule_shows",
+              "sell_tickets",
+              "cancel_shows",
+              "create_vouchers",
+              "repay_tickets",
+              "switch_notices",
+            ];
       return method === "DELETE" ? null : { username: "lan", role: this.role, permissions };
     }
     if (route.endsWith("/cancellation")) this.isCancelled = true;
@@ -357,4 +365,24 @@ test("the manager sets a card price and settles a refund that failed", async ({ 
   await refunds.getByRole("button", { name: "Đã trả cho khách" }).click();
   await refunds.getByRole("button", { name: "Bấm lần nữa để xác nhận" }).click({ delay: 600 });
   await expect(refunds).toHaveCount(0);
+});
+
+test("the switches of a notice are of one size on every screen, and off where the house cannot send", async ({ page }) => {
+  const office = new PretendedBoxOffice(page);
+  Object.assign(office, { isSignedIn: true });
+  await office.open();
+  const switches = ["site", "mail", "push"].map((channel) => ({ kind: "evening_reminder", channel, isOn: true }));
+  await page.route("**/api/v1/staff/notice-switches", (route) =>
+    route.fulfill({ json: { hasMailServer: true, isPushOn: false, switches } }),
+  );
+  await page.goto("/admin");
+  await page.getByRole("tab", { name: "Thông báo" }).click();
+  await expect(page.getByRole("switch")).toHaveCount(switches.length);
+  for (const shown of await page.getByRole("switch").all()) {
+    expect(await shown.boundingBox()).toMatchObject({ width: 22, height: 22 });
+  }
+  await expect(page.getByRole("switch", { name: /Trên máy/ })).toBeDisabled();
+  await expect(page.getByRole("switch", { name: /Qua thư/ })).toBeEnabled();
+  expect(await hasNoSidewaysScroll(page)).toBe(true);
+  await page.screenshot({ path: `test-results/switches-${test.info().project.name}.png` });
 });

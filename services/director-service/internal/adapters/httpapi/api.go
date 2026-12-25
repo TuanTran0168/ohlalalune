@@ -33,6 +33,7 @@ type UseCases struct {
 	Memories      application.Memories
 	Notices       application.Notices
 	Mailboxes     application.Mailboxes
+	Devices       application.Devices
 	Backstage     application.BackstageReader
 	Eligibility   guest.ChatEligibility
 	Clock         application.Clock
@@ -131,6 +132,9 @@ var routes = []route{
 	{http.MethodDelete, "/api/v1/mailbox", groupWrite, asGuest((*API).removeMailbox)},
 	{http.MethodPost, "/api/v1/mailbox/confirmation", groupWrite, asGuest((*API).confirmMailbox)},
 	{http.MethodPost, "/api/v1/mailbox/cancellation", groupWrite, (*API).cancelMail},
+	{http.MethodGet, "/api/v1/push", groupRead, (*API).readPushKey},
+	{http.MethodPut, "/api/v1/push/device", groupMail, asGuest((*API).putDevice)},
+	{http.MethodPost, "/api/v1/push/device/removal", groupWrite, asGuest((*API).removeDevice)},
 	{http.MethodPost, "/api/v1/staff/session", groupStaff, (*API).openStaffSession},
 	{http.MethodGet, "/api/v1/staff/session", groupStaff, asStaff(staff.ViewHouse, (*API).readStaffSession)},
 	{http.MethodDelete, "/api/v1/staff/session", groupStaff, (*API).closeStaffSession},

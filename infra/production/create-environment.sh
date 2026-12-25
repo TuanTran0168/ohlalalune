@@ -30,6 +30,8 @@ OBJECT_STORE_ACCESS_KEY=ohlalalune
 OBJECT_STORE_SECRET_KEY=$(secret)
 ORIGINALS_BUCKET=ohlalalune-originals
 PUBLISHED_BUCKET=ohlalalune-published
+# Browsers know the house by this key: with another one every guest is asked again.
+PUSH_PRIVATE_KEY=$(openssl rand -hex 32)
 
 # Reachable from outside: 80, 443 and the two of LiveKit.
 LIVEKIT_TCP_PORT=7881

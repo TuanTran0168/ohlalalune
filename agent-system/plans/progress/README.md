@@ -19,7 +19,8 @@ always on top; the requirements and the system design say why.
 | [Many rooms at once](../architecture/parallel-rooms-design.md): walk from room to room, a calendar without end, one round of leases, load test with ten rooms | Done, [pull request 15](https://github.com/TuanTran0168/ohlalalune/pull/15) | `feat/repo/parallel-rooms` |
 | [Notices and letters](../architecture/notices-design.md): reminders, free places, cancellations, a switch for each | Done, [pull request 16](https://github.com/TuanTran0168/ohlalalune/pull/16). No real letter was ever sent: that needs an account at a mail provider | `feat/repo/notifications` |
 | Every screen at phone size: two rows of actions, a clear face for the singer, a shorter office | Done, [pull request 17](https://github.com/TuanTran0168/ohlalalune/pull/17). Never tried on a real phone | `feat/fe/phone-screens` |
-| Sleep timer: the music fades out after 15, 30 or 60 minutes. Kept in the browser, because only this guest goes silent and the evening goes on | In review | `feat/fe/sleep-timer` |
+| Sleep timer: the music fades out after 15, 30 or 60 minutes. Kept in the browser, because only this guest goes silent and the evening goes on | Done, [pull request 18](https://github.com/TuanTran0168/ohlalalune/pull/18) | `feat/fe/sleep-timer` |
+| [Notices on the phone](../architecture/notices-design.md): Web Push, and the lounge on the home screen | Done | `feat/repo/web-push` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 
@@ -32,7 +33,6 @@ Ideas that were looked at and left for later, with the reason:
 | Own singers and own lounges, set up by the staff | The owner wants it later. Programmes are kept as `jsonb`, so new fields need no migration |
 | Song requests in a music room | A room needs nobody to run it, and that is what keeps it playing when every Director is down |
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
-| Notices of the browser itself (Web Push) | Suits phones and needs no address, but iPhones only allow it for a page on the home screen, so that comes first |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |
 
 Every pull request goes into `main` directly and is merged with a merge commit once CI is green.

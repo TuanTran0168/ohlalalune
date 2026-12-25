@@ -160,7 +160,7 @@ export interface Voucher {
   expiresAtMilliseconds: number;
 }
 
-export type NoticeChannel = "site" | "mail";
+export type NoticeChannel = "site" | "mail" | "push";
 
 export interface NoticeSwitch {
   kind: NoticeKind;
@@ -170,6 +170,8 @@ export interface NoticeSwitch {
 
 export interface NoticeSwitches {
   hasMailServer: boolean;
+  /** False where the house has no key for push services. */
+  isPushOn: boolean;
   switches: NoticeSwitch[];
 }
 

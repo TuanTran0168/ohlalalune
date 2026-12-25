@@ -232,6 +232,9 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | NOT-5 | Mỗi loại tin, mỗi đường báo có công tắc riêng | P1 | Đổi trong `/admin`, có hiệu lực ngay, không khởi động lại |
 | NOT-6 | Nhận qua thư là tùy khách | P1 | Phải gõ mã gửi tới hộp thư mới nhận; tắt được từ chính lá thư; tắt là xóa địa chỉ |
 | NOT-7 | Máy chủ thư hỏng không ảnh hưởng tới phòng nhạc | P1 | Thư chờ và đi sau; phòng, vé, chat vẫn như thường |
+| NOT-8 | Báo lên điện thoại hay máy tính kể cả khi đã đóng trang | P1 | Bấm một lần, có tin chào ngay; tắt được ở cùng chỗ; công tắc riêng cho từng loại tin |
+| NOT-9 | Thêm được trang lên màn hình chính | P1 | Có biểu tượng và mở như một ứng dụng; iPhone chưa thêm thì trang chỉ cách làm |
+| NOT-10 | Không ai ngoài khách đọc được tin đẩy | P1 | Nội dung mã hóa cho đúng máy; địa chỉ đẩy không vào log hay URL |
 
 ### Quầy vé
 

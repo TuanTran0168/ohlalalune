@@ -38,6 +38,10 @@ export default typescript.config(
       ],
     },
   },
+  {
+    files: ["public/service-worker.js"],
+    languageOptions: { globals: { self: "readonly", URL: "readonly" } },
+  },
   layer(
     "drawing",
     ["room", "sceneries", "stagings", "performers", "playback", "live", "api", "components", "text"],

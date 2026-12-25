@@ -221,7 +221,7 @@
 .switches li {
   padding: 12px 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
   align-items: center;
   gap: 4px 24px;
   border-bottom: 1px solid var(--line);
@@ -235,6 +235,8 @@
 }
 
 .switches input {
+  flex: none;
+  margin: 0;
   width: 22px;
   height: 22px;
   accent-color: var(--candle);
@@ -422,11 +424,20 @@ video.preview {
 
 @media (max-width: 860px) {
   .switches li {
-    grid-template-columns: auto auto 1fr;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 8px;
+  }
+
+  .switches label {
+    flex: none;
+    gap: 6px;
+    white-space: nowrap;
   }
 
   .switches li > div {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
   }
 
   /* The work begins on the first screen: one line of tabs that is pushed along. */

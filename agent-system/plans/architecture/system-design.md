@@ -265,6 +265,7 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `GET` | `/api/v1/notices` | Tin đã báo cho khách; `POST …/seen` khi đã xem |
 | `PUT`, `DELETE` | `/api/v1/shows/{showId}/wish` | Xin nhắc giờ, hoặc xin báo khi có chỗ; `GET /api/v1/show-wishes` để xem lại |
 | `GET`, `PUT`, `DELETE` | `/api/v1/mailbox` | Địa chỉ nhận thư, cùng `…/confirmation` và `…/cancellation` |
+| `GET` | `/api/v1/push` | Khóa công khai để trình duyệt nhận tin đẩy; `PUT …/device`, `POST …/device/removal` để bật, tắt một máy |
 | `GET` | `/api/v1/backstage` | Số liệu cho trang Hậu trường |
 
 Lỗi trả về một dạng thống nhất: `code`, `message`. Mô tả đầy đủ nằm ở `contracts/openapi.yaml`.
@@ -351,7 +352,7 @@ Số bàn không giới hạn và ghế không quyết định quyền xem, nên
 
 ### 5.6. Thông báo và thư
 
-Bốn loại tin, hai đường báo, mỗi ô một công tắc trong `/admin`. Tin ghi vào bảng `notices`, cũng là hàng đợi cho thư; máy chủ thư hỏng thì thư chờ, phòng nhạc không hay biết. Chi tiết và lý do không tách service: [thiết kế thông báo](notices-design.md).
+Bốn loại tin, ba đường báo (trên trang, qua thư, đẩy lên máy), mỗi ô một công tắc trong `/admin`. Tin ghi vào bảng `notices`, cũng là hàng đợi cho thư; máy chủ thư hỏng thì thư chờ, phòng nhạc không hay biết. Chi tiết và lý do không tách service: [thiết kế thông báo](notices-design.md).
 
 ## 6. Realtime (Rust)
 
@@ -816,6 +817,8 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 | `guest_mutes` | `guest_id`, `muted_until`, `reason` | |
 | `notices` | `guest_id`, `show_id`, `kind`, `reference`, `mail_state`, `next_attempt_at`, `useful_until` | `UNIQUE (show_id, kind, guest_id, reference)`: một tin chỉ ghi một lần |
 | `mailboxes` | `guest_id`, `address`, `time_zone`, `is_confirmed`, `off_code` | Chỉ khi khách tự nhập; tắt là xóa |
+| `devices` | `guest_id`, `endpoint`, `public_key`, `secret`, `time_zone` | Trình duyệt muốn nhận tin đẩy; tối đa 10 máy một khách |
+| `pushes` | `notice_id`, `device_id`, `attempts`, `next_attempt_at` | Hàng đợi tin đẩy, xong thì xóa dòng |
 | `show_wishes` | `show_id`, `guest_id`, `wish`, `told_at` | PK `(show_id, guest_id)` |
 | `notice_switches` | `kind`, `channel`, `is_on` | Chỉ có dòng khi khác mặc định |
 | `outbox_messages` | `id`, `shard`, `topic`, `message_key`, `payload`, `published_at` | Index một phần `(shard, id)` với `published_at IS NULL` |
@@ -900,6 +903,7 @@ Thẻ vào cửa không thu hồi được trước hạn, nên chỉ phát từ
 | Kho file chết | Ban nhạc nhà chơi thay các bài lấy từ kho | Việc tải lên và xử lý chờ tới khi kho sống lại |
 | Cổng thanh toán chết | Không trả thẻ được, trả điểm vẫn được. Vé đã có vẫn vào cửa | Lệnh hoàn tiền nằm chờ và tự gửi lại; đơn mới hết hạn thì nhả chỗ |
 | Máy chủ thư chết | Thông báo trên trang vẫn có | Thư chờ và thử lại, giãn từ 1 phút tới 1 giờ; quá giờ mở màn thì bỏ |
+| Dịch vụ đẩy của một hãng chết | Máy của hãng khác vẫn có tin | Tin của các máy đó chờ và thử lại, quá hạn thì bỏ |
 | LiveKit chết | Voice ngắt, chat và mọi thứ khác vẫn chạy | Trình duyệt thử nối lại; Director ngừng cấp thẻ voice |
 | Video bị gỡ | Ban nhạc chơi giữa giờ tới bài sau | Ghi nhận lỗi để người vận hành thay bài |
 

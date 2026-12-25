@@ -474,13 +474,39 @@ paths:
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/push:
+    get:
+      operationId: readPushKey
+      summary: The key a browser needs to take notices of this house
+      security: []
+      responses:
+        "200": { description: The key, content: { application/json: { schema: { type: object, properties: { publicKey: { type: string, description: A P-256 point in base64url. Missing where notices are not pushed } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/push/device:
+    put:
+      operationId: putPushDevice
+      summary: Push notices to this browser
+      description: A browser that is new gets a greeting at once. When that does not arrive the answer is `push_unavailable` and nothing is kept. Only known push services are accepted.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PushDevice" } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/push/device/removal:
+    post:
+      operationId: removePushDevice
+      summary: Forget this browser
+      description: Not a DELETE, because the endpoint is a secret and must not stand in an address.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [endpoint], properties: { endpoint: { type: string } } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/notice-switches:
     get:
       operationId: listNoticeSwitches
       summary: Which notices are on
       security: [{ staffSession: [] }]
       responses:
-        "200": { description: Every switch, content: { application/json: { schema: { type: object, required: [hasMailServer, switches], properties: { hasMailServer: { type: boolean }, switches: { type: array, items: { $ref: "#/components/schemas/NoticeSwitch" } } } } } } }
+        "200": { description: Every switch, content: { application/json: { schema: { type: object, required: [hasMailServer, isPushOn, switches], properties: { hasMailServer: { type: boolean }, isPushOn: { type: boolean, description: False where the house has no key for push services }, switches: { type: array, items: { $ref: "#/components/schemas/NoticeSwitch" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
     put:
       operationId: putNoticeSwitch
@@ -590,10 +616,14 @@ components:
       required: [isOffered, isConfirmed]
       properties: { isOffered: { type: boolean, description: False where no mail server is connected }, address: { type: string }, isConfirmed: { type: boolean } }
     MailCode: { type: object, required: [code], properties: { code: { type: string } } }
+    PushDevice:
+      type: object
+      required: [endpoint, publicKey, secret, timeZone]
+      properties: { endpoint: { type: string, format: uri, maxLength: 1024 }, publicKey: { type: string, description: What a browser calls p256dh }, secret: { type: string, description: What a browser calls auth }, timeZone: { type: string } }
     NoticeSwitch:
       type: object
       required: [kind, channel, isOn]
-      properties: { kind: { $ref: "#/components/schemas/NoticeKind" }, channel: { type: string, enum: [site, mail] }, isOn: { type: boolean } }
+      properties: { kind: { $ref: "#/components/schemas/NoticeKind" }, channel: { type: string, enum: [site, mail, push] }, isOn: { type: boolean } }
     TicketStub:
       type: object
       required: [showId, showTitle, startsAtMilliseconds, sceneryKey, accentColor, isRemembered, songs]

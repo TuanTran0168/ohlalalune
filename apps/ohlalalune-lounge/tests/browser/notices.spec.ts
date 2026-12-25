@@ -101,6 +101,7 @@ test("a guest asks for a reminder and for a place from the calendar", async ({ p
   await expectComfortable(page);
   await page.screenshot({ path: `test-results/notices-home-${info.project.name}.png`, fullPage: true });
 
+  await expect(cardOf(FREE.title).getByRole("link", { name: "Chọn cách báo" })).toHaveAttribute("href", "/notices");
   await cardOf(FREE.title).getByRole("button", { name: "Đã hẹn nhắc" }).click();
   await expect(cardOf(FREE.title).getByRole("button", { name: "Nhắc tôi" })).toBeVisible();
   expect(director.wishes.has("free")).toBe(false);
