@@ -14,6 +14,7 @@ const (
 	EveningReminder  Kind = "evening_reminder"
 	EveningCancelled Kind = "evening_cancelled"
 	PlaceFree        Kind = "place_free"
+	FavouriteSong    Kind = "favourite_song"
 )
 
 // Channel is a way to reach a guest.
@@ -26,7 +27,7 @@ const (
 )
 
 var (
-	EveryKind    = []Kind{TicketIssued, EveningReminder, EveningCancelled, PlaceFree}
+	EveryKind    = []Kind{TicketIssued, EveningReminder, EveningCancelled, PlaceFree, FavouriteSong}
 	EveryChannel = []Channel{OnSite, ByMail, ByPush}
 )
 
@@ -42,8 +43,16 @@ func (wanted Switch) IsKnown() bool {
 
 // isOnAtFirst is what holds until the staff changes a switch.
 func (wanted Switch) isOnAtFirst() bool {
-	// Whoever buys a ticket sees it on the screen already.
-	return wanted.Kind != TicketIssued || wanted.Channel == OnSite
+	switch wanted.Kind {
+	case TicketIssued:
+		// Whoever buys a ticket sees it on the screen already.
+		return wanted.Channel == OnSite
+	case FavouriteSong:
+		// An address was left for reminders, not for suggestions.
+		return wanted.Channel != ByMail
+	default:
+		return true
+	}
 }
 
 // Switches are those the staff has changed.
@@ -68,13 +77,17 @@ func (routes Routes) IsSilent() bool { return routes == Routes{} }
 const (
 	// RemindBefore leaves time to eat, and to find the headphones.
 	RemindBefore = 2 * time.Hour
+	// FavouritesAhead is how early a guest hears of an evening with a song they like.
+	FavouritesAhead = 7 * 24 * time.Hour
+	// FavouritesPause is how long it stays quiet after such news.
+	FavouritesPause = 24 * time.Hour
 	// lifetime is for news that does not depend on when the show begins.
 	lifetime = 24 * time.Hour
 )
 
 // UsefulUntil is when news that could not be sent is not worth sending any more.
 func UsefulUntil(kind Kind, startsAt, now time.Time) time.Time {
-	if kind == EveningReminder || kind == PlaceFree {
+	if kind == EveningReminder || kind == PlaceFree || kind == FavouriteSong {
 		return startsAt
 	}
 	return now.Add(lifetime)

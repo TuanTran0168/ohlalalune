@@ -32,16 +32,18 @@ type pattern struct {
 	action string
 }
 
+// In each: the show, the hour and the song.
 var patterns = map[notice.Kind]pattern{
-	notice.TicketIssued:     {"Vé của bạn: %s", "Bạn đã có vé “%s”, mở màn %s. Cửa mở sớm hơn một chút để bạn kịp chọn bàn.", "Xem vé"},
-	notice.EveningReminder:  {"Sắp mở màn: %s", "“%s” mở màn %s. Tìm sẵn tai nghe nhé.", "Vào phòng"},
-	notice.EveningCancelled: {"Đêm diễn bị hủy: %s", "Rất tiếc, “%s” (%s) không diễn được. Nếu bạn đã mua vé thì điểm hoặc tiền đang được trả lại, bạn không phải làm gì.", "Xem các đêm khác"},
-	notice.PlaceFree:        {"Có chỗ trống lại: %s", "“%s” (%s) vừa có chỗ trống. Ai mua trước thì được, chỗ chưa được giữ cho bạn.", "Mua vé"},
+	notice.TicketIssued:     {"Vé của bạn: %[1]s", "Bạn đã có vé “%[1]s”, mở màn %[2]s. Cửa mở sớm hơn một chút để bạn kịp chọn bàn.", "Xem vé"},
+	notice.EveningReminder:  {"Sắp mở màn: %[1]s", "“%[1]s” mở màn %[2]s. Tìm sẵn tai nghe nhé.", "Vào phòng"},
+	notice.EveningCancelled: {"Đêm diễn bị hủy: %[1]s", "Rất tiếc, “%[1]s” (%[2]s) không diễn được. Nếu bạn đã mua vé thì điểm hoặc tiền đang được trả lại, bạn không phải làm gì.", "Xem các đêm khác"},
+	notice.PlaceFree:        {"Có chỗ trống lại: %[1]s", "“%[1]s” (%[2]s) vừa có chỗ trống. Ai mua trước thì được, chỗ chưa được giữ cho bạn.", "Mua vé"},
+	notice.FavouriteSong:    {"Có bài bạn thích: %[3]s", "“%[1]s” mở màn %[2]s, và có bài “%[3]s”.", "Xem đêm diễn"},
 }
 
 // About returns false for a kind nobody wrote words for. The hour comes from
 // Hour, because letters and phones name it differently.
-func About(kind notice.Kind, showID, showTitle, hour string) (News, bool) {
+func About(kind notice.Kind, showID, showTitle, hour, song string) (News, bool) {
 	chosen, isKnown := patterns[kind]
 	if !isKnown {
 		return News{}, false
@@ -50,7 +52,7 @@ func About(kind notice.Kind, showID, showTitle, hour string) (News, bool) {
 	if kind == notice.EveningCancelled {
 		path = "/"
 	}
-	return News{Title: fmt.Sprintf(chosen.title, showTitle), Text: fmt.Sprintf(chosen.text, showTitle, hour), Action: chosen.action, Path: path}, true
+	return News{Title: fmt.Sprintf(chosen.title, showTitle, hour, song), Text: fmt.Sprintf(chosen.text, showTitle, hour, song), Action: chosen.action, Path: path}, true
 }
 
 var weekdays = [...]string{"Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"}

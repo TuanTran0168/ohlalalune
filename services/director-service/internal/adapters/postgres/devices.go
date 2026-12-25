@@ -50,7 +50,7 @@ func (pushes Pushes) Take(ctx context.Context, now, nextAttempt time.Time, limit
 		         SELECT notice_id, device_id FROM pushes WHERE next_attempt_at <= $1 ORDER BY next_attempt_at, notice_id, device_id LIMIT $3 FOR UPDATE SKIP LOCKED)
 		     RETURNING notice_id, device_id, attempts, useful_until
 		 )
-		 SELECT notice_id::text, kind, show_id::text, title, starts_at, taken.useful_until, taken.attempts,
+		 SELECT notice_id::text, kind, show_id::text, title, subject, starts_at, taken.useful_until, taken.attempts,
 		        devices.id::text, devices.guest_id::text, endpoint, public_key, secret, time_zone
 		 FROM taken JOIN notices ON notices.id = notice_id JOIN shows ON shows.id = show_id JOIN devices ON devices.id = device_id`, now, nextAttempt, limit)
 	if err != nil {
@@ -58,7 +58,7 @@ func (pushes Pushes) Take(ctx context.Context, now, nextAttempt time.Time, limit
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (push application.Push, err error) {
 		device := &push.Device
-		err = row.Scan(&push.NoticeID, &push.Kind, &push.ShowID, &push.ShowTitle, &push.StartsAt, &push.UsefulUntil, &push.Attempts,
+		err = row.Scan(&push.NoticeID, &push.Kind, &push.ShowID, &push.ShowTitle, &push.Subject, &push.StartsAt, &push.UsefulUntil, &push.Attempts,
 			&device.ID, &device.GuestID, &device.Endpoint, &device.PublicKey, &device.Secret, &device.TimeZone)
 		return push, err
 	})

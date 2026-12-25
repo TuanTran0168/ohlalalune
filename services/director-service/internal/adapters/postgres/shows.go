@@ -37,6 +37,9 @@ func (store showStore) Insert(ctx context.Context, evening programme.Evening) er
 			return err
 		}
 	}
+	if err := store.indexSongs(ctx, timeline); err != nil {
+		return err
+	}
 	return store.recordEvent(ctx, timeline, application.EventImported)
 }
 
@@ -84,7 +87,22 @@ func (store showStore) Save(ctx context.Context, changed show.Timeline, event ap
 	if result.RowsAffected() == 0 {
 		return application.ErrRevisionConflict
 	}
+	if err := store.indexSongs(ctx, changed); err != nil {
+		return err
+	}
 	return store.recordEvent(ctx, changed, event)
+}
+
+// indexSongs keeps the way back from a song to the shows that still play it.
+func (store showStore) indexSongs(ctx context.Context, timeline show.Timeline) error {
+	keys := []string{}
+	if timeline.Status == show.StatusScheduled {
+		keys = timeline.SongKeys()
+	}
+	_, err := store.connection.Exec(ctx,
+		`WITH gone AS (DELETE FROM show_songs WHERE show_id = $1 AND song_key <> ALL ($2::text[]))
+		 INSERT INTO show_songs (show_id, song_key) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`, timeline.ShowID, keys)
+	return err
 }
 
 func (store showStore) recordEvent(ctx context.Context, timeline show.Timeline, kind application.ShowEventKind) error {

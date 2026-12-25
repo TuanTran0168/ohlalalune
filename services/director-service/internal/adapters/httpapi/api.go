@@ -34,6 +34,7 @@ type UseCases struct {
 	Notices       application.Notices
 	Mailboxes     application.Mailboxes
 	Devices       application.Devices
+	Favourites    application.Favourites
 	Backstage     application.BackstageReader
 	Eligibility   guest.ChatEligibility
 	Clock         application.Clock
@@ -127,6 +128,10 @@ var routes = []route{
 	{http.MethodGet, "/api/v1/show-wishes", groupRead, asGuestOr(noWishes, (*API).listWishes)},
 	{http.MethodPut, "/api/v1/shows/{showId}/wish", groupWrite, asGuest((*API).putWish)},
 	{http.MethodDelete, "/api/v1/shows/{showId}/wish", groupWrite, asGuest((*API).removeWish)},
+	{http.MethodGet, "/api/v1/favourite-songs", groupRead, asGuestOr(noFavourites, (*API).listFavourites)},
+	{http.MethodDelete, "/api/v1/favourite-songs/{favouriteSongId}", groupWrite, asGuest((*API).dropFavourite)},
+	{http.MethodGet, "/api/v1/shows/{showId}/favourite-songs", groupRead, asGuestOr(noFavourites, (*API).listFavouritesOfShow)},
+	{http.MethodPut, "/api/v1/shows/{showId}/favourite-songs/{performanceId}", groupWrite, asGuest((*API).likeSong)},
 	{http.MethodGet, "/api/v1/mailbox", groupRead, asGuestOr(noMailbox, (*API).readMailbox)},
 	{http.MethodPut, "/api/v1/mailbox", groupMail, asGuest((*API).putMailbox)},
 	{http.MethodDelete, "/api/v1/mailbox", groupWrite, asGuest((*API).removeMailbox)},
