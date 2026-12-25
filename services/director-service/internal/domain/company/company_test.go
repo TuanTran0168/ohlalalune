@@ -268,3 +268,109 @@ func TestWhoAsksForAPersonAlwaysGetsAnAnswer(t *testing.T) {
 		t.Error(topics)
 	}
 }
+
+var twoExchanges = []Exchange{
+	{VoiceWarm, VoiceQuiet, VoiceWarm, VoiceQuiet},
+	{VoiceJoker, VoiceCurious},
+}
+
+func partyWithExchanges(voices ...Voice) *Party {
+	cast := castOf(voices...)
+	cast.Exchanges = twoExchanges
+	party := NewParty(1, cast)
+	for guest := range voices {
+		party.Enters(guest)
+	}
+	return party
+}
+
+// untilTheyTalk returns the first turn and when it was said.
+func untilTheyTalk(t *testing.T, party *Party, from time.Time) (Act, time.Time) {
+	t.Helper()
+	for now := from; now.Before(from.Add(2 * time.Hour)); now = now.Add(time.Second) {
+		for _, act := range party.Idle(now) {
+			if act.Topic == TopicExchange {
+				return act, now
+			}
+		}
+	}
+	t.Fatal("they never talk with each other")
+	return Act{}, from
+}
+
+func TestTwoGuestsTakeTurns(t *testing.T) {
+	party := partyWithExchanges(VoiceWarm, VoiceQuiet, VoiceWarm)
+	party.PeopleAre(1, evening)
+	first, saidAt := untilTheyTalk(t, party, evening)
+	if first.Line != 0 || first.Turn != 0 || first.Partner != 1 || first.Guest == 1 {
+		t.Fatalf("%+v", first)
+	}
+	for turn := 1; turn < len(twoExchanges[0]); {
+		now := saidAt.Add(time.Second)
+		for ; now.Before(saidAt.Add(longestTurn + 2*time.Second)); now = now.Add(time.Second) {
+			// A song that starts does not make others talk over them.
+			if topics := spoken(party.SongStarts(now)); len(topics) > 0 {
+				t.Fatalf("somebody interrupts with %v", topics)
+			}
+			acts := party.Idle(now)
+			if len(acts) == 0 {
+				continue
+			}
+			speaker, partner := first.Guest, first.Partner
+			if turn%2 == 1 {
+				speaker, partner = partner, speaker
+			}
+			if want := (Act{Guest: speaker, Partner: partner, Topic: TopicExchange, Turn: turn}); acts[0] != want {
+				t.Fatalf("%+v instead of %+v", acts[0], want)
+			}
+			break
+		}
+		if pause := now.Sub(saidAt); pause < shortestTurn || pause > longestTurn+time.Second {
+			t.Errorf("turn %d comes after %v", turn, pause)
+		}
+		saidAt, turn = now, turn+1
+	}
+	for second := range int(shortestSilence / time.Second) {
+		if acts := party.Idle(saidAt.Add(time.Duration(second) * time.Second)); len(acts) > 0 {
+			t.Fatalf("no silence after it: %+v", acts)
+		}
+	}
+}
+
+func TestAnExchangeEndsWhenItIsNoLongerWanted(t *testing.T) {
+	for name, interrupt := range map[string]func(*Party, time.Time){
+		"a person speaks":    func(party *Party, now time.Time) { party.PersonSays(MeaningThanks, now) },
+		"one of them leaves": func(party *Party, _ time.Time) { party.Leaves(1) },
+		"nobody listens":     func(party *Party, now time.Time) { party.PeopleAre(0, now) },
+	} {
+		party := partyWithExchanges(VoiceWarm, VoiceQuiet)
+		party.PeopleAre(1, evening)
+		_, saidAt := untilTheyTalk(t, party, evening)
+		interrupt(party, saidAt)
+		for second := range 30 {
+			if topics := spoken(party.Idle(saidAt.Add(time.Duration(second) * time.Second))); len(topics) > 0 {
+				t.Errorf("%s, and still: %v", name, topics)
+			}
+		}
+	}
+}
+
+func TestAnExchangeIsToldOnceAndNeedsBothVoices(t *testing.T) {
+	party := partyWithExchanges(VoiceWarm, VoiceQuiet, VoiceJoker)
+	for visit := range 2 {
+		arrival := evening.Add(time.Duration(visit) * 24 * time.Hour)
+		party.PeopleAre(1, arrival)
+		started := map[int]int{}
+		for second := range int((6 * time.Hour).Seconds()) {
+			for _, act := range party.Idle(arrival.Add(time.Duration(second) * time.Second)) {
+				if act.Topic == TopicExchange && act.Turn == 0 {
+					started[act.Line]++
+				}
+			}
+		}
+		if !maps.Equal(started, map[int]int{0: 1}) {
+			t.Errorf("visit %d: %v", visit, started)
+		}
+		party.PeopleAre(0, arrival.Add(12*time.Hour))
+	}
+}

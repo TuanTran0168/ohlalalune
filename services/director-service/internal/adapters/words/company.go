@@ -26,15 +26,25 @@ func (Company) Cast() company.Cast {
 			cast.Lines[voice][topic] = len(lines)
 		}
 	}
+	for _, turns := range exchanges {
+		var exchange company.Exchange
+		for _, turn := range turns {
+			exchange = append(exchange, turn.voice)
+		}
+		cast.Exchanges = append(cast.Exchanges, exchange)
+	}
 	return cast
 }
 
-func (Company) Line(guest int, topic company.Topic, line int, songTitle string) string {
-	companion := companionWith(guest)
-	if topic == company.TopicSignature {
+func (Company) Line(act company.Act, songTitle string) string {
+	companion := companionWith(act.Guest)
+	if act.Topic == company.TopicSignature {
 		return companion.signature
 	}
-	pattern := companionLines[companion.voice][topic][line]
+	if act.Topic == company.TopicExchange {
+		return strings.ReplaceAll(exchanges[act.Line][act.Turn].line, partner, companionWith(act.Partner).name)
+	}
+	pattern := companionLines[companion.voice][act.Topic][act.Line]
 	if !strings.Contains(pattern, title) {
 		return pattern
 	}
