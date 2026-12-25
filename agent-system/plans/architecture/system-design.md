@@ -1061,22 +1061,47 @@ CI chạy song song một job cho mỗi module, cộng job contracts và job ki�
 
 ## 21. Quyết định và phương án đã cân nhắc
 
+### 21.1. Công nghệ
+
+Mỗi thứ dưới đây phải trả lời được ba câu: nó làm việc gì mà thứ khác không làm tốt bằng, đã so với gì, và khi nào thì đổi. Muốn thêm hay đổi một công nghệ thì sửa bảng này trong cùng pull request.
+
+| Chọn | Đã so với | Vì sao chọn | Cái giá phải trả | Đổi khi |
+|---|---|---|---|---|
+| **Go** cho Director, Ví, Media | Java, Node.js, Rust | Nhiều yêu cầu ngắn chạy song song mà code vẫn đọc như tuần tự; một file chạy duy nhất, khởi động nhanh | Kiểu dữ liệu lỏng hơn Rust, nên luật nghiệp vụ dựa nhiều vào test | Không dự kiến |
+| **Rust** cho Realtime | Go | Rất nhiều kết nối giữ lâu, gửi tin đều mỗi 250 ms; không có bộ dọn rác xen vào giữa. Cũng là mục tiêu học và portfolio | Biên dịch lâu, viết chậm hơn; hai ngôn ngữ trong một dự án | Số đo cho thấy Go cũng đạt. Hiện chưa đo so sánh hai bên |
+| **Next.js** | React thuần với Vite | Đường dẫn, chia nhỏ code theo trang, header bảo mật và bản chạy gọn cho Docker đều có sẵn | Thêm một tiến trình phải chạy, mà hiện dữ liệu vẫn do trình duyệt tải nên chưa dùng hết phần dựng trang ở máy chủ | Không bao giờ cần trang dựng sẵn cho máy tìm kiếm: Vite sẽ gọn hơn |
+| **Canvas 2D** cho căn phòng | WebGL, ảnh và CSS | Vẽ bằng code nên không phải tải ảnh, mỗi khung cảnh là một module, chạy được trên máy yếu | Hiệu ứng ánh sáng 3D không làm được | `make measure-room` cho thấy không giữ được nhịp hình |
+| **WebSocket** | Server-Sent Events, hỏi lại định kỳ | Đi được hai chiều trên một kết nối: cue đi xuống, vỗ tay và vị trí bài đi lên | Kết nối giữ lâu, nên phải tự lo nối lại và chia tải | Không dự kiến |
+| **PostgreSQL** | MySQL, MongoDB | Vé và điểm cần giao dịch nhiều bảng và ràng buộc ngay trong database; `SKIP LOCKED` để nhiều bản cùng lấy thư và việc thanh toán mà không giẫm chân nhau | Một máy ghi duy nhất | Đường ghi thành điểm nghẽn: tách database theo service trước, chia dữ liệu sau |
+| **Kafka** | NATS, Redis Streams, RabbitMQ | Compacted topic giữ trạng thái mới nhất, đọc lại được từ đầu, đúng thứ tự theo khóa; chủ dự án đã dùng NATS ở Myunivokai | Tốn khoảng 540–630 MB RAM, nặng so với lượng tin của dự án | Chi phí vận hành vượt lợi ích |
+| **Redis** | Kafka, bộ nhớ của từng bản | Dữ liệu chỉ có ích trong khoảng một giây, mất được, và mọi bản phải thấy | Thêm một thứ phải chạy | Một kênh vượt khả năng một Redis |
+| **LiveKit** cho voice | Tự viết media server, gọi trực tiếp giữa các máy | Truyền tiếng qua mạng thật rất khó làm đúng; có sẵn TURN và cách chạy nhiều máy | Cần cổng và địa chỉ riêng | Chi phí băng thông quá lớn |
+| **Kho kiểu S3** (SeaweedFS) | MongoDB GridFS, MinIO, ổ đĩa | Trình duyệt tải lên và tua thẳng với kho; đổi sang R2 hay S3 bằng cấu hình. [Vì sao không MinIO](recordings-design.md) | Thêm một thứ phải sao lưu | Có khách mạng yếu: thêm HLS |
+| **Caddy** đứng ở cửa vào | Nginx, Traefik, API gateway | Xem ngay dưới | Ít người quen hơn Nginx | Nơi deploy bắt dùng thứ khác |
+
+**Vì sao Caddy mà không phải Nginx.** Dự án cần ba việc ở cửa vào, và Caddy làm cả ba trong [một file ngắn](../../../infra/proxy/Caddyfile):
+
+1. **HTTPS.** Caddy tự xin và tự gia hạn chứng chỉ khi có tên miền. Nginx phải cài thêm certbot hoặc một module riêng, là một thứ nữa có thể quên.
+2. **Hỏi thăm từng bản.** Caddy tự gọi `/readyz` của Director và Realtime vài giây một lần, nên bản đang tắt không nhận khách mới. Bản Nginx miễn phí chỉ biết một máy hỏng sau khi có yêu cầu bị lỗi; [tự hỏi thăm là tính năng của bản trả tiền](https://docs.nginx.com/nginx/admin-guide/load-balancer/http-health-check/).
+3. **WebSocket.** Caddy chuyển tiếp WebSocket mà không cần khai báo gì. Nginx cần thêm vài dòng header và thời gian chờ cho đường `/live`.
+
+Nginx hơn ở độ phổ biến và tài liệu. Có thể nó cũng nhanh hơn khi phục vụ file tĩnh rất nhiều, nhưng ở đây chưa đo, và thử tải 5.000 khách qua Caddy đã đạt mục tiêu. Đổi sang Nginx chỉ phải viết lại một file, vì không service nào biết phía trước là gì. **Traefik** hợp hơn khi service được thêm bớt liên tục; ở đây danh sách cố định. **API gateway** (Kong, APISIX) đáng dùng khi có nhiều nhóm hay nhiều khách hàng gọi API; ở đây chỉ hai service công khai, và mỗi service tự kiểm quyền của mình.
+
+### 21.2. Cách làm
+
 | Quyết định | Phương án khác | Vì sao chọn | Xem lại khi |
 |---|---|---|---|
 | Backend tính, gửi cue kèm đoạn kế tiếp | Trình duyệt tự tính từ timeline | Quy tắc ở một nơi, sửa không cần phát hành giao diện; có `next` nên vẫn chịu được mất kết nối | Cần chạy lâu khi không có mạng |
 | Realtime sửa nhịp cho từng khách | Trình duyệt tự sửa | Chỉnh ngưỡng tập trung, thấy được lệch nhịp của cả phòng | Số tin báo về thành điểm nghẽn |
 | Gửi cả timeline mỗi lần đổi | Gửi phần thay đổi | Mất hay trùng tin đều tự lành; timeline nhỏ | Timeline vượt khoảng 50 KB |
-| Kafka | NATS, Redis Streams | Compacted topic, đọc lại được; chủ dự án đã dùng NATS ở Myunivokai | Chi phí vận hành vượt lợi ích |
 | Redis Pub/Sub cho thao tác | Kafka | Dữ liệu tạm, cần nhanh, mất được | Một kênh vượt khả năng một Redis |
 | Ghi nhịp phòng đã gộp để nghe lại | Quay video, hoặc ghi từng thao tác | Vài trăm KB một đêm, không có dữ liệu cá nhân, trình duyệt dựng lại đúng căn phòng từ seed | Cần nghe lại cả giọng khách |
-| Rust cho Realtime | Go | Nhiều kết nối, độ trễ đều; mục tiêu học và portfolio | Số đo cho thấy không có lợi |
 | Dòng thuê và `revision` | Advisory lock, etcd | Không thêm hạ tầng; đúng ngay cả khi có hai người cầm nhịp | |
 | Outbox đọc định kỳ, chia 8 phần | Debezium | Ít thành phần hơn; trễ 200 ms là đủ | Outbox thành điểm nghẽn |
 | Clean Architecture, chia theo tầng | Chia theo `handlers`, `services` | Luật nghiệp vụ test nhanh, đổi hạ tầng không đụng tới | |
-| Kho kiểu S3 cho bản thu | MongoDB GridFS, ổ đĩa | Trình duyệt tải lên và tua thẳng với kho; đổi nhà cung cấp bằng cấu hình | Có khách mạng yếu: thêm HLS |
-| Dùng LiveKit cho voice | Tự viết media server, gọi trực tiếp giữa các máy (mesh) | Truyền tiếng qua mạng thật rất khó làm đúng; có sẵn TURN và cách chạy nhiều máy | Chi phí băng thông quá lớn |
 | Chat đi qua Kafka | Redis Pub/Sub, lưu Postgres | Cần đúng thứ tự, cần lịch sử ngắn cho người vào sau, và cất vào Postgres mà không bắt người gửi chờ | Độ trễ đo được quá cao |
 | Ba service: Director, Realtime, Ví | Một chương trình, hoặc nhiều service nhỏ | Director và Realtime có hai loại tải khác hẳn; Ví là miền độc lập có sổ cái riêng | Có miền nghiệp vụ mới thật sự độc lập |
+| Đăng nhập của nhân viên nằm trong Director | Service Identity riêng, Keycloak | Khách không có tài khoản, chỉ nhân viên đăng nhập, và chỉ Director cần biết họ là ai. Tách ra thì thêm một chỗ hỏng mà chưa bớt việc cho ai | Khách có tài khoản, hoặc có service thứ hai cần biết ai đang đăng nhập |
 | JSON và JSON Schema cho mọi tin | Protobuf, Avro với schema registry | Dễ đọc khi gỡ lỗi, dễ cho người xem repo | Băng thông thành vấn đề khi đo |
 
 ## 22. Còn lại
