@@ -1,0 +1,89 @@
+import type { ArrangementKey, DraftSong, Recording, StagingMode } from "@/api/staff";
+import type { VideoFacts } from "@/playback/youtubeVideo";
+import { houseText } from "@/text/house";
+
+const words = houseText.composer;
+const HOUSE_SONG_MILLISECONDS = 90_000;
+export const ARRANGEMENT_KEYS = Object.keys(words.arrangements) as ArrangementKey[];
+
+/** YouTube allows nothing to be drawn into its picture, so its videos cannot melt into the room. */
+const STAGINGS_OF_YOUTUBE: StagingMode[] = ["big_screen", "singer_beside_screen"];
+const STAGINGS_OF_OWN_VIDEO: StagingMode[] = [...STAGINGS_OF_YOUTUBE, "blended_video"];
+
+export interface ChosenSong extends DraftSong {
+  /** The same recording may be performed twice. */
+  key: string;
+  shownTitle: string;
+  durationMilliseconds: number;
+  /** The ways to show it. Empty for a song without a picture. */
+  stagings: StagingMode[];
+}
+
+/** What makes two songs the same one. */
+export const sourceKeyOf = ({ arrangementKey, recordingId, videoId }: DraftSong) => recordingId ?? videoId ?? arrangementKey;
+
+function namedSource(song: ChosenSong): Partial<DraftSong> {
+  const { arrangementKey, artist, durationMilliseconds, recordingId, title, videoId } = song;
+  if (recordingId) return { recordingId };
+  if (videoId) return { videoId, durationMilliseconds, title, artist };
+  return { arrangementKey, title, artist };
+}
+
+export const toDraftSong = (song: ChosenSong): DraftSong => ({
+  mood: song.mood,
+  ...namedSource(song),
+  ...(song.singer && { singer: song.singer }),
+  ...(song.stagingMode && { stagingMode: song.stagingMode }),
+  ...(song.captionAfter && { captionAfter: song.captionAfter }),
+});
+
+/** Fills in what the Director does not repeat, or null when the recording is gone. */
+export function recallSong(song: DraftSong, recordings: Recording[]): ChosenSong | null {
+  const { artist = "", durationMilliseconds = 0, title = "", videoId } = song;
+  const chosen = videoId
+    ? chosenVideo(videoId, { title, channel: artist, durationMilliseconds })
+    : chosenSong(sourceKeyOf(song) ?? "", recordings);
+  return chosen && { ...chosen, ...song, durationMilliseconds: chosen.durationMilliseconds };
+}
+
+export const chosenVideo = (videoId: string, { channel, durationMilliseconds, title }: VideoFacts): ChosenSong => ({
+  key: crypto.randomUUID(),
+  videoId,
+  title,
+  artist: channel,
+  shownTitle: title,
+  durationMilliseconds,
+  stagings: STAGINGS_OF_YOUTUBE,
+  stagingMode: "big_screen",
+  mood: "warm",
+});
+
+export function chosenSong(choice: string, recordings: Recording[]): ChosenSong | null {
+  const key = crypto.randomUUID();
+  const recording = recordings.find(({ recordingId }) => recordingId === choice);
+  if (recording) {
+    const isVideo = recording.kind === "video";
+    return {
+      key,
+      recordingId: recording.recordingId,
+      shownTitle: recording.title,
+      durationMilliseconds: recording.durationMilliseconds ?? 0,
+      stagings: isVideo ? STAGINGS_OF_OWN_VIDEO : [],
+      mood: "warm",
+      ...(isVideo && { stagingMode: "big_screen" }),
+    };
+  }
+  const arrangementKey = ARRANGEMENT_KEYS.find((candidate) => candidate === choice);
+  if (!arrangementKey) return null;
+  const title = words.arrangements[arrangementKey];
+  return {
+    key,
+    arrangementKey,
+    title,
+    artist: words.houseBand,
+    shownTitle: title,
+    durationMilliseconds: HOUSE_SONG_MILLISECONDS,
+    stagings: [],
+    mood: "warm",
+  };
+}

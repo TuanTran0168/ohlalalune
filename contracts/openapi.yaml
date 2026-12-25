@@ -853,7 +853,7 @@ components:
           type: array
           minItems: 1
           maxItems: 20
-          description: Each song names either a recording or an arrangement of the house band.
+          description: Each song names one of a recording, an arrangement of the house band and a video on YouTube.
           items: { $ref: "#/components/schemas/DraftSong" }
         encore: { $ref: "#/components/schemas/DraftSong", description: Performed only when half of the room asks for it }
     RoomDraft:
@@ -876,7 +876,7 @@ components:
         currentSongTitle: { type: string }
         companySeats: { type: integer, description: Up to how many guests simulated ones fill the room }
         room: { description: Missing for a room that was opened from a file; its songs cannot be changed, allOf: [{ $ref: "#/components/schemas/RoomDraft" }] }
-    DraftSong: { type: object, required: [mood], properties: { recordingId: { type: string }, arrangementKey: { enum: [rain_waltz, moon_bolero, late_ballad, pine_slow_rock, porch_bossa, cellar_swing] }, title: { type: string, maxLength: 120, description: For an arrangement; a recording has its own }, artist: { type: string, maxLength: 120 }, singer: { enum: [woman, man] }, mood: { enum: [warm, melancholy, dreamy, lively] }, stagingMode: { enum: [big_screen, singer_beside_screen, singer_solo, blended_video] }, captionAfter: { type: string, maxLength: 160 } } }
+    DraftSong: { type: object, required: [mood], properties: { recordingId: { type: string }, arrangementKey: { enum: [rain_waltz, moon_bolero, late_ballad, pine_slow_rock, porch_bossa, cellar_swing] }, videoId: { type: string, pattern: "^[A-Za-z0-9_-]{6,20}$", description: A video on YouTube. An evening or room with one is always free }, durationMilliseconds: { type: integer, minimum: 10000, maximum: 1200000, description: Needed for a video; what YouTube's player says }, title: { type: string, maxLength: 120, description: For an arrangement or a video; a recording has its own }, artist: { type: string, maxLength: 120 }, singer: { enum: [woman, man] }, mood: { enum: [warm, melancholy, dreamy, lively] }, stagingMode: { enum: [big_screen, singer_beside_screen, singer_solo, blended_video] }, captionAfter: { type: string, maxLength: 160 } } }
     Backstage:
       type: object
       required: [measuredAtMilliseconds, directorInstance, isRealtimeKnown, outboxBacklog, oldestUnsentMilliseconds, databaseLatencyMilliseconds, shows, realtimeServers]

@@ -2,38 +2,18 @@
 
 import { useState } from "react";
 
-import type { ArrangementKey, DraftSong, Mood, Recording, StagingMode } from "@/api/staff";
+import type { ArrangementKey, Mood, Recording } from "@/api/staff";
 import { SceneryPicture } from "@/components/SceneryPicture";
 import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/sceneries";
 import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";
 
+import { ARRANGEMENT_KEYS, type ChosenSong, chosenSong } from "./chosenSong";
 import { HOUSE_ACCENT } from "./PlacePicture";
 
 const words = houseText.composer;
-const HOUSE_SONG_MILLISECONDS = 90_000;
 const LONGEST_CAPTION = 160;
-const ARRANGEMENT_KEYS = Object.keys(words.arrangements) as ArrangementKey[];
 const MOODS = Object.keys(words.moods) as Mood[];
-const VIDEO_STAGINGS = Object.keys(words.stagings) as StagingMode[];
-
-export interface ChosenSong extends DraftSong {
-  /** The same recording may be performed twice. */
-  key: string;
-  shownTitle: string;
-  durationMilliseconds: number;
-  isVideo: boolean;
-}
-
-export const toDraftSong = (song: ChosenSong): DraftSong => ({
-  mood: song.mood,
-  ...(song.recordingId
-    ? { recordingId: song.recordingId }
-    : { arrangementKey: song.arrangementKey, title: song.title, artist: song.artist }),
-  ...(song.singer && { singer: song.singer }),
-  ...(song.stagingMode && { stagingMode: song.stagingMode }),
-  ...(song.captionAfter && { captionAfter: song.captionAfter }),
-});
 
 /** The places are chosen by looking at them. */
 export function SceneryChoice({
@@ -118,42 +98,6 @@ export function SongPicker({ action, isTaken = () => false, label, onPick, recor
   );
 }
 
-/** Fills in what the Director does not repeat, or null when the recording is gone. */
-export function recallSong(song: DraftSong, recordings: Recording[]): ChosenSong | null {
-  const chosen = chosenSong(song.recordingId ?? song.arrangementKey ?? "", recordings);
-  return chosen && { ...chosen, ...song };
-}
-
-export function chosenSong(choice: string, recordings: Recording[]): ChosenSong | null {
-  const key = crypto.randomUUID();
-  const recording = recordings.find(({ recordingId }) => recordingId === choice);
-  if (recording) {
-    const isVideo = recording.kind === "video";
-    return {
-      key,
-      recordingId: recording.recordingId,
-      shownTitle: recording.title,
-      durationMilliseconds: recording.durationMilliseconds ?? 0,
-      isVideo,
-      mood: "warm",
-      ...(isVideo && { stagingMode: "big_screen" }),
-    };
-  }
-  const arrangementKey = ARRANGEMENT_KEYS.find((candidate) => candidate === choice);
-  if (!arrangementKey) return null;
-  const title = words.arrangements[arrangementKey];
-  return {
-    key,
-    arrangementKey,
-    title,
-    artist: words.houseBand,
-    shownTitle: title,
-    durationMilliseconds: HOUSE_SONG_MILLISECONDS,
-    isVideo: false,
-    mood: "warm",
-  };
-}
-
 interface SongSlipProps {
   song: ChosenSong;
   /** Missing where the Director decides the order. */
@@ -163,16 +107,17 @@ interface SongSlipProps {
 }
 
 export function SongSlip({ onChange, onRemove, place, song }: SongSlipProps) {
-  const isSung = !song.isVideo || song.stagingMode === "singer_beside_screen";
+  const isShown = song.stagings.length > 0;
+  const isSung = !isShown || song.stagingMode === "singer_beside_screen";
   const fields = (
     <>
       <div className="fields">
         <Choice label={words.mood} options={words.moods} keys={MOODS} value={song.mood} onChange={(mood) => onChange({ mood })} />
-        {song.isVideo && (
+        {isShown && (
           <Choice
             label={words.staging}
             options={words.stagings}
-            keys={VIDEO_STAGINGS}
+            keys={song.stagings}
             value={song.stagingMode ?? "big_screen"}
             onChange={(stagingMode) => onChange({ stagingMode })}
           />

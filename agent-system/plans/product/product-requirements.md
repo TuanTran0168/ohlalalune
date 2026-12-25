@@ -329,6 +329,7 @@ Làm như tiền thật để sau này chỉ còn việc pháp lý và chọn c�
 | REC-4 | File không phải nhạc hay video, quá dài, không có tiếng bị từ chối kèm lý do | P1 | Người quản lý biết phải làm gì tiếp |
 | REC-5 | Xử lý file không ảnh hưởng đêm đang diễn | P1, bắt buộc | Tắt service xử lý giữa đêm: khách không nhận ra |
 | REC-6 | Ghép bản thu và nhạc nhà thành chương trình ngay trong `/admin` | P1 | Lên lịch và bán vé được như chương trình có sẵn |
+| REC-9 | Dán link YouTube vào chương trình hoặc phòng nhạc | P1 | Tên, kênh và độ dài tự hiện; video chặn nhúng bị báo ngay lúc dán; đêm có video không bán vé được |
 | REC-7 | Người tải lên xác nhận quyền dùng bản thu | P1, bắt buộc | Có dòng nhật ký; không xác nhận thì không tải được |
 | REC-8 | Kho file không vượt trần đã đặt | P1 | Vượt trần thì từ chối trước khi tải |
 

@@ -119,6 +119,9 @@ export type StagingMode = "big_screen" | "singer_beside_screen" | "blended_video
 export interface DraftSong {
   recordingId?: string;
   arrangementKey?: ArrangementKey;
+  /** On YouTube. Its length is needed too, because only the player knows it. */
+  videoId?: string;
+  durationMilliseconds?: number;
   title?: string;
   artist?: string;
   singer?: "woman" | "man";

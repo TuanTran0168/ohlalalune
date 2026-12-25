@@ -25,12 +25,14 @@ type Draft struct {
 	Encore *DraftSong
 }
 
-// DraftSong is a recording, or an arrangement that the house band plays.
+// DraftSong names its song in exactly one of the ways of songSources.
 type DraftSong struct {
 	RecordingID    string
 	ArrangementKey string
-	Title          string // of an arrangement; a recording has its own
+	VideoID        string // on YouTube
+	Title          string // a recording has its own
 	Artist         string
+	Duration       time.Duration // of a video; the others are known
 	Singer         show.Singer
 	Mood           scene.Mood
 	StagingMode    show.StagingMode
@@ -130,29 +132,6 @@ func (draft Draft) checkTexts() error {
 		}
 	}
 	return nil
-}
-
-func (song DraftSong) performance(recordings map[string]recording.Recording) (show.Performance, error) {
-	performance := show.Performance{Title: song.Title, Artist: song.Artist, Singer: song.Singer}
-	if (song.RecordingID == "") == (song.ArrangementKey == "") {
-		return performance, errors.New("it needs either a recording or an arrangement")
-	}
-	if song.ArrangementKey != "" {
-		performance.Source = show.Source{Kind: show.SourceSynthesized, ArrangementKey: song.ArrangementKey}
-		performance.Duration, performance.BeatsPerMinute = houseSongLength, houseTempos[song.ArrangementKey]
-		return performance, nil
-	}
-	chosen, exists := recordings[song.RecordingID]
-	if !exists || chosen.Status != recording.Ready {
-		return performance, recording.ErrNotReady
-	}
-	performance.Title, performance.Artist, performance.RightsNote = chosen.Title, chosen.Artist, chosen.RightsNote
-	performance.Duration = chosen.Published.Duration
-	performance.Source = show.Source{Kind: show.SourceLicensedAudio, URL: PublishedURL(chosen.Published.PlayableKey), VoiceTrackURL: PublishedURL(chosen.Published.VoiceTrackKey)}
-	if chosen.Published.Kind == recording.Video {
-		performance.Source.Kind = show.SourceLicensedVideo
-	}
-	return performance, nil
 }
 
 // PublishedURL is on the address of the lounge itself. Another one would not let

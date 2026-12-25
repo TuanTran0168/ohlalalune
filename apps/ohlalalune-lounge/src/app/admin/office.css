@@ -662,6 +662,24 @@ video.preview {
   grid-template-columns: repeat(auto-fit, minmax(max(140px, 30%), 1fr));
 }
 
+.videoLink {
+  display: grid;
+  gap: 10px;
+}
+
+.videoTrial {
+  width: min(480px, 100%);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #000;
+}
+
+.videoTrial iframe {
+  display: block;
+  border: 0;
+}
+
 .songPicker {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

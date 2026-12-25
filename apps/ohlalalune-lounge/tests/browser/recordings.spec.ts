@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { pretendYouTube } from "./pretendedBackend";
+
 const PART_BYTES = 16 << 20;
 const GIGABYTE = 1_000_000_000;
 
@@ -212,4 +214,54 @@ test("an evening is put together", async ({ page }) => {
   await slip.getByRole("button", { name: "Xóa chương trình" }).click();
   await slip.getByRole("button", { name: "Bấm lần nữa để xóa" }).click({ delay: 600 });
   await expect(page.getByText("Chưa có chương trình nào tự soạn.")).toBeVisible();
+});
+
+const YOUTUBE_LINK = "https://youtu.be/3mY-cD25lPs?si=abc";
+
+const pretendToBeYouTube = (page: Page, evening: { youTubeError?: number } = {}) =>
+  page.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: `(${pretendYouTube.toString()})(${JSON.stringify(evening)})` }),
+  );
+
+test("a link from YouTube becomes a song", async ({ page }) => {
+  await pretendToBeYouTube(page);
+  const archive = new PretendedArchive(page);
+  await archive.open();
+  await page.getByRole("tab", { name: "Soạn chương trình" }).click();
+  await page.getByLabel("Tên đêm diễn").fill("Đêm ballad");
+  const link = page.getByLabel("Dán link YouTube");
+  await link.fill("https://example.com/watch?v=3mY-cD25lPs");
+  await expect(page.getByText("Đây chưa phải link", { exact: false })).toBeVisible();
+  await link.fill(YOUTUBE_LINK);
+  await expect(page.locator(".videoTrial iframe")).toBeVisible();
+  await expect(page.getByLabel("Người trình bày")).toHaveValue("Kênh của nghệ sĩ");
+  await page.getByLabel("Tên bài").fill("Vì em tất cả");
+  await page.getByRole("button", { name: "Thêm video, 3:46" }).click();
+  await expect(link).toHaveValue("");
+  // YouTube forbids drawing into its picture.
+  await expect(page.getByLabel("Cách trình chiếu").getByRole("option")).toHaveText(["Màn chiếu lớn", "Ca sĩ đứng cạnh màn hình"]);
+  expect(await hasNoSidewaysScroll(page)).toBe(true);
+  await page.getByRole("button", { name: "Lưu 1 bài, 3:46" }).click();
+  await expect(page.getByText("Đã lưu.", { exact: false })).toBeVisible();
+  expect(archive.bodies[0]).toMatchObject({
+    songs: [
+      {
+        videoId: "3mY-cD25lPs",
+        durationMilliseconds: 226_000,
+        title: "Vì em tất cả",
+        artist: "Kênh của nghệ sĩ",
+        mood: "warm",
+        stagingMode: "big_screen",
+      },
+    ],
+  });
+});
+
+test("a video that its owner keeps on YouTube cannot be chosen", async ({ page }) => {
+  await pretendToBeYouTube(page, { youTubeError: 150 });
+  await new PretendedArchive(page).open();
+  await page.getByRole("tab", { name: "Soạn chương trình" }).click();
+  await page.getByLabel("Dán link YouTube").fill(YOUTUBE_LINK);
+  await expect(page.getByText("chủ kênh không cho phát", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Thêm video", exact: false })).toHaveCount(0);
 });

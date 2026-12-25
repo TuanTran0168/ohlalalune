@@ -70,7 +70,7 @@ func (draft RoomDraft) check() error {
 	}
 	known := map[string]bool{}
 	for _, song := range draft.Songs {
-		source := song.RecordingID + "/" + song.ArrangementKey
+		source := song.RecordingID + "/" + song.ArrangementKey + "/" + song.VideoID
 		if known[source] {
 			return ErrSongTwice
 		}
