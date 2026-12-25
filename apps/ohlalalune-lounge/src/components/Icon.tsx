@@ -1,6 +1,6 @@
 import type { GestureKey } from "@/live/evening";
 
-export type IconName = GestureKey | "sip" | "request" | "table" | "chat" | "stub" | "sound";
+export type IconName = GestureKey | "sip" | "request" | "table" | "chat" | "stub" | "rooms" | "sound";
 
 const PATHS: Record<IconName, string> = {
   clap: "M8 13 4.5 9.5a1.5 1.5 0 0 1 2.2-2.2L11 11.5M9 9.5 6.5 7a1.5 1.5 0 0 1 2.2-2.2L14 10M11 7.5l-1-1a1.5 1.5 0 0 1 2.2-2.2l5.3 5.2c3 3 3 6.5.5 9s-6.5 2.5-9-.5L6.5 15.5M17 2v2.5M21 4l-1.7 1.7",
@@ -19,6 +19,7 @@ const PATHS: Record<IconName, string> = {
   table: "M3 9h18M5 9v2a7 4 0 0 0 14 0V9M12 15v6M8 21h8M8 9V5M16 9V6",
   chat: "M4 4h16v12H10l-5 4v-4H4zM8 9h8M8 12h5",
   sound: "M4 10v4h3l5 4V6l-5 4zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11",
+  rooms: "M4 21h16M6 21V4l8-1.500v20M14 5h4v16M11 12h.01M20.500 9.500l2 2-2 2",
   stub: "M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 6v2M14 11v2M14 16v2",
 };
 

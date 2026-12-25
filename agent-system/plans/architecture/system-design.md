@@ -245,7 +245,8 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | Phương thức | Đường dẫn | Việc |
 |---|---|---|
 | `POST` | `/api/v1/guest-sessions` | Tạo khách ẩn danh, đặt cookie |
-| `GET` | `/api/v1/shows` | Đêm sắp diễn và phòng mở suốt |
+| `GET` | `/api/v1/shows` | Đêm sắp diễn và phòng mở suốt, từng trang một |
+| `GET` | `/api/v1/tickets` | Các đêm chưa xong mà khách đang có vé |
 | `GET` | `/api/v1/shows/{showId}` | Một đêm diễn như trên lịch |
 | `GET` | `/api/v1/shows/{showId}/stage` | Cue hiện tại, khung cảnh và giờ server, dùng khi WebSocket hỏng |
 | `GET` | `/api/v1/shows/{showId}/calendar.ics` | File lịch để thêm vào lịch cá nhân |
@@ -293,16 +294,16 @@ Với mỗi show, một bản Director làm *conductor*. Nó chỉ thức dậy 
 | Hết show | Đổi trạng thái sang `finished` |
 | 48 giờ sau khi hết, hoặc sau khi phòng mở suốt bị đóng | Dọn trạng thái của show khỏi Kafka |
 
-**Chọn ai cầm nhịp** bằng một dòng thuê có hạn 10 giây, gia hạn mỗi 3 giây:
+**Chọn ai cầm nhịp** bằng một dòng thuê có hạn 10 giây. Cứ 2 giây, mỗi bản hỏi một câu cho **mọi** show cùng lúc, bất kể có bao nhiêu show ([số đo](parallel-rooms-design.md#5-cầm-nhịp-một-câu-cho-mọi-phòng)). Rút gọn:
 
 ```sql
 INSERT INTO show_leases (show_id, holder_id, expires_at)
-VALUES ($1, $2, now() + interval '10 seconds')
+SELECT show_id, $2, now() + interval '10 seconds' FROM unnest($1) AS wanted (show_id)
 ON CONFLICT (show_id) DO UPDATE
   SET holder_id = EXCLUDED.holder_id, expires_at = EXCLUDED.expires_at
   WHERE show_leases.holder_id = EXCLUDED.holder_id
      OR show_leases.expires_at < now()
-RETURNING holder_id;
+RETURNING show_id;
 ```
 
 **Tính đúng không dựa vào dòng thuê này.** Mọi thay đổi phải nêu số bản mà nó dựa trên:
@@ -518,7 +519,7 @@ Khách không nhận được tin trong 10 giây thì bị ngắt để nối l�
 | `singleflight` và bộ nhớ đệm ngắn hạn | Lịch và nội dung show | Nghìn người cùng hỏi, database chỉ đọc một lần |
 | Mỗi phần outbox một goroutine | Gửi Kafka | Song song mà giữ thứ tự theo khóa |
 | Mỗi partition một worker, ghi theo lô 500 | Đọc attendance | Song song theo partition, ít giao dịch |
-| Mỗi show một goroutine hẹn giờ | Cầm nhịp | Ngủ tới lúc cần, gần như không tốn CPU |
+| Mỗi show một goroutine hẹn giờ, một vòng hỏi chung | Cầm nhịp | Ngủ tới lúc cần; 1.000 show tốn khoảng 100 giao dịch mỗi giây |
 | Worker pool bằng số nhân CPU | Phân tích file nhạc | Nạp nhiều bài cùng lúc mà không quá tải máy |
 
 ### 8.4. Khi quá tải thì bỏ gì trước
@@ -906,6 +907,8 @@ Thẻ vào cửa không thu hồi được trước hạn, nên chỉ phát từ
 | Từ lúc bỏ qua bài tới lúc khách nhận cue | p99 ≤ 2 giây | p99 35 ms |
 | 5.000 khách nối lại cùng lúc | Tất cả vào lại trong 30 giây | 1,5 giây |
 | RAM Realtime cho mỗi khách | Ghi lại | Khoảng 174 KB ở lúc cao nhất |
+
+**Nhiều phòng cùng lúc** (`measure.mjs --rooms 10`) đo riêng, xem [thiết kế](parallel-rooms-design.md#2-đo-trước-khi-sửa).
 
 **Các kiểu thử tải.** Đã làm "Dồn cục" (15 giây thay vì một phút) và "Phá khi đang tải" cho Director và Realtime với 24 khách. Ba kiểu còn lại chưa chạy:
 

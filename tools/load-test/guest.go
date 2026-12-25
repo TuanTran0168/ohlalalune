@@ -22,16 +22,25 @@ const (
 	oneInClaps       = 10
 	oneInChats       = 200 // about one guest in every area
 	markedGesture    = "raise_glass"
-	markedChatPrefix = "tin số "
+	markedChatPrefix = "phòng "
 )
 
 // guest behaves like one browser: it reads everything, reports its position,
 // and comes back with growing, uneven waits when the connection is lost.
 type guest struct {
-	number  int
-	token   string
-	crowd   *crowd
-	playing atomic.Pointer[segment]
+	number int
+	// seat counts within a room, so every room gets its share of loud guests.
+	seat    int
+	tickets []ticket
+	// changesRoomEvery is zero for those who stay where they are.
+	changesRoomEvery time.Duration
+	playing          atomic.Pointer[segment]
+}
+
+// ticket lets a guest into one room.
+type ticket struct {
+	token string
+	crowd *crowd
 }
 
 type segment struct {
@@ -56,8 +65,12 @@ type serverMessage struct {
 
 // attend stays in the room until the context ends.
 func (guest *guest) attend(ctx context.Context) {
-	for failures := 0; ctx.Err() == nil; failures++ {
-		wasInside := guest.visit(ctx)
+	for failures, room := 0, 0; ctx.Err() == nil; failures++ {
+		wasInside, isMovingOn := guest.visit(ctx, guest.tickets[room%len(guest.tickets)])
+		if isMovingOn {
+			room, failures = room+1, 0
+			continue
+		}
 		if wasInside {
 			failures = 0
 		}
@@ -69,61 +82,70 @@ func (guest *guest) attend(ctx context.Context) {
 	}
 }
 
-func (guest *guest) visit(parent context.Context) (wasInside bool) {
+func (guest *guest) visit(parent context.Context, ticket ticket) (wasInside, isMovingOn bool) {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
+	crowd, knockedAt := ticket.crowd, time.Now()
 	dialContext, stopDialing := context.WithTimeout(ctx, answerWithin)
 	defer stopDialing()
-	socket, response, err := websocket.Dial(dialContext, guest.crowd.address, &websocket.DialOptions{HTTPClient: guest.crowd.client})
+	socket, response, err := websocket.Dial(dialContext, crowd.address, &websocket.DialOptions{HTTPClient: crowd.client})
 	if response != nil && response.Body != nil {
 		defer response.Body.Close()
 	}
 	if err != nil {
-		guest.crowd.refused(err)
-		return false
+		crowd.refused(err)
+		return false, false
 	}
 	defer socket.CloseNow() //nolint:errcheck // it is over either way
 	socket.SetReadLimit(largestMessage)
-	guest.crowd.follow(guest.number, socket)
-	if err := guest.say(ctx, socket, "authenticate", map[string]any{"admissionToken": guest.token}); err != nil {
-		return false
+	crowd.follow(guest.number, socket)
+	if err := guest.say(ctx, socket, "authenticate", map[string]any{"admissionToken": ticket.token}); err != nil {
+		return false, false
 	}
+	var hasLeft atomic.Bool
 	for {
 		_, body, err := socket.Read(ctx)
 		if err != nil {
+			isMovingOn = hasLeft.Load()
 			if wasInside {
-				guest.crowd.left(parent.Err() == nil)
+				crowd.left(parent.Err() == nil && !isMovingOn)
 			}
-			return wasInside
+			return wasInside, isMovingOn
 		}
 		var message serverMessage
 		if err := json.Unmarshal(body, &message); err != nil {
-			guest.crowd.refused(fmt.Errorf("unreadable message: %w", err))
-			return wasInside
+			crowd.refused(fmt.Errorf("unreadable message: %w", err))
+			return wasInside, false
 		}
 		if message.Type == "welcome" {
 			wasInside = true
 			guest.playing.Store(&message.Data.Cue.Current)
-			guest.crowd.arrived()
-			go guest.behave(ctx, socket)
+			crowd.arrived(time.Since(knockedAt))
+			go guest.behave(ctx, socket, crowd.room)
+			if guest.changesRoomEvery > 0 {
+				time.AfterFunc(guest.changesRoomEvery/2+rand.N(guest.changesRoomEvery), func() {
+					hasLeft.Store(true)
+					_ = socket.CloseNow()
+				})
+			}
 		}
 		if message.Type == "stage_cue" {
 			guest.playing.Store(&message.Data.Current)
 		}
-		guest.crowd.heard(guest.number, message)
+		crowd.heard(guest.number, message)
 	}
 }
 
-func (guest *guest) behave(ctx context.Context, socket *websocket.Conn) {
+func (guest *guest) behave(ctx context.Context, socket *websocket.Conn, room int) {
 	reports := time.NewTicker(reportEvery)
 	defer reports.Stop()
 	var claps, chats <-chan time.Time
-	if guest.number%oneInClaps == 0 {
+	if guest.seat%oneInClaps == 0 {
 		ticker := time.NewTicker(clapEvery)
 		defer ticker.Stop()
 		claps = ticker.C
 	}
-	if guest.number%oneInChats == 1 {
+	if guest.seat%oneInChats == 1 {
 		ticker := time.NewTicker(chatEvery)
 		defer ticker.Stop()
 		chats = ticker.C
@@ -142,8 +164,7 @@ func (guest *guest) behave(ctx context.Context, socket *websocket.Conn) {
 		case <-claps:
 			err = guest.say(ctx, socket, "gesture", map[string]any{"key": "clap"})
 		case <-chats:
-			// The text carries the time, so whoever reads it knows how old it is.
-			text := fmt.Sprintf("%s%d", markedChatPrefix, time.Now().UnixMilli())
+			text := writeChat(room, time.Now())
 			err = guest.say(ctx, socket, "chat_message", map[string]any{"clientMessageId": text, "scope": "area", "text": text})
 		}
 		if err != nil {

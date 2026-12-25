@@ -27,7 +27,6 @@ type memory struct {
 	isRetired       bool
 	conflictsToFake int
 	announced       []string
-	holder          string
 	now             time.Time
 }
 
@@ -185,14 +184,6 @@ func (announcer memoryAnnouncer) TableRetired(context.Context, string, string) e
 func (announcer memoryAnnouncer) ModerationChanged(context.Context, moderation.State) error {
 	return announcer.add("moderation changed")
 }
-
-func (store *memory) Acquire(_ context.Context, _, holderID string, _ time.Duration) (bool, error) {
-	if store.holder == "" {
-		store.holder = holderID
-	}
-	return store.holder == holderID, nil
-}
-func (store *memory) Release(context.Context, string, string) error { store.holder = ""; return nil }
 
 type alwaysAllow struct{}
 

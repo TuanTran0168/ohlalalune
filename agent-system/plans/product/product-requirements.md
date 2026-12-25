@@ -212,6 +212,14 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | ROM-5 | Phòng mở nhiều tháng không phình bộ nhớ | P1 | Bàn trống quá 24 giờ được dọn khỏi mọi nơi |
 | ROM-6 | Trang đầu cho biết phòng nào đang hát bài gì | P1 | Tên bài đúng với bài đang phát |
 
+### Nhiều phòng cùng lúc
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| ROM-7 | Nhiều đêm diễn chạy cùng lúc mà không phòng nào làm chậm phòng nào | P1 | 5.000 khách trong 10 phòng: mọi mục tiêu tải giữ nguyên ở phòng chậm nhất, không tin nào lạc phòng |
+| ROM-8 | Đang ở trong phòng thì sang được phòng khác | P1 | Một lần bấm, không xé vé lại; bàn ở phòng cũ vẫn được giữ |
+| ROM-9 | Khách thấy mọi vé mình đang giữ, và mọi đêm trong lịch | P1 | Vé nằm đầu trang chủ; lịch dài mấy cũng xem được hết |
+
 ### Quầy vé
 
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |

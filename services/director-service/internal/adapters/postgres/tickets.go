@@ -106,6 +106,18 @@ func (store ticketStore) FindCurrentOrder(ctx context.Context, showID, guestID s
 	return order, err == nil, err
 }
 
+const maximumListedTickets = 50
+
+func (store ticketStore) ListTickets(ctx context.Context, guestID string) ([]string, error) {
+	rows, err := store.connection.Query(ctx,
+		`SELECT show_id::text FROM ticket_orders JOIN shows ON shows.id = show_id
+		 WHERE guest_id = $1 AND ticket_orders.status = 'issued' AND shows.status = 'scheduled' ORDER BY starts_at, show_id LIMIT $2`, guestID, maximumListedTickets)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 func (store ticketStore) findOrder(ctx context.Context, query string, arguments ...any) (ticketing.Order, error) {
 	order, err := scanOrder(store.connection.QueryRow(ctx, query, arguments...))
 	return order, orNotFound(err, ticketing.ErrOrderNotFound)

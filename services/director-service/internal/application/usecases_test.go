@@ -51,7 +51,7 @@ func TestConductorRunsAWholeEvening(t *testing.T) {
 	store := newMemory(evening())
 	store.requestable = []RequestableSong{{PerformanceID: "wanted", Performance: show.Performance{Title: "wanted", Duration: 2 * time.Minute, Source: show.Source{Kind: show.SourceSynthesized, ArrangementKey: "moon_bolero"}}}}
 	store.tallies = []songrequest.Tally{{PerformanceID: "wanted", Count: 2, FirstRequestedAt: startsAt}}
-	conductor := Conductor{Work: store, Leases: store, Clock: store, Logger: quiet, HolderID: "one"}
+	conductor := Conductor{Work: store, Clock: store, Logger: quiet, HolderID: "one"}
 	settled := map[string]bool{}
 	step := func() (time.Duration, bool) {
 		t.Helper()
@@ -63,7 +63,7 @@ func TestConductorRunsAWholeEvening(t *testing.T) {
 	}
 
 	store.now = startsAt
-	if wait, _ := step(); wait != leaseRenewEvery || store.shows["show"].Revision != 1 {
+	if wait, _ := step(); wait != 30*time.Second || store.shows["show"].Revision != 1 {
 		t.Fatalf("nothing is due yet, waited %v", wait)
 	}
 	store.now = startsAt.Add(30 * time.Second)
@@ -94,7 +94,7 @@ func TestConductorKeepsTheDefaultSongWhenNobodyAsked(t *testing.T) {
 	store := newMemory(evening())
 	store.now = startsAt.Add(30 * time.Second)
 	settled := map[string]bool{}
-	conductor := Conductor{Work: store, Leases: store, Clock: store, Logger: quiet, HolderID: "one"}
+	conductor := Conductor{Work: store, Clock: store, Logger: quiet, HolderID: "one"}
 	if _, _, err := conductor.Step(context.Background(), "show", settled); err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestTheRoomGetsItsEncoreWhenHalfOfItAsks(t *testing.T) {
 	store := newMemory(timeline)
 	store.encore = show.Encore{PerformanceID: "encore", Performance: show.Performance{Title: "one more", Duration: time.Minute}}
 	store.now = timeline.EndsAt().Add(-30 * time.Second)
-	conductor := Conductor{Work: store, Leases: store, Clock: store, Logger: quiet, HolderID: "one"}
+	conductor := Conductor{Work: store, Clock: store, Logger: quiet, HolderID: "one"}
 	step := func() time.Duration {
 		t.Helper()
 		wait, _, err := conductor.Step(context.Background(), "show", map[string]bool{"s2": true})
@@ -131,15 +131,6 @@ func TestTheRoomGetsItsEncoreWhenHalfOfItAsks(t *testing.T) {
 	step()
 	if changed := store.shows["show"]; changed.Revision != 2 || !changed.Performs("encore") || !slices.Equal(store.announced, []string{"show changed"}) {
 		t.Errorf("revision %d, announced %v", changed.Revision, store.announced)
-	}
-}
-
-func TestOnlyTheLeaseHolderDecides(t *testing.T) {
-	store := newMemory(evening())
-	store.now, store.holder = startsAt.Add(time.Hour), "somebody else"
-	wait, isDone, err := Conductor{Work: store, Leases: store, Clock: store, Logger: quiet, HolderID: "one"}.Step(context.Background(), "show", nil)
-	if err != nil || isDone || wait != leaseRenewEvery || store.shows["show"].Revision != 1 {
-		t.Errorf("waited %v, done %v, %v", wait, isDone, err)
 	}
 }
 

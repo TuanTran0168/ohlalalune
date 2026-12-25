@@ -40,6 +40,9 @@ type TicketStore interface {
 	FindOrder(ctx context.Context, orderID string) (ticketing.Order, error)
 	// FindCurrentOrder returns the newest order of a guest for a show.
 	FindCurrentOrder(ctx context.Context, showID, guestID string) (order ticketing.Order, exists bool, err error)
+	// ListTickets returns the shows a guest has a ticket for, the next one first.
+	// Shows that were finished or cancelled are not among them.
+	ListTickets(ctx context.Context, guestID string) (showIDs []string, err error)
 	// LockOrder holds the order until the transaction ends.
 	LockOrder(ctx context.Context, orderID string) (ticketing.Order, error)
 	SaveOrder(ctx context.Context, order ticketing.Order) error

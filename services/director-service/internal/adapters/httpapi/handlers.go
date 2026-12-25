@@ -8,6 +8,8 @@ import (
 	"time"
 
 	contracts "github.com/TuanTran0168/ohlalalune/contracts/go"
+	"github.com/google/uuid"
+
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/contractmapping"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
@@ -140,19 +142,38 @@ func songTitles(timeline show.Timeline) []string {
 }
 
 func (api *API) listShows(response http.ResponseWriter, request *http.Request) error {
-	listed, err := api.useCases.Shows.List(request.Context())
+	page := request.URL.Query().Get("after")
+	if _, err := uuid.Parse(page); page != "" && err != nil {
+		return application.ErrShowNotFound
+	}
+	listed, nextPage, err := api.useCases.Shows.List(request.Context(), page)
 	if err != nil {
 		return err
 	}
 	now := api.useCases.Clock.Now()
+	return writeJSON(response, http.StatusOK, struct {
+		ServerTimeMilliseconds int64         `json:"serverTimeMilliseconds"`
+		NextPage               string        `json:"nextPage,omitempty"`
+		Shows                  []showSummary `json:"shows"`
+	}{now.UnixMilli(), nextPage, summariseAll(listed, now)})
+}
+
+func (api *API) listTickets(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	listed, err := api.useCases.Shows.ListTickets(request.Context(), visitor)
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusOK, struct {
+		Shows []showSummary `json:"shows"`
+	}{summariseAll(listed, api.useCases.Clock.Now())})
+}
+
+func summariseAll(listed []application.ListedShow, now time.Time) []showSummary {
 	summaries := make([]showSummary, len(listed))
 	for index, item := range listed {
 		summaries[index] = summarise(item, now)
 	}
-	return writeJSON(response, http.StatusOK, struct {
-		ServerTimeMilliseconds int64         `json:"serverTimeMilliseconds"`
-		Shows                  []showSummary `json:"shows"`
-	}{now.UnixMilli(), summaries})
+	return summaries
 }
 
 func (api *API) readShow(response http.ResponseWriter, request *http.Request) error {

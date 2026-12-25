@@ -5,12 +5,14 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
 )
 
 type ShowQueries struct {
+	Work  UnitOfWork
 	Shows ShowReader
 	Sales SaleReader
 	Door  Door
@@ -23,18 +25,23 @@ type ListedShow struct {
 	Sale     *ticketing.Sale
 }
 
-func (queries ShowQueries) List(ctx context.Context) ([]ListedShow, error) {
-	timelines, err := queries.Shows.ListScheduled(ctx)
+// List returns one page of the calendar and the name of the next one, which is
+// empty after the last.
+func (queries ShowQueries) List(ctx context.Context, page string) (current []ListedShow, nextPage string, err error) {
+	found, err := queries.Shows.ListScheduled(ctx, page)
 	if err != nil {
-		return nil, err
+		return nil, "", err
+	}
+	if found.HasMore {
+		nextPage = found.Shows[len(found.Shows)-1].ShowID
 	}
 	sales, err := queries.Sales.ListSales(ctx)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	now := queries.Clock.Now()
-	current := make([]ListedShow, 0, len(timelines))
-	for _, timeline := range timelines {
+	current = make([]ListedShow, 0, len(found.Shows))
+	for _, timeline := range found.Shows {
 		if timeline.IsOver(now) {
 			continue
 		}
@@ -44,7 +51,27 @@ func (queries ShowQueries) List(ctx context.Context) ([]ListedShow, error) {
 		}
 		current = append(current, listed)
 	}
-	return current, nil
+	return current, nextPage, nil
+}
+
+// ListTickets returns the shows a guest may walk into with a ticket, now or later.
+func (queries ShowQueries) ListTickets(ctx context.Context, visitor guest.Guest) ([]ListedShow, error) {
+	showIDs, err := queries.Work.Direct().Tickets.ListTickets(ctx, visitor.ID)
+	if err != nil {
+		return nil, err
+	}
+	tickets := make([]ListedShow, 0, len(showIDs))
+	for _, showID := range showIDs {
+		listed, err := queries.Announce(ctx, showID)
+		if errors.Is(err, ErrShowOver) {
+			continue // it ended a moment ago
+		}
+		if err != nil {
+			return nil, err
+		}
+		tickets = append(tickets, listed)
+	}
+	return tickets, nil
 }
 
 // Announce is one show as it is listed.

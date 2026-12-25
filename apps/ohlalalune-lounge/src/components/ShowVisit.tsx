@@ -8,6 +8,7 @@ import { segmentAt } from "@/live/cue";
 import { askUntil } from "@/live/polling";
 import { Visit } from "@/live/visit";
 import { VoiceCall } from "@/live/voiceCall";
+import { arrive, isWalkingOverTo } from "@/live/walkOver";
 import { TicketCounter } from "@/live/ticketCounter";
 import { Wallet } from "@/live/wallet";
 import type { Room } from "@/room/room";
@@ -15,7 +16,7 @@ import { nameOfScenery } from "@/sceneries";
 import { explain } from "@/text/format";
 import { text } from "@/text/vi";
 
-import { rememberName } from "./guestName";
+import { recallName, rememberName } from "./guestName";
 import { openRoom } from "./openRoom";
 import { remember } from "./remembered";
 import { RoomInterior } from "./RoomInterior";
@@ -90,6 +91,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
   const [needsTicket, setNeedsTicket] = useState(false);
   const [isMissing, setIsMissing] = useState(false);
   const [isUnreachable, setIsUnreachable] = useState(false);
+  const [isWalkingOver, setIsWalkingOver] = useState(() => isWalkingOverTo(visit.showId));
 
   const peek = useCallback(() => {
     visit
@@ -133,21 +135,6 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
     };
   }, [counter, room, visit]);
 
-  if (phase !== "outside") return null;
-  // While the points of a returned ticket are on their way, the desk is in charge.
-  const hasLostTicket = sale?.order !== undefined && sale.order.status !== "issued";
-  if (needsTicket || hasLostTicket) return <TicketDesk counter={counter} wallet={wallet} show={show} onIssued={peek} />;
-  if (isMissing || !content || !cue) {
-    return (
-      <div className="ticket">
-        <p className="ticketFoot">
-          <span>{isMissing ? text.ticket.notFound : isUnreachable ? text.ticket.failed : text.ticket.loading}</span>
-          {isMissing && <Link href="/">{text.ticket.backHome}</Link>}
-        </p>
-      </div>
-    );
-  }
-
   const enter = async (displayName: string, isStraight: boolean) => {
     if (isTorn) return;
     setNotice(null);
@@ -181,6 +168,30 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
     }
     return null;
   };
+  const enterFromNextDoor = async () => {
+    if (!isWalkingOverTo(visit.showId)) return;
+    arrive();
+    if (content && cue && !whyClosed(segmentAt(cue, visit.clock.serverNow()).kind)) {
+      await enter(recallName() || text.ticket.defaultName, true);
+    }
+    setIsWalkingOver(false);
+  };
+
+  if (phase !== "outside") return null;
+  // While the points of a returned ticket are on their way, the desk is in charge.
+  const hasLostTicket = sale?.order !== undefined && sale.order.status !== "issued";
+  if (needsTicket || hasLostTicket) return <TicketDesk counter={counter} wallet={wallet} show={show} onIssued={peek} />;
+  if (isWalkingOver && content && cue) return <NextDoor onArrive={() => void enterFromNextDoor()} />;
+  if (isMissing || !content || !cue) {
+    return (
+      <div className="ticket">
+        <p className="ticketFoot">
+          <span>{isMissing ? text.ticket.notFound : isUnreachable ? text.ticket.failed : text.ticket.loading}</span>
+          {isMissing && <Link href="/">{text.ticket.backHome}</Link>}
+        </p>
+      </div>
+    );
+  }
 
   const segment = segmentAt(cue, visit.clock.serverNow());
   const { kind } = segment;
@@ -195,7 +206,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
     sceneryName: nameOfScenery(cue.sceneryKey),
     startsAtMilliseconds: startOf(cue),
     doorsOpenAtMilliseconds: kind === "closed" ? (segment.endsAtMilliseconds ?? null) : null,
-    closedBecause: kind === "closed" || kind === "cancelled" ? kind : kind === "finished" ? "over" : null,
+    closedBecause: whyClosed(kind),
   };
   return (
     <Ticket
@@ -207,6 +218,26 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
       onGiveBack={canGiveBack ? giveBack : undefined}
     />
   );
+}
+
+/** Shown for the moment between two rooms. */
+function NextDoor({ onArrive }: { onArrive(): void }) {
+  useEffect(() => {
+    const timer = setTimeout(onArrive);
+    return () => clearTimeout(timer);
+  }, [onArrive]);
+  return (
+    <div className="ticket">
+      <p className="ticketFoot">
+        <span role="status">{text.ticket.loading}</span>
+      </p>
+    </div>
+  );
+}
+
+function whyClosed(kind: ReturnType<typeof segmentAt>["kind"]): TicketDetails["closedBecause"] {
+  if (kind === "closed" || kind === "cancelled") return kind;
+  return kind === "finished" ? "over" : null;
 }
 
 function asMissing(error: unknown): undefined {

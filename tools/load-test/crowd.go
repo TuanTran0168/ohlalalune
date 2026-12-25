@@ -2,11 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"net/http"
 	"slices"
-	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -14,8 +13,9 @@ import (
 	"github.com/coder/websocket"
 )
 
-// crowd holds what all guests share and everything that is measured.
+// crowd is everybody in one room, and everything that is measured there.
 type crowd struct {
+	room    int
 	address string
 	client  *http.Client
 
@@ -23,6 +23,7 @@ type crowd struct {
 	refusals    atomic.Int64
 	lost        atomic.Int64
 	messages    atomic.Int64
+	strays      atomic.Int64 // messages that belong to another room
 	isLeaving   atomic.Bool
 	toastedAt   atomic.Int64
 	toastNumber atomic.Int64
@@ -34,13 +35,16 @@ type crowd struct {
 	gestures   []int64
 	chats      []int64
 	cues       []int64
+	entrances  []int64
 	revision   []int64 // the newest one each guest has seen
 	revisions  map[int64][]int64
 }
 
-func newCrowd(address string, size int) *crowd {
+// newCrowd makes room for guests with numbers below size. Those who walk from
+// room to room keep their number in all of them.
+func newCrowd(address string, room, size int) *crowd {
 	return &crowd{
-		address: address, client: &http.Client{Transport: &http.Transport{}},
+		room: room, address: address, client: &http.Client{Transport: &http.Transport{}},
 		sockets: make([]*websocket.Conn, size), reasons: map[string]int{}, heardToast: make([]int64, size),
 		revision: make([]int64, size), revisions: map[int64][]int64{},
 	}
@@ -52,7 +56,12 @@ func (crowd *crowd) follow(number int, socket *websocket.Conn) {
 	crowd.sockets[number] = socket
 }
 
-func (crowd *crowd) arrived() { crowd.inside.Add(1) }
+func (crowd *crowd) arrived(after time.Duration) {
+	crowd.inside.Add(1)
+	crowd.mutex.Lock()
+	defer crowd.mutex.Unlock()
+	crowd.entrances = append(crowd.entrances, after.Milliseconds())
+}
 
 func (crowd *crowd) left(isUnexpected bool) {
 	crowd.inside.Add(-1)
@@ -86,7 +95,12 @@ func (crowd *crowd) heard(number int, message serverMessage) {
 			crowd.gestures = append(crowd.gestures, now-sentAt)
 		}
 	case "chat_message":
-		if sentAt, err := strconv.ParseInt(strings.TrimPrefix(message.Data.Text, markedChatPrefix), 10, 64); err == nil {
+		room, sentAt, isMarked := readChat(message.Data.Text)
+		if isMarked && room != crowd.room {
+			crowd.strays.Add(1)
+			return
+		}
+		if isMarked {
 			crowd.mutex.Lock()
 			defer crowd.mutex.Unlock()
 			crowd.chats = append(crowd.chats, now-sentAt)
@@ -102,6 +116,17 @@ func (crowd *crowd) heard(number int, message serverMessage) {
 		}
 		crowd.cues = append(crowd.cues, now-message.Data.Current.StartsAt)
 	}
+}
+
+// The text of a chat message carries its room and its time, so whoever reads it
+// knows how old it is and whether it got lost.
+func writeChat(room int, sentAt time.Time) string {
+	return fmt.Sprintf("%s%d, %d", markedChatPrefix, room, sentAt.UnixMilli())
+}
+
+func readChat(text string) (room int, sentAt int64, isMarked bool) {
+	_, err := fmt.Sscanf(text, markedChatPrefix+"%d, %d", &room, &sentAt)
+	return room, sentAt, err == nil
 }
 
 // toast is the one gesture nobody else makes, so its journey can be timed.

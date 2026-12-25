@@ -143,7 +143,8 @@ case "${1:-$DEFAULT_COMMAND}" in
     ;;
   load-test)
     needs node
-    node tools/load-test/measure.mjs
+    shift
+    node tools/load-test/measure.mjs "$@"
     ;;
   measure-room)
     needs npm

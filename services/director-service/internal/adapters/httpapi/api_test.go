@@ -70,8 +70,8 @@ func (reader showReader) Find(_ context.Context, showID string) (show.Timeline, 
 	}
 	return reader.timeline, nil
 }
-func (reader showReader) ListScheduled(context.Context) ([]show.Timeline, error) {
-	return []show.Timeline{reader.timeline}, nil
+func (reader showReader) ListScheduled(context.Context, string) (application.ShowPage, error) {
+	return application.ShowPage{Shows: []show.Timeline{reader.timeline}}, nil
 }
 
 type noSales struct{ application.SaleReader }

@@ -95,28 +95,39 @@ func (store showStore) recordEvent(ctx context.Context, timeline show.Timeline, 
 
 const maximumListedShows = 100
 
-func (store showStore) ListScheduled(ctx context.Context) ([]show.Timeline, error) {
-	rows, err := store.connection.Query(ctx, `SELECT timeline FROM shows WHERE status = 'scheduled' ORDER BY starts_at LIMIT $1`, maximumListedShows)
-	if err != nil {
-		return nil, err
+// ListScheduled finds its place again by the show the last page ended with, so
+// pages neither repeat nor skip anything when the calendar changes in between.
+func (store showStore) ListScheduled(ctx context.Context, afterShowID string) (page application.ShowPage, err error) {
+	query, arguments := `SELECT timeline FROM shows WHERE status = 'scheduled' ORDER BY starts_at, id LIMIT $1`, []any{maximumListedShows + 1}
+	if afterShowID != "" {
+		query = `SELECT timeline FROM shows WHERE status = 'scheduled' AND (starts_at, id) > (SELECT starts_at, id FROM shows WHERE id = $2) ORDER BY starts_at, id LIMIT $1`
+		arguments = append(arguments, afterShowID)
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (show.Timeline, error) {
+	rows, err := store.connection.Query(ctx, query, arguments...)
+	if err != nil {
+		return page, err
+	}
+	page.Shows, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (show.Timeline, error) {
 		var stored contracts.Timeline
 		err := row.Scan(&stored)
 		return contractmapping.ToTimeline(stored), err
 	})
+	if page.HasMore = len(page.Shows) > maximumListedShows; page.HasMore {
+		page.Shows = page.Shows[:maximumListedShows]
+	}
+	return page, err
 }
 
-func (store showStore) ListConducted(ctx context.Context, startingBefore, closedBefore time.Time) ([]string, error) {
+func (store showStore) ListConducted(ctx context.Context, startingBefore, endedBefore time.Time) ([]application.ConductedShow, error) {
 	rows, err := store.connection.Query(ctx,
-		`SELECT id::text FROM shows WHERE retired_at IS NULL AND mode = 'once' AND starts_at < $1
+		`SELECT id::text, revision FROM shows WHERE status = 'scheduled' AND mode = 'once' AND starts_at < $1
 		 UNION ALL
-		 SELECT id::text FROM shows JOIN show_events ON show_events.show_id = shows.id AND show_events.revision = shows.revision
-		 WHERE retired_at IS NULL AND mode = 'loop' AND status = 'cancelled' AND show_events.created_at < $2`, startingBefore, closedBefore)
+		 SELECT id::text, shows.revision FROM shows JOIN show_events ON show_events.show_id = shows.id AND show_events.revision = shows.revision
+		 WHERE retired_at IS NULL AND status <> 'scheduled' AND show_events.created_at < $2`, startingBefore, endedBefore)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[application.ConductedShow])
 }
 
 func (store showStore) ListRequestable(ctx context.Context, showID string) ([]application.RequestableSong, error) {

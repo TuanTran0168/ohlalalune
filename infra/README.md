@@ -41,7 +41,7 @@ for Windows; `make <command>` does the same.
 | `chaos-director` | Breaks the stack during a show |
 | `chaos-box-office` | Kills services while a crowd buys tickets, then counts every point |
 | `chaos-payments` | The same with cards: lost notifications, a gateway that is down, refunds that fail |
-| `load-test` | 5,000 guests |
+| `load-test` | 5,000 guests in one room; `./run.sh load-test --rooms 10` spreads them over ten and lets some change rooms |
 | `measure-room` | Frame time, darkness and sound in all sceneries |
 
 ## Look inside

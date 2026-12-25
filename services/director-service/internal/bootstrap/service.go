@@ -113,7 +113,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}), totals)
 
 	useCases := httpapi.UseCases{
-		Shows:         application.ShowQueries{Shows: shows, Sales: sales, Door: door, Clock: clock},
+		Shows:         application.ShowQueries{Work: work, Shows: shows, Sales: sales, Door: door, Clock: clock},
 		Sessions:      application.GuestSessions{Work: work, Identifiers: identifiers, Clock: clock, Limiter: limiter, InvitationCode: configuration.InvitationCode},
 		Admissions:    application.AdmitGuest{Work: work, Shows: shows, Areas: areas, Door: door, Signer: signer, Eligibility: configuration.Eligibility, Limiter: limiter, Clock: clock},
 		Tables:        tables,

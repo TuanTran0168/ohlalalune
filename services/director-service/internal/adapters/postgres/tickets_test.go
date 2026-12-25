@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -52,6 +53,45 @@ func newTicketedShow(t *testing.T, points int64, capacity int) (string, staff.Me
 func buy(t *testing.T, visitor guest.Guest, showID string, points int64) (ticketing.Order, error) {
 	t.Helper()
 	return office().Buy(t.Context(), visitor, identifiers.NewID(), showID, ticketing.Price{Method: ticketing.MethodPoints, Amount: points})
+}
+
+func TestAGuestSeesTheirOwnTicketsOnly(t *testing.T) {
+	first, manager := newTicketedShow(t, 5, 2)
+	second, _ := newTicketedShow(t, 5, 2)
+	visitor, other := newGuest(t, "visitor"), newGuest(t, "other")
+	for _, showID := range []string{first, second} {
+		order, err := buy(t, visitor, showID, 5)
+		if err != nil {
+			t.Fatal(err)
+		}
+		answer(t, order, application.WalletCharge, true, 1)
+	}
+	if _, err := buy(t, other, first, 5); err != nil {
+		t.Fatal(err)
+	}
+	tickets := func(visitor guest.Guest) []string {
+		t.Helper()
+		showIDs, err := work().Direct().Tickets.ListTickets(t.Context(), visitor.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		slices.Sort(showIDs)
+		return showIDs
+	}
+	both := []string{first, second}
+	slices.Sort(both)
+	if got := tickets(visitor); !slices.Equal(got, both) {
+		t.Errorf("%v", got)
+	}
+	if got := tickets(other); len(got) != 0 {
+		t.Errorf("a ticket that is not paid is listed: %v", got)
+	}
+	if _, err := house().Cancel(t.Context(), manager, first); err != nil {
+		t.Fatal(err)
+	}
+	if got := tickets(visitor); !slices.Equal(got, []string{second}) {
+		t.Errorf("after the cancellation: %v", got)
+	}
 }
 
 func TestNobodyPaysForAnEveningThatIsOverByThen(t *testing.T) {
