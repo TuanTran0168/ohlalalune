@@ -609,7 +609,7 @@ p {
   height: var(--bar);
   padding: 0 16px 10px;
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   gap: 12px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
@@ -706,10 +706,19 @@ p {
   scrollbar-width: none;
 }
 
+/* Wide enough for a thumb, and narrow enough that seven of them fit on a phone. */
 [data-two-rows] .action {
   flex: 1 0 auto;
-  min-width: 62px;
+  min-width: 44px;
+  padding-inline: 3px;
   max-width: 96px;
+}
+
+@media (max-width: 380px) {
+  [data-two-rows] .action {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
 }
 
 .action {
