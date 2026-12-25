@@ -4,9 +4,15 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Everything, whatever changed: tools and images from outside change as well.
+  schedule:
+    - cron: "0 20 * * 0"
+  workflow_dispatch:
 
 permissions:
   contents: read
+  # To see whether a pull request was checked already.
+  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -15,8 +21,27 @@ concurrency:
 # This repository uses SHA-256 commit names, which actions/checkout reads from v6.0.3 on.
 # Every job ends after a while. A mirror of Ubuntu once hung, and the default is six hours.
 jobs:
+  # A private repository has a limited number of minutes, so only what a change
+  # touches is checked. tools/ci/parts.mjs says which files belong to which job.
+  changes:
+    name: What to check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.choose.outputs.parts }}
+      images: ${{ steps.choose.outputs.images }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: node --test tools/ci/parts.test.mjs
+      - id: choose
+        run: node tools/ci/choose.mjs
+        env: { GH_TOKEN: "${{ github.token }}", PUSHED_AFTER: "${{ github.event.before }}" }
+
   contracts:
     name: Contracts (Go, Rust, TypeScript, OpenAPI)
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'contracts')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,6 +60,8 @@ jobs:
 
   shared:
     name: Shared (Go, Rust)
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'shared')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -56,6 +83,8 @@ jobs:
 
   director:
     name: Director (layers, lint, race, integration)
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'director')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults: { run: { working-directory: services/director-service } }
@@ -88,6 +117,8 @@ jobs:
 
   wallet:
     name: Wallet (layers, lint, race, integration)
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'wallet')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults: { run: { working-directory: services/wallet-service } }
@@ -110,6 +141,8 @@ jobs:
 
   media:
     name: Media (layers, lint, race, ffmpeg)
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'media')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults: { run: { working-directory: services/media-service } }
@@ -127,6 +160,8 @@ jobs:
 
   realtime:
     name: Realtime (lint, integration)
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'realtime')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults: { run: { working-directory: services/realtime-service } }
@@ -150,6 +185,8 @@ jobs:
 
   lounge:
     name: Lounge (types, lint, unit, browser)
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'lounge')
     # Playwright supports only named releases; `latest` moved on before it did.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -171,6 +208,8 @@ jobs:
 
   tools:
     name: Compose file and tools
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'tools')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -191,11 +230,15 @@ jobs:
 
   images:
     name: Production images
+    needs: changes
+    if: needs.changes.outputs.images != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
+      # One broken image says nothing about the others.
+      fail-fast: false
       matrix:
-        path: [services/director-service, services/wallet-service, services/media-service, services/realtime-service, apps/ohlalalune-lounge]
+        path: ${{ fromJSON(needs.changes.outputs.images) }}
     steps:
       - uses: actions/checkout@v7
       - run: docker build -f ${{ matrix.path }}/Dockerfile.prod .
