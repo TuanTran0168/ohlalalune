@@ -424,18 +424,20 @@ video.preview {
 
 @media (max-width: 860px) {
   .switches li {
-    grid-template-columns: repeat(3, auto);
+    display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 4px;
+    gap: 4px 8px;
   }
 
   .switches label {
+    flex: none;
     gap: 6px;
     white-space: nowrap;
   }
 
   .switches li > div {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
   }
 
   /* The work begins on the first screen: one line of tabs that is pushed along. */
