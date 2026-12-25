@@ -238,6 +238,7 @@ export class Room {
     cancelAnimationFrame(this.frameRequest);
     clearInterval(this.lookTimer);
     this.stopListening();
+    this.camera.dispose();
     this.performer?.stop();
     this.nowPlaying.dispose();
     this.desk?.dispose();

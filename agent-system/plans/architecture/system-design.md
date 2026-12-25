@@ -434,6 +434,8 @@ Bốn cách gộp, mỗi cách là một Strategy trong Rust:
 
 **Khách thấy mình ở đâu.** Khách và người cùng bàn được vẽ riêng ở hàng gần nhất (`room/tablemates.ts`), có tên; đám đông phía trước chỉ là trang trí. `room_pulse` đếm cả chính khách, nên trình duyệt trừ phần của khách ra trước khi vẽ đám đông (`room/otherGuests.ts`): phòng có một người thì không bóng người nào vỗ tay theo. Khu ngồi (gần sân khấu, giữa phòng, quầy bar) quyết định có mấy hàng người ngồi phía trước.
 
+**Chuyển cảnh.** Mỗi thứ trên sân khấu đi từ chỗ cũ tới chỗ mới thay vì nhảy (`room/movingPlaces.ts`). Khi đổi bài, người đang lắc lư làm nốt động tác rồi mới theo nhịp mới (`room/mood.ts`). Lúc bảng trượt ra, cỡ sân khấu đổi theo từng khung hình: các lớp nền cũ được kéo giãn tạm, chỉ vẽ lại khi cỡ đã đứng yên. Việc nặng như trộn sẵn tiếng vỗ tay được chia thành phần 5 ms (`playback/inPieces.ts`). Khách bật giảm chuyển động trong máy thì không có các hiệu ứng này.
+
 **Thêm thao tác mới** dùng cách gộp có sẵn: thêm một dòng vào danh mục và phần vẽ ở giao diện, không sửa logic của Realtime. Chỉ khi cần cách gộp mới thì mới thêm Strategy.
 
 **Đường đi của một thao tác:**

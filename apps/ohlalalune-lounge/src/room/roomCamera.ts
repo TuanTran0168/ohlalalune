@@ -10,6 +10,7 @@ import { toSeconds } from "./frame";
 import { arrange, type Layout, type StagePlaces } from "./layout";
 import type { MoveKey } from "./moves";
 import { advanceMood, createMood, type Mood, type MoodInput } from "./mood";
+import { MovingPlaces } from "./movingPlaces";
 import type { OthersPart } from "./otherGuests";
 import { createOwnTable, isEmpty, sip } from "./ownTable";
 import { type Place, RoomPainter } from "./roomPainter";
@@ -19,8 +20,6 @@ const ARRIVAL_VEIL_SECONDS = 1.6;
 const BLACKOUT_VEIL = 0.55;
 const BLACKOUT_SECONDS = 2.5;
 const VEIL_FADE_PER_SECOND = 0.6;
-/** Walking over to another table. */
-const CHANGE_SEATS_VEIL = 0.8;
 const HOUSE_LIGHT_FALLBACK = "#ffb56b";
 
 /** What is true at this moment. The camera only looks at it. */
@@ -42,6 +41,7 @@ export interface Scene {
 export class RoomCamera {
   private readonly painter: RoomPainter;
   private readonly ownTable = createOwnTable();
+  private readonly movingPlaces = new MovingPlaces();
   private readonly tablemates = new Tablemates();
   private readonly startedAt = performance.now();
   private mood: Mood | null = null;
@@ -49,6 +49,10 @@ export class RoomCamera {
 
   constructor(canvas: HTMLCanvasElement) {
     this.painter = new RoomPainter(canvas);
+  }
+
+  dispose(): void {
+    this.painter.dispose();
   }
 
   get layout(): Layout {
@@ -70,7 +74,7 @@ export class RoomCamera {
   }
 
   sit(table: TableView | null, guestId: string | null, serverNow: number): void {
-    if (this.tablemates.sit(table, guestId, toSeconds(serverNow))) this.veil = Math.max(this.veil, CHANGE_SEATS_VEIL);
+    this.tablemates.sit(table, guestId, toSeconds(serverNow));
   }
 
   /** The guest sees their own hands at once. */
@@ -111,10 +115,13 @@ export class RoomCamera {
 
   drawRoom(scene: Scene): void {
     const { content, cue, deltaSeconds, others, segment, serverNow, stagingMode } = scene;
+    const places = this.places(stagingMode);
     const input: MoodInput = {
       segment,
       performance: scene.performance,
       hasSinger: findStaging(stagingMode).hasSinger,
+      hasBand: places.band !== null,
+      hasScreen: segment.kind === "song" && places.screen !== null,
       houseLight: findScenery(cue.sceneryKey).houseLight,
       accent: parseColor(content.scenes[cue.sceneryKey]?.accentColor ?? HOUSE_LIGHT_FALLBACK),
       serverNow,
@@ -132,13 +139,12 @@ export class RoomCamera {
     this.veil = Math.max(blackout, this.veil - VEIL_FADE_PER_SECOND * deltaSeconds);
     this.painter.drawRoom({
       mood: this.mood,
-      places: this.places(stagingMode),
+      places: this.movingPlaces.follow(places, this.mood, this.layout, deltaSeconds),
       seconds: toSeconds(serverNow),
       deltaSeconds,
       ownTable: this.ownTable,
       tablemates: this.tablemates,
       veil: this.veil,
-      isScreenVisible: segment.kind === "song",
       blendedVideo: scene.blendedVideo,
     });
   }

@@ -60,6 +60,7 @@ export class RoomWindow {
     cancelAnimationFrame(this.frameRequest);
     this.resizes.disconnect();
     this.sight.disconnect();
+    this.camera.dispose();
   }
 
   private frame(now: number): void {

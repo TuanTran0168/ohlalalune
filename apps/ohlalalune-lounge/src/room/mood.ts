@@ -15,10 +15,14 @@ export interface Mood {
   /** Who that is. Changes only while nobody can be seen. */
   singerKey: SingerKey;
   band: number;
+  /** How far the screen has come down, from 0 to 1. */
+  screen: number;
   /** How far the singer has walked in from the wings. */
   walk: number;
   groove: number;
   beat: number;
+  /** What is left of the jump from the beat before, in beats. */
+  beatBehind: number;
   /** How loudly the singer sings; moves the mouth. */
   energy: number;
   applause: number;
@@ -51,6 +55,12 @@ const WALK_SECONDS = 3.6;
 /** Below this the singer has left, and another one may come in. */
 const SINGER_GONE = 0.04;
 const REST_BEATS_PER_SECOND = 1.1;
+/** Faster than any song: a beat that is further ahead belongs to another one. */
+const FASTEST_BEATS_PER_SECOND = 8;
+/** One sway from side to side and back takes this many beats. */
+const SWAY_BEATS = 4;
+const BEAT_SPEED = 1.8;
+const SCREEN_SECONDS = 0.9;
 /** Part of the intensity that follows the beat; the rest is steady. */
 const PULSE_DEPTH = 0.16;
 /** The silhouettes welcome and thank the singer for a few seconds. */
@@ -61,6 +71,8 @@ export interface MoodInput {
   segment: CueSegment;
   performance: Performance | null;
   hasSinger: boolean;
+  hasBand: boolean;
+  hasScreen: boolean;
   houseLight: Color;
   accent: Color;
   serverNow: number;
@@ -77,9 +89,11 @@ export function createMood(input: MoodInput): Mood {
     ...TARGETS[input.segment.kind],
     singer: 0,
     singerKey: singerOf(input.segment),
-    band: 1,
+    band: Number(input.hasBand),
+    screen: 0,
     walk: 1,
-    beat: 0,
+    beat: beatOf(input),
+    beatBehind: 0,
     energy: 0,
     applause: 0,
     phones: 0,
@@ -107,6 +121,8 @@ export function advanceMood(mood: Mood, input: MoodInput): void {
   if (mood.singer < SINGER_GONE) mood.singerKey = singerKey;
   const isOnStage = input.hasSinger && mood.singerKey === singerKey;
   mood.singer = ease(mood.singer, isOnStage ? targets.singer : 0, 2.4);
+  mood.band = ease(mood.band, Number(input.hasBand), 2.4);
+  mood.screen = approachEvenly(mood.screen, Number(input.hasScreen), deltaSeconds / SCREEN_SECONDS);
   mood.groove = ease(mood.groove, targets.groove, 1.2);
   mood.walk = segment.kind === "walk_on" ? clamp((seconds - WALK_STARTS_AFTER) / WALK_SECONDS, 0, 1) : 1;
 
@@ -116,11 +132,35 @@ export function advanceMood(mood: Mood, input: MoodInput): void {
   mood.phones = ease(mood.phones, input.phones, 1.5);
   mood.sway = ease(mood.sway, input.swaying, 1);
   mood.energy += (input.energy - mood.energy) * 0.35;
-  mood.beat = performance ? (seconds * performance.beatsPerMinute) / 60 : (serverNow / 1000) * REST_BEATS_PER_SECOND;
+  followBeat(mood, beatOf(input), deltaSeconds);
 
   const colorSpeed = 1 - Math.exp(-deltaSeconds * 1.4);
   mood.light = mix(mood.light, lighting?.colors[0] ?? input.houseLight, colorSpeed);
   mood.secondLight = mix(mood.secondLight, lighting?.colors[1] ?? input.accent, colorSpeed);
+}
+
+function beatOf({ performance, segment, serverNow }: MoodInput): number {
+  if (!performance) return (serverNow / 1000) * REST_BEATS_PER_SECOND;
+  return (Math.max(0, serverNow - segment.startsAtMilliseconds) / 60_000) * performance.beatsPerMinute;
+}
+
+/**
+ * Everybody keeps the same beat, but a new song starts counting again. Whoever is
+ * in the middle of a movement finishes it instead of snapping to the new one.
+ */
+function followBeat(mood: Mood, beat: number, deltaSeconds: number): void {
+  const expected = mood.beat - mood.beatBehind + deltaSeconds * FASTEST_BEATS_PER_SECOND;
+  const passed = mood.beat - mood.beatBehind;
+  if (beat < passed || beat > expected) {
+    const apart = mood.beat - beat;
+    mood.beatBehind = apart - Math.round(apart / SWAY_BEATS) * SWAY_BEATS;
+  }
+  mood.beatBehind = approach(mood.beatBehind, 0, BEAT_SPEED, deltaSeconds);
+  mood.beat = beat + mood.beatBehind;
+}
+
+function approachEvenly(value: number, target: number, step: number): number {
+  return value < target ? Math.min(target, value + step) : Math.max(target, value - step);
 }
 
 /** The lighting that the Director composed for this moment of the song. */
