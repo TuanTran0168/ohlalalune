@@ -9,6 +9,7 @@ import { formatLength, formatSpan } from "@/text/format";
 import { houseText } from "@/text/house";
 
 import { LONGEST_TITLE } from "./Composer";
+import { PlacePicture } from "./PlacePicture";
 import { type ChosenSong, chosenSong, recallSong, SceneryChoice, SongPicker, SongSlip, toDraftSong } from "./SongFields";
 import { useChange, useFresh } from "./useHouse";
 
@@ -49,19 +50,11 @@ export function Rooms({ may, onRoom, onSignedOut, room }: RoomsProps) {
     form.current?.scrollIntoView();
   };
   return (
-    <div className="desk composer">
-      <RoomForm
-        ref={form}
-        room={room}
-        recordings={recordings}
-        onRoom={onRoom}
-        onChanged={rooms.refresh}
-        onSignedOut={onSignedOut}
-      />
-      <section aria-labelledby="openRooms">
+    <div className="pile">
+      <section className="openRooms" aria-labelledby="openRooms">
         <h2 id="openRooms">{words.open}</h2>
         {(rooms.isUnavailable || archive.isUnavailable) && <p role="alert">{houseText.unavailable}</p>}
-        {rooms.answer?.rooms.length === 0 && <p>{words.none}</p>}
+        {rooms.answer?.rooms.length === 0 && <p className="empty">{words.none}</p>}
         {rooms.answer?.rooms.map((open) => (
           <RoomSlip
             key={open.showId}
@@ -75,6 +68,14 @@ export function Rooms({ may, onRoom, onSignedOut, room }: RoomsProps) {
           />
         ))}
       </section>
+      <RoomForm
+        ref={form}
+        room={room}
+        recordings={recordings}
+        onRoom={onRoom}
+        onChanged={rooms.refresh}
+        onSignedOut={onSignedOut}
+      />
     </div>
   );
 }
@@ -101,9 +102,10 @@ function RoomSlip({ mayClose, offersCompany, onChange, onChanged, onSignedOut, o
       await onChanged();
     });
   return (
-    <article className="slip" aria-label={open.title}>
+    <article className="slip roomSlip" aria-label={open.title}>
+      {open.sceneryKey && <PlacePicture sceneryKey={open.sceneryKey} />}
       <h3>{open.title}</h3>
-      {open.currentSongTitle && <p>{words.playing(open.currentSongTitle)}</p>}
+      {open.currentSongTitle && <p className="nowPlaying">{words.playing(open.currentSongTitle)}</p>}
       <p className="quietWords">{words.round(open.songCount, formatSpan(open.roundMilliseconds))}</p>
       {offersCompany && (
         <label className="field company">

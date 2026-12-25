@@ -27,7 +27,7 @@ export function NoticeSwitches({ onSignedOut }: { onSignedOut(): void }) {
     <section>
       {isUnavailable && <p role="alert">{houseText.unavailable}</p>}
       {problem && <p role="alert">{problem}</p>}
-      <p>{words.intro}</p>
+      <p className="lead">{words.intro}</p>
       {answer?.hasMailServer === false && <p>{words.noMailServer}</p>}
       {answer?.isPushOn === false && <p>{words.noPushKey}</p>}
       <ul className="switches">

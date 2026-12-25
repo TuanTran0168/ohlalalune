@@ -869,6 +869,7 @@ components:
       properties:
         showId: { type: string }
         title: { type: string }
+        sceneryKey: { type: string, description: Where the room is now; it may move after every round }
         songCount: { type: integer }
         revision: { type: integer }
         roundMilliseconds: { type: integer, description: How long it takes until the same order begins again }

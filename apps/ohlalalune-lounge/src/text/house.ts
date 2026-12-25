@@ -140,10 +140,13 @@ export const houseText = {
     submit: "Vào phòng quản lý",
     hint: "Tài khoản do người vận hành tạo trên máy chủ.",
     checking: "Đang kiểm tra…",
+    welcome: "Lên lịch đêm diễn, mở phòng nhạc, bán vé và xem khách nghe gì.",
   },
   signOut: "Đăng xuất",
+  toLounge: "Ra phòng trà",
   signedInAs: (username: string, role: StaffMember["role"]) => `${username}, ${role === "manager" ? "quản lý" : "soát vé"}`,
   unavailable: "Chưa đọc được dữ liệu. Trang sẽ tự thử lại.",
+  tabGroups: { today: "Theo dõi", music: "Âm nhạc", house: "Khách và nhà" },
   tabs: {
     shows: "Đêm diễn",
     statistics: "Thống kê",
@@ -157,6 +160,7 @@ export const houseText = {
   },
   shows: {
     upcoming: "Sắp diễn và đang diễn",
+    alwaysOpen: "Phòng mở suốt ngày đêm",
     past: "Đã qua",
     none: "Chưa có đêm diễn nào. Lên lịch một đêm nhé.",
     always: "Mở 24/7",

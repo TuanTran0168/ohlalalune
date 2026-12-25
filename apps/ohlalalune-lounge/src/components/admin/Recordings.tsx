@@ -30,7 +30,7 @@ export function Recordings({ desk, onSignedOut }: RecordingsProps) {
     <div className="desk">
       <section aria-label={words.archive}>
         {isUnavailable && <p role="alert">{houseText.unavailable}</p>}
-        {answer?.recordings.length === 0 && <p>{words.none}</p>}
+        {answer?.recordings.length === 0 && <p className="empty">{words.none}</p>}
         {answer?.recordings.map((recording) => (
           <RecordingSlip
             key={recording.recordingId}
@@ -156,7 +156,9 @@ function RecordingSlip({ desk, onChanged, onSignedOut, recording }: RecordingSli
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <p className="slipState">{words.states[status]}</p>
+        <p className="slipState" data-state={status}>
+          {words.states[status]}
+        </p>
       </header>
       {status === "uploading" && <Sending recording={recording} desk={desk} onSent={onChanged} />}
       {status === "processing" && <p role="status">{words.processing}</p>}

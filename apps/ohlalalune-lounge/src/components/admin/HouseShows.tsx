@@ -9,6 +9,7 @@ import { nameOfScenery } from "@/sceneries";
 import { formatDate, formatTime } from "@/text/format";
 import { houseText } from "@/text/house";
 
+import { PlacePicture } from "./PlacePicture";
 import { SaleFields, USUAL_TERMS } from "./SaleFields";
 import { useChange } from "./useHouse";
 
@@ -26,16 +27,26 @@ export function HouseShows({ shows, ...helpers }: HouseShowsProps) {
   const upcoming = shows
     .filter((show) => !show.isOver)
     .sort((one, other) => one.startsAtMilliseconds - other.startsAtMilliseconds);
+  const evenings = upcoming.filter((show) => show.mode === "once");
+  const alwaysOpen = upcoming.filter((show) => show.mode === "loop");
   const past = shows.filter((show) => show.isOver);
   return (
     <>
       <section aria-labelledby="upcoming">
         <h2 id="upcoming">{words.upcoming}</h2>
-        {upcoming.length === 0 && <p>{words.none}</p>}
-        {upcoming.map((show) => (
+        {evenings.length === 0 && <p className="empty">{words.none}</p>}
+        {evenings.map((show) => (
           <ShowSlip key={show.showId} show={show} {...helpers} />
         ))}
       </section>
+      {alwaysOpen.length > 0 && (
+        <section aria-labelledby="alwaysOpen">
+          <h2 id="alwaysOpen">{words.alwaysOpen}</h2>
+          {alwaysOpen.map((show) => (
+            <ShowSlip key={show.showId} show={show} {...helpers} />
+          ))}
+        </section>
+      )}
       {past.length > 0 && (
         <details>
           <summary>
@@ -57,8 +68,9 @@ type ShowSlipProps = Omit<HouseShowsProps, "shows"> & { show: HouseShow };
 function ShowSlip({ acceptsCards, may, onChanged, onSignedOut, show }: ShowSlipProps) {
   const [isSelling, setIsSelling] = useState(false);
   const { change, isBusy, problem } = useChange(onSignedOut);
+  const isEvening = show.mode === "once";
   const { ticketSale } = show;
-  const canChange = !show.isOver && show.mode === "once";
+  const canChange = !show.isOver && isEvening;
   const cancel = () =>
     void change(async () => {
       await house.cancel(show.showId);
@@ -71,47 +83,61 @@ function ShowSlip({ acceptsCards, may, onChanged, onSignedOut, show }: ShowSlipP
       setIsSelling(false);
     });
   return (
-    <article className="slip" aria-label={show.title}>
-      <header>
-        <h3>{show.title}</h3>
-        <p>
-          {show.mode === "loop"
-            ? words.always
-            : `${formatDate(show.startsAtMilliseconds)}, ${formatTime(show.startsAtMilliseconds)}`}
-          <br />
-          <span className="quietWords">{nameOfScenery(show.sceneryKey)}</span>
-        </p>
-        <p className="slipState">{stateOf(show)}</p>
-      </header>
-      {ticketSale && <House sale={ticketSale} />}
-      {problem && <p role="alert">{problem}</p>}
-      {isSelling && <SaleForm acceptsCards={acceptsCards} sale={ticketSale} isBusy={isBusy} onSave={sell} />}
-      <div className="choices">
-        {!show.isOver && (
-          <Link className="button" href={`/shows/${show.showId}`}>
-            {words.visit}
-          </Link>
-        )}
-        {canChange && show.canSellTickets && may("sell_tickets") && (
-          <button className="button" type="button" aria-expanded={isSelling} onClick={() => setIsSelling(!isSelling)}>
-            {ticketSale ? words.change : words.sell}
-          </button>
-        )}
-        {canChange && may("cancel_shows") && (
-          <ConfirmButton className="button grave" question={words.confirmCancel(ticketSale?.held ?? 0)} onConfirm={cancel}>
-            {words.cancel}
-          </ConfirmButton>
-        )}
+    <article className="slip showSlip" aria-label={show.title} data-is-over={show.isOver}>
+      {!show.isOver && (
+        <PlacePicture sceneryKey={show.sceneryKey} atMilliseconds={isEvening ? show.startsAtMilliseconds : undefined} />
+      )}
+      <div className="fieldStack">
+        <header>
+          <h3>{show.title}</h3>
+          <p>
+            {show.mode === "loop"
+              ? words.always
+              : `${formatDate(show.startsAtMilliseconds)}, ${formatTime(show.startsAtMilliseconds)}`}
+            <br />
+            <span className="quietWords">{nameOfScenery(show.sceneryKey)}</span>
+          </p>
+          <State show={show} />
+        </header>
+        {ticketSale && <House sale={ticketSale} />}
+        {problem && <p role="alert">{problem}</p>}
+        {isSelling && <SaleForm acceptsCards={acceptsCards} sale={ticketSale} isBusy={isBusy} onSave={sell} />}
+        <div className="choices">
+          {!show.isOver && (
+            <Link className="button" href={`/shows/${show.showId}`}>
+              {words.visit}
+            </Link>
+          )}
+          {canChange && show.canSellTickets && may("sell_tickets") && (
+            <button className="button" type="button" aria-expanded={isSelling} onClick={() => setIsSelling(!isSelling)}>
+              {ticketSale ? words.change : words.sell}
+            </button>
+          )}
+          {canChange && may("cancel_shows") && (
+            <ConfirmButton className="button grave" question={words.confirmCancel(ticketSale?.held ?? 0)} onConfirm={cancel}>
+              {words.cancel}
+            </ConfirmButton>
+          )}
+        </div>
       </div>
     </article>
   );
 }
 
-function stateOf(show: HouseShow): string {
-  if (show.status === "cancelled") return words.cancelled;
-  if (show.isOver) return words.over;
-  if (!show.ticketSale) return words.free;
-  return show.ticketSale.isOpen ? words.open : words.closed;
+function State({ show }: { show: HouseShow }) {
+  const state = stateOf(show);
+  return (
+    <p className="slipState" data-state={state}>
+      {words[state]}
+    </p>
+  );
+}
+
+function stateOf(show: HouseShow): "cancelled" | "over" | "free" | "open" | "closed" {
+  if (show.status === "cancelled") return "cancelled";
+  if (show.isOver) return "over";
+  if (!show.ticketSale) return "free";
+  return show.ticketSale.isOpen ? "open" : "closed";
 }
 
 /** These hold no place any more, and are worth a word only when there are some. */

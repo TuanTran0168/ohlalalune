@@ -38,7 +38,7 @@ export function Vouchers({ may, onSignedOut }: { may(permission: Permission): bo
     <div className="desk">
       <section>
         {isUnavailable && <p role="alert">{houseText.unavailable}</p>}
-        {answer?.vouchers.length === 0 && <p>{words.none}</p>}
+        {answer?.vouchers.length === 0 && <p className="empty">{words.none}</p>}
         {answer?.vouchers.map((voucher) => (
           <article className="slip voucherSlip" key={voucher.code}>
             <code>{voucher.code}</code>

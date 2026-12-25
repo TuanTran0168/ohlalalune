@@ -1,100 +1,354 @@
+/* The office is a place to work in: panels on a darker ground, one warm colour
+   for what is alive, and only the name on the door written by hand. */
 .office {
-  width: min(1180px, 100%);
-  gap: 24px;
-}
-
-.officeHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-}
-
-.officeHeader h1 {
-  font-size: clamp(34px, 7vw, 48px);
-}
-
-.officeHeader p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-}
-
-.office .tabs {
-  flex-wrap: wrap;
-}
-
-.office .tabs button {
-  flex: none;
-}
-
-/* The work on the left, the pad to write on at the right. */
-.desk {
+  --panel: #22121a;
+  --raised: #301b24;
+  --edge: #f7e3cf1a;
+  --quiet: #d6bdb1;
+  --good: #a8dcae;
+  --corner: 14px;
+  min-height: 100svh;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: 236px minmax(0, 1fr);
   align-items: start;
-  gap: 24px;
 }
 
-/* A place to work in: only the name on the door is written by hand. */
 .office :is(h2, h3) {
   font-family: inherit;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
-.desk details {
-  margin-top: 24px;
-}
-
-.desk summary {
-  min-height: 44px;
-  cursor: pointer;
-  color: #dcbfae;
-}
-
-.slip {
-  padding: 18px 20px;
+.office section {
   display: grid;
   gap: 14px;
-  border-radius: 6px;
-  background: #210d13;
 }
 
-.slip > header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 16px;
+.office .button {
+  min-height: 42px;
+  padding: 0 16px;
+  justify-content: center;
+  border-radius: 10px;
 }
 
-.slip > header p:not(.slipState) {
-  grid-column: 1;
-}
-
-.slipState {
-  grid-area: 1 / 2;
-  color: var(--candle);
+.houseIcon {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .quietWords {
   font-size: 15px;
-  color: #dcbfae;
+  color: var(--quiet);
+}
+
+.grave {
+  color: #ffb4a0;
+}
+
+.lead {
+  max-width: 66ch;
+  color: var(--quiet);
+}
+
+/* Where something will be, once somebody makes it. */
+.empty {
+  padding: 30px 20px;
+  border: 1px dashed #f7e3cf40;
+  border-radius: var(--corner);
+  color: var(--quiet);
+  text-align: center;
+}
+
+/* ---------- the rail with every screen of the office ---------- */
+
+.officeSide {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: 26px 14px 20px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 22px;
+  overflow-y: auto;
+  border-right: 1px solid var(--edge);
+  background: #1a0b11;
+}
+
+.officeSide h1 {
+  padding: 0 12px;
+  font-size: 25px;
+  white-space: nowrap;
+}
+
+.officeTabs,
+.tabGroup {
+  display: grid;
+  align-content: start;
+}
+
+.officeTabs {
+  gap: 20px;
+}
+
+.tabGroup {
+  gap: 2px;
+}
+
+.tabGroup > span {
+  padding: 0 12px 4px;
+  font-size: 13px;
+  color: #b99a8e;
+}
+
+.officeTabs button {
+  min-height: 42px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+  color: var(--quiet);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.officeTabs button:hover {
+  background: #f7e3cf12;
+  color: var(--cream);
+}
+
+.officeTabs [aria-selected="true"] {
+  background: var(--raised);
+  color: var(--cream);
+  font-weight: 600;
+}
+
+.officeTabs [aria-selected="true"] .houseIcon {
+  color: var(--candle);
+}
+
+.whoAmI {
+  padding: 16px 12px 0;
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--edge);
+  font-size: 15px;
+}
+
+.whoAmI .button {
+  gap: 8px;
+}
+
+.officeScreen {
+  width: min(1220px, 100%);
+  padding: 30px clamp(20px, 3vw, 40px) 56px;
+  display: grid;
+  gap: 22px;
+  animation: rise 0.28s ease-out;
+}
+
+.office .screenTitle {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+/* ---------- the door ---------- */
+
+.doorway {
+  padding: 24px 16px;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  align-content: center;
 }
 
 .signIn {
-  width: min(400px, 100%);
+  width: min(880px, 100%);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--panel);
 }
 
-.slip :is(input, select):not([type="checkbox"]) {
+.signIn .poster {
+  height: 100%;
+  min-height: 480px;
+  object-position: center;
+}
+
+.signIn form {
+  padding: 40px 34px;
+  align-content: center;
+}
+
+.signIn h1 {
+  font-size: 38px;
+}
+
+/* ---------- the work on the left, the pad to write on at the right ---------- */
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  align-items: start;
+  gap: 24px;
+}
+
+.composer {
+  grid-template-columns: minmax(0, 1fr) 310px;
+}
+
+.pile,
+.fieldStack {
+  display: grid;
+  align-content: start;
+}
+
+.pile {
+  gap: 28px;
+}
+
+.fieldStack {
+  gap: 14px;
+}
+
+/* The pad stays at hand while a long list goes by. */
+@media (min-width: 1081px) and (min-height: 860px) {
+  .desk > form:last-child {
+    position: sticky;
+    top: 24px;
+  }
+}
+
+.office summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  color: var(--quiet);
+}
+
+.slip {
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--panel);
+}
+
+.slip .poster {
+  border-radius: 9px;
+}
+
+.slip header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 16px;
+}
+
+.slip header p:not(.slipState) {
+  grid-column: 1;
+}
+
+.slip h3 {
+  overflow-wrap: anywhere;
+}
+
+/* A word and a colour, so that the state is read without counting. */
+.slipState {
+  grid-area: 1 / 2;
+  align-self: start;
+  padding: 2px 11px;
+  border-radius: 12px;
+  background: #f7e3cf14;
+  color: var(--quiet);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.slipState:is([data-state="open"], [data-state="ready"]) {
+  background: #a8dcae21;
+  color: var(--good);
+}
+
+.slipState:is([data-state="processing"], [data-state="uploading"], [data-state="closed"]) {
+  background: #ffb56b21;
+  color: var(--candle);
+}
+
+.slipState:is([data-state="failed"], [data-state="cancelled"]) {
+  background: #ffb4a01f;
+  color: #ffb4a0;
+}
+
+.showSlip:has(> .poster) {
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: start;
+}
+
+.showSlip[data-is-over="true"] {
+  padding: 14px 18px;
+}
+
+.showSlip .choices:empty {
+  display: none;
+}
+
+.openRooms {
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+}
+
+.openRooms > :is(h2, p) {
+  grid-column: 1 / -1;
+}
+
+.roomSlip {
+  display: flex;
+  flex-direction: column;
+}
+
+.roomSlip .choices {
+  margin-top: auto;
+}
+
+.nowPlaying::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 9px;
+  border-radius: 4px;
+  background: var(--good);
+}
+
+.office .field {
+  gap: 6px;
+  font-size: 15px;
+  color: var(--quiet);
+}
+
+.slip :is(input, select):not([type="checkbox"]),
+.signIn input {
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #2a121a;
+  border-radius: 10px;
+  background: #180a10;
+  color: var(--cream);
+  font-size: 16px;
+}
+
+:is(.slip, .signIn) :is(input, select):hover:not(:disabled) {
+  border-color: #f7e3cf59;
 }
 
 .slip form,
@@ -105,10 +359,6 @@
   gap: 14px;
 }
 
-.slip .button {
-  justify-content: center;
-}
-
 .check {
   min-height: 44px;
   display: flex;
@@ -117,13 +367,50 @@
 }
 
 .check input {
+  flex: none;
   width: 22px;
   height: 22px;
+  margin: 0;
   accent-color: var(--candle);
 }
 
-.grave {
-  color: #ffb4a0;
+/* What is on or off looks like a switch. */
+.office [role="switch"] {
+  flex: none;
+  position: relative;
+  appearance: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 13px;
+  background: #4a303a;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.office [role="switch"]::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--quiet);
+  transition: translate 0.2s ease-out;
+}
+
+.office [role="switch"]:checked {
+  background: var(--candle);
+}
+
+.office [role="switch"]:checked::before {
+  translate: 18px 0;
+  background: #2b0f17;
+}
+
+.office [role="switch"]:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* ---------- how full the house is ---------- */
@@ -139,7 +426,7 @@
   display: flex;
   overflow: hidden;
   border-radius: 7px;
-  background: #3a1a22;
+  background: var(--raised);
 }
 
 .houseLights span {
@@ -184,7 +471,7 @@
   border: 2px solid var(--candle);
 }
 
-/* ---------- vouchers and the log ---------- */
+/* ---------- vouchers, the log and the switches ---------- */
 
 .voucherSlip {
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -192,39 +479,50 @@
 }
 
 .voucherSlip code {
-  font-size: 20px;
+  padding: 8px 12px;
+  border: 1px dashed var(--candle);
+  border-radius: 8px;
+  font-size: 18px;
   letter-spacing: 0.06em;
 }
 
-.log {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.log li {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.log time {
-  font-size: 14px;
-  color: #dcbfae;
-}
-
+.log,
 .switches {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.log li {
+  padding: 9px 0;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.log time {
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.switches {
+  padding: 4px 20px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--panel);
+}
+
 .switches li {
-  padding: 12px 0;
+  padding: 14px 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(3, auto);
   align-items: center;
-  gap: 4px 24px;
-  border-bottom: 1px solid var(--line);
+  gap: 4px 26px;
+}
+
+.switches li + li {
+  border-top: 1px solid var(--edge);
 }
 
 .switches label,
@@ -232,40 +530,60 @@
   min-height: 44px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
-.switches input,
-.seasonSwitch input {
-  flex: none;
-  margin: 0;
-  width: 22px;
-  height: 22px;
-  accent-color: var(--candle);
+.seasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 18px;
 }
 
 /* ---------- recordings and the evening they become ---------- */
-
-.office section {
-  display: grid;
-  gap: 14px;
-}
 
 .office progress {
   width: 100%;
   height: 8px;
   display: block;
-  margin-top: 6px;
-  accent-color: var(--candle);
+  margin-top: 8px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  background: var(--raised);
+}
+
+.office progress::-webkit-progress-bar {
+  background: var(--raised);
+}
+
+.office progress::-webkit-progress-value {
+  background: var(--candle);
+}
+
+.office progress::-moz-progress-bar {
+  background: var(--candle);
 }
 
 .slip input[type="file"] {
-  padding: 9px 12px;
+  padding: 8px;
+}
+
+.slip input::file-selector-button {
+  min-height: 28px;
+  margin-right: 12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--raised);
+  color: var(--cream);
+  font: inherit;
+  font-size: 14px;
 }
 
 .preview {
   width: 100%;
-  border-radius: 6px;
+  border-radius: 9px;
 }
 
 video.preview {
@@ -273,15 +591,18 @@ video.preview {
   background: #000;
 }
 
-.composer {
-  grid-template-columns: minmax(0, 1fr) 300px;
+/* The parts of a long form. */
+.evening > h3 {
+  margin-top: 6px;
+  padding-top: 20px;
+  border-top: 1px solid var(--edge);
 }
 
 .sceneryChoice {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px;
   border: 0;
 }
@@ -293,7 +614,7 @@ video.preview {
 .sceneryChoice label {
   position: relative;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 10px;
   cursor: pointer;
 }
 
@@ -302,7 +623,7 @@ video.preview {
   min-height: 130px;
   height: 130px;
   display: block;
-  opacity: 0.45;
+  opacity: 0.6;
   transition: opacity 0.3s;
 }
 
@@ -335,6 +656,10 @@ video.preview {
 .sceneryChoice label:has(:focus-visible) {
   outline: 3px solid var(--candle);
   outline-offset: 2px;
+}
+
+.composer .sceneryChoice {
+  grid-template-columns: repeat(auto-fit, minmax(max(140px, 30%), 1fr));
 }
 
 .songPicker {
@@ -424,48 +749,146 @@ video.preview {
   min-width: 44px;
 }
 
+.refunds {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  list-style: none;
+}
+
+.refunds li {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1080px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 860px) {
+  .office:not(.doorway) {
+    grid-template: auto auto 1fr / minmax(0, 1fr) auto;
+  }
+
+  /* The work begins on the first screen: one line of tabs that is pushed along. */
+  .officeSide {
+    display: contents;
+  }
+
+  .officeSide h1 {
+    padding: 0 0 0 16px;
+    align-self: center;
+    font-size: 24px;
+  }
+
+  .whoAmI {
+    grid-area: 1 / 2;
+    padding: 8px 16px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 0;
+  }
+
+  .whoAmI p,
+  .whoAmI .button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .whoAmI .button {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .whoAmI a {
+    min-height: 44px;
+    align-content: center;
+  }
+
+  .officeTabs {
+    grid-column: 1 / -1;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 8px 16px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--edge);
+    background: var(--night);
+  }
+
+  .tabGroup {
+    flex: none;
+    display: flex;
+    gap: 6px;
+  }
+
+  .tabGroup > span {
+    display: none;
+  }
+
+  .officeTabs button {
+    flex: none;
+    min-height: 44px;
+    gap: 8px;
+  }
+
+  .officeScreen {
+    grid-column: 1 / -1;
+    padding: 18px 16px 40px;
+    gap: 16px;
+  }
+
+  .office .screenTitle {
+    font-size: 24px;
+  }
+
+  .signIn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .signIn .poster {
+    height: 170px;
+    min-height: 0;
+  }
+
+  .signIn form {
+    padding: 24px 20px 28px;
+  }
+
+  .switches {
+    padding: 4px 16px;
+  }
+
   .switches li {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 4px 8px;
+    gap: 6px 8px;
   }
 
   .switches label {
-    flex: none;
-    gap: 6px;
+    flex: 1 1 0;
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    font-size: 14px;
     white-space: nowrap;
   }
 
   .switches li > div {
     flex-basis: 100%;
-  }
-
-  /* The work begins on the first screen: one line of tabs that is pushed along. */
-  .office .tabs {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    margin: 0 -20px;
-    padding: 8px 20px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    background: var(--night);
-  }
-
-  .office .tabs button {
-    min-height: 44px;
-  }
-
-  .officeHeader {
-    row-gap: 0;
-  }
-
-  .officeHeader p {
-    gap: 0 14px;
-    font-size: 15px;
   }
 
   .sceneryChoice {
@@ -475,10 +898,6 @@ video.preview {
   .sceneryChoice .sceneryPicture {
     min-height: 96px;
     height: 96px;
-  }
-
-  .desk {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .songLine {
@@ -498,57 +917,99 @@ video.preview {
   }
 }
 
-.refunds {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 14px;
-  list-style: none;
-}
+@media (max-width: 560px) {
+  .slip {
+    padding: 14px;
+  }
 
-.refunds li {
-  display: grid;
-  gap: 8px;
-  overflow-wrap: anywhere;
+  .showSlip:has(> .poster) {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .showSlip > .poster {
+    height: 88px;
+  }
+
+  .showSlip header {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .showSlip header .slipState {
+    grid-area: auto;
+    margin-top: 4px;
+  }
 }
 
 /* ---------- what happened, in numbers ---------- */
 
 .statistics {
   display: grid;
-  gap: 36px;
+  gap: 20px;
+}
+
+.statistics > section {
+  align-content: start;
+  padding: 20px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--panel);
 }
 
 .periods {
+  justify-self: start;
+  padding: 4px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
+  border-radius: 12px;
+  background: var(--panel);
 }
 
 .periods label {
-  min-height: 44px;
+  position: relative;
+  min-height: 40px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  border-radius: 9px;
+  color: var(--quiet);
   cursor: pointer;
 }
 
+.periods label:has(:checked) {
+  background: var(--raised);
+  color: var(--cream);
+}
+
+.periods label:has(:focus-visible) {
+  outline: 3px solid var(--candle);
+}
+
 .periods input {
-  width: 22px;
-  height: 22px;
+  position: absolute;
+  inset: 0;
   margin: 0;
-  accent-color: var(--candle);
+  opacity: 0;
+  cursor: pointer;
 }
 
 .figures {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 22px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.figures > div {
+  padding: 16px 18px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--panel);
 }
 
 .figures dt {
   font-size: 15px;
+  color: var(--quiet);
 }
 
 .figures dd {
@@ -571,7 +1032,7 @@ video.preview {
   justify-content: space-between;
   gap: 16px;
   font-size: 14px;
-  color: #dcbfae;
+  color: var(--quiet);
   font-variant-numeric: tabular-nums;
 }
 
@@ -676,7 +1137,7 @@ video.preview {
 .weekHours th {
   padding: 0;
   font-weight: 400;
-  color: #dcbfae;
+  color: var(--quiet);
   white-space: nowrap;
 }
 
@@ -688,7 +1149,7 @@ video.preview {
   height: 26px;
   padding: 0;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--candle) calc(var(--glow) * 100%), #2a121a);
+  background: color-mix(in srgb, var(--candle) calc(var(--glow) * 100%), var(--raised));
 }
 
 .weekHours [data-chosen] {
@@ -705,7 +1166,7 @@ video.preview {
   width: 90px;
   height: 10px;
   border-radius: 3px;
-  background: linear-gradient(90deg, #2a121a, var(--candle));
+  background: linear-gradient(90deg, var(--raised), var(--candle));
 }
 
 .onlyRead {
@@ -746,7 +1207,7 @@ video.preview {
 }
 
 .highlights time {
-  color: #dcbfae;
+  color: var(--quiet);
   font-variant-numeric: tabular-nums;
 }
 
@@ -806,16 +1267,29 @@ video.preview {
 
 .wideTable thead th {
   font-size: 14px;
-  color: #dcbfae;
+  color: var(--quiet);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 560px) {
   .figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
-}
 
-@media (max-width: 520px) {
+  .figures > div {
+    padding: 12px 14px;
+  }
+
+  .periods label {
+    padding: 0 11px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .statistics > section {
+    padding: 16px 14px;
+  }
+
   .figures dd:not(.quietWords) {
     font-size: 24px;
   }

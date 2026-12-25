@@ -317,6 +317,7 @@ Làm như tiền thật để sau này chỉ còn việc pháp lý và chọn c�
 | ADM-4 | Tạo phiếu điểm | P1 | Có số lượt và hạn dùng |
 | ADM-5 | Hai vai trò: quản lý và người soát vé | P1 | Người soát vé chỉ xem được |
 | ADM-6 | Nhật ký mọi thao tác quản trị | P1 | Không thao tác nào thiếu dòng nhật ký |
+| ADM-7 | Phòng quản lý nhìn là biết việc ở đâu, dùng được trên điện thoại | P1 | Mỗi đêm và mỗi phòng có hình nơi diễn, bật tắt là công tắc, không màn hình nào phải cuộn ngang |
 
 ### Bản thu và chương trình
 

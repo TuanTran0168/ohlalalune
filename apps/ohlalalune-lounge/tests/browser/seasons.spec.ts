@@ -75,7 +75,7 @@ test("the staff turns a season off and sees what each looks like", async ({ page
   await page.getByRole("tab", { name: "Theo mùa" }).click();
   const tet = page.getByRole("switch", { name: "Trang trí Tết" });
   await expect(tet).toBeChecked();
-  expect(await tet.boundingBox()).toMatchObject({ width: 22, height: 22 });
+  expect(await tet.boundingBox()).toMatchObject({ width: 44, height: 26 });
   await tet.click();
   await expect(tet).not.toBeChecked();
   expect(switches.map(({ isOn }) => isOn)).toEqual([true, false, true]);

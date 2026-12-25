@@ -6,12 +6,12 @@ import type { SceneryKey } from "@/sceneries";
 import { formatDate } from "@/text/format";
 import { houseText } from "@/text/house";
 
+import { HOUSE_ACCENT } from "./PlacePicture";
 import { useChange, useFresh } from "./useHouse";
 
 const words = houseText.seasons;
 const REFRESH_EVERY = 10_000;
 const ONE_MILLISECOND = 1;
-const ACCENT = "#ffb56b";
 /** Each season is tried on in a place where it can be seen well. */
 const SHOWN_IN: Record<SeasonSwitch["seasonKey"], SceneryKey> = {
   christmas: "pine_hill",
@@ -32,12 +32,12 @@ export function SeasonSwitches({ onSignedOut }: { onSignedOut(): void }) {
     <section>
       {isUnavailable && <p role="alert">{houseText.unavailable}</p>}
       {problem && <p role="alert">{problem}</p>}
-      <p>{words.intro}</p>
-      <div className="shows">
+      <p className="lead">{words.intro}</p>
+      <div className="seasons">
         {answer?.switches.map(({ endsAtMilliseconds, isOn, seasonKey, startsAtMilliseconds }) => (
-          <article className="showCard" key={seasonKey}>
-            <PlacePoster sceneryKey={SHOWN_IN[seasonKey]} accentColor={ACCENT} seasonKey={seasonKey} />
-            <div className="showDetails">
+          <article className="slip seasonSlip" key={seasonKey}>
+            <PlacePoster sceneryKey={SHOWN_IN[seasonKey]} accentColor={HOUSE_ACCENT} seasonKey={seasonKey} />
+            <div className="fieldStack">
               <h3>{words.names[seasonKey]}</h3>
               <p>{words.lasts(formatDate(startsAtMilliseconds), formatDate(endsAtMilliseconds - ONE_MILLISECOND))}</p>
               <label className="seasonSwitch">

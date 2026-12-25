@@ -8,10 +8,11 @@ import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/sceneries";
 import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";
 
+import { HOUSE_ACCENT } from "./PlacePicture";
+
 const words = houseText.composer;
 const HOUSE_SONG_MILLISECONDS = 90_000;
 const LONGEST_CAPTION = 160;
-const PICTURE_ACCENT = "#ffb56b";
 const ARRANGEMENT_KEYS = Object.keys(words.arrangements) as ArrangementKey[];
 const MOODS = Object.keys(words.moods) as Mood[];
 const VIDEO_STAGINGS = Object.keys(words.stagings) as StagingMode[];
@@ -51,7 +52,7 @@ export function SceneryChoice({
       {SCENERY_KEYS.map((key) => (
         <label key={key}>
           <input type="checkbox" checked={chosen.includes(key)} onChange={() => toggle(key)} />
-          <SceneryPicture sceneryKey={key} accentColor={PICTURE_ACCENT} />
+          <SceneryPicture sceneryKey={key} accentColor={HOUSE_ACCENT} />
           <span>{nameOfScenery(key)}</span>
         </label>
       ))}
