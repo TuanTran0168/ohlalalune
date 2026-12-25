@@ -21,7 +21,8 @@ always on top; the requirements and the system design say why.
 | Every screen at phone size: two rows of actions, a clear face for the singer, a shorter office | Done, [pull request 17](https://github.com/TuanTran0168/ohlalalune/pull/17). Never tried on a real phone | `feat/fe/phone-screens` |
 | Sleep timer: the music fades out after 15, 30 or 60 minutes. Kept in the browser, because only this guest goes silent and the evening goes on | Done, [pull request 18](https://github.com/TuanTran0168/ohlalalune/pull/18) | `feat/fe/sleep-timer` |
 | [Notices on the phone](../architecture/notices-design.md): Web Push, and the lounge on the home screen | Done, [pull request 19](https://github.com/TuanTran0168/ohlalalune/pull/19). Never tried with a real phone or a real push service | `feat/repo/web-push` |
-| [Favourite songs](../architecture/favourite-songs-design.md): a heart in the room, where to hear a song again, news of evenings that have it | In review | `feat/repo/favourite-songs` |
+| [Favourite songs](../architecture/favourite-songs-design.md): a heart in the room, where to hear a song again, news of evenings that have it | Done, [pull request 20](https://github.com/TuanTran0168/ohlalalune/pull/20) | `feat/repo/favourite-songs` |
+| The front page looks into the room that plays now, the calendar shows the inside of each place, and the name of the song stays in the room. Every card used to show the same closed door | In review | `feat/fe/open-window` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

@@ -248,7 +248,7 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `GET` | `/api/v1/shows` | Đêm sắp diễn và phòng mở suốt, từng trang một |
 | `GET` | `/api/v1/tickets` | Các đêm chưa xong mà khách đang có vé |
 | `GET` | `/api/v1/shows/{showId}` | Một đêm diễn như trên lịch |
-| `GET` | `/api/v1/shows/{showId}/stage` | Cue hiện tại, khung cảnh và giờ server, dùng khi WebSocket hỏng |
+| `GET` | `/api/v1/shows/{showId}/stage` | Cue hiện tại, khung cảnh và giờ server, dùng cho ô cửa ở trang đầu và khi WebSocket hỏng |
 | `GET` | `/api/v1/shows/{showId}/calendar.ics` | File lịch để thêm vào lịch cá nhân |
 | `POST` | `/api/v1/shows/{showId}/admissions` | Thẻ vào cửa để mở WebSocket |
 | `POST` | `/api/v1/shows/{showId}/tables` | Mở bàn mới, nhận mã mời |

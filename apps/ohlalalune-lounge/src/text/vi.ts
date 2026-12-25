@@ -47,8 +47,12 @@ export const text = {
   },
   home: {
     upcoming: "Đêm diễn sắp tới",
-    alwaysOpen: "Phòng nhạc 24/7",
+    alwaysOpen: "Các phòng khác đang mở",
     enter: "Vào phòng",
+    onStage: "Đang hát trên sân khấu",
+    soon: (song: string) => `Sắp tới: ${song}`,
+    listen: "Vào nghe ngay",
+    listenTo: (title: string) => `Vào nghe ngay: ${title}`,
     playing: (title: string) => `Đang phát: ${title}`,
     moreSongs: (count: number) => `và ${count.toLocaleString("vi-VN")} bài khác`,
     addToCalendar: "Thêm vào lịch",

@@ -6,6 +6,8 @@ import type { RoomView } from "@/room/room";
 import { formatTime } from "@/text/format";
 import { text } from "@/text/vi";
 
+import { SongProgress } from "./SongProgress";
+
 const SHOWN_FOR = 7_000;
 /** These stay: they answer "what am I waiting for?". */
 const LASTING = new Set(["closed", "waiting", "finished", "cancelled"]);
@@ -34,11 +36,17 @@ interface CaptionProps {
   startsAt: number | null;
   /** False in a room that is open around the clock. */
   isEvening?: boolean;
+  /** Missing where something else tells how far the song is. */
+  serverNow?(): number;
 }
 
-/** Beside a player the words move up to the header: nothing may cover it. */
+/**
+ * A new song is announced in large letters. After that its name stays in the
+ * header, for everybody who comes in late or looks up in the middle of it.
+ * Beside a player there is only the header: nothing may cover it.
+ */
 export function Caption(props: CaptionProps) {
-  const { view } = props;
+  const { serverNow, view } = props;
   const key = `${view.segment?.segmentId}/${view.stagingMode}`;
   const [hiddenKey, setHiddenKey] = useState("");
   useEffect(() => {
@@ -47,12 +55,28 @@ export function Caption(props: CaptionProps) {
   }, [key]);
 
   const { line, title } = wordsFor(view, props);
-  const isLasting = LASTING.has(view.segment?.kind ?? "") || view.screen !== null;
+  const isLasting = LASTING.has(view.segment?.kind ?? "");
   const isHidden = (!title && !line) || (!isLasting && hiddenKey === key);
+  const { screen, segment } = view;
+  const staysInHeader = screen !== null || (isHidden && title !== "");
   return (
-    <div className={view.screen ? "caption inHeader" : "caption"} aria-live="polite" data-hidden={isHidden}>
-      {title && <h2>{title}</h2>}
-      {line && <p>{line}</p>}
-    </div>
+    <>
+      {!screen && (
+        <div className="caption" aria-live="polite" data-hidden={isHidden}>
+          {title && <h2>{title}</h2>}
+          {line && <p>{line}</p>}
+        </div>
+      )}
+      {staysInHeader && (
+        <div className="caption inHeader" aria-live={screen ? "polite" : undefined} aria-hidden={!screen}>
+          {title && <h2>{title}</h2>}
+          {line && <p>{line}</p>}
+          {/* A player has a line of its own, and this header ends where the player begins. */}
+          {!screen && segment?.kind === "song" && serverNow && (
+            <SongProgress key={segment.startsAtMilliseconds} segment={segment} serverNow={serverNow} />
+          )}
+        </div>
+      )}
+    </>
   );
 }

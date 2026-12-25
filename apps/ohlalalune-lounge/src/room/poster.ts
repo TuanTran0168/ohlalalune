@@ -1,0 +1,66 @@
+import type { Scene, StageContent, StageCue } from "@ohlalalune/contracts";
+
+import type { SceneryKey } from "@/sceneries";
+
+import { RoomCamera } from "./roomCamera";
+
+type Dress = Pick<Scene, "costumeKey" | "weather">;
+
+/** The details of an evening are only known inside, so each place has its usual ones. */
+const USUAL: Record<SceneryKey, Dress> = {
+  velvet_room: { costumeKey: "crimson_ao_dai", weather: { kind: "smoke", intensity: 0.3 } },
+  moonlit_wharf: { costumeKey: "ivory_ao_dai", weather: { kind: "fireflies", intensity: 0.6 } },
+  pine_hill: { costumeKey: "emerald_gown", weather: { kind: "mist", intensity: 0.5 } },
+  rainy_rooftop: { costumeKey: "midnight_gown", weather: { kind: "rain", intensity: 0.6 } },
+  lantern_porch: { costumeKey: "crimson_ao_dai", weather: { kind: "petals", intensity: 0.5 } },
+  jazz_cellar: { costumeKey: "midnight_gown", weather: { kind: "smoke", intensity: 0.5 } },
+};
+const SEED = 7;
+/** Nobody presses anything on a picture, so the row for the actions lies below its edge. */
+const HIDDEN_BELOW = 56;
+/** Long enough for every light and the singer to have arrived. */
+const SETTLED_SECONDS = 60;
+const POSTER_TIME = 0;
+
+interface Stage {
+  cue: StageCue;
+  content: StageContent;
+}
+
+/** A place as it looks while somebody sings there. */
+export function usualStage(sceneryKey: SceneryKey, accentColor: string): Stage {
+  const scene: Scene = {
+    ...USUAL[sceneryKey],
+    moon: { phase: 0.4, altitude: 0.7 },
+    flowerKey: "white_lotus",
+    ambienceKey: "murmuring_guests",
+    crowdSeed: SEED,
+    accentColor,
+  };
+  return {
+    cue: { order: [0, 0, 0], sceneryKey, current: { segmentId: "poster", kind: "song", startsAtMilliseconds: POSTER_TIME } },
+    content: { showId: "", title: "", mode: "once", scenes: { [sceneryKey]: scene }, performances: {} },
+  };
+}
+
+/** Paints one moment of a place, with the code that draws the real room. */
+export function paintPoster(canvas: HTMLCanvasElement, sceneryKey: SceneryKey, accentColor: string): void {
+  const { content, cue } = usualStage(sceneryKey, accentColor);
+  const scene = content.scenes[sceneryKey];
+  if (!scene || !canvas.clientWidth) return;
+  const camera = new RoomCamera(canvas);
+  camera.resize(canvas.clientWidth, canvas.clientHeight + HIDDEN_BELOW);
+  camera.moveTo({ sceneryKey, scene });
+  camera.drawRoom({
+    cue,
+    content,
+    segment: cue.current,
+    performance: null,
+    stagingMode: undefined,
+    serverNow: POSTER_TIME,
+    deltaSeconds: SETTLED_SECONDS,
+    pulse: { gestures: {} },
+    energy: null,
+    blendedVideo: null,
+  });
+}

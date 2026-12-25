@@ -122,6 +122,10 @@ p {
   gap: 36px;
 }
 
+.page.home {
+  width: min(1180px, 100%);
+}
+
 .page section {
   display: grid;
   gap: 16px;
@@ -129,6 +133,112 @@ p {
 
 .page h2 {
   font-size: 30px;
+}
+
+.openWindow {
+  position: relative;
+  isolation: isolate;
+  height: clamp(440px, 78svh, 760px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+/* Nobody plays anywhere: only the name stays. */
+.openWindow[data-is-empty="true"] {
+  height: auto;
+}
+
+.openWindow canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+
+.windowTop,
+.windowFoot {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: 24px 20px;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  text-shadow: 0 1px 12px #000;
+}
+
+.windowTop {
+  align-items: flex-start;
+}
+
+.windowTop h1 {
+  font-size: clamp(40px, 9vw, 64px);
+}
+
+.windowTop .button {
+  background: #12060acc;
+}
+
+.windowFoot {
+  align-items: flex-end;
+}
+
+/* The words lie over the tables, never over the stage. */
+.openWindow:has(canvas)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 55% 0 0;
+  background: linear-gradient(#12060a00, #12060ad9 62%, var(--night));
+}
+
+.windowFoot h2 {
+  font-size: clamp(30px, 7vw, 46px);
+}
+
+.windowFoot .primary {
+  flex: none;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 26px;
+  font-size: 18px;
+  text-shadow: none;
+}
+
+.windowPlace {
+  margin-top: 10px;
+  font-size: 15px;
+  color: #dcbfae;
+}
+
+.songProgress {
+  display: block;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.windowFoot .songProgress {
+  width: min(280px, 100%);
+  margin-top: 12px;
+}
+
+.songProgress > span {
+  display: block;
+  height: 100%;
+  background: var(--candle);
+  transform-origin: left;
+  animation: passing linear both;
+}
+
+@keyframes passing {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 .pageHeader h1 {
@@ -148,9 +258,15 @@ p {
   font-size: 15px;
 }
 
+.shows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+  gap: 20px;
+}
+
 .showCard {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   overflow: hidden;
   border-radius: 6px;
   background: #210d13;
@@ -163,11 +279,19 @@ p {
   min-height: 230px;
 }
 
+.poster {
+  display: block;
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  object-position: top;
+}
+
 .showDetails {
   padding: 22px;
   display: grid;
   gap: 12px;
-  align-content: center;
+  align-content: start;
 }
 
 .showDetails h3 {
@@ -328,6 +452,12 @@ p {
   width: auto;
   translate: none;
   text-align: left;
+}
+
+/* Set back, because the song itself is on stage. */
+.caption.inHeader .songProgress {
+  width: min(220px, 100%);
+  margin-top: 3px;
 }
 
 .caption.inHeader :is(h2, p) {
@@ -852,13 +982,14 @@ p {
     order: -1;
   }
 
-  .showCard {
-    grid-template-columns: 1fr;
+  .windowFoot {
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: 12px;
   }
 
-  .showCard .sceneryPicture {
-    height: 150px;
-    min-height: 0;
+  .windowFoot .primary {
+    justify-content: center;
   }
 
   .status {
@@ -1090,10 +1221,6 @@ button.ticketStub:disabled {
   align-items: center;
 }
 
-.pageHeader .noticesLink {
-  margin-top: 16px;
-}
-
 .notices {
   margin: 0;
   padding: 0;
@@ -1217,6 +1344,10 @@ button.ticketStub:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .songProgress {
+    display: none;
+  }
+
   *,
   .torn * {
     animation-duration: 0.01s !important;
