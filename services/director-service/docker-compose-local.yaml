@@ -11,6 +11,9 @@ x-director: &director
     ADMISSION_PRIVATE_KEY_FILE: /keys/admission-private.pem
     CHAT_ELIGIBILITY: ${CHAT_ELIGIBILITY}
     CARD_PAYMENTS: "true"
+    SMTP_URL: smtp://mailbox:1025
+    MAIL_FROM: Ohlalalune <house@ohlalalune.test>
+    PUBLIC_ORIGIN: http://localhost:${LOUNGE_PORT}
     IS_SECURE: "false"
     TRUST_PROXY_HEADERS: "true"
     LIVEKIT_PUBLIC_URL: ws://localhost:${LIVEKIT_PORT}

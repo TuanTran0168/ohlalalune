@@ -11,6 +11,8 @@ include:
     env_file: ./.env.local
   - path: ./infra/object-store/docker-compose-local.yaml
     env_file: ./.env.local
+  - path: ./infra/mailbox/docker-compose-local.yaml
+    env_file: ./.env.local
   - path: ./infra/livekit/docker-compose-local.yaml
     env_file: ./.env.local
   - path: ./infra/proxy/docker-compose-local.yaml
