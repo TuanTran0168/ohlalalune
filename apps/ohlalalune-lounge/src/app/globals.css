@@ -556,7 +556,7 @@ p {
 
 .dockHeader button,
 .dock li button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 20px;
   border: 1px solid var(--line);
@@ -569,7 +569,7 @@ p {
   list-style: none;
 }
 
-.dock :is(.songs, .chairs) li {
+.dock :is(.songs, .chairs, .rooms) li {
   min-height: 56px;
   padding: 8px 0;
   display: flex;

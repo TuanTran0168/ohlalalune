@@ -17,6 +17,7 @@ import { EncoreMeter } from "./EncoreMeter";
 import { PlaybackHint } from "./PlaybackHint";
 import { recall, remember } from "./remembered";
 import { RequestPanel } from "./RequestPanel";
+import { RoomsPanel } from "./RoomsPanel";
 import { SoundPanel } from "./SoundPanel";
 import { StubPanel } from "./StubPanel";
 import { TablePanel } from "./TablePanel";
@@ -98,7 +99,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
     if (isOff) call.leave();
   };
 
-  const panels: PanelName[] = isOnce ? ["request", "table", "chat", "sound"] : ["table", "chat", "sound"];
+  const panels: PanelName[] = isOnce ? ["request", "table", "chat", "rooms", "sound"] : ["table", "chat", "rooms", "sound"];
   if (kind === "finished" && isOnce) panels.unshift("stub");
   // In the dark nothing asks for attention.
   const shownPanel = kind === "blackout" ? null : panel;
@@ -159,6 +160,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
             />
           )}
           {shownPanel === "request" && <RequestPanel showId={visit.showId} serverNow={visit.serverNow} />}
+          {shownPanel === "rooms" && <RoomsPanel showId={visit.showId} serverNow={visit.serverNow} />}
           {shownPanel === "sound" && <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} />}
           {shownPanel === "stub" && <StubPanel showId={visit.showId} />}
           {shownPanel === "table" && (

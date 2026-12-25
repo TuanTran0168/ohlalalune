@@ -27,6 +27,13 @@ export interface ShowSummary {
   ticketsRemaining?: number;
 }
 
+export interface CalendarPage {
+  serverTimeMilliseconds: number;
+  shows: ShowSummary[];
+  /** Missing on the last page. */
+  nextPage?: string;
+}
+
 export interface WalletBalance {
   points: number;
   hasWelcomeGift: boolean;
@@ -155,7 +162,8 @@ const encode = encodeURIComponent;
 export const director = {
   openGuestSession: (displayName: string, invitationCode?: string) =>
     call<Guest>("POST", "/guest-sessions", { displayName, ...(invitationCode && { invitationCode }) }),
-  listShows: () => call<{ serverTimeMilliseconds: number; shows: ShowSummary[] }>("GET", "/shows"),
+  listShows: (page = "") => call<CalendarPage>("GET", page ? `/shows?after=${encode(page)}` : "/shows"),
+  listTickets: () => call<{ shows: ShowSummary[] }>("GET", "/tickets"),
   readStage: (showId: string) =>
     call<{ serverTimeMilliseconds: number; cue: StageCue; content: StageContent }>("GET", `/shows/${encode(showId)}/stage`),
   readShow: (showId: string) => call<ShowSummary>("GET", `/shows/${encode(showId)}`),

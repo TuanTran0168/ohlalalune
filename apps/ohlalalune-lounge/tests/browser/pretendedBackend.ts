@@ -1,7 +1,7 @@
 import type { ClientMessage, CueSegment, Performance, Scene, ServerMessage, StageContent, StageCue } from "@ohlalalune/contracts";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
-import type { ShowMemory } from "../../src/api/director";
+import type { ShowMemory, ShowSummary } from "../../src/api/director";
 
 export const SHOW_ID = "show-1";
 export const GUEST_ID = "guest-1";
@@ -23,6 +23,9 @@ export interface Evening {
   /** The answers of the Director about old evenings. */
   ticketStubs?: object[];
   memory?: ShowMemory;
+  /** The calendar, a page at a time, and the tickets this guest holds. */
+  calendar?: ShowSummary[][];
+  tickets?: ShowSummary[];
   /** Makes the pretended browser refuse to play by itself. */
   isAutoplayBlocked?: boolean;
 }
@@ -130,6 +133,16 @@ export class PretendedBackend {
       if (path.endsWith("/admissions")) {
         return json({ admissionToken: "pretended", expiresAtMilliseconds: Date.now() + 3_600_000, canChat: true });
       }
+      if (path === "/shows") {
+        const pages = this.evening.calendar ?? [[]];
+        const page = Number(new URL(request.url()).searchParams.get("after") ?? 0);
+        return json({
+          serverTimeMilliseconds: Date.now(),
+          shows: pages[page],
+          ...(page + 1 < pages.length && { nextPage: String(page + 1) }),
+        });
+      }
+      if (path === "/tickets") return json({ shows: this.evening.tickets ?? [] });
       if (path === "/ticket-stubs") return json({ ticketStubs: this.evening.ticketStubs ?? [] });
       if (path.endsWith("/memory") && this.evening.memory) return json(this.evening.memory);
       if (path.endsWith("/song-request")) {
@@ -205,6 +218,21 @@ export class PretendedBackend {
     }
   }
 }
+
+const HOUR = 3_600_000;
+
+export const listed = (showId: string, title: string, details: Partial<ShowSummary> = {}): ShowSummary => ({
+  showId,
+  title,
+  mode: "once",
+  sceneryKey: "velvet_room",
+  accentColor: "#e8a96b",
+  doorsOpenAtMilliseconds: Date.now() + HOUR,
+  startsAtMilliseconds: Date.now() + 2 * HOUR,
+  durationMilliseconds: HOUR,
+  songTitles: ["Điệu bolero dưới trăng", "Khúc ballad khuya"],
+  ...details,
+});
 
 /** Runs inside the page instead of YouTube's own script. */
 function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlocked?: boolean }): void {
