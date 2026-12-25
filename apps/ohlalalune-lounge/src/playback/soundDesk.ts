@@ -1,7 +1,9 @@
 import type { Scene } from "@ohlalalune/contracts";
 
-import { clamp, FULL_TURN } from "@/drawing/numbers";
+import { clamp } from "@/drawing/numbers";
 import { createRandom } from "@/drawing/random";
+
+import { GUEST_SOUNDS, type GuestSound, writeClap } from "./guestSounds";
 
 type AmbienceKey = Scene["ambienceKey"];
 
@@ -162,25 +164,10 @@ export class SoundDesk {
     source.start(0, loudness < 0.4 ? 1 : 0);
   }
 
-  clink(): void {
-    const { context } = this;
-    const time = context.currentTime;
-    for (const [partial, loudness] of [
-      [2350, 0.05],
-      [4180, 0.035],
-      [6900, 0.02],
-    ] as const) {
-      const tone = context.createOscillator();
-      const envelope = context.createGain();
-      tone.frequency.value = partial * (0.95 + this.random() * 0.1);
-      envelope.gain.setValueAtTime(loudness, time);
-      envelope.gain.exponentialRampToValueAtTime(0.0002, time + 0.7);
-      tone.connect(envelope);
-      envelope.connect(this.room);
-      envelope.connect(this.roomEcho);
-      tone.start();
-      tone.stop(time + 0.75);
-    }
+  /** Something that one guest does, now or in a moment. */
+  play(sound: GuestSound, afterSeconds = 0): void {
+    const { context, noise, random, room: out, roomEcho: echo } = this;
+    GUEST_SOUNDS[sound]({ context, noise, random, out, echo }, context.currentTime + afterSeconds);
   }
 
   setMuted(isMuted: boolean): void {
@@ -234,25 +221,18 @@ export class SoundDesk {
     const buffer = this.context.createBuffer(2, sampleRate * seconds, sampleRate);
     const left = buffer.getChannelData(0);
     const right = buffer.getChannelData(1);
-    const damping = 0.965;
     for (let clap = 0; clap < claps; clap += 1) {
       const position = random();
       const density = Math.min(1, position * 9) * (1 - position) ** 0.8;
       if (random() > density) continue;
       const start = Math.floor(position * (seconds - 0.1) * sampleRate);
-      const tone = ((900 + random() * 1500) / sampleRate) * FULL_TURN;
+      const tone = 900 + random() * 1500;
       const loudness = 0.05 + random() * 0.12;
       const side = random();
-      let first = 0;
-      let second = 0;
-      for (let index = 0; index < sampleRate * 0.022; index += 1) {
-        const input = (random() * 2 - 1) * Math.exp(-index / (sampleRate * 0.0035));
-        const output = input + 2 * damping * Math.cos(tone) * first - damping * damping * second;
-        second = first;
-        first = output;
+      writeClap(sampleRate, tone, random, (index, output) => {
         left[start + index] = (left[start + index] ?? 0) + output * loudness * (1 - side * 0.7);
         right[start + index] = (right[start + index] ?? 0) + output * loudness * (0.3 + side * 0.7);
-      }
+      });
     }
     return buffer;
   }

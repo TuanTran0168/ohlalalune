@@ -20,10 +20,8 @@ export type ChatScope = ChatEntry["scope"];
 export interface VisitState extends EveningState {
   connection: ConnectionState;
   refusal: string | null;
-  guestId: string | null;
   displayName: string;
   canChat: boolean;
-  table: TableView | null;
   chat: readonly ChatEntry[];
   /** Why the last message was not sent. */
   chatRejection: string | null;

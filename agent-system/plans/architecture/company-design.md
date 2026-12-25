@@ -1,6 +1,6 @@
 # Khách giả lập trong phòng nhạc
 
-> **Trạng thái:** Đã vào `main` (PR 25, và PR 26 cho mục 5). Đối đáp (mục 6) đang xây trên nhánh `feat/be/company-exchanges`.
+> **Trạng thái:** Đã vào `main` (PR 25, PR 26 cho mục 5, PR 28 cho mục 6).
 > **Ngày viết:** 25/12/2026
 > **Tài liệu đi kèm:** [PRD](../product/product-requirements.md) (COM-1 tới COM-9), [Phòng nhạc 24/7](music-rooms-design.md), [Thống kê](statistics-design.md)
 

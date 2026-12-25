@@ -28,7 +28,8 @@ always on top; the requirements and the system design say why.
 | [Statistics](../architecture/statistics-design.md): how the house does, what happened in each evening, and a way to relive it | Done, [pull request 24](https://github.com/TuanTran0168/ohlalalune/pull/24) | `feat/repo/statistics` |
 | [Simulated guests](../architecture/company-design.md) in music rooms: they clap, chat and answer, are always marked, and never count | Done, [pull request 25](https://github.com/TuanTran0168/ohlalalune/pull/25) | `feat/repo/company` |
 | Simulated guests have characters and voices of their own, and say what they are when asked | Done, [pull request 26](https://github.com/TuanTran0168/ohlalalune/pull/26) | `feat/be/company-characters` |
-| Two simulated guests talk with each other in a long silence, and stop when a person speaks | In review | `feat/be/company-exchanges` |
+| Two simulated guests talk with each other in a long silence, and stop when a person speaks | Done, [pull request 28](https://github.com/TuanTran0168/ohlalalune/pull/28) | `feat/be/company-exchanges` |
+| The guest sees who they are: a character with a name that does what they press, while the crowd only does what others do. Drinking can be heard and the glass empties | In review | `feat/fe/own-character` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

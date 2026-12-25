@@ -432,6 +432,8 @@ Bốn cách gộp, mỗi cách là một Strategy trong Rust:
 | `burst` | Số lần trong nhịp vừa rồi, có trần khi vẽ | Hoa bay lên sân khấu |
 | `table` | Gửi thẳng cho người cùng bàn | Tiếng cụng ly |
 
+**Khách thấy mình ở đâu.** Khách và người cùng bàn được vẽ riêng ở hàng gần nhất (`room/tablemates.ts`), có tên; đám đông phía trước chỉ là trang trí. `room_pulse` đếm cả chính khách, nên trình duyệt trừ phần của khách ra trước khi vẽ đám đông (`room/otherGuests.ts`): phòng có một người thì không bóng người nào vỗ tay theo. Khu ngồi (gần sân khấu, giữa phòng, quầy bar) quyết định có mấy hàng người ngồi phía trước.
+
 **Thêm thao tác mới** dùng cách gộp có sẵn: thêm một dòng vào danh mục và phần vẽ ở giao diện, không sửa logic của Realtime. Chỉ khi cần cách gộp mới thì mới thêm Strategy.
 
 **Đường đi của một thao tác:**

@@ -3,6 +3,7 @@ import type { Scene, StageContent, StageCue } from "@ohlalalune/contracts";
 import type { SceneryKey } from "@/sceneries";
 import type { SeasonKey } from "@/seasons";
 
+import { NOBODY_MOVES } from "./otherGuests";
 import { RoomCamera } from "./roomCamera";
 
 type Dress = Pick<Scene, "costumeKey" | "weather">;
@@ -63,7 +64,7 @@ export function paintPoster(
     stagingMode: undefined,
     serverNow: POSTER_TIME,
     deltaSeconds: SETTLED_SECONDS,
-    pulse: { gestures: {} },
+    others: NOBODY_MOVES,
     energy: null,
     blendedVideo: null,
   });

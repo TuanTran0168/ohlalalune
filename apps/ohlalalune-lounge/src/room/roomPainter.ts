@@ -20,6 +20,7 @@ import { type Layout, layOut, type Rectangle, type StagePlaces } from "./layout"
 import type { Mood } from "./mood";
 import { drawOwnTable, type OwnTable } from "./ownTable";
 import { drawBeams, drawFloor, drawHouseLight, drawLamps, drawLip } from "./stageFloor";
+import type { Tablemates } from "./tablemates";
 import { drawWeather } from "./weather";
 
 const MAXIMUM_PIXEL_RATIO = 2;
@@ -37,7 +38,9 @@ export interface RoomPicture {
   mood: Mood;
   places: StagePlaces;
   seconds: number;
+  deltaSeconds: number;
   ownTable: OwnTable;
+  tablemates: Tablemates;
   /** Darkness over the whole room, from 0 to 1. The player is never covered. */
   veil: number;
   /** A framed screen is waiting for the player, or a recording is blended in. */
@@ -147,8 +150,10 @@ export class RoomPainter {
     drawLamps(frame);
     drawLip(frame, scenery.floor, scenery.ground);
     drawHouseLight(frame, scenery.houseLight);
-    this.audience.draw(frame);
-    drawOwnTable(frame, picture.ownTable, scenery.ground);
+    const { tablemates } = picture;
+    this.audience.draw(frame, tablemates.rowsAhead, tablemates.clearing(this.layout));
+    tablemates.draw(frame, picture.deltaSeconds);
+    drawOwnTable(frame, picture.ownTable, scenery.ground, tablemates.ownMouth(this.layout));
     paint.drawImage(this.layers.vignette, 0, 0, width, height);
     this.drawVeil(picture.veil);
   }

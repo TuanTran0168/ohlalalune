@@ -1,23 +1,26 @@
-import type { CueSegment, Performance, RoomPulse, StageContent, StageCue } from "@ohlalalune/contracts";
+import type { CueSegment, Performance, StageContent, StageCue, TableView } from "@ohlalalune/contracts";
 
 import { parseColor } from "@/drawing/color";
 import { clamp } from "@/drawing/numbers";
+import type { GestureKey } from "@/live/evening";
 import { findScenery } from "@/sceneries";
 import { findStaging, type StagingMode } from "@/stagings";
 
 import { toSeconds } from "./frame";
 import { arrange, type Layout, type StagePlaces } from "./layout";
+import type { MoveKey } from "./moves";
 import { advanceMood, createMood, type Mood, type MoodInput } from "./mood";
-import { createOwnTable, sip } from "./ownTable";
+import type { OthersPart } from "./otherGuests";
+import { createOwnTable, isEmpty, sip } from "./ownTable";
 import { type Place, RoomPainter } from "./roomPainter";
+import { Tablemates } from "./tablemates";
 
 const ARRIVAL_VEIL_SECONDS = 1.6;
 const BLACKOUT_VEIL = 0.55;
 const BLACKOUT_SECONDS = 2.5;
 const VEIL_FADE_PER_SECOND = 0.6;
-/** One clap is felt for about this long. */
-const OWN_CLAP_FADE_PER_SECOND = 0.35;
-const OWN_CLAP = 0.22;
+/** Walking over to another table. */
+const CHANGE_SEATS_VEIL = 0.8;
 const HOUSE_LIGHT_FALLBACK = "#ffb56b";
 
 /** What is true at this moment. The camera only looks at it. */
@@ -29,7 +32,7 @@ export interface Scene {
   stagingMode: StagingMode | undefined;
   serverNow: number;
   deltaSeconds: number;
-  pulse: RoomPulse;
+  others: OthersPart;
   /** How loud the music is, from 0 to 1; `null` when it cannot be measured. */
   energy: number | null;
   blendedVideo: HTMLVideoElement | null;
@@ -39,10 +42,10 @@ export interface Scene {
 export class RoomCamera {
   private readonly painter: RoomPainter;
   private readonly ownTable = createOwnTable();
+  private readonly tablemates = new Tablemates();
   private readonly startedAt = performance.now();
   private mood: Mood | null = null;
   private veil = 0;
-  private ownClapping = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.painter = new RoomPainter(canvas);
@@ -66,20 +69,29 @@ export class RoomCamera {
     this.veil = 1;
   }
 
-  clap(): void {
-    this.ownClapping = Math.min(1, this.ownClapping + OWN_CLAP);
+  sit(table: TableView | null, guestId: string | null, serverNow: number): void {
+    if (this.tablemates.sit(table, guestId, toSeconds(serverNow))) this.veil = Math.max(this.veil, CHANGE_SEATS_VEIL);
   }
 
-  sip(serverNow: number): boolean {
-    return sip(this.ownTable, toSeconds(serverNow));
+  /** The guest sees their own hands at once. */
+  move(key: MoveKey, serverNow: number): void {
+    const seconds = toSeconds(serverNow);
+    this.tablemates.move(key, seconds);
+    if (key === "toss_flower") this.painter.flowers.tossOwn(seconds);
   }
 
-  lightPhone(isLit: boolean): void {
-    this.ownTable.isPhoneLit = isLit;
+  hold(key: GestureKey, isActive: boolean): void {
+    this.tablemates.hold(key, isActive);
   }
 
-  tossOwnFlower(serverNow: number): void {
-    this.painter.flowers.tossOwn(toSeconds(serverNow));
+  moveMate(guestId: string, key: GestureKey, serverNow: number): void {
+    this.tablemates.moveMate(guestId, key, toSeconds(serverNow));
+  }
+
+  /** Tells whether the guest drinks, and whether that was the last of the glass. */
+  sip(serverNow: number): "nothing" | "sip" | "last_sip" {
+    if (!sip(this.ownTable, toSeconds(serverNow))) return "nothing";
+    return isEmpty(this.ownTable) ? "last_sip" : "sip";
   }
 
   receiveFlowers(count: number, thrownAt: number): void {
@@ -98,9 +110,7 @@ export class RoomCamera {
   }
 
   drawRoom(scene: Scene): void {
-    const { content, cue, deltaSeconds, pulse, segment, serverNow, stagingMode } = scene;
-    const { gestures } = pulse;
-    this.ownClapping = Math.max(0, this.ownClapping - OWN_CLAP_FADE_PER_SECOND * deltaSeconds);
+    const { content, cue, deltaSeconds, others, segment, serverNow, stagingMode } = scene;
     const input: MoodInput = {
       segment,
       performance: scene.performance,
@@ -110,9 +120,9 @@ export class RoomCamera {
       serverNow,
       deltaSeconds,
       energy: scene.energy ?? this.hum(),
-      clapping: Math.max(this.ownClapping, gestures.clap?.rate ?? 0, gestures.cheer?.rate ?? 0),
-      phones: gestures.phone_light?.share ?? 0,
-      swaying: gestures.sway?.share ?? 0,
+      clapping: Math.max(others.clapping, others.cheering),
+      phones: others.phones,
+      swaying: others.swaying,
     };
     this.mood ??= createMood(input);
     advanceMood(this.mood, input);
@@ -124,7 +134,9 @@ export class RoomCamera {
       mood: this.mood,
       places: this.places(stagingMode),
       seconds: toSeconds(serverNow),
+      deltaSeconds,
       ownTable: this.ownTable,
+      tablemates: this.tablemates,
       veil: this.veil,
       isScreenVisible: segment.kind === "song",
       blendedVideo: scene.blendedVideo,

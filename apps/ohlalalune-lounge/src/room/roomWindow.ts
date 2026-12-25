@@ -5,6 +5,7 @@ import { Store } from "@/live/store";
 import type { SeasonKey } from "@/seasons";
 import { findStaging, type StagingMode } from "@/stagings";
 
+import { NOBODY_MOVES } from "./otherGuests";
 import { RoomCamera } from "./roomCamera";
 
 /** What can be seen from the street. */
@@ -88,7 +89,7 @@ export class RoomWindow {
       stagingMode: withoutScreen(segment.stagingMode),
       serverNow,
       deltaSeconds,
-      pulse: { gestures: {} },
+      others: NOBODY_MOVES,
       energy: null,
       blendedVideo: null,
     });

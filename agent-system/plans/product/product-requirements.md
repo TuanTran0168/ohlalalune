@@ -137,6 +137,8 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |
 |---|---|---|---|
 | TOG-1 | Thao tác cho cả phòng: vỗ tay, hò reo, bật đèn, lắc lư, tung hoa, nâng ly | P1 | Khách thấy ngay thao tác của mình; cả phòng nhận được trong khoảng nửa giây |
+| TOG-10 | Khách nhận ra nhân vật của mình | P1 | Nhân vật có nhãn "Bạn"; chỉ nhân vật đó làm theo nút khách bấm; đám đông chỉ làm theo người khác; đổi ghế hay đổi khu thì thấy mình đổi chỗ |
+| TOG-11 | Uống nước ở bàn mình | P2 | Nghe tiếng uống, nước cạn dần theo từng ngụm, cạn thì được rót thêm |
 | TOG-2 | Thêm thao tác mới bằng khai báo | P1 | Thêm một thao tác dùng cách gộp có sẵn mà không sửa logic backend |
 | TOG-8 | Thao tác riêng trong bàn: cụng ly | P1 | Chỉ người cùng bàn thấy, có tên người làm |
 | TOG-9 | Xin hát thêm lúc kết đêm | P2 | Nửa phòng cùng xin thì thêm một bài đã chuẩn bị; ai cũng thấy đang có bao nhiêu người xin |
