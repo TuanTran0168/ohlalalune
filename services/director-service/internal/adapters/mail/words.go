@@ -25,10 +25,10 @@ type words struct {
 }
 
 var wordsOf = map[notice.Kind]words{
-	notice.TicketIssued:     {"Vé của bạn: %s", "Bạn đã có vé đêm “%s”, mở màn %s. Cửa mở sớm hơn một chút để bạn kịp chọn bàn.", "Xem vé"},
-	notice.EveningReminder:  {"Sắp mở màn: %s", "Đêm “%s” mở màn %s. Tìm sẵn tai nghe nhé.", "Vào phòng"},
-	notice.EveningCancelled: {"Đêm diễn bị hủy: %s", "Rất tiếc, đêm “%s” (%s) không diễn được. Nếu bạn đã mua vé thì điểm hoặc tiền đang được trả lại, bạn không phải làm gì.", "Xem các đêm khác"},
-	notice.PlaceFree:        {"Có chỗ trống lại: %s", "Đêm “%s” (%s) vừa có chỗ trống. Ai mua trước thì được, chỗ chưa được giữ cho bạn.", "Mua vé"},
+	notice.TicketIssued:     {"Vé của bạn: %s", "Bạn đã có vé “%s”, mở màn %s. Cửa mở sớm hơn một chút để bạn kịp chọn bàn.", "Xem vé"},
+	notice.EveningReminder:  {"Sắp mở màn: %s", "“%s” mở màn %s. Tìm sẵn tai nghe nhé.", "Vào phòng"},
+	notice.EveningCancelled: {"Đêm diễn bị hủy: %s", "Rất tiếc, “%s” (%s) không diễn được. Nếu bạn đã mua vé thì điểm hoặc tiền đang được trả lại, bạn không phải làm gì.", "Xem các đêm khác"},
+	notice.PlaceFree:        {"Có chỗ trống lại: %s", "“%s” (%s) vừa có chỗ trống. Ai mua trước thì được, chỗ chưa được giữ cho bạn.", "Mua vé"},
 }
 
 var weekdays = [...]string{"Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"}

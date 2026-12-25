@@ -28,7 +28,8 @@ import (
 )
 
 const (
-	sendLimit = 10 * time.Second
+	// sendLimit is shorter than what a browser waits for the answer about its code.
+	sendLimit = 6 * time.Second
 	// Answers from 500 on are final, those before ask to try again.
 	firstFinalCode = 500
 
