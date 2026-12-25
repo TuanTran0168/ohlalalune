@@ -103,6 +103,11 @@ test("a music room is opened, changed and closed", async ({ page }, info) => {
     "Khúc slow rock đồi thông",
     "Điệu bossa dưới hiên",
     "Điệu swing dưới hầm",
+    "Greensleeves",
+    "Auld Lang Syne",
+    "Amazing Grace",
+    "Aura Lea",
+    "When the Saints Go Marching In",
   ]);
   await page.screenshot({ path: `test-results/rooms-${info.project.name}.png`, fullPage: true });
   await page.getByRole("button", { name: "Mở phòng" }).click();

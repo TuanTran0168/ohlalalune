@@ -12,6 +12,8 @@ const VOICES: Record<SingerKey, { transpose: number; resonance: number }> = {
   man: { transpose: -12, resonance: 0.84 },
 };
 const INTRO_BARS = 2;
+/** Of the tune, before the singer comes in. */
+const HINT_NOTES = 4;
 const PUMP_MILLISECONDS = 120;
 /** Longer than one second, the slowest that browsers run a hidden tab. */
 const HORIZON_SECONDS = 1.6;
@@ -192,9 +194,9 @@ export class HouseBand implements PlaybackSource {
 
     // Two bars hint at the tune before the singer comes in.
     let hint = start;
-    for (const note of melody.slice(0, 4)) {
-      at(hint, (time) => this.pluck(time, note.midi + OCTAVE, 1.8, 0.06, 3600, bus));
-      hint += note.beats * beat;
+    for (const { beats, midi } of melody.slice(0, HINT_NOTES)) {
+      if (midi !== null) at(hint, (time) => this.pluck(time, midi + OCTAVE, 1.8, 0.06, 3600, bus));
+      hint += beats * beat;
     }
     const firstNote = start + INTRO_BARS * bar;
     if (singer) {
@@ -203,9 +205,9 @@ export class HouseBand implements PlaybackSource {
       return;
     }
     let time = firstNote;
-    for (const note of melody) {
-      at(time, (when) => this.pluck(when, note.midi, note.beats * beat + 0.6, 0.11, 3400, bus));
-      time += note.beats * beat;
+    for (const { beats, midi } of melody) {
+      if (midi !== null) at(time, (when) => this.pluck(when, midi, beats * beat + 0.6, 0.11, 3400, bus));
+      time += beats * beat;
     }
   }
 
@@ -336,6 +338,10 @@ export class HouseBand implements PlaybackSource {
       time = end;
       // A late guest comes in on the note being sung.
       if (end <= now) return;
+      if (note.midi === null) {
+        envelope.gain.setTargetAtTime(0, start, 0.05);
+        return;
+      }
       const pitch = frequencyOf(note.midi + transpose);
       glottis.frequency.setTargetAtTime(pitch, start, 0.038);
       const vowel = VOWELS[(index * 5 + note.midi) % VOWELS.length] ?? VOWELS[0];
@@ -347,7 +353,7 @@ export class HouseBand implements PlaybackSource {
       envelope.gain.setTargetAtTime(loudness, start, 0.05);
       vibratoDepth.gain.setTargetAtTime(0, start, 0.03);
       if (seconds > 0.7) vibratoDepth.gain.setTargetAtTime(26, start + 0.32, 0.22);
-      const isPhraseEnd = note.beats >= 1.9 || index === melody.length - 1;
+      const isPhraseEnd = note.beats >= 1.9 || !melody[index + 1]?.midi;
       const release = Math.max(start, end - (isPhraseEnd ? 0.34 : 0.07));
       envelope.gain.setTargetAtTime(isPhraseEnd ? 0 : loudness * 0.72, release, isPhraseEnd ? 0.12 : 0.03);
     });

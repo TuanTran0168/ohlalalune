@@ -14,6 +14,15 @@ songs:
     beatsPerMinute: 132
     mood: lively
     source: { kind: synthesized, arrangement: cellar_swing }
+  - key: saints_march
+    title: When the Saints Go Marching In
+    artist: Dân ca Mỹ, ban nhạc nhà chơi
+    singer: man
+    duration: 1m48s
+    beatsPerMinute: 160
+    mood: lively
+    rightsNote: Traditional spiritual, recorded in 1923
+    source: { kind: synthesized, arrangement: saints_march }
   - key: porch_bossa
     title: Điệu bossa dưới hiên
     artist: Ban nhạc nhà
@@ -33,6 +42,8 @@ songs:
 runningOrder:
   - { kind: walk_on }
   - { kind: song, song: cellar_swing }
+  - { kind: interlude }
+  - { kind: song, song: saints_march }
   - { kind: interlude }
   - { kind: song, song: porch_bossa }
   - { kind: interlude }

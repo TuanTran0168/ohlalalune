@@ -234,7 +234,17 @@ export interface Performance {
     | {
         kind: "synthesized";
         arrangementKey:
-          "rain_waltz" | "moon_bolero" | "late_ballad" | "pine_slow_rock" | "porch_bossa" | "cellar_swing";
+          | "rain_waltz"
+          | "moon_bolero"
+          | "late_ballad"
+          | "pine_slow_rock"
+          | "porch_bossa"
+          | "cellar_swing"
+          | "greensleeves"
+          | "auld_lang_syne"
+          | "amazing_grace"
+          | "aura_lea"
+          | "saints_march";
       };
   beatsPerMinute: number;
   fallbackStagingMode: "band_interlude";

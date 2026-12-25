@@ -25,6 +25,7 @@ describe("arrangements", () => {
     expect(readNote("A4:1")).toEqual({ midi: 69, beats: 1 });
     expect(readNote("C5:1.5")).toEqual({ midi: 72, beats: 1.5 });
     expect(readNote("G#4:.5")).toEqual({ midi: 68, beats: 0.5 });
+    expect(readNote("-:2")).toEqual({ midi: null, beats: 2 });
     expect(() => readNote("H4:1")).toThrow();
   });
 
@@ -43,10 +44,15 @@ describe("arrangements", () => {
     const COLOURS = new Set([2, 5, 7, 9]); // the ninth, the fourth, the fifth of the bass and the sixth
     let beat = 0;
     for (const note of melody) {
+      if (note.midi === null) {
+        beat += note.beats;
+        continue;
+      }
+      const { midi: sung } = note;
       const [root, ...upper] = CHORDS[chords[Math.floor(beat / beatsPerBar)] ?? "C"];
-      const above = (((note.midi - root) % 12) + 12) % 12;
-      const isInChord = [root, ...upper].some((midi) => (note.midi - midi) % 12 === 0);
-      if (note.beats >= 1.5) expect.soft(isInChord || COLOURS.has(above), `beat ${beat}: ${note.midi}`).toBe(true);
+      const above = (((sung - root) % 12) + 12) % 12;
+      const isInChord = [root, ...upper].some((midi) => (sung - midi) % 12 === 0);
+      if (note.beats >= 1.5) expect.soft(isInChord || COLOURS.has(above), `beat ${beat}: ${sung}`).toBe(true);
       beat += note.beats;
     }
   });
