@@ -1,4 +1,4 @@
-import type { ClientMessage, RoomPulse, ServerMessageOf, StageContent, StageCue } from "@ohlalalune/contracts";
+import type { ClientMessage, RoomPulse, ServerMessageOf, StageContent, StageCue, TableView } from "@ohlalalune/contracts";
 
 import type { Store } from "./store";
 
@@ -9,6 +9,9 @@ export interface EveningState {
   cue: StageCue | null;
   content: StageContent | null;
   pulse: RoomPulse;
+  /** Who looks, as the others at the table know them. */
+  guestId: string | null;
+  table: TableView | null;
   reportIntervalMilliseconds: number;
 }
 

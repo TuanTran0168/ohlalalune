@@ -6,6 +6,7 @@ import { Store } from "@/live/store";
 import type { Evening, GestureKey } from "@/live/evening";
 import { Performer, type PerformerState } from "@/playback/performer";
 import { NowPlaying } from "@/playback/nowPlaying";
+import type { GuestSound } from "@/playback/guestSounds";
 import { FULL_VOLUMES, SoundDesk, type Volumes } from "@/playback/soundDesk";
 import { volumeBeforeSleep } from "@/playback/sleepTimer";
 import { isOutdoor } from "@/sceneries";
@@ -13,6 +14,9 @@ import type { SeasonKey } from "@/seasons";
 import type { StagingMode } from "@/stagings";
 
 import type { Layout, Rectangle } from "./layout";
+import { isMove } from "./moves";
+import { type OthersPart, Pace, withoutOwnPart } from "./otherGuests";
+import { REFILL_AFTER_SECONDS, SIP_SECONDS } from "./ownTable";
 import { RoomCamera } from "./roomCamera";
 
 export type RoomPhase = "outside" | "walking_in" | "inside";
@@ -61,6 +65,22 @@ const APPLAUDED: Partial<Record<CueSegment["kind"], { loudness: number; seconds:
 };
 /** Applause for something that happened longer ago would only confuse. */
 const APPLAUSE_WITHIN_MILLISECONDS = 2_500;
+/** These stay on until the guest presses again; the view tells which are. */
+const HELD_GESTURES: Partial<Record<GestureKey, "isPhoneLit" | "isSwaying" | "isAskingForEncore">> = {
+  phone_light: "isPhoneLit",
+  sway: "isSwaying",
+  encore: "isAskingForEncore",
+};
+const heldGestures = Object.entries(HELD_GESTURES) as [GestureKey, NonNullable<(typeof HELD_GESTURES)[GestureKey]>][];
+/** What this guest hears of their own gestures. How it looks is in `moves.ts`, and the sounds are in `guestSounds.ts`. */
+const OWN_GESTURES: Partial<Record<GestureKey, { sound?: GuestSound; isDrink?: boolean }>> = {
+  clap: { sound: "clap" },
+  cheer: { sound: "cheer" },
+  raise_glass: { sound: "clink", isDrink: true },
+  clink_glass: { sound: "clink", isDrink: true },
+};
+/** The glass has to reach the mouth first. */
+const SWALLOWS_AFTER_SECONDS = 0.8;
 /** A hidden tab draws nothing, but its show has to go on. */
 const LOOK_EVERY = 250;
 
@@ -100,6 +120,7 @@ export class Room {
   private walkStartedAt = 0;
   private walkSeconds = WALK_SECONDS;
   private pulse: RoomPulse = { gestures: {} };
+  private readonly ownPaces: Partial<Record<GestureKey, Pace>> = { clap: new Pace(), cheer: new Pace() };
   private previousFrameAt = performance.now();
   private frameRequest = 0;
   private reportedAt = 0;
@@ -117,7 +138,10 @@ export class Room {
       onSeek: ({ atServerTimeMilliseconds, positionMilliseconds, segmentId }) =>
         this.performer?.seek(segmentId, positionMilliseconds, atServerTimeMilliseconds),
       onPulse: (pulse, sentAt) => this.feel(pulse, sentAt),
-      onTableGesture: () => this.desk?.clink(),
+      onTableGesture: ({ guestId, key }) => {
+        this.desk?.play("clink");
+        this.camera.moveMate(guestId, key, this.evening.serverNow());
+      },
     });
     this.frameRequest = requestAnimationFrame(() => this.frame());
     this.lookTimer = setInterval(() => this.look(), LOOK_EVERY);
@@ -157,49 +181,36 @@ export class Room {
   }
 
   gesture(key: GestureKey): void {
-    const { isAskingForEncore, isPhoneLit, isSwaying } = this.view.read();
-    if (key === "phone_light") {
-      this.camera.lightPhone(!isPhoneLit);
-      this.view.change({ isPhoneLit: !isPhoneLit });
-      this.evening.gesture(key, !isPhoneLit);
-      return;
-    }
-    if (key === "sway") {
-      this.view.change({ isSwaying: !isSwaying });
-      this.evening.gesture(key, !isSwaying);
-      return;
-    }
-    if (key === "encore") {
-      this.view.change({ isAskingForEncore: !isAskingForEncore });
-      this.evening.gesture(key, !isAskingForEncore);
+    const lit = HELD_GESTURES[key];
+    if (lit) {
+      const isActive = !this.view.read()[lit];
+      this.camera.hold(key, isActive);
+      this.view.change({ [lit]: isActive });
+      this.evening.gesture(key, isActive);
       return;
     }
     this.evening.gesture(key);
-    // The guest sees their own gesture at once; the room hears it a moment later.
-    if (key === "clap") {
-      this.camera.clap();
-      this.desk?.applaud(0.3, 2.2);
-    } else if (key === "cheer") {
-      this.desk?.applaud(0.5, 3);
-    } else if (key === "toss_flower") {
-      this.camera.tossOwnFlower(this.evening.serverNow());
-    } else {
-      this.desk?.clink();
-      this.camera.sip(this.evening.serverNow());
-    }
+    // The guest sees and hears their own gesture at once; the room a moment later.
+    const { isDrink, sound } = OWN_GESTURES[key] ?? {};
+    if (sound) this.desk?.play(sound);
+    if (isDrink) this.sip();
+    else if (isMove(key)) this.camera.move(key, this.evening.serverNow());
+    this.ownPaces[key]?.add(performance.now());
   }
 
   /** After a lost connection the light of this guest would be missing in the room. */
   private repeatToggles(): void {
     this.follow();
-    const { isAskingForEncore, isPhoneLit, isSwaying } = this.view.read();
-    if (isPhoneLit) this.evening.gesture("phone_light", true);
-    if (isSwaying) this.evening.gesture("sway", true);
-    if (isAskingForEncore) this.evening.gesture("encore", true);
+    const view = this.view.read();
+    for (const [key, lit] of heldGestures) if (view[lit]) this.evening.gesture(key, true);
   }
 
   sip(): void {
-    if (this.camera.sip(this.evening.serverNow())) setTimeout(() => this.desk?.clink(), 2_300);
+    const drunk = this.camera.sip(this.evening.serverNow());
+    if (drunk === "nothing") return;
+    this.camera.move("raise_glass", this.evening.serverNow());
+    this.desk?.play("drink", SWALLOWS_AFTER_SECONDS);
+    if (drunk === "last_sip") this.desk?.play("pour", SIP_SECONDS + REFILL_AFTER_SECONDS);
   }
 
   toggleMute(): void {
@@ -305,16 +316,9 @@ export class Room {
     const isContentLate = performance !== null && view.performance === null;
     const isNew = !isSameSegment || isContentLate;
     if (isNew) {
-      const isPhoneLit = view.isPhoneLit && isAvailable("phone_light", segment);
-      this.view.change({
-        segment,
-        performance,
-        stagingMode: segment.stagingMode,
-        isPhoneLit,
-        isSwaying: view.isSwaying && isAvailable("sway", segment),
-        isAskingForEncore: view.isAskingForEncore && isAvailable("encore", segment),
-      });
-      this.camera.lightPhone(isPhoneLit);
+      const held = Object.fromEntries(heldGestures.map(([key, lit]) => [lit, view[lit] && isAvailable(key, segment)]));
+      this.view.change({ segment, performance, stagingMode: segment.stagingMode, ...held });
+      for (const [key, lit] of heldGestures) this.camera.hold(key, held[lit] ?? false);
     }
     if (view.phase === "walking_in" && this.walked(globalThis.performance.now()) >= 1) {
       this.camera.close();
@@ -371,8 +375,9 @@ export class Room {
       this.camera.drawEntrance(now, phase === "outside" ? null : this.walked(now));
       return;
     }
-    const { cue, content } = this.evening.store.read();
+    const { cue, content, guestId, table } = this.evening.store.read();
     if (!segment || !cue || !content) return;
+    this.camera.sit(table, guestId, this.evening.serverNow());
     this.camera.drawRoom({
       cue,
       content,
@@ -381,19 +386,31 @@ export class Room {
       stagingMode,
       serverNow: this.evening.serverNow(),
       deltaSeconds,
-      pulse: this.pulse,
+      others: this.others(),
       energy: stagingMode === "singer_beside_screen" ? null : (this.performer?.energy ?? 0),
       blendedVideo: this.performer?.blendedVideo ?? null,
+    });
+  }
+
+  private others(): OthersPart {
+    const now = performance.now();
+    const { isPhoneLit, isSwaying } = this.view.read();
+    return withoutOwnPart(this.pulse, {
+      claps: this.ownPaces.clap?.at(now) ?? 0,
+      cheers: this.ownPaces.cheer?.at(now) ?? 0,
+      isPhoneLit,
+      isSwaying,
     });
   }
 
   private feel(pulse: RoomPulse, sentAt: number): void {
     this.pulse = pulse;
     if (this.view.read().phase !== "inside") return;
-    const { cheer, clap, raise_glass: raise, toss_flower: flowers } = pulse.gestures;
-    const loudness = Math.max(clap?.rate ?? 0, cheer?.rate ?? 0);
+    const { raise_glass: raise, toss_flower: flowers } = pulse.gestures;
+    const { cheering, clapping } = this.others();
+    const loudness = Math.max(clapping, cheering);
     if (loudness > 0) this.desk?.applaud(loudness, 2.6);
     if (flowers?.burst) this.camera.receiveFlowers(flowers.burst, sentAt);
-    if (raise?.burst) this.desk?.clink();
+    if (raise?.burst) this.desk?.play("clink");
   }
 }

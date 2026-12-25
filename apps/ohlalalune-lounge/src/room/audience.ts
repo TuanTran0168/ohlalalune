@@ -4,6 +4,7 @@ import { createRandom } from "@/drawing/random";
 
 import type { Frame } from "./frame";
 import type { Layout } from "./layout";
+import { PERSON_SHAPES, personShape } from "./person";
 
 interface Silhouette {
   x: number;
@@ -20,21 +21,15 @@ interface Silhouette {
 const ROWS = 4;
 const CANDLES_PER_ROW = 7;
 const EMPTY_CHAIRS = 0.1;
-
-const BODY = "M-2.4 4.6C-2.4 2.1-1.5 1.7-.5 1.35L-.42.6H.42L.5 1.35C1.5 1.7 2.4 2.1 2.4 4.6Z";
-const HEADS = [
-  "M-.86-.1A.86 1.05 0 1 1 .86-.1C.86.7.45 1 0 1S-.86.7-.86-.1Z",
-  "M-.88-.05A.88 1.05 0 1 1 .88-.05C.88.75.45 1 0 1S-.88.75-.88-.05ZM-.42-1.35A.42.42 0 1 1 .42-1.35A.42.42 0 1 1-.42-1.35Z",
-  "M-.96-.05A.96 1.12 0 1 1 .96-.05C1 .9 1.12 1.7 1.05 2.5H-1.05C-1.12 1.7-1 .9-.96-.05Z",
-  "M-1-.05A1 1.1 0 1 1 1-.05C1.05.5 1.1.9.95 1.2H-.95C-1.1.9-1.05.5-1-.05Z",
-];
+/** Every person joins in a little after the one before them, not all at once. */
+const JOINING_STEEPNESS = 5;
+const EVERYBODY_AT = 1.2;
 
 /**
  * The silhouettes between the guest and the stage. They are decoration: how many
  * people are really here is said in numbers, never by counting heads.
  */
 export class Audience {
-  private readonly shapes = HEADS.map((head) => new Path2D(BODY + head));
   private silhouettes: Silhouette[] = [];
 
   seat(layout: Layout, seed: number): void {
@@ -53,29 +48,31 @@ export class Audience {
           size,
           row,
           depth,
-          hair: Math.floor(random() * HEADS.length),
+          hair: Math.floor(random() * PERSON_SHAPES),
           offset: random() * FULL_TURN,
           eager: random(),
           lean: (index % 2 ? -1 : 1) * random() * 0.09,
         };
         const isEmpty = random() < EMPTY_CHAIRS;
-        // Nobody sits right in front of the guest.
-        const blocksTheView = row === ROWS - 1 && Math.abs(silhouette.x - layout.centerX) < size * 3.2;
-        if (!isEmpty && !blocksTheView) this.silhouettes.push(silhouette);
+        if (!isEmpty) this.silhouettes.push(silhouette);
       }
     }
   }
 
-  draw(frame: Frame): void {
+  /** Rows behind the guest are not seen, and nobody sits where their own table is. */
+  draw(frame: Frame, rowsAhead: number, clearing: { from: number; to: number }): void {
     const { mood } = frame;
     const rim = mix(mood.light, CANDLE, mood.house);
     const rimAlpha = clamp(0.2 + mood.stage * 0.55 + mood.house * 0.35, 0, 1);
     let row = -1;
     for (const silhouette of this.silhouettes) {
+      if (silhouette.row >= rowsAhead) break;
       if (silhouette.row !== row) {
         row = silhouette.row;
         drawCandles(frame, silhouette);
       }
+      const isInTheWay = row === ROWS - 1 && silhouette.x > clearing.from && silhouette.x < clearing.to;
+      if (isInTheWay) continue;
       this.drawSilhouette(frame, silhouette, rim, rimAlpha * (1 - silhouette.depth * 0.45));
     }
   }
@@ -84,13 +81,14 @@ export class Audience {
     const { brush, mood, seconds, isMotionReduced } = frame;
     const { paint } = brush;
     const isStill = isMotionReduced;
-    const swing = 0.045 * mood.groove + 0.1 * mood.sway;
+    const order = person.offset / FULL_TURN;
+    const joins = clamp((mood.sway * EVERYBODY_AT - order) * JOINING_STEEPNESS, 0, 1);
+    const swing = 0.045 * mood.groove + 0.1 * joins;
     const sway = isStill ? 0 : Math.sin((mood.beat * Math.PI) / 2 + person.offset * 0.25) * swing;
     const isClapping = person.eager < mood.applause;
     const holdsPhone = person.eager > 1 - mood.phones;
     const clap = isStill ? 0 : Math.abs(Math.sin(seconds * 9 + person.offset));
-    const shape = this.shapes[person.hair];
-    if (!shape) return;
+    const shape = personShape(person.hair).whole;
 
     paint.save();
     paint.translate(person.x + sway * person.size * 5, person.y - (isClapping ? clap * person.size * 0.12 : 0));

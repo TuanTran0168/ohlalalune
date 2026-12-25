@@ -311,6 +311,7 @@ export const text = {
     copied: "Đã chép link",
     copyByHand: "Chép link này gửi cho bạn:",
     you: "bạn",
+    youHere: "Bạn",
     emptyChair: (chairNumber: number) => `Ghế ${chairNumber} còn trống`,
     moveHere: "Ngồi đây",
     leave: "Rời bàn",

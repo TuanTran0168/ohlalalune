@@ -2,36 +2,65 @@ import { CANDLE } from "@/drawing/color";
 import { clamp, FULL_TURN } from "@/drawing/numbers";
 
 import type { Frame } from "./frame";
+import type { Layout } from "./layout";
 
 /** What the guest does at their own table. Nobody else sees the glass empty. */
 export interface OwnTable {
-  /** From 0 to 1. */
+  /** How full the glass is after the last sip, from 0 to 1. */
   drink: number;
   sipStartedAt: number;
-  isPhoneLit: boolean;
 }
 
 export const SIP_SECONDS = 2.6;
-const FULLEST_DRINK = 0.8;
-const EMPTIEST_DRINK = 0.2;
-const SIP_SIZE = 0.13;
+const TABLE_DEPTH = 0.075;
+const FULLEST_DRINK = 0.9;
+/** Six sips empty a glass, and each one can be seen. */
+const SIP_SIZE = FULLEST_DRINK / 6;
+/** Less than this is an empty glass, whatever the sums say. */
+const EMPTY_BELOW = 0.01;
+/** The glass is at the mouth between these parts of a sip. */
+const DRINKS_FROM = 0.3;
+const DRINKS_UNTIL = 0.7;
+/** Then somebody of the house notices the empty glass and pours. */
+export const REFILL_AFTER_SECONDS = 5;
+export const POUR_SECONDS = 2;
+const GLASS_AT_MOUTH = 0.5;
 
 export const createOwnTable = (): OwnTable => ({
   drink: FULLEST_DRINK,
   sipStartedAt: Number.NEGATIVE_INFINITY,
-  isPhoneLit: false,
 });
 
 /** Returns false while the last sip is still going on. */
 export function sip(table: OwnTable, seconds: number): boolean {
   const since = seconds - table.sipStartedAt;
   if (since >= 0 && since < SIP_SECONDS) return false;
+  const left = drinkAt(table, seconds);
+  if (left < EMPTY_BELOW) return false;
   table.sipStartedAt = seconds;
-  table.drink = table.drink < EMPTIEST_DRINK ? FULLEST_DRINK : table.drink - SIP_SIZE;
+  table.drink = left - SIP_SIZE < EMPTY_BELOW ? 0 : left - SIP_SIZE;
   return true;
 }
 
-export function drawOwnTable(frame: Frame, table: OwnTable, ground: string): void {
+export const isEmpty = (table: OwnTable): boolean => table.drink === 0;
+
+/** How full the glass is now. It goes down while the guest drinks, and up while somebody pours. */
+export function drinkAt({ drink, sipStartedAt }: OwnTable, seconds: number): number {
+  const since = seconds - sipStartedAt;
+  if (since < 0) return drink; // the hour of the room began again
+  if (since < SIP_SECONDS) {
+    const drunk = clamp((since / SIP_SECONDS - DRINKS_FROM) / (DRINKS_UNTIL - DRINKS_FROM), 0, 1);
+    return drink + SIP_SIZE * (1 - drunk);
+  }
+  if (drink > 0) return drink;
+  return FULLEST_DRINK * clamp((since - SIP_SECONDS - REFILL_AFTER_SECONDS) / POUR_SECONDS, 0, 1);
+}
+
+/** The far edge of the table, in the middle of the window. */
+export const tableTop = ({ tableY, usable }: Layout): number => tableY + usable * (0.03 - TABLE_DEPTH);
+
+/** `mouth` is where the glass goes when the guest drinks. */
+export function drawOwnTable(frame: Frame, table: OwnTable, ground: string, mouth: { x: number; y: number }): void {
   const { brush, isMotionReduced, layout, seconds } = frame;
   const { paint } = brush;
   const { actionBarHeight, centerX, height, tableRadius, tableY, usable, width } = layout;
@@ -45,7 +74,7 @@ export function drawOwnTable(frame: Frame, table: OwnTable, ground: string): voi
   paint.fillRect(0, tableY + usable * 0.03, width, height);
   paint.fillStyle = top;
   paint.beginPath();
-  paint.ellipse(centerX, tableY + usable * 0.03, tableRadius * 1.3, usable * 0.075, 0, Math.PI, 0);
+  paint.ellipse(centerX, tableY + usable * 0.03, tableRadius * 1.3, usable * TABLE_DEPTH, 0, Math.PI, 0);
   paint.lineTo(width, height);
   paint.lineTo(0, height);
   paint.fill();
@@ -55,8 +84,7 @@ export function drawOwnTable(frame: Frame, table: OwnTable, ground: string): voi
   const unit = Math.min(usable * 0.1, 82);
   drawSlip(frame, unit);
   drawCandle(frame, unit, flicker);
-  drawDrink(frame, unit, table);
-  if (table.isPhoneLit) drawPhone(frame, unit);
+  drawDrink(frame, unit, table, mouth);
 }
 
 function drawSlip({ brush: { paint }, layout: { centerX, tableY, usable } }: Frame, unit: number): void {
@@ -111,31 +139,38 @@ function drawDrink(
   { brush: { paint }, layout: { centerX, tableRadius, tableY, usable }, seconds }: Frame,
   unit: number,
   table: OwnTable,
+  mouth: { x: number; y: number },
 ): void {
   const since = seconds - table.sipStartedAt;
   const raise = since >= 0 && since < SIP_SECONDS ? Math.sin(clamp(since / SIP_SECONDS, 0, 1) * Math.PI) : 0;
   const height = unit * 1.05;
   const half = unit * 0.3;
-  const liquid = height * 0.86 * table.drink;
-  const surface = half * (0.82 + 0.16 * table.drink);
+  const drink = drinkAt(table, seconds);
+  const liquid = 4 + (height * 0.86 - 4) * drink;
+  const surface = half * (0.82 + 0.16 * drink);
 
   paint.save();
-  paint.translate(centerX + tableRadius * 0.46 - raise * tableRadius * 0.2, tableY + usable * 0.018 - raise * unit * 1.1);
-  paint.scale(1 + raise * 0.7, 1 + raise * 0.7);
+  const [x, y] = [centerX + tableRadius * 0.46, tableY + usable * 0.018];
+  // The person is further away than the table, so the glass gets smaller.
+  const far = 1 - raise * (1 - GLASS_AT_MOUTH);
+  paint.translate(x + (mouth.x - x) * raise, y + (mouth.y - y) * raise);
+  paint.scale(far, far);
   paint.rotate(-raise * 0.3);
   const tea = paint.createLinearGradient(-half, 0, half, 0);
   tea.addColorStop(0, "#f09a4f");
   tea.addColorStop(0.5, "#b3482c");
   tea.addColorStop(1, "#6d1f22");
-  paint.fillStyle = tea;
-  paint.beginPath();
-  paint.moveTo(-surface, -liquid);
-  paint.lineTo(surface, -liquid);
-  paint.lineTo(half * 0.78, -4);
-  paint.lineTo(-half * 0.78, -4);
-  paint.closePath();
-  paint.fill();
-  if (table.drink > 0.3) {
+  if (drink > EMPTY_BELOW) {
+    paint.fillStyle = tea;
+    paint.beginPath();
+    paint.moveTo(-surface, -liquid);
+    paint.lineTo(surface, -liquid);
+    paint.lineTo(half * 0.78, -4);
+    paint.lineTo(-half * 0.78, -4);
+    paint.closePath();
+    paint.fill();
+  }
+  if (drink > 0.3) {
     paint.fillStyle = "#ffe9cf55";
     for (const [x, y, turn] of ICE) {
       paint.save();
@@ -157,33 +192,4 @@ function drawDrink(
   paint.ellipse(0, -height, half, half * 0.22, 0, 0, FULL_TURN);
   paint.stroke();
   paint.restore();
-}
-
-function drawPhone({ brush, isMotionReduced, layout: { centerX, tableRadius, tableY }, mood }: Frame, unit: number): void {
-  const { paint } = brush;
-  const x = centerX - tableRadius * 0.2 + (isMotionReduced ? 0 : Math.sin((mood.beat * Math.PI) / 2) * unit * 0.25);
-  const y = tableY - unit * 1.3;
-  paint.strokeStyle = "#2a1114";
-  paint.lineWidth = unit * 0.5;
-  paint.lineCap = "round";
-  paint.beginPath();
-  paint.moveTo(centerX - tableRadius * 0.24, tableY + unit * 0.7);
-  paint.lineTo(x, y + unit * 0.7);
-  paint.stroke();
-  paint.fillStyle = "#c98d72";
-  paint.beginPath();
-  paint.ellipse(x, y + unit * 0.5, unit * 0.34, unit * 0.28, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.fillStyle = "#170b0e";
-  paint.beginPath();
-  paint.roundRect(x - unit * 0.29, y - unit * 0.55, unit * 0.58, unit * 1.1, unit * 0.1);
-  paint.fill();
-  paint.fillStyle = "#c98d72";
-  for (let finger = 0; finger < 3; finger += 1) {
-    paint.beginPath();
-    paint.roundRect(x - unit * 0.36, y + unit * (0.18 + finger * 0.13), unit * 0.3, unit * 0.11, 4);
-    paint.fill();
-  }
-  brush.dot(x - unit * 0.13, y - unit * 0.38, unit * 0.08, "#fffdf5");
-  brush.addLight(() => brush.glow(x - unit * 0.13, y - unit * 0.38, unit * 1.5, unit * 1.5, [255, 244, 222], 0.7));
 }

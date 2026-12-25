@@ -45,6 +45,8 @@ export class Memory implements Evening {
       cue: evening.cues[0] ?? null,
       content: evening.content,
       pulse: EMPTY_PULSE,
+      guestId: null,
+      table: null,
       reportIntervalMilliseconds: NO_REPORTS,
       positionMilliseconds: 0,
     });
