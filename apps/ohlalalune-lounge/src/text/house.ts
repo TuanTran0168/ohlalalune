@@ -262,6 +262,7 @@ export const houseText = {
       badLength: "Chỉ nhận video từ 10 giây đến 20 phút, không nhận buổi phát trực tiếp.",
       title: "Tên bài",
       artist: "Người trình bày",
+      artistHint: "Tự điền, hoặc phát thử để lấy tên kênh",
       add: (length: string) => `Thêm video, ${length}`,
     },
     encore: "Bài hát thêm",
