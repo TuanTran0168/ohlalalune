@@ -426,7 +426,12 @@ video.preview {
   .switches li {
     grid-template-columns: repeat(3, auto);
     justify-content: space-between;
-    gap: 4px 8px;
+    gap: 4px;
+  }
+
+  .switches label {
+    gap: 6px;
+    white-space: nowrap;
   }
 
   .switches li > div {
