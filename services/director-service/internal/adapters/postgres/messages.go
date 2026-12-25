@@ -11,13 +11,17 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 )
 
-// Messages counts the chat. Nothing of a message is kept to recognise it by, so
-// it remembers how far each partition was counted, together with the count.
-type Messages struct{ Pool *pgxpool.Pool }
+// Messages counts the chat, and keeps it if the house wants that. Without the
+// messages nothing tells which were counted, so it remembers how far it came in
+// each partition, together with the count.
+type Messages struct {
+	Pool      *pgxpool.Pool
+	KeepsText bool
+}
 
-// Count may be told the same messages again. The messages are in the order of
+// Record may be told the same messages again. The messages are in the order of
 // their partition.
-func (messages Messages) Count(ctx context.Context, topic string, partition int32, batch []application.SentMessage) error {
+func (messages Messages) Record(ctx context.Context, topic string, partition int32, batch []application.SentMessage) error {
 	if len(batch) == 0 {
 		return nil
 	}
@@ -65,9 +69,32 @@ func (messages Messages) Count(ctx context.Context, topic string, partition int3
 			showIDs, times, application.AudienceCountedEvery, betweenSongs); err != nil {
 			return err
 		}
+		if messages.KeepsText {
+			if err := keepMessages(ctx, transaction, fresh); err != nil {
+				return err
+			}
+		}
 		_, err = transaction.Exec(ctx,
 			`UPDATE count_progress SET next_offset = $3, newest_at = $4 WHERE topic = $1 AND partition = $2`,
 			topic, partition, fresh[len(fresh)-1].Offset+1, newestAt)
 		return err
 	})
+}
+
+func keepMessages(ctx context.Context, transaction pgx.Tx, messages []application.SentMessage) error {
+	columns := make([][]string, 5)
+	times := make([]time.Time, len(messages))
+	for index, message := range messages {
+		for column, value := range []string{message.ID, message.ShowID, message.ChannelID, message.AuthorID, message.Text} {
+			columns[column] = append(columns[column], value)
+		}
+		times[index] = message.At
+	}
+	_, err := transaction.Exec(ctx,
+		`INSERT INTO chat_messages (id, show_id, channel_id, author_guest_id, message_text, sent_at)
+		 SELECT sent.id, shows.id, channel_id, guests.id, message_text, sent_at
+		 FROM unnest($1::uuid[], $2::uuid[], $3::text[], $4::uuid[], $5::text[], $6::timestamptz[]) AS sent (id, show_id, channel_id, author_id, message_text, sent_at)
+		 JOIN shows ON shows.id = sent.show_id LEFT JOIN guests ON guests.id = author_id
+		 ON CONFLICT DO NOTHING`, columns[0], columns[1], columns[2], columns[3], columns[4], times)
+	return err
 }

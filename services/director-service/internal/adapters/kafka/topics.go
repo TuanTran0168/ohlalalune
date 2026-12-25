@@ -20,7 +20,7 @@ var topics = map[string]broker.TopicSettings{
 	contracts.TopicShowTimeline:         broker.Compacted(),
 	contracts.TopicTableState:           broker.Compacted(),
 	contracts.TopicModerationState:      broker.Compacted(),
-	contracts.TopicChatMessage:          broker.KeptFor(day),
+	contracts.TopicChatMessage:          broker.KeptFor(7 * day),
 	contracts.TopicAttendanceRecorded:   broker.KeptFor(7 * day),
 	contracts.TopicAttendanceDeadLetter: broker.KeptFor(30 * day),
 	contracts.TopicRoomMoment:           broker.KeptFor(7 * day),

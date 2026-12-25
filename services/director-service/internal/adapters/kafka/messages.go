@@ -16,24 +16,23 @@ import (
 // MessageGroup is shared by all Directors, so each partition is counted once.
 const MessageGroup = "director-message-count"
 
-type MessageCounter interface {
-	Count(ctx context.Context, topic string, partition int32, messages []application.SentMessage) error
+type MessageRecorder interface {
+	Record(ctx context.Context, topic string, partition int32, messages []application.SentMessage) error
 }
 
-// NewMessageConsumer counts what people say and passes nothing of it on. A message
-// that cannot be read is only skipped: a dead letter would keep a private word
-// for a month.
-func NewMessageConsumer(brokers []string, group string, counter MessageCounter, logger *slog.Logger) (broker.GroupConsumer, error) {
+// NewMessageConsumer records what people say. A message that cannot be read is
+// only skipped: a dead letter would show a private word to whoever repairs it.
+func NewMessageConsumer(brokers []string, group string, recorder MessageRecorder, logger *slog.Logger) (broker.GroupConsumer, error) {
 	client, err := NewClient(brokers, broker.ConsumerOptions(group, contracts.TopicChatMessage)...)
 	return broker.GroupConsumer{
-		Client: client, Handler: messageHandler{counter, logger}, Logger: logger,
+		Client: client, Handler: messageHandler{recorder, logger}, Logger: logger,
 		Check: func(*kgo.Record) error { return nil },
 	}, err
 }
 
 type messageHandler struct {
-	counter MessageCounter
-	logger  *slog.Logger
+	recorder MessageRecorder
+	logger   *slog.Logger
 }
 
 func (handler messageHandler) Handle(ctx context.Context, records []*kgo.Record) error {
@@ -41,7 +40,7 @@ func (handler messageHandler) Handle(ctx context.Context, records []*kgo.Record)
 	for _, record := range records {
 		message, err := decodeSentMessage(record)
 		if err != nil {
-			handler.logger.Warn("a message was not counted", "partition", record.Partition, "offset", record.Offset)
+			handler.logger.Warn("a message was not recorded", "partition", record.Partition, "offset", record.Offset)
 			continue
 		}
 		if !message.isCompanion {
@@ -50,7 +49,7 @@ func (handler messageHandler) Handle(ctx context.Context, records []*kgo.Record)
 	}
 	ctx, cancel := context.WithTimeout(ctx, saveLimit)
 	defer cancel()
-	return handler.counter.Count(ctx, records[0].Topic, records[0].Partition, messages)
+	return handler.recorder.Record(ctx, records[0].Topic, records[0].Partition, messages)
 }
 
 type sentMessage struct {
@@ -63,12 +62,17 @@ func decodeSentMessage(record *kgo.Record) (sentMessage, error) {
 	if err != nil {
 		return sentMessage{}, err
 	}
-	if _, err := uuid.Parse(message.Data.ShowID); err != nil {
-		return sentMessage{}, err
-	}
 	entry := message.Data.Entry
+	for _, identifier := range []string{message.Data.ShowID, entry.ChatMessageID, entry.GuestID} {
+		if err := uuid.Validate(identifier); err != nil {
+			return sentMessage{}, err
+		}
+	}
 	return sentMessage{
-		SentMessage: application.SentMessage{Offset: record.Offset, ShowID: message.Data.ShowID, At: time.UnixMilli(entry.SentAtMilliseconds).UTC()},
+		SentMessage: application.SentMessage{
+			Offset: record.Offset, ID: entry.ChatMessageID, ShowID: message.Data.ShowID, ChannelID: message.Data.ChannelID,
+			AuthorID: entry.GuestID, Text: entry.Text, At: time.UnixMilli(entry.SentAtMilliseconds).UTC(),
+		},
 		isCompanion: entry.IsCompanion,
 	}, nil
 }

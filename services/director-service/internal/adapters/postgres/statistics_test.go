@@ -75,7 +75,7 @@ func TestMessagesAreCountedOnceWithoutKeepingThem(t *testing.T) {
 	}
 	count := func(messages ...application.SentMessage) {
 		t.Helper()
-		if err := (Messages{pool}).Count(t.Context(), topic, 3, messages); err != nil {
+		if err := (Messages{Pool: pool}).Record(t.Context(), topic, 3, messages); err != nil {
 			t.Fatal(err)
 		}
 	}

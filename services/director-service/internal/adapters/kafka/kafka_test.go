@@ -132,13 +132,16 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 	t.Error("the broken message was not set aside")
 }
 
-func TestAMessageIsCountedWithoutReadingItOut(t *testing.T) {
+func TestDecodeAMessage(t *testing.T) {
 	body, err := os.ReadFile("../../../../../contracts/fixtures/kafka/chat-message.v1.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	message, err := decodeSentMessage(&kgo.Record{Value: body, Offset: 12})
-	expected := application.SentMessage{Offset: 12, ShowID: "0194a1f0-0000-7000-8000-000000000001", At: time.UnixMilli(1_800_106_220_000).UTC()}
+	expected := application.SentMessage{
+		Offset: 12, ID: "0194a1f0-0000-7000-8000-0000000000c1", ShowID: "0194a1f0-0000-7000-8000-000000000001", ChannelID: "area-1",
+		AuthorID: "0194a1f0-0000-7000-8000-0000000000a1", Text: "Bài này hay quá", At: time.UnixMilli(1_800_106_220_000).UTC(),
+	}
 	if err != nil || message.SentMessage != expected || message.isCompanion {
 		t.Errorf("%+v, %v", message, err)
 	}
@@ -146,12 +149,12 @@ func TestAMessageIsCountedWithoutReadingItOut(t *testing.T) {
 
 type countedMessages struct{ messages []application.SentMessage }
 
-func (counted *countedMessages) Count(_ context.Context, _ string, _ int32, messages []application.SentMessage) error {
+func (counted *countedMessages) Record(_ context.Context, _ string, _ int32, messages []application.SentMessage) error {
 	counted.messages = append(counted.messages, messages...)
 	return nil
 }
 
-func TestWhatSimulatedGuestsSayIsNotCounted(t *testing.T) {
+func TestWhatSimulatedGuestsSayIsNotRecorded(t *testing.T) {
 	records := make([]*kgo.Record, 0, 2)
 	for offset, name := range []string{"chat-message", "chat-message-companion"} {
 		body, err := os.ReadFile("../../../../../contracts/fixtures/kafka/" + name + ".v1.json")

@@ -1,6 +1,7 @@
 import type { ChatEntry, ServerMessage, ServerMessageOf, StageContent, StageCue, TableView } from "@ohlalalune/contracts";
 
 import type { Director } from "@/api/director";
+import { text as words } from "@/text/vi";
 
 import { Connection, type ConnectionState } from "./connection";
 import { isAtLeastAsNew } from "./cue";
@@ -23,6 +24,8 @@ export interface VisitState extends EveningState {
   displayName: string;
   canChat: boolean;
   chat: readonly ChatEntry[];
+  /** Nothing was said before the first message of the list. */
+  isWholeChat: Record<ChatScope, boolean>;
   /** Why the last message was not sent. */
   chatRejection: string | null;
 }
@@ -32,7 +35,8 @@ type Handlers = { [Type in ServerMessage["type"]]?: (data: ServerMessageOf<Type>
 
 const DEFAULT_REPORT_INTERVAL = 5_000;
 const POLL_EVERY = 10_000;
-const REMEMBERED_MESSAGES = 200;
+const REMEMBERED_MESSAGES = 1_000;
+const NOT_READ_YET: Record<ChatScope, boolean> = { area: false, table: false };
 
 /**
  * One guest's stay at one show: everything the page knows, and everything the
@@ -52,6 +56,7 @@ export class Visit implements Evening {
     table: null,
     pulse: EMPTY_PULSE,
     chat: [],
+    isWholeChat: NOT_READ_YET,
     chatRejection: null,
     reportIntervalMilliseconds: DEFAULT_REPORT_INTERVAL,
   });
@@ -105,6 +110,21 @@ export class Visit implements Evening {
     return this.connection.send({ type: "chat_message", data: { clientMessageId: crypto.randomUUID(), scope, text } });
   }
 
+  /** Puts what was said before in front of what is known. */
+  async readEarlier(scope: ChatScope): Promise<void> {
+    const { chat: knownBefore, isWholeChat } = this.store.read();
+    const oldest = knownBefore.find((entry) => entry.scope === scope);
+    const { hasEarlier, messages } = await this.director.readChatHistory(this.showId, scope, oldest?.chatMessageId);
+    const { chat, isWholeChat: isWholeNow } = this.store.read();
+    // The guest came in again or sat down elsewhere meanwhile: this belongs to another list.
+    if (isWholeNow !== isWholeChat) return;
+    const known = new Set(chat.map((entry) => entry.chatMessageId));
+    const earlier = messages
+      .filter((message) => !known.has(message.chatMessageId))
+      .map((message): ChatEntry => ({ guestId: "", displayName: words.chat.forgotten, ...message, scope }));
+    this.store.change({ chat: [...earlier, ...chat], isWholeChat: { ...isWholeNow, [scope]: !hasEarlier } });
+  }
+
   report(data: PlaybackReport): void {
     this.connection.send({ type: "playback_report", data });
   }
@@ -114,7 +134,10 @@ export class Visit implements Evening {
   }
 
   setTable(table: TableView | null): void {
-    this.store.change({ table });
+    const { chat, table: tableBefore } = this.store.read();
+    if (table?.tableId === tableBefore?.tableId) this.store.change({ table });
+    // What another table said stays there.
+    else this.store.change({ table, chat: chat.filter((entry) => entry.scope !== "table"), isWholeChat: { ...NOT_READ_YET } });
   }
 
   /** Words for later: the guest is still walking in. */
@@ -163,6 +186,7 @@ export class Visit implements Evening {
         table: data.table ?? null,
         pulse: data.pulse,
         chat: data.recentChat,
+        isWholeChat: { ...NOT_READ_YET },
         reportIntervalMilliseconds: data.reportIntervalMilliseconds,
       });
       this.emit("onWelcome");
@@ -171,7 +195,7 @@ export class Visit implements Evening {
     stage_cue: (cue) => this.hold(cue),
     stage_content: (content) => this.store.change({ content }),
     playback_instruction: (data) => this.emit("onSeek", data),
-    table: ({ table }) => this.store.change({ table: table ?? null }),
+    table: ({ table }) => this.setTable(table ?? null),
     room_pulse: (pulse, sentAt) => {
       this.store.change({ pulse });
       this.emit("onPulse", pulse, sentAt);

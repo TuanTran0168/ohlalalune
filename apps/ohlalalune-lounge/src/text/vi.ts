@@ -32,7 +32,7 @@ export const text = {
       {
         title: "Trò chuyện",
         paragraphs: [
-          "Tin nhắn tự xóa sau 24 giờ. Tin bị báo cáo được giữ lại lâu hơn để xem xét. Voice trong bàn không được ghi âm.",
+          "Tin nhắn được giữ lại để người vào sau đọc được: tin trong khu thì khách vào khu đó đọc, tin trong bàn thì chỉ người ngồi bàn đó. Bạn không quay lại trong 12 tháng thì tên bạn được gỡ khỏi tin nhắn. Voice trong bàn không được ghi âm.",
           "Chỉ người cùng bàn thấy tên bạn. Người khác chỉ thấy tên khi bạn nhắn tin trong khu.",
         ],
       },
@@ -351,7 +351,9 @@ export const text = {
     placeholder: "Nhắn vài lời…",
     send: "Gửi",
     empty: "Chưa ai nói gì.",
-    kept: "Tin nhắn tự xóa sau 24 giờ.",
+    kept: "Tin nhắn được giữ lại cho người vào sau.",
+    earlier: "Xem tin cũ hơn",
+    forgotten: "Khách cũ",
     off: "Tắt chat",
     turnOn: "Bật chat",
     companion: "giả lập",

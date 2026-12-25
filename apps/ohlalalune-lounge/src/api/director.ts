@@ -173,6 +173,15 @@ export interface FavouriteSong {
   hearing?: SongHearing;
 }
 
+/** Something somebody said earlier. Without a name when that guest was forgotten. */
+export interface KeptMessage {
+  chatMessageId: string;
+  guestId?: string;
+  displayName?: string;
+  text: string;
+  sentAtMilliseconds: number;
+}
+
 /** What a guest asked to be told about: the hour of a free show, or a place in one that is sold out. */
 export type ShowWish = "reminder" | "place";
 
@@ -267,6 +276,12 @@ export const director = {
   likeSong: (showId: string, performanceId: string) =>
     call<{ favouriteSongId: string }>("PUT", `/shows/${encode(showId)}/favourite-songs/${encode(performanceId)}`),
   dropFavouriteSong: (favouriteSongId: string) => call<undefined>("DELETE", `/favourite-songs/${encode(favouriteSongId)}`),
+  /** The newest messages, or those right before one of them. */
+  readChatHistory: (showId: string, scope: "area" | "table", before?: string) =>
+    call<{ messages: KeptMessage[]; hasEarlier: boolean }>(
+      "GET",
+      `/shows/${encode(showId)}/chat-messages?scope=${scope}${before ? `&before=${encode(before)}` : ""}`,
+    ),
   readPushKey: () => call<{ publicKey?: string }>("GET", "/push"),
   putPushDevice: (device: PushDevice) => call<undefined>("PUT", "/push/device", device),
   removePushDevice: (endpoint: string) => call<undefined>("POST", "/push/device/removal", { endpoint }),

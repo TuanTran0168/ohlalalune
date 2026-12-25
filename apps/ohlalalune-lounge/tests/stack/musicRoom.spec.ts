@@ -72,6 +72,17 @@ test("a manager opens a music room and changes it while guests listen", async ({
     }
   });
 
+  await test.step("what people said is kept, and only that", async () => {
+    const [guest] = guests;
+    if (!guest) throw new Error("nobody came");
+    const showId = new URL(guest.url()).pathname.split("/").at(-1);
+    await expect(async () => {
+      const answer = await guest.request.get(`/api/v1/shows/${showId}/chat-messages?scope=area`);
+      const { messages } = (await answer.json()) as { messages: { text: string }[] };
+      expect(messages.map(({ text }) => text)).toEqual(["Chào cả nhà", "Chào cả nhà"]);
+    }).toPass({ timeout: 15_000 });
+  });
+
   await test.step("the office counts people and what they said, and nobody else", async () => {
     await office.getByRole("tab", { name: "Thống kê" }).click();
     await office.getByRole("button", { name: new RegExp(name) }).click();
