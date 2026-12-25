@@ -93,6 +93,8 @@ type ChatEntry struct {
 	DisplayName        string `json:"displayName"`
 	Text               string `json:"text"`
 	SentAtMilliseconds int64  `json:"sentAtMilliseconds"`
+	// IsCompanion marks what a simulated guest said.
+	IsCompanion bool `json:"isCompanion,omitempty"`
 }
 
 type AttendanceRecorded struct {
@@ -188,8 +190,10 @@ type RoomMoment struct {
 }
 
 type RoomPulse struct {
-	AudienceCount *int64                  `json:"audienceCount,omitempty"`
-	Gestures      map[string]GestureLevel `json:"gestures"`
+	AudienceCount *int64 `json:"audienceCount,omitempty"`
+	// CompanionCount is how many of the audience are simulated.
+	CompanionCount int64                   `json:"companionCount,omitempty"`
+	Gestures       map[string]GestureLevel `json:"gestures"`
 }
 
 type GestureLevel struct {

@@ -48,6 +48,7 @@ fn kafka_fixtures_round_trip() {
     assert_round_trip::<Message<TableState>>(&fixture("kafka/table-state.v1"));
     assert_round_trip::<Message<ModerationState>>(&fixture("kafka/moderation-state.v1"));
     assert_round_trip::<Message<ChatPosted>>(&fixture("kafka/chat-message.v1"));
+    assert_round_trip::<Message<ChatPosted>>(&fixture("kafka/chat-message-companion.v1"));
     assert_round_trip::<Message<AttendanceRecorded>>(&fixture("kafka/attendance-recorded.v1"));
     assert_round_trip::<Message<RoomMoment>>(&fixture("kafka/room-moment.v1"));
     assert_round_trip::<Message<RoomMoment>>(&fixture("kafka/room-moment-quiet.v1"));
@@ -58,9 +59,12 @@ fn websocket_and_pulse_fixtures_round_trip() {
     for message in fixture("websocket/client-messages.v1").as_array().unwrap() {
         assert_round_trip::<ClientMessage>(message);
     }
-    for message in fixture("websocket/server-messages.v1").as_array().unwrap() {
-        assert_round_trip::<ServerMessage>(message);
+    for name in ["server-messages", "server-messages-companions"] {
+        for message in fixture(&format!("websocket/{name}.v1")).as_array().unwrap() {
+            assert_round_trip::<ServerMessage>(message);
+        }
     }
+    assert_round_trip::<PulseContribution>(&fixture("pulse/pulse-contribution-companions.v1"));
     assert_round_trip::<PulseContribution>(&fixture("pulse/pulse-contribution.v1"));
 }
 
@@ -107,7 +111,9 @@ fn the_gesture_catalogue_is_usable() {
 
 #[test]
 fn token_and_redis_values_round_trip() {
-    assert_round_trip::<ohlalalune_contracts::token::AdmissionClaims>(&fixture("token/admission-claims.v1"));
+    for name in ["token/admission-claims.v1", "token/admission-claims-companion.v1"] {
+        assert_round_trip::<ohlalalune_contracts::token::AdmissionClaims>(&fixture(name));
+    }
     assert_round_trip::<ohlalalune_contracts::redis::ArchivedChat>(&fixture("redis/archived-chat.v1"));
     assert_round_trip::<ohlalalune_contracts::redis::InstanceStatus>(&fixture("redis/instance-status.v1"));
 }

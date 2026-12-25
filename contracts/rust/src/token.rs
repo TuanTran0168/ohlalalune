@@ -15,4 +15,7 @@ pub struct AdmissionClaims {
     pub display_name: String,
     pub area_id: String,
     pub can_chat: bool,
+    /// A simulated guest.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_companion: bool,
 }

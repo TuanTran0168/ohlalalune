@@ -12,6 +12,11 @@
       "type": "integer",
       "minimum": 0
     },
+    "companionCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many of the audience are simulated. Missing when nobody is."
+    },
     "gestures": {
       "type": "object",
       "propertyNames": {

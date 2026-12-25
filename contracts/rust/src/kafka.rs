@@ -65,6 +65,9 @@ pub struct ChatEntry {
     pub display_name: String,
     pub text: String,
     pub sent_at_milliseconds: i64,
+    /// A simulated guest.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_companion: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

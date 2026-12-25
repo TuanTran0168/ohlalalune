@@ -1,0 +1,18 @@
+{
+  "messageId": "0194a1f0-0000-7000-8000-0000000000c1",
+  "schemaVersion": 1,
+  "occurredAtMilliseconds": 1800106200000,
+  "data": {
+    "showId": "0194a1f0-0000-7000-8000-000000000001",
+    "channelId": "area-1",
+    "entry": {
+      "chatMessageId": "0194a1f0-0000-7000-8000-0000000000c1",
+      "scope": "area",
+      "guestId": "0194a1f0-0000-7000-8000-0000000000a1",
+      "displayName": "Trăng",
+      "text": "Bài này hay quá",
+      "sentAtMilliseconds": 1800106220000,
+      "isCompanion": true
+    }
+  }
+}

@@ -12,6 +12,8 @@ type AdmissionClaims struct {
 	DisplayName string `json:"displayName"`
 	AreaID      string `json:"areaId"`
 	CanChat     bool   `json:"canChat"`
+	// IsCompanion marks a simulated guest.
+	IsCompanion bool `json:"isCompanion,omitempty"`
 }
 
 // VoiceTrack is how loud a licensed recording is over time, from 0 to 100.

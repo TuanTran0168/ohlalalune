@@ -11,6 +11,9 @@ pub struct PulseContribution {
     pub show_id: String,
     pub sent_at_milliseconds: i64,
     pub gestures: BTreeMap<String, GestureTally>,
+    /// The part of `gestures` that simulated guests did.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub companion_gestures: BTreeMap<String, GestureTally>,
     /// People at one table may be connected to different instances.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub table_gestures: Vec<TableGesture>,

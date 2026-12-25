@@ -334,6 +334,10 @@ export interface TableView {
 }
 export interface RoomPulse {
   audienceCount?: number;
+  /**
+   * How many of the audience are simulated. Missing when nobody is.
+   */
+  companionCount?: number;
   gestures: {
     [k: string]: {
       rate?: number;
@@ -349,4 +353,8 @@ export interface ChatEntry {
   displayName: string;
   text: string;
   sentAtMilliseconds: number;
+  /**
+   * A simulated guest. Missing for people.
+   */
+  isCompanion?: true;
 }

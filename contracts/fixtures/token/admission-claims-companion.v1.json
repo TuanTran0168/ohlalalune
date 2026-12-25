@@ -1,0 +1,11 @@
+{
+  "aud": "ohlalalune-realtime",
+  "sub": "0194a1f0-0000-7000-8000-0000000000a1",
+  "iat": 1800106200,
+  "exp": 1800110317,
+  "showId": "0194a1f0-0000-7000-8000-000000000001",
+  "displayName": "Trăng",
+  "areaId": "area-1",
+  "canChat": true,
+  "isCompanion": true
+}

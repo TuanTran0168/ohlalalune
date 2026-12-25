@@ -46,6 +46,10 @@
     },
     "canChat": {
       "type": "boolean"
+    },
+    "isCompanion": {
+      "const": true,
+      "description": "A simulated guest. Missing for people."
     }
   }
 }

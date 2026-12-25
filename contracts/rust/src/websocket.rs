@@ -151,6 +151,9 @@ pub struct TableView {
 pub struct RoomPulse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audience_count: Option<u64>,
+    /// How many of the audience are simulated. Never zero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub companion_count: Option<u64>,
     pub gestures: BTreeMap<String, GestureLevel>,
 }
 

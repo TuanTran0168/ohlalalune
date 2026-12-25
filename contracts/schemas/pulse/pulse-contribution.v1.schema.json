@@ -61,6 +61,41 @@
         }
       }
     },
+    "companionGestures": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "clap",
+          "cheer",
+          "phone_light",
+          "sway",
+          "encore",
+          "toss_flower",
+          "raise_glass",
+          "clink_glass"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "count",
+          "activeGuests"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activeGuests": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "description": "The part of gestures that simulated guests did. Missing when they did nothing."
+    },
     "tableGestures": {
       "type": "array",
       "maxItems": 200,
