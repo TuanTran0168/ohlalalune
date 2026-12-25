@@ -151,6 +151,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Memories:    application.Memories{Shows: shows, Moments: work.Direct().Moments, Attendance: history},
 		Notices:     application.Notices{Work: work, Limiter: limiter, Clock: clock},
 		Favourites:  application.Favourites{Work: work, Shows: shows, Limiter: limiter, Clock: clock},
+		Seasons:     application.Seasons{Switches: cache.NewSeasons(work.Direct().Seasons), Clock: clock},
 		Mailboxes:   mailboxes,
 		Devices:     devices,
 		TicketStubs: history, Backstage: totals, Eligibility: configuration.Eligibility, Clock: clock,

@@ -1,0 +1,79 @@
+package season
+
+import (
+	"testing"
+	"time"
+)
+
+// The dates of the official calendar of Vietnam.
+var feasts = map[int]struct{ tet, midAutumn string }{
+	2026: {"2026-02-17", "2026-09-25"},
+	2027: {"2027-02-06", "2027-09-15"},
+	2028: {"2028-01-26", "2028-10-03"},
+	2029: {"2029-02-13", "2029-09-22"},
+	2030: {"2030-02-02", "2030-09-12"},
+	2031: {"2031-01-23", "2031-10-01"},
+	2032: {"2032-02-11", "2032-09-19"},
+	2033: {"2033-01-31", "2033-09-08"},
+	2034: {"2034-02-19", "2034-09-27"},
+	2035: {"2035-02-08", "2035-09-16"},
+}
+
+func TestTheFeastsOfTheMoonAreFound(t *testing.T) {
+	const oneDay = 24 * time.Hour
+	for year, feast := range feasts {
+		for _, checked := range []struct {
+			key      Key
+			expected string
+		}{{Tet, feast.tet}, {MidAutumn, feast.midAutumn}} {
+			expected, err := time.ParseInLocation(time.DateOnly, checked.expected, home)
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := calendar[checked.key](year).StartsAt.AddDate(0, 0, daysBeforeFeast)
+			if found.Sub(expected).Abs() > oneDay {
+				t.Errorf("%s %d: %s instead of %s", checked.key, year, found.Format(time.DateOnly), checked.expected)
+			}
+		}
+	}
+}
+
+func TestBetweenFindsWhatIsOnAndWhatComes(t *testing.T) {
+	newYear := day(2027, time.January, 1)
+	var keys []Key
+	for _, season := range Between(newYear, newYear.AddDate(1, 0, 0)) {
+		keys = append(keys, season.Key)
+	}
+	// The Christmas of the old year is still up on the first of January.
+	expected := []Key{Christmas, Tet, MidAutumn, Christmas}
+	if len(keys) != len(expected) {
+		t.Fatalf("%v", keys)
+	}
+	for index, key := range expected {
+		if keys[index] != key {
+			t.Fatalf("%v", keys)
+		}
+	}
+	if found := Between(day(2027, time.January, 2), day(2027, time.January, 20)); len(found) != 0 {
+		t.Errorf("%v", found)
+	}
+}
+
+func TestNext(t *testing.T) {
+	for _, checked := range []struct{ now, expected time.Time }{
+		{day(2026, time.December, 25), day(2026, time.December, 10)},
+		{day(2027, time.January, 1), day(2026, time.December, 10)},
+		{day(2027, time.January, 2), day(2027, time.December, 10)},
+	} {
+		if found := Next(Christmas, checked.now); !found.StartsAt.Equal(checked.expected) {
+			t.Errorf("%s: %s", checked.now, found.StartsAt)
+		}
+	}
+}
+
+func TestEverySeasonIsOnUntilItIsTurnedOff(t *testing.T) {
+	switches := Switches{Tet: false, Christmas: true}
+	if switches.IsOn(Tet) || !switches.IsOn(Christmas) || !switches.IsOn(MidAutumn) {
+		t.Error(switches)
+	}
+}

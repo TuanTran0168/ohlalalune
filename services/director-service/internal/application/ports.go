@@ -66,6 +66,7 @@ type Stores struct {
 	Mailboxes    MailboxStore
 	Devices      DeviceStore
 	Favourites   FavouriteStore
+	Seasons      SeasonStore
 }
 
 type UnitOfWork interface {

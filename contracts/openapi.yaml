@@ -47,6 +47,15 @@ paths:
       responses:
         "200": { description: The show, content: { application/json: { schema: { $ref: "#/components/schemas/ShowSummary" } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/seasons:
+    get:
+      operationId: listSeasons
+      summary: When the lounge is decorated, from a year ago to a year ahead
+      description: Seasons that the staff has turned off are missing.
+      security: []
+      responses:
+        "200": { description: The seasons in order, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, seasons], properties: { serverTimeMilliseconds: { type: integer }, seasons: { type: array, items: { $ref: "#/components/schemas/Season" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/shows/{showId}/stage:
     get:
       operationId: readStage
@@ -552,6 +561,22 @@ paths:
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/season-switches:
+    get:
+      operationId: listSeasonSwitches
+      summary: Which seasons are on, and when each comes next
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Every switch, content: { application/json: { schema: { type: object, required: [switches], properties: { switches: { type: array, items: { allOf: [{ $ref: "#/components/schemas/Season" }, { type: object, required: [isOn], properties: { isOn: { type: boolean } } }] } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: putSeasonSwitch
+      summary: Turn one season on or off
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [seasonKey, isOn], properties: { seasonKey: { $ref: "#/components/schemas/SeasonKey" }, isOn: { type: boolean } } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/vouchers:
     get:
       operationId: listVouchers
@@ -665,6 +690,11 @@ components:
       type: object
       required: [endpoint, publicKey, secret, timeZone]
       properties: { endpoint: { type: string, format: uri, maxLength: 1024 }, publicKey: { type: string, description: What a browser calls p256dh }, secret: { type: string, description: What a browser calls auth }, timeZone: { type: string } }
+    SeasonKey: { type: string, enum: [christmas, tet, mid_autumn] }
+    Season:
+      type: object
+      required: [seasonKey, startsAtMilliseconds, endsAtMilliseconds]
+      properties: { seasonKey: { $ref: "#/components/schemas/SeasonKey" }, startsAtMilliseconds: { type: integer }, endsAtMilliseconds: { type: integer, description: The first moment after the season } }
     NoticeSwitch:
       type: object
       required: [kind, channel, isOn]
@@ -684,7 +714,7 @@ components:
     StaffMember:
       type: object
       required: [username, role, permissions]
-      properties: { username: { type: string }, role: { enum: [manager, usher] }, permissions: { type: array, items: { enum: [view_house, schedule_shows, sell_tickets, cancel_shows, create_vouchers, manage_recordings, repay_tickets] } } }
+      properties: { username: { type: string }, role: { enum: [manager, usher] }, permissions: { type: array, items: { enum: [view_house, schedule_shows, sell_tickets, cancel_shows, create_vouchers, manage_recordings, repay_tickets, switch_notices, decorate_house] } } }
     SaleTerms:
       type: object
       required: [pricePoints, capacity, isOpen]

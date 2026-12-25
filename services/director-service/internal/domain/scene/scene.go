@@ -125,6 +125,12 @@ func MoonPhase(at time.Time) float64 {
 	return phase
 }
 
+// NextPhase is when the moon reaches this phase for the first time after a moment.
+func NextPhase(after time.Time, phase float64) time.Time {
+	ahead := math.Mod(phase-MoonPhase(after)+1, 1)
+	return after.Add(time.Duration(ahead * synodicMonth))
+}
+
 func pick[Value any](random *rand.Rand, values []Value) Value {
 	return values[random.IntN(len(values))]
 }
