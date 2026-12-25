@@ -1,0 +1,9 @@
+{{if .Code}}{{.Code}}
+
+{{end}}{{.Text}}
+{{if .Link}}
+{{.Action}}: {{.Link}}
+{{end}}
+--
+{{.SiteName}}
+{{.Foot}}{{if .OffLink}}{{.OffText}}: {{.OffLink}}{{end}}

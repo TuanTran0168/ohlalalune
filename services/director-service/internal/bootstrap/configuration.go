@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/mail"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/shared/go/configuration"
 	"github.com/TuanTran0168/ohlalalune/shared/go/objectstore"
@@ -37,6 +38,7 @@ type Configuration struct {
 	PublishedBucket         string
 	RecordingLimitBytes     int64
 	AcceptsCards            bool
+	Mail                    mail.Settings
 }
 
 const (
@@ -85,6 +87,9 @@ func ReadConfiguration() (Configuration, error) {
 	loaded.AdmissionPrivateKeyFile = reader.Required("ADMISSION_PRIVATE_KEY_FILE")
 	loaded.InvitationCode = reader.Text("CHAT_INVITATION_CODE", "")
 	loaded.AcceptsCards = reader.Text("CARD_PAYMENTS", "") == yes
+	loaded.Mail = mail.Settings{
+		ServerURL: reader.Text("SMTP_URL", ""), From: reader.Text("MAIL_FROM", ""), Origin: reader.Text("PUBLIC_ORIGIN", ""),
+	}
 	loaded.IsSecure = reader.Text("IS_SECURE", yes) == yes
 	loaded.TrustsProxyHeaders = reader.Text("TRUST_PROXY_HEADERS", "") == yes
 	loaded.VoicePublicURL = reader.Text("LIVEKIT_PUBLIC_URL", "")

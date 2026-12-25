@@ -129,7 +129,7 @@ func newTestHandler(isSecure bool) http.Handler {
 		Sessions:    application.GuestSessions{Work: fakeWork{}, Identifiers: fakeIdentifiers{}, Clock: clock, Limiter: allowAll{}},
 		Tables:      application.Tables{Work: fakeWork{}, Limiter: allowAll{}},
 		Eligibility: guest.NobodyTalks{}, Clock: clock,
-	}, Settings{IsSecure: isSecure, ReadConcurrency: 4, WriteConcurrency: 4, EntranceConcurrency: 4, StaffConcurrency: 4},
+	}, Settings{IsSecure: isSecure, ReadConcurrency: 4, WriteConcurrency: 4, EntranceConcurrency: 4, StaffConcurrency: 4, MailConcurrency: 4},
 		slog.New(slog.NewTextHandler(io.Discard, nil)), NewMetrics(prometheus.NewRegistry()))
 }
 

@@ -193,8 +193,8 @@ func (office BoxOffice) settle(ctx context.Context, orderID string, next func(ti
 	return err
 }
 
-func (office BoxOffice) take(ctx context.Context, orderID string, next func(ticketing.Order) ticketing.Step) (ticketing.Order, error) {
-	return office.move(ctx, orderID, func(order ticketing.Order) (ticketing.Step, error) { return next(order), nil })
+func (office BoxOffice) take(ctx context.Context, orderID string, next func(ticketing.Order) ticketing.Step, alsoDo ...orderAddition) (ticketing.Order, error) {
+	return office.move(ctx, orderID, func(order ticketing.Order) (ticketing.Step, error) { return next(order), nil }, alsoDo...)
 }
 
 // orderAddition is more work for the transaction in which an order moved.
@@ -217,6 +217,9 @@ func (office BoxOffice) move(ctx context.Context, orderID string, next func(tick
 			return nil
 		}
 		if err := stores.Tickets.SaveOrder(ctx, step.Order); err != nil {
+			return err
+		}
+		if err := tellOfTicket(ctx, stores, order, step.Order); err != nil {
 			return err
 		}
 		if step.PaysBack {
@@ -284,13 +287,14 @@ func (sweeper Sweeper) Sweep(ctx context.Context) (isMore bool, err error) {
 	type work struct {
 		orderIDs []string
 		next     func(ticketing.Order, time.Time) ticketing.Step
+		alsoDo   []orderAddition
 	}
 	cancelled, cancelledErr := tickets.ListOfCancelledShows(ctx, sweepBatch)
-	works, problems := []work{{cancelled, ticketing.Order.Withdraw}}, []error{cancelledErr}
+	works, problems := []work{{cancelled, ticketing.Order.Withdraw, []orderAddition{tellOfCancellation}}}, []error{cancelledErr}
 	for _, method := range ticketing.EveryMethod {
 		unpaid, unpaidErr := tickets.ListUnpaid(ctx, method, now.Add(-method.SilenceLimit()), sweepBatch)
 		unanswered, unansweredErr := tickets.ListUnansweredRefunds(ctx, method, now.Add(-method.RefundPatience()), sweepBatch)
-		works = append(works, work{unpaid, ticketing.Order.Expire}, work{unanswered, ticketing.Order.AskAgain})
+		works = append(works, work{unpaid, ticketing.Order.Expire, nil}, work{unanswered, ticketing.Order.AskAgain, nil})
 		problems = append(problems, unpaidErr, unansweredErr)
 	}
 	for _, work := range works {
@@ -298,7 +302,7 @@ func (sweeper Sweeper) Sweep(ctx context.Context) (isMore bool, err error) {
 		// needed by everybody who buys, so it must never be held for a whole batch.
 		isMore = isMore || len(work.orderIDs) == sweepBatch
 		for _, orderID := range work.orderIDs {
-			_, err := sweeper.Office.take(ctx, orderID, func(order ticketing.Order) ticketing.Step { return work.next(order, now) })
+			_, err := sweeper.Office.take(ctx, orderID, func(order ticketing.Order) ticketing.Step { return work.next(order, now) }, work.alsoDo...)
 			problems = append(problems, err)
 		}
 	}

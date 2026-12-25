@@ -38,6 +38,8 @@ type IdentifierGenerator interface {
 	NewInviteCode() string
 	// NewVoucherCode is short enough to be read out and typed.
 	NewVoucherCode() string
+	// NewMailCode is six digits, for somebody who types it on a phone.
+	NewMailCode() string
 }
 
 // Stores is every piece of state a use case may touch. Inside UnitOfWork.Run
@@ -60,6 +62,8 @@ type Stores struct {
 	Preparations PreparationCommander
 	Moments      MomentStore
 	Rooms        RoomStore
+	Notices      NoticeStore
+	Mailboxes    MailboxStore
 }
 
 type UnitOfWork interface {

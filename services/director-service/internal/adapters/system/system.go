@@ -4,6 +4,8 @@ package system
 import (
 	"crypto/rand"
 	"encoding/base64"
+	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,3 +37,10 @@ func (Identifiers) NewInviteCode() string { return rand.Text() }
 const voucherLength = 10
 
 func (Identifiers) NewVoucherCode() string { return rand.Text()[:voucherLength] }
+
+const mailCodes = 1_000_000
+
+func (Identifiers) NewMailCode() string {
+	number, _ := rand.Int(rand.Reader, big.NewInt(mailCodes)) // never fails, like above
+	return fmt.Sprintf("%06d", number)
+}
