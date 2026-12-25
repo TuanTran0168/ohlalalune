@@ -1,0 +1,14 @@
+{
+  "messageId": "0194a1f0-0000-7000-8000-0000000000f6",
+  "schemaVersion": 1,
+  "occurredAtMilliseconds": 1800106712250,
+  "data": {
+    "showId": "0194a1f0-0000-7000-8000-000000000001",
+    "atMilliseconds": 1800106710000,
+    "performanceId": "0194a1f0-0000-7000-8000-0000000000b1",
+    "pulse": {
+      "audienceCount": 48,
+      "gestures": {}
+    }
+  }
+}

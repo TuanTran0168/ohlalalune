@@ -62,7 +62,7 @@ pub(crate) async fn exchange(
         };
         // Alone, this instance knows only its own guests. That is not the room.
         let moment = keeper.observe(&pulse.levels, now);
-        if let (Some(moment), Some(_)) = (moment, audience_count) {
+        if let (Some(moment), Some(1..)) = (moment, audience_count) {
             remember(lounge, room, &state, moment, audience_count);
         }
         tell_guests(lounge, room, pulse, now);
@@ -154,19 +154,22 @@ fn remember(
     moment: Moment,
     audience_count: Option<u64>,
 ) {
-    let is_performing = state
-        .borrow()
-        .as_ref()
-        .is_some_and(|show| show.timeline.is_performing(moment.at));
-    if !is_performing {
+    let Some(show) = state.borrow().clone() else {
+        return;
+    };
+    if !show.timeline.is_performing(moment.at) {
         return;
     }
+    let performance_id = show.timeline.resolve(moment.at).current.performance_id;
     let pulse = Pulse {
         audience_count,
         levels: moment.levels,
     };
     let journal = &lounge.services.journal;
-    if journal.record_moment(&room.show_id, moment.at, &pulse).is_err() {
+    if journal
+        .record_moment(&room.show_id, moment.at, performance_id.as_ref(), &pulse)
+        .is_err()
+    {
         tracing::warn!(show_id = %room.show_id, "a moment was lost");
     }
 }

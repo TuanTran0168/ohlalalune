@@ -113,6 +113,15 @@ func TestKafkaFixturesMatchSchemasAndTypes(t *testing.T) {
 	}
 }
 
+// A quiet moment names the song and no gesture; both are optional.
+func TestAQuietMomentMatchesSchemaAndType(t *testing.T) {
+	body := readFile(t, filepath.Join(fixtureRoot, "kafka/room-moment-quiet.v1.json"))
+	if err := compileSchemas(t)("kafka/room-moment.v1").Validate(decodeAny(t, body)); err != nil {
+		t.Fatal(err)
+	}
+	assertRoundTrip[Message[RoomMoment]](t, body)
+}
+
 func TestWebSocketAndPulseFixturesMatchSchemas(t *testing.T) {
 	schemas := compileSchemas(t)
 	for fixture, schema := range map[string]string{

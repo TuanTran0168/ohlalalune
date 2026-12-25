@@ -50,6 +50,7 @@ fn kafka_fixtures_round_trip() {
     assert_round_trip::<Message<ChatPosted>>(&fixture("kafka/chat-message.v1"));
     assert_round_trip::<Message<AttendanceRecorded>>(&fixture("kafka/attendance-recorded.v1"));
     assert_round_trip::<Message<RoomMoment>>(&fixture("kafka/room-moment.v1"));
+    assert_round_trip::<Message<RoomMoment>>(&fixture("kafka/room-moment-quiet.v1"));
 }
 
 #[test]

@@ -60,7 +60,7 @@ struct World {
     online: Mutex<HashMap<Identifier, Milliseconds>>,
     chat: Mutex<Vec<(Identifier, ChatEntry)>>,
     attendance: Mutex<Vec<(Identifier, usize)>>,
-    moments: Mutex<Vec<(Milliseconds, Pulse)>>,
+    moments: Mutex<Vec<(Milliseconds, Option<Identifier>, Pulse)>>,
 }
 
 struct Instance {
@@ -148,9 +148,11 @@ impl Journal for Instance {
         &self,
         _: &Identifier,
         at: Milliseconds,
+        performance_id: Option<&Identifier>,
         pulse: &Pulse,
     ) -> Result<(), JournalUnavailable> {
-        self.world.moments.lock().unwrap().push((at, pulse.clone()));
+        let moment = (at, performance_id.cloned(), pulse.clone());
+        self.world.moments.lock().unwrap().push(moment);
         Ok(())
     }
 }
@@ -681,14 +683,26 @@ async fn the_room_is_remembered_only_while_the_show_runs() {
     let share = |pulse: &Pulse| pulse.levels.first().and_then(|(_, level)| level.share);
     assert!(moments
         .iter()
-        .all(|(at, pulse)| at % 2_000 == 0 && *at >= STARTS_AT && share(pulse) == Some(0.5)));
-    let (first, _) = moments[0];
-    let said = moments.iter().filter(|(at, _)| *at == first).count();
+        .all(|(at, _, pulse)| at % 2_000 == 0 && *at >= STARTS_AT && share(pulse) == Some(0.5)));
+    let first = moments[0].0;
+    let said = moments.iter().filter(|(at, ..)| *at == first).count();
     assert_eq!(said, 2, "each instance tells it, in case the other one is lost");
+
+    anna.handle(act("light", Some(false)));
+    collect(&mut binh, Duration::from_secs(3)).await;
+    world.moments.lock().unwrap().clear();
+    collect(&mut binh, Duration::from_secs(11)).await;
+    let quiet = std::mem::take(&mut *world.moments.lock().unwrap());
+    assert!(!quiet.is_empty(), "somebody listens, even when nobody moves");
+    for (at, performance_id, pulse) in quiet {
+        assert_eq!((at % 10_000, pulse.audience_count), (0, Some(2)));
+        assert!(performance_id.is_some_and(|id| id.starts_with("performance-")));
+        assert!(pulse.levels.is_empty());
+    }
 
     expect(&mut binh, "Finished").await;
     anna.handle(act("light", Some(true)));
     collect(&mut binh, Duration::from_secs(10)).await;
     let ends_at = STARTS_AT + 2 * SONG;
-    assert!(world.moments.lock().unwrap().iter().all(|(at, _)| *at < ends_at));
+    assert!(world.moments.lock().unwrap().iter().all(|(at, ..)| *at < ends_at));
 }

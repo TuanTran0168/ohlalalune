@@ -84,6 +84,7 @@ pub trait Journal: Send + Sync {
         &self,
         show_id: &Identifier,
         at: Milliseconds,
+        performance_id: Option<&Identifier>,
         pulse: &Pulse,
     ) -> Result<(), JournalUnavailable>;
 }
