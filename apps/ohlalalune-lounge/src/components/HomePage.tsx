@@ -26,7 +26,6 @@ export function HomePage() {
   useEffect(() => {
     let isGone = false;
     const ask = () => {
-      // Someone who was never here has no tickets and is told so with an error.
       director.listTickets().then(
         ({ shows }) => !isGone && setTickets(shows),
         () => {},

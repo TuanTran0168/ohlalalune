@@ -2,18 +2,15 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
-import { director, type Mailbox, RefusedError } from "@/api/director";
+import { director, type Mailbox } from "@/api/director";
 import { explain } from "@/text/format";
 import { text } from "@/text/vi";
 
 import { recallName } from "./guestName";
 
 const words = text.mailbox;
-const UNAUTHORIZED = 401;
 const LONGEST_ADDRESS = 254;
 const CODE_LENGTH = 6;
-/** Somebody who was never here can still ask for letters. */
-const NOBODY: Mailbox = { isOffered: true, isConfirmed: false };
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
@@ -25,11 +22,8 @@ export function MailboxForm() {
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const refresh = useCallback(async () => {
-    try {
-      setMailbox(await director.readMailbox());
-    } catch (error) {
-      if (error instanceof RefusedError && error.status === UNAUTHORIZED) setMailbox(NOBODY);
-    }
+    // Without an answer the rest of the page is still worth reading.
+    await director.readMailbox().then(setMailbox, () => {});
   }, []);
   useEffect(() => {
     const first = setTimeout(refresh);

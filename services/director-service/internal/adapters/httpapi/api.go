@@ -3,6 +3,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
@@ -110,7 +111,7 @@ var routes = []route{
 	{http.MethodPut, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).blockGuest)},
 	{http.MethodDelete, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).unblockGuest)},
 	{http.MethodPost, "/api/v1/chat-reports", groupWrite, asGuest((*API).reportMessage)},
-	{http.MethodGet, "/api/v1/tickets", groupRead, asGuest((*API).listTickets)},
+	{http.MethodGet, "/api/v1/tickets", groupRead, asGuestOr(noTickets, (*API).listTickets)},
 	{http.MethodGet, "/api/v1/ticket-stubs", groupRead, asGuest((*API).listTicketStubs)},
 	{http.MethodGet, "/api/v1/shows/{showId}/memory", groupRead, asGuest((*API).readMemory)},
 	{http.MethodGet, "/api/v1/wallet", groupRead, asGuest((*API).readWallet)},
@@ -120,12 +121,12 @@ var routes = []route{
 	{http.MethodPut, "/api/v1/ticket-orders/{orderId}", groupWrite, asGuest((*API).buyTicket)},
 	{http.MethodGet, "/api/v1/ticket-orders/{orderId}", groupRead, asGuest((*API).readTicketOrder)},
 	{http.MethodDelete, "/api/v1/ticket-orders/{orderId}", groupWrite, asGuest((*API).returnTicket)},
-	{http.MethodGet, "/api/v1/notices", groupRead, asGuest((*API).listNotices)},
+	{http.MethodGet, "/api/v1/notices", groupRead, asGuestOr(noNotices, (*API).listNotices)},
 	{http.MethodPost, "/api/v1/notices/seen", groupWrite, asGuest((*API).markNoticesSeen)},
-	{http.MethodGet, "/api/v1/show-wishes", groupRead, asGuest((*API).listWishes)},
+	{http.MethodGet, "/api/v1/show-wishes", groupRead, asGuestOr(noWishes, (*API).listWishes)},
 	{http.MethodPut, "/api/v1/shows/{showId}/wish", groupWrite, asGuest((*API).putWish)},
 	{http.MethodDelete, "/api/v1/shows/{showId}/wish", groupWrite, asGuest((*API).removeWish)},
-	{http.MethodGet, "/api/v1/mailbox", groupRead, asGuest((*API).readMailbox)},
+	{http.MethodGet, "/api/v1/mailbox", groupRead, asGuestOr(noMailbox, (*API).readMailbox)},
 	{http.MethodPut, "/api/v1/mailbox", groupMail, asGuest((*API).putMailbox)},
 	{http.MethodDelete, "/api/v1/mailbox", groupWrite, asGuest((*API).removeMailbox)},
 	{http.MethodPost, "/api/v1/mailbox/confirmation", groupWrite, asGuest((*API).confirmMailbox)},
@@ -227,6 +228,19 @@ func asGuest(handler guestHandler) func(*API, http.ResponseWriter, *http.Request
 			return asUnauthenticated(err)
 		}
 		return handler(api, response, request, visitor)
+	}
+}
+
+// asGuestOr is for questions whose answer to somebody who was never here is
+// plain, so that the first visit does not begin with an error.
+func asGuestOr(answerStranger func(*API) any, handler guestHandler) func(*API, http.ResponseWriter, *http.Request) error {
+	known := asGuest(handler)
+	return func(api *API, response http.ResponseWriter, request *http.Request) error {
+		err := known(api, response, request)
+		if errors.Is(err, errUnauthenticated) {
+			return writeJSON(response, http.StatusOK, answerStranger(api))
+		}
+		return err
 	}
 }
 
