@@ -15,7 +15,7 @@ import { formatMoney } from "./format";
 const CHANNELS: Record<NoticeChannel, string> = { site: "Trên trang", mail: "Qua thư", push: "Trên máy" };
 
 const NOTICE_KINDS: Record<NoticeKind, { title: string; explanation: string }> = {
-  ticket_issued: { title: "Mua vé xong", explanation: "Khách đã thấy vé ngay lúc mua, nên thư tắt sẵn." },
+  ticket_issued: { title: "Mua vé xong", explanation: "Khách đã thấy vé ngay lúc mua, nên thư và tin trên máy tắt sẵn." },
   evening_reminder: { title: "Nhắc giờ mở màn", explanation: "Hai giờ trước, cho người có vé và người đã bấm “Nhắc tôi”." },
   evening_cancelled: { title: "Đêm diễn bị hủy", explanation: "Cho người có vé và người đã xin nhắc." },
   place_free: { title: "Có chỗ trống lại", explanation: "Cho người chờ chỗ, ai xin trước báo trước, từng đợt nhỏ." },
