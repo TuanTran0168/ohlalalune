@@ -242,6 +242,7 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | COM-6 | Không tốn thêm tiền | P1 | Không gọi dịch vụ ngoài, không thêm tiến trình |
 | COM-7 | Mỗi khách giả lập có tính cách và câu cửa miệng riêng | P2 | Tám tính cách; không câu nào trùng nhau |
 | COM-8 | Hỏi có phải người thật không thì trả lời thật | P1 | Mọi câu trả lời đều nói rõ là giả lập |
+| COM-9 | Hai khách giả lập thỉnh thoảng đối đáp với nhau | P2 | Chỉ khi phòng im lâu; dừng ngay khi người thật lên tiếng |
 
 ### Nhiều phòng cùng lúc
 

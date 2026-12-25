@@ -1,8 +1,8 @@
 # Khách giả lập trong phòng nhạc
 
-> **Trạng thái:** Đã vào `main` (PR 25, và PR 26 cho mục 5).
+> **Trạng thái:** Đã vào `main` (PR 25, và PR 26 cho mục 5). Đối đáp (mục 6) đang xây trên nhánh `feat/be/company-exchanges`.
 > **Ngày viết:** 25/12/2026
-> **Tài liệu đi kèm:** [PRD](../product/product-requirements.md) (COM-1 tới COM-8), [Phòng nhạc 24/7](music-rooms-design.md), [Thống kê](statistics-design.md)
+> **Tài liệu đi kèm:** [PRD](../product/product-requirements.md) (COM-1 tới COM-9), [Phòng nhạc 24/7](music-rooms-design.md), [Thống kê](statistics-design.md)
 
 Ngồi một mình trong phòng trà thì buồn. Khách giả lập ngồi cùng, vỗ tay sau mỗi bài, đung đưa theo nhạc, nói vài câu và trả lời khi có người bắt chuyện.
 
@@ -95,15 +95,35 @@ Hai mươi người nói cùng một giọng thì nghe ra máy ngay. Mỗi khác
 
 Test giữ các điều đó: mỗi tính cách có ít nhất ba câu cho mỗi chuyện, không câu nào trùng nhau, không câu nào quá dài với màn hình điện thoại.
 
-## 6. Giới hạn
+## 6. Đối đáp với nhau
+
+Khi phòng im lâu, thay vì một câu lẻ, đôi khi hai khách giả lập nói qua nói lại hai tới bốn câu và gọi tên nhau.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Im
+  Im --> Đang_nói: im lâu, có đủ hai tính cách
+  Đang_nói --> Đang_nói: 4 tới 8 giây sau, người kia đáp
+  Đang_nói --> Im: hết đoạn
+  Đang_nói --> Im: người thật lên tiếng, hoặc một trong hai ra về
+```
+
+- **Người thật lên tiếng thì đoạn đối đáp bỏ ngang.** Câu kế tiếp chỉ được quyết định khi tới lượt, không hẹn trước, nên không có câu nào lỡ bay ra sau lời của khách.
+- Đoạn đối đáp viết theo tính cách, không theo tên: bất kỳ hai khách nào có đúng hai tính cách đó đều đóng được. Nhờ vậy cùng một đoạn, mỗi lần là hai người khác nhau.
+- Mỗi đoạn chỉ kể một lần cho tới khi có người nghe mới vào phòng vắng. Kể hết thì quay về câu lẻ.
+- Cặp tính cách nào cũng có ít nhất một đoạn, và ba khách đầu tiên đã đủ người để đối đáp.
+
+**Không dùng:** cho khách giả lập đọc câu của nhau rồi tự trả lời. Câu mẫu trả lời câu mẫu dễ lạc đề, và hai bên có thể nói mãi không dừng.
+
+## 7. Giới hạn
 
 - Mỗi phòng nhiều nhất 60 khách giả lập, và có tối đa 20 phòng. Đo trên máy cá nhân: hai phòng, 40 người, Director và Realtime mỗi bản dùng dưới 4% một nhân CPU.
 - Phòng mở từ tệp chương trình cũng mời được. Trang quản lý nay liệt kê cả những phòng đó, chỉ không đổi bài được.
 - Realtime từ chối hay sập thì khách giả lập chờ lâu dần rồi thử lại, như trình duyệt. Một phòng lỗi không ảnh hưởng phòng khác.
 
-## 7. Kiểm thử
+## 8. Kiểm thử
 
-- Domain Go: nhường chỗ, không nói khi không có người, giữ khoảng cách giữa hai câu, chọn câu trả lời.
+- Domain Go: nhường chỗ, không nói khi không có người, giữ khoảng cách giữa hai câu, chọn câu trả lời, đối đáp đúng lượt và dừng khi người thật lên tiếng.
 - Realtime: khách giả lập có trong nhịp phòng, không có trong khoảnh khắc và danh sách nghe, hai bản cùng tính ra một kết quả.
 - Trình duyệt: chữ "giả lập", số khách, không có nút báo cáo; công tắc trong trang quản lý ở cỡ điện thoại.
 - Cả hệ thống: bật 6 khách, một người thật chào và được trả lời, thống kê vẫn chỉ đếm một người.
