@@ -20,12 +20,15 @@ interface RoomDraft {
 
 const HOUR = 3_600_000;
 
+const described = (room: RoomDraft) => ({ title: room.title, songCount: room.songs.length, room });
+
 /** The Director, as far as the music rooms go. */
 class PretendedRooms {
   readonly bodies: unknown[] = [];
-  rooms: { showId: string; revision: number; room: RoomDraft; [detail: string]: unknown }[] = [];
+  rooms: { showId: string; revision: number; room?: RoomDraft; [detail: string]: unknown }[] = [];
   /** Somebody else is faster than the next change. */
   isLate = false;
+  offersCompany = true;
 
   constructor(private readonly page: Page) {}
 
@@ -53,18 +56,30 @@ class PretendedRooms {
       ];
       return [200, { recordings, usedBytes: 0, limitBytes: 1, maximumBytes: 1 }];
     }
-    if (route === "GET /rooms") return [200, { rooms: this.rooms }];
+    if (route === "GET /rooms") return [200, { rooms: this.rooms, offersCompany: this.offersCompany }];
     if (route === "POST /rooms") {
       this.bodies.push(body);
       this.rooms = [
-        { showId: "room-1", revision: 1, roundMilliseconds: 6 * HOUR, currentSongTitle: "Đèn khuya", room: body as RoomDraft },
+        {
+          showId: "room-1",
+          revision: 1,
+          roundMilliseconds: 6 * HOUR,
+          currentSongTitle: "Đèn khuya",
+          companySeats: 0,
+          ...described(body as RoomDraft),
+        },
       ];
       return [201, { showId: "room-1" }];
     }
     if (route === "PUT /rooms/room-1" && open) {
       this.bodies.push(body);
       if (this.isLate) return [409, { code: "changed_elsewhere" }];
-      Object.assign(open, { revision: open.revision + 1, room: (body as { room: object }).room });
+      Object.assign(open, { revision: open.revision + 1, ...described((body as { room: RoomDraft }).room) });
+      return [204];
+    }
+    if (route === "PUT /rooms/room-1/company" && open) {
+      this.bodies.push(body);
+      open.companySeats = (body as { seats: number }).seats;
       return [204];
     }
     if (route === "POST /shows/room-1/cancellation") this.rooms = [];
@@ -121,4 +136,30 @@ test("a music room is opened, changed and closed", async ({ page }, info) => {
   await slip.getByRole("button", { name: "Đóng phòng" }).click();
   await slip.getByRole("button", { name: "Bấm lần nữa", exact: false }).click({ delay: 600 });
   await expect(slip).toHaveCount(0);
+});
+
+test("simulated guests are invited into a room and sent home", async ({ page }, info) => {
+  const backend = new PretendedRooms(page);
+  const fromFile = { title: "Hầm nhạc jazz", songCount: 4 };
+  backend.rooms = [{ showId: "room-1", revision: 1, roundMilliseconds: 6 * HOUR, companySeats: 0, ...fromFile }];
+  await backend.open();
+  const slip = page.getByRole("article", { name: "Hầm nhạc jazz" });
+  await expect(slip).toContainText("4 bài");
+  // The songs of a room from a file are changed in the file.
+  await expect(slip.getByRole("button", { name: "Đổi bài" })).toHaveCount(0);
+  const seats = slip.getByLabel("Khách giả lập");
+  await expect(seats).toHaveValue("0");
+  await seats.selectOption("Cho đủ 20 người");
+  await expect(seats).toHaveValue("20");
+  await expect(seats).toBeEnabled();
+  expect(backend.bodies).toEqual([{ seats: 20 }]);
+  await page.screenshot({ path: `test-results/company-${info.project.name}.png`, fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await seats.selectOption("Không có");
+  await expect(seats).toHaveValue("0");
+
+  // A house that cannot host them does not offer them.
+  backend.offersCompany = false;
+  await expect(seats).toHaveCount(0, { timeout: 10_000 });
 });

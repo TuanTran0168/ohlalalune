@@ -324,7 +324,7 @@ paths:
       summary: Music rooms that are open around the clock
       security: [{ staffSession: [] }]
       responses:
-        "200": { description: Rooms, content: { application/json: { schema: { type: object, required: [rooms], properties: { rooms: { type: array, items: { $ref: "#/components/schemas/Room" } } } } } } }
+        "200": { description: Rooms, content: { application/json: { schema: { type: object, required: [rooms, offersCompany], properties: { rooms: { type: array, items: { $ref: "#/components/schemas/Room" } }, offersCompany: { type: boolean, description: Whether this house can host simulated guests } } } } } }
         default: { $ref: "#/components/responses/Problem" }
     post:
       operationId: openRoom
@@ -345,6 +345,17 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [revision, room], properties: { revision: { type: integer, minimum: 1, description: What listRooms said }, room: { $ref: "#/components/schemas/RoomDraft" } } } } } }
       responses:
         "204": { description: Changed for everybody in the room }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/rooms/{showId}/company:
+    parameters: [{ $ref: "#/components/parameters/showId" }]
+    put:
+      operationId: inviteCompany
+      summary: Fill a room up with simulated guests
+      description: Simulated guests are marked everywhere, leave as people come and count in no statistics. 0 sends them home.
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [seats], properties: { seats: { type: integer, minimum: 0, maximum: 60, description: "Up to how many guests, people included" } } } } } }
+      responses:
+        "204": { description: They come or go within a minute }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/recordings:
     get:
@@ -840,13 +851,16 @@ components:
         songs: { type: array, minItems: 1, maxItems: 50, description: Every song once; the order does not matter, items: { $ref: "#/components/schemas/DraftSong" } }
     Room:
       type: object
-      required: [showId, revision, roundMilliseconds, room]
+      required: [showId, title, songCount, revision, roundMilliseconds, companySeats]
       properties:
         showId: { type: string }
+        title: { type: string }
+        songCount: { type: integer }
         revision: { type: integer }
         roundMilliseconds: { type: integer, description: How long it takes until the same order begins again }
         currentSongTitle: { type: string }
-        room: { $ref: "#/components/schemas/RoomDraft" }
+        companySeats: { type: integer, description: Up to how many guests simulated ones fill the room }
+        room: { description: Missing for a room that was opened from a file; its songs cannot be changed, allOf: [{ $ref: "#/components/schemas/RoomDraft" }] }
     DraftSong: { type: object, required: [mood], properties: { recordingId: { type: string }, arrangementKey: { enum: [rain_waltz, moon_bolero, late_ballad, pine_slow_rock, porch_bossa, cellar_swing] }, title: { type: string, maxLength: 120, description: For an arrangement; a recording has its own }, artist: { type: string, maxLength: 120 }, singer: { enum: [woman, man] }, mood: { enum: [warm, melancholy, dreamy, lively] }, stagingMode: { enum: [big_screen, singer_beside_screen, singer_solo, blended_video] }, captionAfter: { type: string, maxLength: 160 } } }
     Backstage:
       type: object

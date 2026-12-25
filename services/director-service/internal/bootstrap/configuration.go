@@ -41,6 +41,8 @@ type Configuration struct {
 	AcceptsCards            bool
 	Mail                    mail.Settings
 	Push                    push.Settings
+	// CompanyRoomURLs are the realtime instances that simulated guests visit.
+	CompanyRoomURLs []string
 }
 
 const (
@@ -95,6 +97,7 @@ func ReadConfiguration() (Configuration, error) {
 	loaded.Push = push.Settings{
 		PrivateKey: reader.Text("PUSH_PRIVATE_KEY", ""), Origin: loaded.Mail.Origin, ExtraServices: reader.List("PUSH_EXTRA_SERVICES"),
 	}
+	loaded.CompanyRoomURLs = reader.List("COMPANY_ROOM_URLS")
 	loaded.IsSecure = reader.Text("IS_SECURE", yes) == yes
 	loaded.TrustsProxyHeaders = reader.Text("TRUST_PROXY_HEADERS", "") == yes
 	loaded.VoicePublicURL = reader.Text("LIVEKIT_PUBLIC_URL", "")

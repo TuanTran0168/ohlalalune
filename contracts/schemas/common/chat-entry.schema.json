@@ -41,6 +41,10 @@
     "sentAtMilliseconds": {
       "type": "integer",
       "minimum": 0
+    },
+    "isCompanion": {
+      "const": true,
+      "description": "A simulated guest. Missing for people."
     }
   }
 }

@@ -228,6 +228,19 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | ROM-5 | Phòng mở nhiều tháng không phình bộ nhớ | P1 | Bàn trống quá 24 giờ được dọn khỏi mọi nơi |
 | ROM-6 | Trang đầu cho biết phòng nào đang hát bài gì | P1 | Tên bài đúng với bài đang phát |
 
+### Khách giả lập trong phòng nhạc
+
+[Thiết kế](../architecture/company-design.md). Để ai ngồi nghe một mình không thấy vắng, không phải để giả vờ đông khách.
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| COM-1 | Quản lý mời khách giả lập vào từng phòng 24/7, tắt lúc nào cũng được | P2 | Mặc định tắt; đêm diễn bán vé không có |
+| COM-2 | Luôn phân biệt được với người thật | P1 | Có chữ "giả lập" ở mỗi tin chat, số khách tách làm hai |
+| COM-3 | Nhường chỗ cho người thật | P2 | Thêm một người vào thì bớt một khách giả lập |
+| COM-4 | Vỗ tay, đung đưa, tặng hoa, trò chuyện và trả lời khi được bắt chuyện | P2 | Trả lời trong 2 tới 5 giây; không nói khi phòng không có người thật |
+| COM-5 | Không làm sai thống kê | P1 | Lượt khách, tiếng vỗ tay và số tin nhắn chỉ tính người thật |
+| COM-6 | Không tốn thêm tiền | P1 | Không gọi dịch vụ ngoài, không thêm tiến trình |
+
 ### Nhiều phòng cùng lúc
 
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |

@@ -198,7 +198,7 @@ impl Session {
                 self.switch_on(index);
             }
         } else {
-            self.shard.count_gesture(index);
+            self.shard.count_gesture(index, self.member.is_companion);
         }
         if gesture.is(Aggregation::Table) {
             if let Some(table) = lock(&self.show.seating).table_of(&self.member.guest_id) {
@@ -215,13 +215,13 @@ impl Session {
 
     fn switch_on(&mut self, index: usize) {
         if self.active.insert(index) && lock(&self.activity).switch_on(index) {
-            self.shard.set_active(index, true);
+            self.shard.set_active(index, true, self.member.is_companion);
         }
     }
 
     fn switch_off(&mut self, index: usize) {
         if self.active.remove(&index) && lock(&self.activity).switch_off(index) {
-            self.shard.set_active(index, false);
+            self.shard.set_active(index, false, self.member.is_companion);
         }
     }
 
@@ -269,12 +269,16 @@ impl Session {
             display_name: self.member.display_name.clone(),
             text: text.as_str().into(),
             sent_at: now,
+            is_companion: self.member.is_companion,
         };
         services
             .journal
             .record_chat(&self.room.show_id, &channel_id, &entry)
             .map_err(|_| Rejection::Unavailable)?;
-        services.archive.keep(&self.room.show_id, &entry);
+        // Nobody can report a simulated guest, who only says what is written for it.
+        if !entry.is_companion {
+            services.archive.keep(&self.room.show_id, &entry);
+        }
         activity.remember_text(text, now);
         Ok(())
     }
@@ -285,7 +289,7 @@ impl Drop for Session {
         let now = self.lounge.services.clock.now();
         for index in std::mem::take(&mut self.active) {
             if lock(&self.activity).switch_off(index) {
-                self.shard.set_active(index, false);
+                self.shard.set_active(index, false, self.member.is_companion);
             }
         }
         lock(&self.activity).leave(now);

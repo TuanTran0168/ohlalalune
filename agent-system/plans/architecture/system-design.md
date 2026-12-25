@@ -271,7 +271,7 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `GET` | `/api/v1/push` | Khóa công khai để trình duyệt nhận tin đẩy; `PUT …/device`, `POST …/device/removal` để bật, tắt một máy |
 | `GET` | `/api/v1/backstage` | Số liệu cho trang Hậu trường |
 
-API cho người quản lý nằm ở các thiết kế riêng, trong đó có [thống kê](statistics-design.md#5-api).
+API cho người quản lý nằm ở các thiết kế riêng, trong đó có [thống kê](statistics-design.md#5-api). [Khách giả lập](company-design.md) vào phòng bằng WebSocket như trình duyệt, nên không có API riêng ngoài công tắc `PUT /api/v1/staff/rooms/{showId}/company`.
 
 Lỗi trả về một dạng thống nhất: `code`, `message`. Mô tả đầy đủ nằm ở `contracts/openapi.yaml`.
 
@@ -809,7 +809,7 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 | `show_requestable_performances` | `show_id`, `performance_id`, `performance`, `rights_note` | Danh sách được xin trong đêm |
 | `show_events` | `show_id`, `revision`, `kind`, `timeline`, `created_at` | PK `(show_id, revision)`; chỉ thêm |
 | `show_table_counters` | `show_id`, `last_number` | Cấp số bàn liên tục mà không khóa cả show |
-| `show_leases` | `show_id`, `holder_id`, `expires_at` | PK `show_id` |
+| `show_leases` | `show_id`, `holder_id`, `expires_at` | PK `show_id`; đêm diễn do người điều khiển giữ, phòng 24/7 do người mời khách giả lập giữ |
 | `guests` | `display_name`, `session_token_hash`, `last_seen_at` | Không có IP; địa chỉ thư nằm riêng ở `mailboxes` |
 | `show_tables` | `show_id`, `table_number`, `position`, `invite_code`, `revision` | `UNIQUE (show_id, table_number)`, `UNIQUE (invite_code)` |
 | `seat_assignments` | `show_id`, `table_id`, `chair_number`, `guest_id` | PK `(table_id, chair_number)`; `UNIQUE (show_id, guest_id)`; ghế 1–4 |

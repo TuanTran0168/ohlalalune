@@ -56,6 +56,7 @@ impl AdmissionVerifier for PublicKeyVerifier {
             display_name: claims.display_name.into(),
             area_id: claims.area_id.into(),
             can_chat: claims.can_chat,
+            is_companion: claims.is_companion,
         })
     }
 }
@@ -81,6 +82,7 @@ mod tests {
             display_name: "Trăng".into(),
             area_id: "area-1".into(),
             can_chat: true,
+            is_companion: false,
         };
         let mut header = Header::new(Algorithm::EdDSA);
         header.kid = Some("current".into());
@@ -101,6 +103,10 @@ mod tests {
             (&*admission.guest_id, &*admission.display_name),
             ("guest", "Trăng")
         );
+
+        assert!(!admission.is_companion);
+        let companion = token(|claims, _| claims.is_companion = true);
+        assert!(verifier.verify(&companion).unwrap().is_companion);
 
         let mut tampered = token(|_, _| {});
         let middle = tampered.len() / 2;

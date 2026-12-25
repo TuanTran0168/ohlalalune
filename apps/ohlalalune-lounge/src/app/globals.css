@@ -874,6 +874,15 @@ p {
   font-weight: 600;
 }
 
+.chat .companion {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: #c4a596;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .chat .hint {
   color: #c4a596;
 }

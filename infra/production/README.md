@@ -86,6 +86,12 @@ Keep the key. With another one every guest has to turn notices on again. The
 Director only calls the push services of known browsers; `PUSH_EXTRA_SERVICES`
 adds others, like `https://push.example.org`.
 
+## Simulated guests
+
+Off in every room until a manager invites them in `/admin`. They need nothing from
+outside. To leave them out altogether, put an empty `COMPANY_ROOM_URLS=` into
+`.env.production`. They only talk where guests may: see `CHAT_ELIGIBILITY`.
+
 ## Update
 
 ```sh

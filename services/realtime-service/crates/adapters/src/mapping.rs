@@ -1,6 +1,8 @@
 //! Translates between the contracts and the domain, so neither has to follow
 //! the other when it changes.
 
+use std::collections::BTreeMap;
+
 use ohlalalune_contracts as contracts;
 use ohlalalune_contracts::{gestures, kafka, pulse, stage, websocket};
 use realtime_application::events::{ChatEntry, ChatScope, ClientCommand, Pulse, TableGesture};
@@ -171,6 +173,7 @@ pub fn chat_to_domain(entry: kafka::ChatEntry) -> ChatEntry {
         display_name: entry.display_name.into(),
         text: entry.text.into(),
         sent_at: entry.sent_at_milliseconds,
+        is_companion: entry.is_companion,
     }
 }
 
@@ -185,6 +188,7 @@ pub fn chat_to_contract(entry: &ChatEntry) -> kafka::ChatEntry {
         display_name: entry.display_name.to_string(),
         text: entry.text.to_string(),
         sent_at_milliseconds: entry.sent_at,
+        is_companion: entry.is_companion,
     }
 }
 
@@ -199,20 +203,34 @@ pub fn pulse_to_contract(pulse: &Pulse) -> websocket::RoomPulse {
     });
     websocket::RoomPulse {
         audience_count: pulse.audience_count,
+        companion_count: Some(pulse.companion_count).filter(|count| *count > 0),
         gestures: levels.collect(),
     }
 }
 
+fn tallies_to_contract(tallies: &[(Identifier, Tally)]) -> BTreeMap<String, pulse::GestureTally> {
+    let convert = |(key, tally): &(Identifier, Tally)| {
+        let tally = pulse::GestureTally {
+            count: tally.count,
+            active_guests: tally.active_guests,
+        };
+        (key.to_string(), tally)
+    };
+    tallies.iter().map(convert).collect()
+}
+
+fn tallies_to_domain(tallies: BTreeMap<String, pulse::GestureTally>) -> Vec<(Identifier, Tally)> {
+    let convert = |(key, tally): (String, pulse::GestureTally)| {
+        let tally = Tally {
+            count: tally.count,
+            active_guests: tally.active_guests,
+        };
+        (key.into(), tally)
+    };
+    tallies.into_iter().map(convert).collect()
+}
+
 pub fn contribution_to_contract(contribution: &Contribution) -> pulse::PulseContribution {
-    let tallies = contribution.tallies.iter().map(|(key, tally)| {
-        (
-            key.to_string(),
-            pulse::GestureTally {
-                count: tally.count,
-                active_guests: tally.active_guests,
-            },
-        )
-    });
     let table_gestures = contribution
         .table_gestures
         .iter()
@@ -227,21 +245,13 @@ pub fn contribution_to_contract(contribution: &Contribution) -> pulse::PulseCont
         instance_id: contribution.instance_id.to_string(),
         show_id: contribution.show_id.to_string(),
         sent_at_milliseconds: contribution.sent_at,
-        gestures: tallies.collect(),
+        gestures: tallies_to_contract(&contribution.tallies),
+        companion_gestures: tallies_to_contract(&contribution.companion_tallies),
         table_gestures: table_gestures.collect(),
     }
 }
 
 pub fn contribution_to_domain(contribution: pulse::PulseContribution) -> Contribution {
-    let tallies = contribution.gestures.into_iter().map(|(key, tally)| {
-        (
-            Identifier::from(key),
-            Tally {
-                count: tally.count,
-                active_guests: tally.active_guests,
-            },
-        )
-    });
     let table_gestures = contribution
         .table_gestures
         .into_iter()
@@ -255,7 +265,8 @@ pub fn contribution_to_domain(contribution: pulse::PulseContribution) -> Contrib
         instance_id: contribution.instance_id.into(),
         show_id: contribution.show_id.into(),
         sent_at: contribution.sent_at_milliseconds,
-        tallies: tallies.collect(),
+        tallies: tallies_to_domain(contribution.gestures),
+        companion_tallies: tallies_to_domain(contribution.companion_gestures),
         table_gestures: table_gestures.collect(),
     }
 }
@@ -393,12 +404,14 @@ mod tests {
 
     #[test]
     fn a_contribution_survives_the_journey() {
-        let contribution: pulse::PulseContribution =
-            serde_json::from_value(fixture("pulse/pulse-contribution.v1")).unwrap();
-        assert_eq!(
-            contribution_to_contract(&contribution_to_domain(contribution.clone())),
-            contribution
-        );
+        for name in ["pulse-contribution", "pulse-contribution-companions"] {
+            let contribution: pulse::PulseContribution =
+                serde_json::from_value(fixture(&format!("pulse/{name}.v1"))).unwrap();
+            assert_eq!(
+                contribution_to_contract(&contribution_to_domain(contribution.clone())),
+                contribution
+            );
+        }
         assert!(gesture_catalogue().unwrap().len() >= 7);
     }
 }

@@ -4,15 +4,15 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use realtime_domain::gestures::{PulseAggregator, Tally};
+use realtime_domain::gestures::{GestureDefinition, PulseAggregator, Tally};
 use realtime_domain::moments::{Moment, MomentKeeper};
-use realtime_domain::Milliseconds;
+use realtime_domain::{Identifier, Milliseconds};
 use tokio::sync::{mpsc, watch};
 use tokio::time::Instant;
 
 use crate::events::{Pulse, ServerEvent, TableGesture};
 use crate::lounge::{Lounge, ShowState};
-use crate::ports::Contribution;
+use crate::ports::{Audience, Contribution};
 use crate::room::Room;
 use crate::stage::to_duration;
 
@@ -28,13 +28,13 @@ pub(crate) async fn exchange(
 ) {
     let services = &lounge.services;
     let mut others = Some(services.pulse.join(&room.show_id));
-    let mut aggregator = PulseAggregator::new(&services.gestures);
+    let mut feeling = Feeling::new(&services.gestures);
     let mut keeper = MomentKeeper::default();
-    let mut news = News::new(services.gestures.len());
+    let mut news = News::new(2 * services.gestures.len());
     let mut next_tick = Instant::now();
     loop {
         next_tick += to_duration(lounge.load.level().pulse_interval());
-        listen(lounge, room, &mut others, &mut aggregator, next_tick).await;
+        listen(lounge, room, &mut others, &mut feeling, next_tick).await;
         lounge
             .load
             .report_lateness(next_tick.elapsed().as_millis() as Milliseconds);
@@ -43,29 +43,63 @@ pub(crate) async fn exchange(
         }
 
         let now = services.clock.now();
-        let tallies = room.take_tallies();
-        for (gesture, tally) in services.gestures.iter().zip(&tallies) {
-            aggregator.observe(&services.instance_id, &gesture.key, *tally, now);
+        let (people, companions) = (room.take_tallies(false), room.take_tallies(true));
+        for ((gesture, people), companions) in services.gestures.iter().zip(&people).zip(&companions) {
+            feeling.observe(&services.instance_id, &gesture.key, *people, *companions, now);
         }
         let table_gestures = room.take_table_gestures();
         for gesture in &table_gestures {
             lounge.show_table_gesture(room, gesture);
         }
-        if news.is_worth_telling(&tallies, now) || !table_gestures.is_empty() {
-            tell_others(lounge, room, tallies, table_gestures, now);
+        if news.is_worth_telling(&[people.as_slice(), &companions].concat(), now)
+            || !table_gestures.is_empty()
+        {
+            tell_others(lounge, room, &people, &companions, table_gestures, now);
         }
-        let audience_count = room.audience();
-        let audience = audience_count.unwrap_or(0).max(room.local_guests());
+        let audience = room.audience();
+        let known = audience.unwrap_or_default();
         let pulse = Pulse {
-            audience_count,
-            levels: aggregator.conclude(audience, now),
+            audience_count: audience.map(|audience| audience.total),
+            companion_count: known.companions,
+            levels: feeling
+                .of_everybody
+                .conclude(known.total.max(room.local_guests()), now),
         };
-        // Alone, this instance knows only its own guests. That is not the room.
-        let moment = keeper.observe(&pulse.levels, now);
-        if let (Some(moment), Some(1..)) = (moment, audience_count) {
-            remember(lounge, room, &state, moment, audience_count);
+        // What is remembered is only what people did. Alone, this instance knows
+        // only its own guests. That is not the room.
+        let moment = keeper.observe(&feeling.of_people.conclude(known.people(), now), now);
+        if let (Some(moment), 1..) = (moment, known.people()) {
+            remember(lounge, room, &state, moment, known);
         }
         tell_guests(lounge, room, pulse, now);
+    }
+}
+
+/// The room as everybody sees it, and as it would be without simulated guests.
+struct Feeling {
+    of_everybody: PulseAggregator,
+    of_people: PulseAggregator,
+}
+
+impl Feeling {
+    fn new(catalogue: &[GestureDefinition]) -> Self {
+        Self {
+            of_everybody: PulseAggregator::new(catalogue),
+            of_people: PulseAggregator::new(catalogue),
+        }
+    }
+
+    fn observe(
+        &mut self,
+        instance_id: &Identifier,
+        key: &str,
+        people: Tally,
+        companions: Tally,
+        now: Milliseconds,
+    ) {
+        self.of_people.observe(instance_id, key, people, now);
+        self.of_everybody
+            .observe(instance_id, key, people.with(companions), now);
     }
 }
 
@@ -74,7 +108,7 @@ async fn listen(
     lounge: &Lounge,
     room: &Room,
     others: &mut Option<mpsc::Receiver<Arc<Contribution>>>,
-    aggregator: &mut PulseAggregator,
+    feeling: &mut Feeling,
     until: Instant,
 ) {
     let hear = async {
@@ -85,7 +119,13 @@ async fn listen(
             };
             let now = lounge.services.clock.now();
             for (key, tally) in &contribution.tallies {
-                aggregator.observe(&contribution.instance_id, key, *tally, now);
+                let companions = contribution
+                    .companion_tallies
+                    .iter()
+                    .find(|(known, _)| known == key)
+                    .map_or_else(Tally::default, |(_, tally)| *tally);
+                let people = tally.without(companions);
+                feeling.observe(&contribution.instance_id, key, people, companions, now);
             }
             for gesture in &contribution.table_gestures {
                 lounge.show_table_gesture(room, gesture);
@@ -132,17 +172,25 @@ impl News {
 fn tell_others(
     lounge: &Lounge,
     room: &Room,
-    tallies: Vec<Tally>,
+    people: &[Tally],
+    companions: &[Tally],
     table_gestures: Vec<TableGesture>,
     now: Milliseconds,
 ) {
     let services = &lounge.services;
-    let keys = services.gestures.iter().map(|gesture| gesture.key.clone());
+    let keys = || services.gestures.iter().map(|gesture| gesture.key.clone());
+    let everybody = people.iter().zip(companions);
     services.pulse.publish(Contribution {
         instance_id: services.instance_id.clone(),
         show_id: room.show_id.clone(),
         sent_at: now,
-        tallies: keys.zip(tallies).collect(),
+        tallies: keys()
+            .zip(everybody.map(|(people, companions)| people.with(*companions)))
+            .collect(),
+        companion_tallies: keys()
+            .zip(companions.iter().copied())
+            .filter(|(_, tally)| *tally != Tally::default())
+            .collect(),
         table_gestures,
     });
 }
@@ -152,7 +200,7 @@ fn remember(
     room: &Room,
     state: &watch::Receiver<Option<Arc<ShowState>>>,
     moment: Moment,
-    audience_count: Option<u64>,
+    audience: Audience,
 ) {
     let Some(show) = state.borrow().clone() else {
         return;
@@ -162,7 +210,8 @@ fn remember(
     }
     let performance_id = show.timeline.resolve(moment.at).current.performance_id;
     let pulse = Pulse {
-        audience_count,
+        audience_count: Some(audience.people()),
+        companion_count: 0,
         levels: moment.levels,
     };
     let journal = &lounge.services.journal;

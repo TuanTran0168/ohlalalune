@@ -30,6 +30,8 @@ pub struct Contribution {
     pub show_id: Identifier,
     pub sent_at: Milliseconds,
     pub tallies: Vec<(Identifier, Tally)>,
+    /// The part of `tallies` that simulated guests did.
+    pub companion_tallies: Vec<(Identifier, Tally)>,
     pub table_gestures: Vec<TableGesture>,
 }
 
@@ -46,16 +48,36 @@ pub trait PulseTopology: Send + Sync {
 #[error("presence is unavailable")]
 pub struct PresenceUnavailable;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Attendee {
+    pub area_id: Identifier,
+    pub guest_id: Identifier,
+    pub is_companion: bool,
+}
+
+/// Everybody in the room, and how many of them are simulated.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Audience {
+    pub total: u64,
+    pub companions: u64,
+}
+
+impl Audience {
+    pub fn people(self) -> u64 {
+        self.total.saturating_sub(self.companions)
+    }
+}
+
 #[async_trait]
 pub trait Presence: Send + Sync {
-    /// Marks guests, given as `(area, guest)`, as online until `expires_at`.
+    /// Marks guests as online until `expires_at`.
     async fn refresh(
         &self,
         show_id: &Identifier,
-        guests: Vec<(Identifier, Identifier)>,
+        guests: Vec<Attendee>,
         expires_at: Milliseconds,
     ) -> Result<(), PresenceUnavailable>;
-    async fn count(&self, show_id: &Identifier, now: Milliseconds) -> Result<u64, PresenceUnavailable>;
+    async fn count(&self, show_id: &Identifier, now: Milliseconds) -> Result<Audience, PresenceUnavailable>;
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -107,4 +129,6 @@ pub struct Admission {
     pub display_name: Identifier,
     pub area_id: Identifier,
     pub can_chat: bool,
+    /// A simulated guest. Only the Director can say so, because it signs the admission.
+    pub is_companion: bool,
 }

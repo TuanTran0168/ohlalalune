@@ -8,11 +8,15 @@ import (
 )
 
 type roomBody struct {
-	ShowID            string             `json:"showId"`
-	Revision          int64              `json:"revision"`
-	RoundMilliseconds int64              `json:"roundMilliseconds"`
-	CurrentSongTitle  string             `json:"currentSongTitle,omitempty"`
-	Room              draftdocument.Room `json:"room"`
+	ShowID            string `json:"showId"`
+	Title             string `json:"title"`
+	SongCount         int    `json:"songCount"`
+	Revision          int64  `json:"revision"`
+	RoundMilliseconds int64  `json:"roundMilliseconds"`
+	CurrentSongTitle  string `json:"currentSongTitle,omitempty"`
+	CompanySeats      int    `json:"companySeats"`
+	// Room is missing when the room was opened from a file.
+	Room *draftdocument.Room `json:"room,omitempty"`
 }
 
 func (api *API) listRooms(response http.ResponseWriter, request *http.Request, _ staff.Member) error {
@@ -24,11 +28,20 @@ func (api *API) listRooms(response http.ResponseWriter, request *http.Request, _
 	rooms := make([]roomBody, len(open))
 	for index, room := range open {
 		timeline := room.Timeline
-		rooms[index] = roomBody{room.ShowID, timeline.Revision, timeline.TotalDuration().Milliseconds(), currentSongTitle(timeline, now), draftdocument.OfRoom(room.Draft)}
+		rooms[index] = roomBody{
+			ShowID: room.ShowID, Title: timeline.Title, SongCount: len(songTitles(timeline)),
+			Revision: timeline.Revision, RoundMilliseconds: timeline.TotalDuration().Milliseconds(),
+			CurrentSongTitle: currentSongTitle(timeline, now), CompanySeats: room.CompanySeats,
+		}
+		if !room.IsFromFile {
+			document := draftdocument.OfRoom(room.Draft)
+			rooms[index].Room = &document
+		}
 	}
 	return writeJSON(response, http.StatusOK, struct {
-		Rooms []roomBody `json:"rooms"`
-	}{rooms})
+		Rooms         []roomBody `json:"rooms"`
+		OffersCompany bool       `json:"offersCompany"`
+	}{rooms, api.useCases.Rooms.OffersCompany})
 }
 
 func (api *API) openRoom(response http.ResponseWriter, request *http.Request, member staff.Member) error {
@@ -54,6 +67,20 @@ func (api *API) changeRoom(response http.ResponseWriter, request *http.Request, 
 		return err
 	}
 	if _, err := api.useCases.Rooms.Change(request.Context(), member, request.PathValue("showId"), body.Revision, draftdocument.ToRoom(body.Room)); err != nil {
+		return err
+	}
+	writeNothing(response)
+	return nil
+}
+
+func (api *API) inviteCompany(response http.ResponseWriter, request *http.Request, member staff.Member) error {
+	body, err := readJSON[struct {
+		Seats int `json:"seats"`
+	}](request)
+	if err != nil {
+		return err
+	}
+	if err := api.useCases.Rooms.InviteCompany(request.Context(), member, request.PathValue("showId"), body.Seats); err != nil {
 		return err
 	}
 	writeNothing(response)

@@ -271,6 +271,34 @@ test("chat: say, hear, be refused, report, and silence in the dark", async ({ pa
   await expect(page.getByRole("complementary")).toBeVisible();
 });
 
+test("a simulated guest never passes for a person", async ({ page }, info) => {
+  const backend = await openEvening(page);
+  await goIn(page);
+  const time = () => ({ serverTimeMilliseconds: Date.now() });
+  backend.send({ type: "room_pulse", ...time(), data: { audienceCount: 24, companionCount: 20, gestures: {} } });
+  await expect(page.locator(".roomHeader .count")).toHaveText("4 khách, 20 giả lập");
+  await page.getByRole("button", { name: "Trò chuyện" }).click();
+  const entry = { scope: "area", guestId: "b", sentAtMilliseconds: 1 } as const;
+  backend.send({
+    type: "chat_message",
+    ...time(),
+    data: { ...entry, chatMessageId: "m1", displayName: "Bình", text: "Chào nha" },
+  });
+  backend.send({
+    type: "chat_message",
+    ...time(),
+    data: { ...entry, chatMessageId: "m2", guestId: "c", displayName: "Hạt Dẻ", text: "Chào bạn nha", isCompanion: true },
+  });
+  await expect(page.locator(".chat li")).toHaveText([/^Bình Chào nha/, /^Hạt Dẻ giả lập Chào bạn nha$/]);
+  // Nobody can be reported who only says what was written for them.
+  await expect(page.getByLabel(/Tùy chọn cho tin của/)).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `test-results/simulated-guests-${info.project.name}.png` });
+
+  backend.send({ type: "room_pulse", ...time(), data: { audienceCount: 5, gestures: {} } });
+  await expect(page.locator(".roomHeader .count")).toHaveText("5 khách");
+});
+
 test("a guest without the right to chat is asked for a code", async ({ page }) => {
   await openEvening(page, { canChat: false });
   await goIn(page);

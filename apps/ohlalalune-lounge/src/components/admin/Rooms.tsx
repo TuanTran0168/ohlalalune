@@ -16,6 +16,7 @@ const words = houseText.rooms;
 /** Often enough to follow which song is on. */
 const REFRESH_EVERY = 5_000;
 const MAXIMUM_SONGS = 50;
+const COMPANY_SEATS = [0, 5, 10, 20, 40, 60];
 
 /** A room that is being written. The office keeps it while other tabs are open. */
 export interface RoomInHand {
@@ -40,7 +41,9 @@ export function Rooms({ may, onRoom, onSignedOut, room }: RoomsProps) {
   const archive = useFresh(house.listRecordings, REFRESH_EVERY, onSignedOut);
   const form = useRef<HTMLFormElement>(null);
   const recordings = archive.answer?.recordings.filter(({ status }) => status === "ready") ?? [];
-  const takeInHand = ({ revision, room: { sceneryKeys, songs, title }, showId }: MusicRoom) => {
+  const takeInHand = ({ revision, room, showId }: MusicRoom) => {
+    if (!room) return; // a room from a file has no such button
+    const { sceneryKeys, songs, title } = room;
     const known = songs.map((song) => recallSong(song, recordings)).filter((song) => song !== null);
     onRoom({ changes: { showId, revision }, title, sceneryKeys, songs: known });
     form.current?.scrollIntoView();
@@ -65,8 +68,9 @@ export function Rooms({ may, onRoom, onSignedOut, room }: RoomsProps) {
             open={open}
             mayClose={may("cancel_shows")}
             // Without the archive the songs would have no names.
+            offersCompany={rooms.answer?.offersCompany ?? false}
             onChange={archive.answer ? () => takeInHand(open) : undefined}
-            onClosed={rooms.refresh}
+            onChanged={rooms.refresh}
             onSignedOut={onSignedOut}
           />
         ))}
@@ -78,31 +82,54 @@ export function Rooms({ may, onRoom, onSignedOut, room }: RoomsProps) {
 interface RoomSlipProps {
   open: MusicRoom;
   mayClose: boolean;
+  offersCompany: boolean;
   onChange?: () => void;
-  onClosed(): Promise<void>;
+  onChanged(): Promise<void>;
   onSignedOut(): void;
 }
 
-function RoomSlip({ mayClose, onChange, onClosed, onSignedOut, open }: RoomSlipProps) {
-  const { change, problem } = useChange(onSignedOut);
+function RoomSlip({ mayClose, offersCompany, onChange, onChanged, onSignedOut, open }: RoomSlipProps) {
+  const { change, isBusy, problem } = useChange(onSignedOut);
   const close = () =>
     void change(async () => {
       await house.cancel(open.showId);
-      await onClosed();
+      await onChanged();
+    });
+  const invite = (seats: number) =>
+    void change(async () => {
+      await house.inviteCompany(open.showId, seats);
+      await onChanged();
     });
   return (
-    <article className="slip" aria-label={open.room.title}>
-      <h3>{open.room.title}</h3>
+    <article className="slip" aria-label={open.title}>
+      <h3>{open.title}</h3>
       {open.currentSongTitle && <p>{words.playing(open.currentSongTitle)}</p>}
-      <p className="quietWords">{words.round(open.room.songs.length, formatSpan(open.roundMilliseconds))}</p>
+      <p className="quietWords">{words.round(open.songCount, formatSpan(open.roundMilliseconds))}</p>
+      {offersCompany && (
+        <label className="field company">
+          {words.company}
+          <select value={open.companySeats} disabled={isBusy} onChange={(event) => invite(Number(event.target.value))}>
+            {[...new Set([...COMPANY_SEATS, open.companySeats])]
+              .sort((one, other) => one - other)
+              .map((seats) => (
+                <option key={seats} value={seats}>
+                  {words.companySeats(seats)}
+                </option>
+              ))}
+          </select>
+          <small>{words.companyHint}</small>
+        </label>
+      )}
       {problem && <p role="alert">{problem}</p>}
       <div className="choices">
         <a className="button" href={`/shows/${open.showId}`} target="_blank" rel="noopener">
           {houseText.shows.visit}
         </a>
-        <button className="button" type="button" disabled={!onChange} onClick={onChange}>
-          {words.change}
-        </button>
+        {open.room && (
+          <button className="button" type="button" disabled={!onChange} onClick={onChange}>
+            {words.change}
+          </button>
+        )}
         {mayClose && (
           <ConfirmButton className="button grave" question={words.confirmClose} onConfirm={close}>
             {words.close}

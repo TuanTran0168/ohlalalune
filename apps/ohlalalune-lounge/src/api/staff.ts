@@ -147,10 +147,15 @@ export interface RoomDraft {
 /** A room that is open around the clock. */
 export interface MusicRoom {
   showId: string;
+  title: string;
+  songCount: number;
   revision: number;
   roundMilliseconds: number;
   currentSongTitle?: string;
-  room: RoomDraft;
+  /** Up to how many guests simulated ones fill the room. */
+  companySeats: number;
+  /** Missing for a room that was opened from a file. */
+  room?: RoomDraft;
 }
 
 export interface Voucher {
@@ -269,6 +274,7 @@ export interface StaffAction {
     | "programme_removed"
     | "room_opened"
     | "room_changed"
+    | "room_company_changed"
     | "ticket_repaid"
     | "notice_switched"
     | "season_switched";
@@ -276,6 +282,7 @@ export interface StaffAction {
   details: {
     title?: string;
     songs?: number;
+    seats?: number;
     rightsNote?: string;
     points?: number;
     pricePoints?: number;
@@ -312,10 +319,11 @@ export const house = {
     call<Voucher>("POST", "/staff/vouchers", { points, maximumUses, expiresAtMilliseconds }),
   composeProgramme: (draft: ProgrammeDraft) => call<{ programmeKey: string }>("POST", "/staff/programmes", draft),
   removeProgramme: (programmeKey: string) => call<undefined>("DELETE", `/staff/programmes/${encode(programmeKey)}`),
-  listRooms: () => call<{ rooms: MusicRoom[] }>("GET", "/staff/rooms"),
+  listRooms: () => call<{ rooms: MusicRoom[]; offersCompany: boolean }>("GET", "/staff/rooms"),
   openRoom: (room: RoomDraft) => call<{ showId: string }>("POST", "/staff/rooms", room),
   changeRoom: ({ revision, showId }: Pick<MusicRoom, "showId" | "revision">, room: RoomDraft) =>
     call<undefined>("PUT", `/staff/rooms/${encode(showId)}`, { revision, room }),
+  inviteCompany: (showId: string, seats: number) => call<undefined>("PUT", `/staff/rooms/${encode(showId)}/company`, { seats }),
   listRecordings: () => call<RecordingArchive>("GET", "/staff/recordings"),
   beginRecording: (details: RecordingDetails) => call<Recording>("POST", "/staff/recordings", details),
   signUploadParts: (recordingId: string) =>

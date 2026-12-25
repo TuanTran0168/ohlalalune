@@ -139,8 +139,30 @@ func TestAMessageIsCountedWithoutReadingItOut(t *testing.T) {
 	}
 	message, err := decodeSentMessage(&kgo.Record{Value: body, Offset: 12})
 	expected := application.SentMessage{Offset: 12, ShowID: "0194a1f0-0000-7000-8000-000000000001", At: time.UnixMilli(1_800_106_220_000).UTC()}
-	if err != nil || message != expected {
+	if err != nil || message.SentMessage != expected || message.isCompanion {
 		t.Errorf("%+v, %v", message, err)
+	}
+}
+
+type countedMessages struct{ messages []application.SentMessage }
+
+func (counted *countedMessages) Count(_ context.Context, _ string, _ int32, messages []application.SentMessage) error {
+	counted.messages = append(counted.messages, messages...)
+	return nil
+}
+
+func TestWhatSimulatedGuestsSayIsNotCounted(t *testing.T) {
+	records := make([]*kgo.Record, 0, 2)
+	for offset, name := range []string{"chat-message", "chat-message-companion"} {
+		body, err := os.ReadFile("../../../../../contracts/fixtures/kafka/" + name + ".v1.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		records = append(records, &kgo.Record{Value: body, Offset: int64(offset)})
+	}
+	counted := &countedMessages{}
+	if err := (messageHandler{counted, slog.New(slog.DiscardHandler)}).Handle(t.Context(), records); err != nil || len(counted.messages) != 1 || counted.messages[0].Offset != 0 {
+		t.Errorf("%+v, %v", counted.messages, err)
 	}
 }
 

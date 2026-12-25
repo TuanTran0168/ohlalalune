@@ -95,6 +95,22 @@ impl Level {
     }
 }
 
+impl Tally {
+    pub fn with(self, other: Self) -> Self {
+        Self {
+            count: self.count.saturating_add(other.count),
+            active_guests: self.active_guests.saturating_add(other.active_guests),
+        }
+    }
+
+    pub fn without(self, part: Self) -> Self {
+        Self {
+            count: self.count.saturating_sub(part.count),
+            active_guests: self.active_guests.saturating_sub(part.active_guests),
+        }
+    }
+}
+
 /// One way to turn tallies from several instances into a number for the room.
 /// A new way is a new implementation; rooms and connections stay as they are.
 trait AggregationStrategy: Send {

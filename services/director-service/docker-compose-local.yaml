@@ -16,6 +16,7 @@ x-director: &director
     PUBLIC_ORIGIN: http://localhost:${LOUNGE_PORT}
     PUSH_PRIVATE_KEY: ${PUSH_PRIVATE_KEY}
     PUSH_EXTRA_SERVICES: http://pretend-push:8080
+    COMPANY_ROOM_URLS: ws://realtime-1:8081/live,ws://realtime-2:8081/live
     IS_SECURE: "false"
     TRUST_PROXY_HEADERS: "true"
     LIVEKIT_PUBLIC_URL: ws://localhost:${LIVEKIT_PORT}

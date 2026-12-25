@@ -2,11 +2,11 @@ package application
 
 import "context"
 
-// podium knows which shows are being conducted here. Only the round that asks
+// podium knows which shows are being attended here. Only the round that asks
 // for the leases uses it, so it needs no lock.
 type podium struct{ running map[string]performance }
 
-// performance is one show that is being conducted.
+// performance is one show that is being attended.
 type performance struct {
 	revision   int64
 	hasChanged chan struct{} // holds one, more news say nothing new

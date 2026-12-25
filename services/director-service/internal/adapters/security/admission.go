@@ -54,6 +54,7 @@ func (signer AdmissionSigner) Sign(admission application.Admission) (string, err
 		Audience: contracts.AdmissionAudience, GuestID: admission.GuestID,
 		IssuedAt: admission.IssuedAt.Unix(), ExpiresAt: admission.ExpiresAt.Unix(),
 		ShowID: admission.ShowID, DisplayName: admission.DisplayName, AreaID: admission.AreaID, CanChat: admission.CanChat,
+		IsCompanion: admission.IsCompanion,
 	}})
 	token.Header["kid"] = signer.keyID
 	return token.SignedString(signer.privateKey)

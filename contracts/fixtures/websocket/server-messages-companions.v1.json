@@ -1,0 +1,34 @@
+[
+  {
+    "type": "room_pulse",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "audienceCount": 54,
+      "gestures": {
+        "clap": {
+          "rate": 0.7
+        },
+        "phone_light": {
+          "share": 0.4
+        },
+        "toss_flower": {
+          "burst": 3
+        }
+      },
+      "companionCount": 20
+    }
+  },
+  {
+    "type": "chat_message",
+    "serverTimeMilliseconds": 1800106210000,
+    "data": {
+      "chatMessageId": "0194a1f0-0000-7000-8000-0000000000c1",
+      "scope": "area",
+      "guestId": "0194a1f0-0000-7000-8000-0000000000a1",
+      "displayName": "Trăng",
+      "text": "Bài này hay quá",
+      "sentAtMilliseconds": 1800106220000,
+      "isCompanion": true
+    }
+  }
+]

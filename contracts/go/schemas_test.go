@@ -122,6 +122,27 @@ func TestAQuietMomentMatchesSchemaAndType(t *testing.T) {
 	assertRoundTrip[Message[RoomMoment]](t, body)
 }
 
+// The mark of a simulated guest is optional everywhere, and always kept.
+func TestCompanionsAreMarkedInSchemasAndTypes(t *testing.T) {
+	schemas := compileSchemas(t)
+	for fixture, schema := range map[string]string{
+		"token/admission-claims-companion.v1":    "token/admission-claims.v1",
+		"kafka/chat-message-companion.v1":        "kafka/chat-message.v1",
+		"pulse/pulse-contribution-companions.v1": "pulse/pulse-contribution.v1",
+	} {
+		if err := schemas(schema).Validate(decodeAny(t, readFile(t, filepath.Join(fixtureRoot, fixture+".json")))); err != nil {
+			t.Errorf("%s: %v", fixture, err)
+		}
+	}
+	for _, message := range decodeAny(t, readFile(t, filepath.Join(fixtureRoot, "websocket/server-messages-companions.v1.json"))).([]any) {
+		if err := schemas("websocket/server-message.v1").Validate(message); err != nil {
+			t.Error(err)
+		}
+	}
+	assertRoundTrip[AdmissionClaims](t, readFile(t, filepath.Join(fixtureRoot, "token/admission-claims-companion.v1.json")))
+	assertRoundTrip[Message[ChatPosted]](t, readFile(t, filepath.Join(fixtureRoot, "kafka/chat-message-companion.v1.json")))
+}
+
 func TestWebSocketAndPulseFixturesMatchSchemas(t *testing.T) {
 	schemas := compileSchemas(t)
 	for fixture, schema := range map[string]string{

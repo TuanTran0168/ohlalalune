@@ -57,7 +57,7 @@ impl Encoder for DebugEncoder {
 #[derive(Default)]
 struct World {
     listeners: Mutex<Vec<(Identifier, mpsc::Sender<Arc<Contribution>>)>>,
-    online: Mutex<HashMap<Identifier, Milliseconds>>,
+    online: Mutex<HashMap<Identifier, (Milliseconds, bool)>>,
     chat: Mutex<Vec<(Identifier, ChatEntry)>>,
     attendance: Mutex<Vec<(Identifier, usize)>>,
     moments: Mutex<Vec<(Milliseconds, Option<Identifier>, Pulse)>>,
@@ -94,23 +94,22 @@ impl Presence for Instance {
     async fn refresh(
         &self,
         _: &Identifier,
-        guests: Vec<(Identifier, Identifier)>,
+        guests: Vec<Attendee>,
         expires_at: Milliseconds,
     ) -> Result<(), PresenceUnavailable> {
         let mut online = self.world.online.lock().unwrap();
-        online.extend(guests.into_iter().map(|(_, guest)| (guest, expires_at)));
+        let mark = |guest: Attendee| (guest.guest_id, (expires_at, guest.is_companion));
+        online.extend(guests.into_iter().map(mark));
         Ok(())
     }
 
-    async fn count(&self, _: &Identifier, now: Milliseconds) -> Result<u64, PresenceUnavailable> {
-        Ok(self
-            .world
-            .online
-            .lock()
-            .unwrap()
-            .values()
-            .filter(|expires| **expires > now)
-            .count() as u64)
+    async fn count(&self, _: &Identifier, now: Milliseconds) -> Result<Audience, PresenceUnavailable> {
+        let online = self.world.online.lock().unwrap();
+        let here = || online.values().filter(|(expires, _)| *expires > now);
+        Ok(Audience {
+            total: here().count() as u64,
+            companions: here().filter(|(_, is_companion)| *is_companion).count() as u64,
+        })
     }
 }
 
@@ -243,6 +242,14 @@ fn admission(guest: &str) -> Admission {
         display_name: guest.into(),
         area_id: "area-1".into(),
         can_chat: true,
+        is_companion: false,
+    }
+}
+
+fn companion(name: &str) -> Admission {
+    Admission {
+        is_companion: true,
+        ..admission(name)
     }
 }
 
@@ -389,6 +396,44 @@ async fn a_new_revision_reaches_everybody_and_an_old_one_nobody() {
         lounge.join(admission("guest")),
         Err(JoinError::ShowNotFound)
     ));
+}
+
+#[tokio::test(start_paused = true)]
+async fn simulated_guests_fill_the_room_and_leave_no_trace() {
+    let world = Arc::<World>::default();
+    let started = Instant::now();
+    let (one, two) = (instance("one", &world, started), instance("two", &world, started));
+    let mut simulated = one.join(companion("simulated")).unwrap().0;
+    expect(&mut simulated, "order: [1, 0, 0]").await;
+    simulated.handle(act("light", Some(true)));
+    tokio::time::sleep(Duration::from_secs(15)).await;
+    assert!(
+        world.moments.lock().unwrap().is_empty(),
+        "nobody was there who could feel anything"
+    );
+
+    let mut anna = join(&two, "anna");
+    expect(&mut anna, "audience_count: Some(2), companion_count: 1").await;
+    expect(&mut anna, "share: Some(0.5)").await;
+    simulated.handle(say(ChatScope::Area, "chào bạn"));
+    assert!(world.chat.lock().unwrap()[0].1.is_companion);
+
+    tokio::time::sleep(Duration::from_secs(20)).await;
+    let moments = world.moments.lock().unwrap().clone();
+    assert!(!moments.is_empty());
+    for (_, _, pulse) in moments {
+        assert_eq!(pulse.audience_count, Some(1));
+        assert!(pulse.levels.is_empty(), "{pulse:?}");
+    }
+    expect(&mut anna, "order: [1, 0, 1]").await;
+    let heard: usize = world
+        .attendance
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(_, count)| count)
+        .sum();
+    assert_eq!(heard, 1);
 }
 
 #[tokio::test(start_paused = true)]
