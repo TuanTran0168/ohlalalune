@@ -5,6 +5,8 @@ is drawn on a Canvas 2D and the house band is played with Web Audio.
 
 ![Six sceneries](../../docs/images/sceneries.jpg)
 
+![The front page looks into the room that plays now](../../docs/images/front-page.jpg)
+
 ## It only draws, plays and reports
 
 The backend says what is on stage, where in the song everybody is, and how loud the room
@@ -27,6 +29,8 @@ A cue also names the next segment, so the show goes on for a while without a con
 | `components`                          | Everything that is not the canvas                                                                                        |
 | `text`                                | All Vietnamese words on screen                                                                                           |
 
+A new style for the house band is one entry in `playback/styles.ts`, and a new tune one in
+`playback/arrangements.ts` and in the [contract](../../contracts/schemas/common/performance.schema.json).
 A new scenery is one file in `sceneries` and one entry in
 [`sceneries.json`](../../contracts/sceneries.json).
 
