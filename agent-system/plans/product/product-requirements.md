@@ -160,6 +160,19 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 
 Chat tự xóa sau 24 giờ; voice không ghi âm.
 
+### Thống kê và xem lại, cho chủ phòng trà
+
+[Thiết kế](../architecture/statistics-design.md). Đếm cả phòng, không theo dõi từng khách.
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| STA-1 | Thấy phòng trà dạo này ra sao: 7, 30 hoặc 90 ngày, so với kỳ trước đó | P2 | Giờ nghe, khách, khách quay lại, vé, tin nhắn, vỗ tay; hôm nay chỉ so với cùng giờ của kỳ trước |
+| STA-2 | Biết giờ nào trong tuần đông khách và bài nào được nghe lâu nhất | P2 | Ngày và giờ theo giờ Việt Nam |
+| STA-3 | Xem diễn biến một đêm, hoặc 24 giờ qua của một phòng nhạc | P2 | Đường khách, vỗ tay và chat đọc cùng một lúc; các lúc đáng nhớ; từng bài |
+| STA-4 | Nghe lại một đêm đã diễn mà không cần cuống vé | P2 | Chỉ tài khoản quản lý hoặc soát vé |
+| STA-5 | Không trang nào cho biết một khách đã làm gì | P2 | Nội dung chat không được lưu, chỉ đếm số tin |
+| STA-6 | Đọc được trên điện thoại và không cần nhìn biểu đồ | P2 | Chạm vào đâu cũng đọc được số; có bảng số và phím mũi tên |
+
 ### Ra về
 
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |
