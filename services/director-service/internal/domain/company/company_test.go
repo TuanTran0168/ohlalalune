@@ -1,6 +1,7 @@
 package company
 
 import (
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -10,12 +11,19 @@ var evening = time.Date(2026, 12, 25, 20, 0, 0, 0, time.UTC)
 
 const lineCount = 5
 
-func newParty(guests int) *Party {
-	counts := map[Topic]int{}
-	for _, topic := range Topics {
-		counts[topic] = lineCount
+func castOf(voices ...Voice) Cast {
+	cast := Cast{Voices: voices, Lines: map[Voice]map[Topic]int{}}
+	for _, voice := range voices {
+		cast.Lines[voice] = map[Topic]int{}
+		for _, topic := range Topics {
+			cast.Lines[voice][topic] = lineCount
+		}
 	}
-	party := NewParty(1, counts)
+	return cast
+}
+
+func newParty(guests int) *Party {
+	party := NewParty(1, castOf(Voices...))
 	for guest := range guests {
 		party.Enters(guest)
 	}
@@ -128,13 +136,17 @@ func TestPeopleWhoTalkWithEachOtherAreLeftAlone(t *testing.T) {
 }
 
 func TestASilenceIsBrokenWithoutRepeatingALine(t *testing.T) {
-	party := newParty(5)
+	party := NewParty(1, castOf(VoiceWarm))
+	party.Enters(0)
 	party.PeopleAre(1, evening)
 	var lines []int
 	var spokenAt []time.Time
 	for now := evening; len(lines) < lineCount; now = now.Add(time.Second) {
 		for _, act := range party.Idle(now) {
-			lines, spokenAt = append(lines, act.Line), append(spokenAt, now)
+			spokenAt = append(spokenAt, now)
+			if act.Topic == TopicSmallTalk {
+				lines = append(lines, act.Line)
+			}
 		}
 	}
 	for index := 1; index < len(spokenAt); index++ {
@@ -164,5 +176,95 @@ func TestOnlyThoseWhoAreThereDoSomething(t *testing.T) {
 	party.Leaves(2)
 	if acts := slices.Concat(party.SongStarts(evening), party.SongEnds(evening), party.PersonSays(MeaningGreeting, evening)); len(acts) > 0 {
 		t.Errorf("an empty room: %+v", acts)
+	}
+}
+
+func TestEveryVoiceHasACharacter(t *testing.T) {
+	for _, voice := range Voices {
+		character, isKnown := characters[voice]
+		if !isKnown || character.talkative <= 0 || character.flowers <= 0 || len(character.loves) == 0 {
+			t.Errorf("%s: %+v", voice, character)
+		}
+	}
+	if len(characters) != len(Voices) {
+		t.Errorf("%d characters for %d voices", len(characters), len(Voices))
+	}
+}
+
+func TestCharactersShowInWhatGuestsDo(t *testing.T) {
+	party := newParty(len(Voices))
+	party.PeopleAre(1, evening)
+	greeted, claps := map[Voice]int{}, map[Voice]int{}
+	now, last := evening, -1
+	for range 1000 {
+		now = now.Add(time.Minute)
+		for _, act := range party.PersonSays(MeaningGreeting, now) {
+			if act.Guest == last {
+				t.Fatal("the same guest twice in a row")
+			}
+			last = act.Guest
+			greeted[Voices[act.Guest]]++
+		}
+		for _, act := range party.SongEnds(now) {
+			if act.Gesture == Clap {
+				claps[Voices[act.Guest]]++
+			}
+		}
+	}
+	for _, voice := range Voices {
+		if greeted[voice] == 0 {
+			t.Errorf("the %s guest never greets", voice)
+		}
+		if voice != VoiceWarm && greeted[voice] >= greeted[VoiceWarm] {
+			t.Errorf("the %s guest greets %d times, the warm one %d", voice, greeted[voice], greeted[VoiceWarm])
+		}
+	}
+	if claps[VoiceLively] != 1000 || claps[VoiceQuiet] > 600 {
+		t.Errorf("claps: %v", claps)
+	}
+}
+
+func TestAQuietGuestTakesMoreTimeThanALivelyOne(t *testing.T) {
+	const earliest, latest = 2 * time.Second, 6 * time.Second
+	party := NewParty(1, castOf(VoiceLively, VoiceQuiet))
+	for range 100 {
+		lively, quiet := party.patiently(0, earliest, latest), party.patiently(1, earliest, latest)
+		if lively < earliest || lively >= quiet || quiet > latest {
+			t.Fatalf("%v and %v", lively, quiet)
+		}
+	}
+}
+
+func TestASignatureIsSaidOnceToTheSameListener(t *testing.T) {
+	party := newParty(4)
+	signatures := func(from time.Time) map[int]int {
+		said := map[int]int{}
+		for minute := range 100 {
+			for _, act := range party.Idle(from.Add(time.Duration(minute) * 3 * time.Minute)) {
+				if act.Topic == TopicSignature {
+					said[act.Guest]++
+				}
+			}
+		}
+		return said
+	}
+	for visit := range 2 {
+		arrival := evening.Add(time.Duration(visit) * 24 * time.Hour)
+		party.PeopleAre(1, arrival)
+		said := signatures(arrival)
+		if len(said) != 4 || slices.Max(slices.Collect(maps.Values(said))) != 1 {
+			t.Errorf("visit %d: %v", visit, said)
+		}
+		party.PeopleAre(0, arrival.Add(12*time.Hour))
+	}
+}
+
+func TestWhoAsksForAPersonAlwaysGetsAnAnswer(t *testing.T) {
+	party := newParty(5)
+	party.PeopleAre(3, evening)
+	now := evening.Add(time.Minute)
+	party.PersonSays(MeaningGreeting, now)
+	if topics := spoken(party.PersonSays(MeaningIdentity, now.Add(time.Second))); !slices.Equal(topics, []Topic{TopicIdentity}) {
+		t.Error(topics)
 	}
 }

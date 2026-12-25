@@ -57,9 +57,9 @@ type RoomDoor interface {
 // Script holds everything simulated guests say and understand.
 type Script interface {
 	Name(guest int) string
-	LineCounts() map[company.Topic]int
+	Cast() company.Cast
 	// Line is empty when it needs a title and there is none.
-	Line(topic company.Topic, line int, songTitle string) string
+	Line(guest int, topic company.Topic, line int, songTitle string) string
 	Understand(text string) company.Meaning
 }
 
@@ -92,7 +92,7 @@ func (host Host) Run(ctx context.Context) error {
 func (host Host) entertain(ctx context.Context, showID string, hasChanged <-chan struct{}) {
 	ctx, sendHome := context.WithCancel(ctx)
 	room := &hostedRoom{
-		host: host, showID: showID, party: company.NewParty(uint64(host.Clock.Now().UnixNano()), host.Script.LineCounts()),
+		host: host, showID: showID, party: company.NewParty(uint64(host.Clock.Now().UnixNano()), host.Script.Cast()),
 		news: make(chan companionNews, roomNewsQueue), inside: map[int]RoomVisit{},
 	}
 	defer room.everybody.Wait()
@@ -258,7 +258,7 @@ func (room *hostedRoom) perform(ctx context.Context, acts []company.Act) {
 		}
 		if act.Topic == "" {
 			room.everybody.Go(func() { gesture(ctx, visit, act) })
-		} else if text := room.host.Script.Line(act.Topic, act.Line, room.songTitle); text != "" {
+		} else if text := room.host.Script.Line(act.Guest, act.Topic, act.Line, room.songTitle); text != "" {
 			room.everybody.Go(func() { say(ctx, visit, act.After, text) })
 		}
 	}

@@ -80,7 +80,8 @@ A manager can fill a music room up with simulated guests. They come in through t
 same door as browsers, with an admission that says what they are, so every message
 carries a mark and every count keeps them apart. They leave as people come. What they
 do is decided in `internal/domain/company` without a clock or a network, and what they
-say is in `internal/adapters/words`. Without `COMPANY_ROOM_URLS` there are none.
+say is in `internal/adapters/words`. Each has one of eight characters (who speaks, how
+soon, who claps) and a line of its own; asked for a person, they say what they are. Without `COMPANY_ROOM_URLS` there are none.
 Reasons: [design](../../agent-system/plans/architecture/company-design.md).
 
 ## Telling guests something

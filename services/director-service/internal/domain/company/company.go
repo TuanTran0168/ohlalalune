@@ -66,11 +66,19 @@ const (
 	TopicGoodbye   Topic = "goodbye"
 	TopicLaughter  Topic = "laughter"
 	TopicNodding   Topic = "nodding"
+	TopicPraise    Topic = "praise"
+	TopicComfort   Topic = "comfort"
+	TopicIdentity  Topic = "identity"
+
+	// TopicSignature is the one line that only this guest says.
+	TopicSignature Topic = "signature"
 )
 
+// Topics are those that every voice has lines about.
 var Topics = []Topic{
 	TopicWelcome, TopicSongStart, TopicSongEnd, TopicSmallTalk,
 	TopicGreeting, TopicSongName, TopicThanks, TopicGoodbye, TopicLaughter, TopicNodding,
+	TopicPraise, TopicComfort, TopicIdentity,
 }
 
 // Act is one thing one guest does after a short while. It is either a gesture or
@@ -81,7 +89,7 @@ type Act struct {
 	Gesture Gesture
 	Times   int // how often a gesture is repeated
 	Topic   Topic
-	Line    int // which of the lines about the topic
+	Line    int // which of the lines that the voice of the guest has about the topic
 }
 
 const (
@@ -93,13 +101,12 @@ const (
 	shortestSilence = 45 * time.Second
 	longestSilence  = 100 * time.Second
 
-	clapping    = 0.7
-	swaying     = 0.4
 	lightSongs  = 0.35
-	lighting    = 0.5
 	talkAtStart = 0.5
 	talkAtEnd   = 0.6
-	noddingAlso = 0.25 // somebody nods along although people talk with each other
+	noddingAlso = 0.25 // somebody agrees although people talk with each other
+
+	signing = 0.5 // a long silence is broken with a signature
 
 	fewestClaps       = 8
 	mostClaps         = 18
@@ -113,7 +120,9 @@ const (
 // what the simulated guests do. It is used by one goroutine.
 type Party struct {
 	random  *rand.Rand
-	lines   map[Topic]*deck
+	voices  []Voice
+	lines   map[Voice]map[Topic]*deck
+	signed  map[int]bool // who has said the signature to those who listen now
 	guests  []int
 	people  int
 	isSong  bool
@@ -124,13 +133,18 @@ type Party struct {
 	smallTalkAt time.Time
 }
 
-// NewParty needs to know how many lines there are about each topic.
-func NewParty(seed uint64, lineCounts map[Topic]int) *Party {
-	lines := map[Topic]*deck{}
-	for topic, count := range lineCounts {
-		lines[topic] = &deck{size: count}
+func NewParty(seed uint64, cast Cast) *Party {
+	lines := map[Voice]map[Topic]*deck{}
+	for voice, counts := range cast.Lines {
+		lines[voice] = map[Topic]*deck{}
+		for topic, count := range counts {
+			lines[voice][topic] = &deck{size: count}
+		}
 	}
-	return &Party{random: rand.New(rand.NewPCG(seed, partyStream)), lines: lines, lastSay: -1}
+	return &Party{
+		random: rand.New(rand.NewPCG(seed, partyStream)),
+		voices: cast.Voices, lines: lines, signed: map[int]bool{}, lastSay: -1,
+	}
 }
 
 func (party *Party) People() int { return party.people }
@@ -138,7 +152,7 @@ func (party *Party) People() int { return party.people }
 // Enters lets a guest join in with the song that is playing.
 func (party *Party) Enters(guest int) []Act {
 	party.guests = append(party.guests, guest)
-	if party.isSong && party.happens(swaying) {
+	if party.isSong && party.happens(party.characterOf(guest).sways) {
 		return []Act{{Guest: guest, After: party.between(2*time.Second, 10*time.Second), Gesture: Sway, Times: 1}}
 	}
 	return nil
@@ -163,6 +177,7 @@ func (party *Party) PeopleAre(people int, now time.Time) []Act {
 		return nil
 	}
 	if wasAlone {
+		clear(party.signed)
 		party.smallTalkAt = now.Add(party.between(shortestSilence, longestSilence))
 	}
 	return party.remark(TopicWelcome, now, 3*time.Second, 6*time.Second)
@@ -172,10 +187,11 @@ func (party *Party) SongStarts(now time.Time) (acts []Act) {
 	party.isSong = true
 	hasLights := party.happens(lightSongs)
 	for _, guest := range party.guests {
-		if party.happens(swaying) {
+		character := party.characterOf(guest)
+		if party.happens(character.sways) {
 			acts = append(acts, Act{Guest: guest, After: party.between(4*time.Second, 20*time.Second), Gesture: Sway, Times: 1})
 		}
-		if hasLights && party.happens(lighting) {
+		if hasLights && party.happens(character.lights) {
 			acts = append(acts, Act{Guest: guest, After: party.between(15*time.Second, 40*time.Second), Gesture: PhoneLight, Times: 1})
 		}
 	}
@@ -188,14 +204,15 @@ func (party *Party) SongStarts(now time.Time) (acts []Act) {
 func (party *Party) SongEnds(now time.Time) (acts []Act) {
 	party.isSong = false
 	for _, guest := range party.guests {
-		if party.happens(clapping) {
+		if party.happens(party.characterOf(guest).claps) {
 			claps := fewestClaps + party.random.IntN(mostClaps-fewestClaps)
 			acts = append(acts, Act{Guest: guest, After: party.between(0, 1200*time.Millisecond), Gesture: Clap, Times: claps})
 		}
 	}
 	flowers := min(mostFlowers, (len(party.guests)+oneInFlowerGuests-1)/oneInFlowerGuests)
 	for range flowers {
-		acts = append(acts, Act{Guest: party.anybody(), After: party.between(time.Second, 4*time.Second), Gesture: TossFlower, Times: 1})
+		giver := party.pick(func(guest int) float64 { return party.characterOf(guest).flowers })
+		acts = append(acts, Act{Guest: giver, After: party.between(time.Second, 4*time.Second), Gesture: TossFlower, Times: 1})
 	}
 	if party.happens(talkAtEnd) {
 		acts = append(acts, party.remark(TopicSongEnd, now, 2*time.Second, 5*time.Second)...)
@@ -213,22 +230,31 @@ const (
 	MeaningThanks   Meaning = "thanks"
 	MeaningGoodbye  Meaning = "goodbye"
 	MeaningLaughter Meaning = "laughter"
+	MeaningPraise   Meaning = "praise"
+	MeaningSadness  Meaning = "sadness"
+	// MeaningIdentity asks whether somebody is a person.
+	MeaningIdentity Meaning = "identity"
 )
 
 var answers = map[Meaning]Topic{
 	MeaningGreeting: TopicGreeting, MeaningSongName: TopicSongName, MeaningThanks: TopicThanks,
 	MeaningGoodbye: TopicGoodbye, MeaningLaughter: TopicLaughter, MeaningUnclear: TopicNodding,
+	MeaningPraise: TopicPraise, MeaningSadness: TopicComfort, MeaningIdentity: TopicIdentity,
 }
 
-// PersonSays lets one guest answer. What nobody understands is answered to
-// somebody who is alone; several people talk with each other.
+// PersonSays lets one guest answer. What needs no answer gets one when somebody
+// is alone; several people talk with each other.
 func (party *Party) PersonSays(meaning Meaning, now time.Time) []Act {
 	party.beQuiet(now)
 	topic := answers[meaning]
 	if topic == TopicSongName && !party.isSong {
 		topic = TopicNodding
 	}
-	if now.Before(party.answerAfter) || (topic == TopicNodding && party.people > 1 && !party.happens(noddingAlso)) {
+	needsNoAnswer := topic == TopicNodding || topic == TopicPraise
+	if now.Before(party.answerAfter) && topic != TopicIdentity {
+		return nil
+	}
+	if needsNoAnswer && party.people > 1 && !party.happens(noddingAlso) {
 		return nil
 	}
 	party.answerAfter = now.Add(answersApart)
@@ -252,18 +278,35 @@ func (party *Party) remark(topic Topic, now time.Time, earliest, latest time.Dur
 }
 
 func (party *Party) say(topic Topic, now time.Time, earliest, latest time.Duration) []Act {
-	lines := party.lines[topic]
-	if party.people == 0 || len(party.guests) == 0 || lines == nil || lines.size == 0 {
+	if party.people == 0 || len(party.guests) == 0 {
 		return nil // nobody would read it
 	}
-	speaker := party.anybody()
-	if speaker == party.lastSay {
-		speaker = party.anybody() // rarely the same guest twice
-	}
+	speaker := party.pick(func(guest int) float64 {
+		if guest == party.lastSay && len(party.guests) > 1 {
+			return 0
+		}
+		return party.characterOf(guest).eagerness(topic)
+	})
 	party.lastSay = speaker
-	after := party.between(earliest, latest)
+	after := party.patiently(speaker, earliest, latest)
 	party.beQuiet(now.Add(after))
-	return []Act{{Guest: speaker, After: after, Topic: topic, Line: lines.draw(party.random)}}
+	topic, line := party.choose(speaker, topic)
+	return []Act{{Guest: speaker, After: after, Topic: topic, Line: line}}
+}
+
+func (party *Party) choose(speaker int, topic Topic) (Topic, int) {
+	if topic == TopicSmallTalk && !party.signed[speaker] && party.happens(signing) {
+		party.signed[speaker] = true
+		return TopicSignature, 0
+	}
+	return topic, party.lines[party.voiceOf(speaker)][topic].draw(party.random)
+}
+
+// patiently leaves half of the delay to chance and half to the character.
+func (party *Party) patiently(speaker int, earliest, latest time.Duration) time.Duration {
+	half := (latest - earliest) / 2
+	patience := time.Duration(float64(half) * party.characterOf(speaker).patience)
+	return earliest + patience + party.between(0, half)
 }
 
 func (party *Party) beQuiet(from time.Time) {
@@ -271,7 +314,29 @@ func (party *Party) beQuiet(from time.Time) {
 	party.smallTalkAt = from.Add(party.between(shortestSilence, longestSilence))
 }
 
-func (party *Party) anybody() int { return party.guests[party.random.IntN(len(party.guests))] }
+func (party *Party) voiceOf(guest int) Voice { return party.voices[guest%len(party.voices)] }
+
+func (party *Party) characterOf(guest int) character { return characters[party.voiceOf(guest)] }
+
+// pick prefers guests with a high weight. At least one weight must be above 0.
+func (party *Party) pick(weightOf func(guest int) float64) int {
+	total := 0.0
+	for _, guest := range party.guests {
+		total += weightOf(guest)
+	}
+	left, picked := party.random.Float64()*total, party.guests[0]
+	for _, guest := range party.guests {
+		weight := weightOf(guest)
+		if weight == 0 {
+			continue
+		}
+		picked = guest
+		if left -= weight; left < 0 {
+			break
+		}
+	}
+	return picked
+}
 
 func (party *Party) happens(chance float64) bool { return party.random.Float64() < chance }
 
