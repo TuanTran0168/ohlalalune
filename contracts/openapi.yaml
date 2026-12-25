@@ -389,6 +389,99 @@ paths:
       responses:
         "200": { description: The recording, content: { application/json: { schema: { $ref: "#/components/schemas/Recording" } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/notices:
+    get:
+      operationId: listNotices
+      summary: What this guest was told, newest first
+      responses:
+        "200": { description: Notices, content: { application/json: { schema: { type: object, required: [notices], properties: { notices: { type: array, items: { $ref: "#/components/schemas/Notice" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/notices/seen:
+    post:
+      operationId: markNoticesSeen
+      summary: The guest has looked at all of them
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/show-wishes:
+    get:
+      operationId: listShowWishes
+      summary: The shows this guest still waits to hear about
+      responses:
+        "200": { description: Wishes, content: { application/json: { schema: { type: object, required: [wishes], properties: { wishes: { type: array, items: { type: object, required: [showId, wish], properties: { showId: { type: string }, wish: { $ref: "#/components/schemas/ShowWish" } } } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/wish:
+    put:
+      operationId: wishForShow
+      summary: Ask to be told about a show
+      description: A reminder is for shows without tickets and a place for shows that sell them. A show that has begun answers 404.
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [wish], properties: { wish: { $ref: "#/components/schemas/ShowWish" } } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: dropShowWish
+      summary: Do not tell me after all
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/mailbox:
+    get:
+      operationId: readMailbox
+      summary: Where letters go, if anywhere
+      responses:
+        "200": { description: The mailbox of this guest, content: { application/json: { schema: { $ref: "#/components/schemas/Mailbox" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: putMailbox
+      summary: Send a code to an address
+      description: No other letter goes there before the code came back.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [address, timeZone], properties: { address: { type: string, format: email }, timeZone: { type: string, description: Like Europe/Paris. Letters name the hour there } } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: removeMailbox
+      summary: Forget the address
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/mailbox/confirmation:
+    post:
+      operationId: confirmMailbox
+      summary: Give back the code
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MailCode" } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/mailbox/cancellation:
+    post:
+      operationId: cancelMail
+      summary: End the letters with the code at the end of one of them
+      description: Needs no session. The answer does not say whether the code was right.
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MailCode" } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/notice-switches:
+    get:
+      operationId: listNoticeSwitches
+      summary: Which notices are on
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Every switch, content: { application/json: { schema: { type: object, required: [hasMailServer, switches], properties: { hasMailServer: { type: boolean }, switches: { type: array, items: { $ref: "#/components/schemas/NoticeSwitch" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: putNoticeSwitch
+      summary: Turn one kind of notice on or off
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NoticeSwitch" } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/vouchers:
     get:
       operationId: listVouchers
@@ -478,6 +571,21 @@ components:
       type: object
       required: [songs]
       properties: { closesAtMilliseconds: { type: integer }, ownPerformanceId: { type: string }, ownDedicationKey: { type: string }, songs: { type: array, items: { type: object, required: [performanceId, title, artist, requestCount], properties: { performanceId: { type: string }, title: { type: string }, artist: { type: string }, requestCount: { type: integer } } } } }
+    NoticeKind: { type: string, enum: [ticket_issued, evening_reminder, evening_cancelled, place_free] }
+    ShowWish: { type: string, enum: [reminder, place] }
+    Notice:
+      type: object
+      required: [noticeId, kind, showId, showTitle, startsAtMilliseconds, createdAtMilliseconds, isSeen]
+      properties: { noticeId: { type: string }, kind: { $ref: "#/components/schemas/NoticeKind" }, showId: { type: string }, showTitle: { type: string }, startsAtMilliseconds: { type: integer }, createdAtMilliseconds: { type: integer }, isSeen: { type: boolean } }
+    Mailbox:
+      type: object
+      required: [isOffered, isConfirmed]
+      properties: { isOffered: { type: boolean, description: False where no mail server is connected }, address: { type: string }, isConfirmed: { type: boolean } }
+    MailCode: { type: object, required: [code], properties: { code: { type: string } } }
+    NoticeSwitch:
+      type: object
+      required: [kind, channel, isOn]
+      properties: { kind: { $ref: "#/components/schemas/NoticeKind" }, channel: { type: string, enum: [site, mail] }, isOn: { type: boolean } }
     TicketStub:
       type: object
       required: [showId, showTitle, startsAtMilliseconds, sceneryKey, accentColor, isRemembered, songs]
