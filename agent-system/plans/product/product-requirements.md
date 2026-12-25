@@ -236,6 +236,16 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | NOT-9 | Thêm được trang lên màn hình chính | P1 | Có biểu tượng và mở như một ứng dụng; iPhone chưa thêm thì trang chỉ cách làm |
 | NOT-10 | Không ai ngoài khách đọc được tin đẩy | P1 | Nội dung mã hóa cho đúng máy; địa chỉ đẩy không vào log hay URL |
 
+### Bài yêu thích
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| FAV-1 | Thả tim bài đang hát, bấm lần nữa để bỏ | P1 | Cùng bài đó ở phòng khác cũng hiện là đã thích |
+| FAV-2 | Xem lại các bài đã thích và nơi nghe được sớm nhất | P1 | Phòng nhạc thì cho biết lúc bài tới lượt, đêm diễn thì cho biết giờ mở màn |
+| FAV-3 | Báo khi đêm diễn trong 7 ngày tới có bài khách thích | P1 | Mỗi khách nhiều nhất một tin trong 24 giờ; có vé rồi thì không báo |
+| FAV-4 | Bài hát thêm không bị lộ | P1 | Trước khi cả phòng xin được, không tin nào và không trang nào nhắc tới bài đó |
+| FAV-5 | Tim là chuyện riêng | P1 | Không ai khác thấy; khách bị quên thì tim bị xóa theo |
+
 ### Quầy vé
 
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |

@@ -433,6 +433,42 @@ paths:
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/favourite-songs:
+    get:
+      operationId: listFavouriteSongs
+      summary: The songs this guest likes, newest first
+      description: Somebody without a session gets an empty answer.
+      security: [{ guestSession: [] }, {}]
+      responses:
+        "200": { description: Songs, content: { application/json: { schema: { type: object, required: [songs], properties: { songs: { type: array, items: { $ref: "#/components/schemas/FavouriteSong" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/favourite-songs/{favouriteSongId}:
+    delete:
+      operationId: dropFavouriteSong
+      summary: I do not like it that much after all
+      parameters: [{ name: favouriteSongId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/favourite-songs:
+    get:
+      operationId: listFavouriteSongsOfShow
+      summary: Which songs of this show the guest likes, wherever they heard them
+      description: Somebody without a session gets an empty answer.
+      security: [{ guestSession: [] }, {}]
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200": { description: Songs, content: { application/json: { schema: { type: object, required: [songs], properties: { songs: { type: array, items: { type: object, required: [performanceId, favouriteSongId], properties: { performanceId: { type: string }, favouriteSongId: { type: string } } } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/favourite-songs/{performanceId}:
+    put:
+      operationId: likeSong
+      summary: Like a song of this show
+      description: Liking it twice changes nothing. A guest keeps 100 songs.
+      parameters: [{ $ref: "#/components/parameters/showId" }, { name: performanceId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: The song is kept, content: { application/json: { schema: { type: object, required: [favouriteSongId], properties: { favouriteSongId: { type: string } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/mailbox:
     get:
       operationId: readMailbox
@@ -605,12 +641,21 @@ components:
       type: object
       required: [songs]
       properties: { closesAtMilliseconds: { type: integer }, ownPerformanceId: { type: string }, ownDedicationKey: { type: string }, songs: { type: array, items: { type: object, required: [performanceId, title, artist, requestCount], properties: { performanceId: { type: string }, title: { type: string }, artist: { type: string }, requestCount: { type: integer } } } } }
-    NoticeKind: { type: string, enum: [ticket_issued, evening_reminder, evening_cancelled, place_free] }
+    NoticeKind: { type: string, enum: [ticket_issued, evening_reminder, evening_cancelled, place_free, favourite_song] }
     ShowWish: { type: string, enum: [reminder, place] }
     Notice:
       type: object
       required: [noticeId, kind, showId, showTitle, startsAtMilliseconds, createdAtMilliseconds, isSeen]
-      properties: { noticeId: { type: string }, kind: { $ref: "#/components/schemas/NoticeKind" }, showId: { type: string }, showTitle: { type: string }, startsAtMilliseconds: { type: integer }, createdAtMilliseconds: { type: integer }, isSeen: { type: boolean } }
+      properties: { noticeId: { type: string }, kind: { $ref: "#/components/schemas/NoticeKind" }, showId: { type: string }, showTitle: { type: string }, songTitle: { type: string, description: Only when the notice is about a song }, startsAtMilliseconds: { type: integer }, createdAtMilliseconds: { type: integer }, isSeen: { type: boolean } }
+    FavouriteSong:
+      type: object
+      required: [favouriteSongId, title, artist]
+      properties: { favouriteSongId: { type: string }, title: { type: string }, artist: { type: string }, hearing: { $ref: "#/components/schemas/SongHearing" } }
+    SongHearing:
+      type: object
+      description: Where the song can be heard first. Missing when no open show has it
+      required: [showId, showTitle, mode, atMilliseconds]
+      properties: { showId: { type: string }, showTitle: { type: string }, mode: { type: string, enum: [once, loop] }, atMilliseconds: { type: integer, description: Is over when the song is sung right now. For an evening that has not begun it is the hour the evening begins } }
     Mailbox:
       type: object
       required: [isOffered, isConfirmed]

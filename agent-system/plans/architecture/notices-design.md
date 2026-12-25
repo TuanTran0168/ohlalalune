@@ -11,6 +11,7 @@
 | `evening_reminder` | 2 giờ trước giờ mở màn | Người có vé, và người đã bấm "Nhắc tôi" ở đêm miễn phí | Bật | Bật | Bật |
 | `evening_cancelled` | Đêm diễn bị hủy | Người có vé và người đã xin nhắc | Bật | Bật | Bật |
 | `place_free` | Đêm hết vé có chỗ trống lại | Người đã bấm "Báo khi có chỗ", ai xin trước báo trước | Bật | Bật | Bật |
+| `favourite_song` | Đêm diễn trong 7 ngày tới có bài khách thích, nhiều nhất một tin mỗi ngày ([thiết kế](favourite-songs-design.md)) | Người đã thả tim bài đó | Bật | **Tắt** | Bật |
 
 Mỗi ô "Bật/Tắt" là một **công tắc**, chủ phòng trà đổi trong `/admin` mà không phải khởi động lại. Bảng trên là giá trị ban đầu. Không nối hộp thư nào thì cả cột "Qua thư" nghỉ, không có khóa đẩy thì cột "Trên máy" nghỉ, phần còn lại vẫn chạy.
 
