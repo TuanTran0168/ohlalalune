@@ -135,6 +135,28 @@ export interface VoiceAccess {
   expiresAtMilliseconds: number;
 }
 
+export type NoticeKind = "ticket_issued" | "evening_reminder" | "evening_cancelled" | "place_free";
+
+export interface Notice {
+  noticeId: string;
+  kind: NoticeKind;
+  showId: string;
+  showTitle: string;
+  startsAtMilliseconds: number;
+  createdAtMilliseconds: number;
+  isSeen: boolean;
+}
+
+/** What a guest asked to be told about: the hour of a free show, or a place in one that is sold out. */
+export type ShowWish = "reminder" | "place";
+
+export interface Mailbox {
+  /** False where no mail server is connected. */
+  isOffered: boolean;
+  address?: string;
+  isConfirmed: boolean;
+}
+
 export type ReportReason = "insult" | "harassment" | "spam" | "sexual" | "other";
 
 export interface RealtimeServer {
@@ -192,6 +214,16 @@ export const director = {
     call<TicketOrder>("PUT", `/ticket-orders/${encode(orderId)}`, { showId, ...price }),
   readTicketOrder: (orderId: string) => call<TicketOrder>("GET", `/ticket-orders/${encode(orderId)}`),
   returnTicket: (orderId: string) => call<TicketOrder>("DELETE", `/ticket-orders/${encode(orderId)}`),
+  listNotices: () => call<{ notices: Notice[] }>("GET", "/notices"),
+  markNoticesSeen: () => call<undefined>("POST", "/notices/seen"),
+  listShowWishes: () => call<{ wishes: { showId: string; wish: ShowWish }[] }>("GET", "/show-wishes"),
+  wishForShow: (showId: string, wish: ShowWish) => call<undefined>("PUT", `/shows/${encode(showId)}/wish`, { wish }),
+  dropShowWish: (showId: string) => call<undefined>("DELETE", `/shows/${encode(showId)}/wish`),
+  readMailbox: () => call<Mailbox>("GET", "/mailbox"),
+  putMailbox: (address: string, timeZone: string) => call<undefined>("PUT", "/mailbox", { address, timeZone }),
+  confirmMailbox: (code: string) => call<undefined>("POST", "/mailbox/confirmation", { code }),
+  removeMailbox: () => call<undefined>("DELETE", "/mailbox"),
+  cancelMail: (code: string) => call<undefined>("POST", "/mailbox/cancellation", { code }),
   readBackstage: () => call<Backstage>("GET", "/backstage"),
 };
 

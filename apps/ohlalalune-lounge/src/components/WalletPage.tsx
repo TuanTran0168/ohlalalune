@@ -35,7 +35,9 @@ export function WalletPage() {
         <h1>{words.title}</h1>
         <p>{words.intro}</p>
         <p>
-          <Link href="/">{text.siteName}</Link>
+          <Link className="wayBack" href="/">
+            {text.siteName}
+          </Link>
         </p>
       </header>
       {problem && <p role="alert">{problem}</p>}

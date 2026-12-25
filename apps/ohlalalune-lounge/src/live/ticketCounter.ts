@@ -40,7 +40,7 @@ export class TicketCounter {
   private step = 0;
 
   constructor(
-    private readonly showId: string,
+    readonly showId: string,
     private readonly director: Director,
     private readonly wallet: Wallet,
   ) {}

@@ -13,6 +13,7 @@ import { ActionLog } from "./ActionLog";
 import { Composer, EMPTY_EVENING } from "./Composer";
 import { FailedRefunds } from "./FailedRefunds";
 import { HouseShows } from "./HouseShows";
+import { NoticeSwitches } from "./NoticeSwitches";
 import { Recordings } from "./Recordings";
 import { NEW_ROOM, Rooms } from "./Rooms";
 import { ScheduleForm } from "./ScheduleForm";
@@ -27,6 +28,7 @@ const NEEDED_PERMISSIONS: Partial<Record<TabKey, Permission>> = {
   rooms: "schedule_shows",
   composer: "schedule_shows",
   recordings: "manage_recordings",
+  notices: "switch_notices",
 };
 /** Often enough to watch tickets being sold. */
 const SHOWS_EVERY = 2_000;
@@ -165,6 +167,7 @@ function OpenTab({
   const may = (permission: Permission) => member.permissions.includes(permission);
   if (tab === "recordings") return <Recordings desk={desk} onSignedOut={onSignedOut} />;
   if (tab === "vouchers") return <Vouchers may={may} onSignedOut={onSignedOut} />;
+  if (tab === "notices") return <NoticeSwitches onSignedOut={onSignedOut} />;
   if (tab === "actions") return <ActionLog onSignedOut={onSignedOut} />;
   return <Calendar may={may} onSignedOut={onSignedOut} />;
 }

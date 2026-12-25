@@ -34,7 +34,9 @@ export function BackstageBoard() {
         <h1>{text.home.backstage}</h1>
         <p>{words.intro}</p>
         <p>
-          <Link href="/">{text.siteName}</Link>
+          <Link className="wayBack" href="/">
+            {text.siteName}
+          </Link>
         </p>
       </header>
       {isUnavailable && <p role="alert">{words.unavailable}</p>}
