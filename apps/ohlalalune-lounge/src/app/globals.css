@@ -535,7 +535,16 @@ p {
   grid-area: stage;
   position: absolute;
   text-align: center;
-  text-shadow: 0 1px 6px #000;
+}
+
+/* Names of guests are drawn right behind it. */
+.underScreen p {
+  display: inline-block;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: #1b0a10e6;
 }
 
 .underScreen button,

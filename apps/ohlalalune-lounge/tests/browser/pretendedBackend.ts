@@ -40,6 +40,8 @@ export interface Evening {
   seasons?: Season[];
   /** Makes the pretended browser refuse to play by itself. */
   isAutoplayBlocked?: boolean;
+  /** The video loads and does not get to playing. */
+  isVideoSlow?: boolean;
 }
 
 const SCENES: Record<SceneryKey, Partial<Scene>> = {
@@ -258,7 +260,7 @@ export const listed = (showId: string, title: string, details: Partial<ShowSumma
 });
 
 /** Runs inside the page instead of YouTube's own script. */
-export function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlocked?: boolean }): void {
+export function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlocked?: boolean; isVideoSlow?: boolean }): void {
   interface Events {
     onReady(): void;
     onStateChange(event: { data: number }): void;
@@ -287,6 +289,7 @@ export function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlock
     }
     playVideo(): void {
       if (evening.isAutoplayBlocked && !this.isPlaying) this.options.events.onAutoplayBlocked();
+      else if (evening.isVideoSlow) this.options.events.onStateChange({ data: 3 });
       else this.press(true);
     }
     /** What the guest does with the buttons of the player. */

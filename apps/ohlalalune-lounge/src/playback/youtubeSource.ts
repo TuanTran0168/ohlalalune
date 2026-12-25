@@ -26,7 +26,8 @@ const WATCH_MILLISECONDS = 500;
 const SETTLE_MILLISECONDS = 3_000;
 /** A position that moves this much more than time itself was moved by the guest. */
 const GUEST_JUMP_MILLISECONDS = 3_000;
-const START_WITHIN_MILLISECONDS = 6_000;
+/** How often to ask whether a video that does not play yet is loading or waits for the guest. */
+const CHECK_START_MILLISECONDS = 6_000;
 
 /** Whether the guest used the player's own bar to go somewhere else. */
 export const isGuestJump = (moved: number, elapsed: number) =>
@@ -50,7 +51,8 @@ export class YouTubeSource implements PlaybackSource {
   private seekedAt = Number.NEGATIVE_INFINITY;
   private volume = 1;
   private readonly watch = setInterval(() => this.look(), WATCH_MILLISECONDS);
-  private readonly blockedTimer = setTimeout(() => this.waitForGuest(), START_WITHIN_MILLISECONDS);
+  private isLoading = false;
+  private readonly startCheck = setInterval(() => this.checkStart(), CHECK_START_MILLISECONDS);
 
   constructor(
     private readonly holder: HTMLElement,
@@ -90,7 +92,7 @@ export class YouTubeSource implements PlaybackSource {
   dispose(): void {
     this.isDisposed = true;
     clearInterval(this.watch);
-    clearTimeout(this.blockedTimer);
+    clearInterval(this.startCheck);
     this.player?.destroy();
     this.player = null;
     this.holder.replaceChildren();
@@ -147,8 +149,9 @@ export class YouTubeSource implements PlaybackSource {
   private handleState(data: number): void {
     if (this.isDisposed) return;
     const state = STATES[data] ?? "buffering";
+    this.isLoading = data === YouTubeState.buffering;
     if (data === YouTubeState.playing) {
-      clearTimeout(this.blockedTimer);
+      clearInterval(this.startCheck);
       if (this.isWaitingForGuest) {
         // The song went on while the guest was looking for the play button.
         this.isWaitingForGuest = false;
@@ -171,6 +174,13 @@ export class YouTubeSource implements PlaybackSource {
       this.listener.onStateChange();
     }
     this.seen = { position, at: now };
+  }
+
+  /** Some browsers block a video without saying so. One that is loading was let through. */
+  private checkStart(): void {
+    if (this.isLoading) return;
+    clearInterval(this.startCheck);
+    this.waitForGuest();
   }
 
   private waitForGuest(): void {
