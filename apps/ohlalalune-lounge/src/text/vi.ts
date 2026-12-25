@@ -3,11 +3,12 @@ import type { GestureKey } from "@/live/evening";
 
 const formatPoints = (points: number) => `${points.toLocaleString("vi-VN")} điểm`;
 
-const NOTICE_SENTENCES: Record<NoticeKind, (title: string, startsAt: string) => string> = {
+const NOTICE_SENTENCES: Record<NoticeKind, (title: string, startsAt: string, song?: string) => string> = {
   ticket_issued: (title, startsAt) => `Bạn đã có vé “${title}”, mở màn ${startsAt}.`,
   evening_reminder: (title, startsAt) => `“${title}” sắp mở màn: ${startsAt}. Tìm sẵn tai nghe nhé.`,
   evening_cancelled: (title) => `“${title}” đã bị hủy. Nếu bạn mua vé thì điểm hoặc tiền đang được trả lại.`,
   place_free: (title) => `“${title}” vừa có chỗ trống. Ai mua trước thì được nhé.`,
+  favourite_song: (title, startsAt, song = "") => `“${title}” mở màn ${startsAt}, có bài “${song}” mà bạn thích.`,
 };
 
 /** Every word on screen, apart from what the show itself brings. */
@@ -22,6 +23,7 @@ export const text = {
         title: "Chúng tôi giữ gì",
         paragraphs: [
           "Bạn không cần tài khoản. Trình duyệt giữ một cookie ngẫu nhiên để nhận ra bạn khi quay lại. Chúng tôi không hỏi số điện thoại hay vị trí.",
+          "Bài bạn thả tim chỉ mình bạn thấy. Chúng tôi dùng nó để báo khi có đêm diễn hát bài đó. Bỏ tim là xóa.",
           "Muốn được nhắc lịch qua thư thì bạn tự nhập địa chỉ email. Chúng tôi chỉ dùng nó để gửi thư nhắc, không đưa cho ai ngoài dịch vụ chuyển thư. Tắt thư là địa chỉ bị xóa ngay, và thư nào cũng có link để tắt.",
           "Bật báo trên máy thì trình duyệt cho chúng tôi một địa chỉ để gửi tin tới đúng máy đó, qua dịch vụ của hãng làm trình duyệt. Tin được mã hóa nên hãng không đọc được. Tắt là địa chỉ bị xóa.",
           "Chúng tôi giữ tên bạn tự đặt, bàn bạn ngồi, bài bạn xin và những bài bạn đã nghe, để làm cuống vé. Chúng tôi cũng giữ số điểm và vé bạn đã mua. Phòng ghi lại nhịp chung như tiếng vỗ tay hay số khách bật đèn để nghe lại đêm cũ, không ghi ai đã làm gì. Khi trả bằng thẻ, bạn nhập số thẻ trên trang của Stripe. Chúng tôi không thấy số thẻ, chỉ giữ số tiền và kết quả. Khách không quay lại trong 12 tháng thì các thông tin này bị xóa.",
@@ -76,11 +78,29 @@ export const text = {
       evening_reminder: "Vào phòng",
       evening_cancelled: "Xem các đêm khác",
       place_free: "Mua vé",
+      favourite_song: "Xem đêm diễn",
     } satisfies Record<NoticeKind, string>,
+  },
+  favourites: {
+    title: "Bài yêu thích",
+    intro: "Có đêm diễn hát bài bạn thích thì trang Thông báo sẽ có tin.",
+    loading: "Đang tìm các bài của bạn…",
+    unavailable: "Chưa xem được danh sách. Trang sẽ tự thử lại.",
+    none: "Chưa có bài nào. Khi đang nghe, bấm “Thích” để giữ bài lại đây.",
+    like: "Thích",
+    liked: "Đã thích",
+    kept: (title: string) => `Đã giữ “${title}” trong Bài yêu thích.`,
+    dropped: (title: string) => `Đã bỏ “${title}” khỏi Bài yêu thích.`,
+    drop: "Bỏ",
+    confirmDrop: "Bấm lần nữa để bỏ",
+    onStage: (show: string) => `Đang hát ở “${show}”`,
+    inRoom: (show: string, at: string) => `Tới lượt lúc ${at} ở “${show}”`,
+    inEvening: (show: string, at: string) => `Trong đêm “${show}”, ${at}`,
+    nowhere: "Lúc này chưa có nơi nào hát bài này.",
   },
   pushes: {
     title: "Báo trên máy này",
-    intro: "Sắp mở màn, có chỗ trống hay đêm diễn bị hủy là máy báo ngay, kể cả khi bạn đã đóng trang.",
+    intro: "Sắp mở màn, có chỗ trống, có bài bạn thích hay đêm diễn bị hủy là máy báo ngay, kể cả khi bạn đã đóng trang.",
     turnOn: "Bật trên máy này",
     isOn: "Máy này sẽ báo khi có tin.",
     turnOff: "Tắt trên máy này",
@@ -390,6 +410,8 @@ export const text = {
     table_full: "Bàn này đủ bốn người rồi.",
     table_not_found: "Bàn này không còn nữa.",
     requests_closed: "Hết giờ nhận giấy xin bài rồi.",
+    song_not_found: "Bài này không còn trong danh sách.",
+    too_many_favourites: "Bạn đã giữ 100 bài. Bỏ bớt một bài rồi thử lại nhé.",
     not_requestable: "Bài này không xin được tối nay.",
     rate_limited: "Hơi nhanh quá. Đợi một chút rồi thử lại nhé.",
     invalid_display_name: "Tên cần từ 1 đến 24 ký tự.",

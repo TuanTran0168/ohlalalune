@@ -265,6 +265,8 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `GET` | `/api/v1/notices` | Tin đã báo cho khách; `POST …/seen` khi đã xem |
 | `PUT`, `DELETE` | `/api/v1/shows/{showId}/wish` | Xin nhắc giờ, hoặc xin báo khi có chỗ; `GET /api/v1/show-wishes` để xem lại |
 | `GET`, `PUT`, `DELETE` | `/api/v1/mailbox` | Địa chỉ nhận thư, cùng `…/confirmation` và `…/cancellation` |
+| `GET` | `/api/v1/favourite-songs` | Bài khách đã thích và nơi nghe được sớm nhất; `DELETE …/{favouriteSongId}` để bỏ |
+| `PUT` | `/api/v1/shows/{showId}/favourite-songs/{performanceId}` | Thả tim; `GET /api/v1/shows/{showId}/favourite-songs` cho biết đêm này khách thích bài nào |
 | `GET` | `/api/v1/push` | Khóa công khai để trình duyệt nhận tin đẩy; `PUT …/device`, `POST …/device/removal` để bật, tắt một máy |
 | `GET` | `/api/v1/backstage` | Số liệu cho trang Hậu trường |
 
@@ -352,7 +354,7 @@ Số bàn không giới hạn và ghế không quyết định quyền xem, nên
 
 ### 5.6. Thông báo và thư
 
-Bốn loại tin, ba đường báo (trên trang, qua thư, đẩy lên máy), mỗi ô một công tắc trong `/admin`. Tin ghi vào bảng `notices`, cũng là hàng đợi cho thư; máy chủ thư hỏng thì thư chờ, phòng nhạc không hay biết. Chi tiết và lý do không tách service: [thiết kế thông báo](notices-design.md).
+Năm loại tin, ba đường báo (trên trang, qua thư, đẩy lên máy), mỗi ô một công tắc trong `/admin`. Tin ghi vào bảng `notices`, cũng là hàng đợi cho thư; máy chủ thư hỏng thì thư chờ, phòng nhạc không hay biết. Chi tiết và lý do không tách service: [thiết kế thông báo](notices-design.md).
 
 ## 6. Realtime (Rust)
 
@@ -819,6 +821,8 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 | `mailboxes` | `guest_id`, `address`, `time_zone`, `is_confirmed`, `off_code` | Chỉ khi khách tự nhập; tắt là xóa |
 | `devices` | `guest_id`, `endpoint`, `public_key`, `secret`, `time_zone` | Trình duyệt muốn nhận tin đẩy; tối đa 10 máy một khách |
 | `pushes` | `notice_id`, `device_id`, `attempts`, `next_attempt_at` | Hàng đợi tin đẩy, xong thì xóa dòng |
+| `favourite_songs` | `guest_id`, `song_key`, `title`, `artist` | Khách thích bài nào ([thiết kế](favourite-songs-design.md)), duy nhất `(guest_id, song_key)` |
+| `show_songs` | `show_id`, `song_key` | Mục lục: bài nào có ở đêm chưa xong nào |
 | `show_wishes` | `show_id`, `guest_id`, `wish`, `told_at` | PK `(show_id, guest_id)` |
 | `notice_switches` | `kind`, `channel`, `is_on` | Chỉ có dòng khi khác mặc định |
 | `outbox_messages` | `id`, `shard`, `topic`, `message_key`, `payload`, `published_at` | Index một phần `(shard, id)` với `published_at IS NULL` |

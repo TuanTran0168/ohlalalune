@@ -151,6 +151,9 @@ func (herald Herald) Announce(ctx context.Context) error {
 		herald.tellAll(ctx, notice.EveningCancelled, func(ctx context.Context) ([]Reader, error) {
 			return stores.Notices.ListUntoldOfCancellation(ctx, heraldBatch)
 		}),
+		herald.tellAll(ctx, notice.FavouriteSong, func(ctx context.Context) ([]Reader, error) {
+			return stores.Notices.ListUntoldOfFavourites(ctx, now, now.Add(notice.FavouritesAhead), now.Add(-notice.FavouritesPause), heraldBatch)
+		}),
 		herald.offerPlaces(ctx, now),
 	)
 }
@@ -167,13 +170,16 @@ func (herald Herald) tellAll(ctx context.Context, kind notice.Kind, list func(co
 		if err != nil {
 			return err
 		}
-		guests, startsAt := map[string][]string{}, map[string]time.Time{}
+		type topic struct{ showID, subject string }
+		guests, startsAt := map[topic][]string{}, map[string]time.Time{}
 		for _, reader := range readers {
-			guests[reader.ShowID] = append(guests[reader.ShowID], reader.GuestID)
+			about := topic{reader.ShowID, reader.Subject}
+			guests[about] = append(guests[about], reader.GuestID)
 			startsAt[reader.ShowID] = reader.StartsAt
 		}
-		for showID, guestIDs := range guests {
-			if err := tell(ctx, stores, News{Kind: kind, ShowID: showID}, startsAt[showID], herald.Clock.Now(), guestIDs...); err != nil {
+		for about, guestIDs := range guests {
+			news := News{Kind: kind, ShowID: about.showID, Subject: about.subject}
+			if err := tell(ctx, stores, news, startsAt[about.showID], herald.Clock.Now(), guestIDs...); err != nil {
 				return err
 			}
 		}

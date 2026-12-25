@@ -150,6 +150,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Rooms:       application.Rooms{Work: work, Importer: application.ImportProgramme{Work: work, Identifiers: identifiers}, Identifiers: identifiers, Clock: clock},
 		Memories:    application.Memories{Shows: shows, Moments: work.Direct().Moments, Attendance: history},
 		Notices:     application.Notices{Work: work, Limiter: limiter, Clock: clock},
+		Favourites:  application.Favourites{Work: work, Shows: shows, Limiter: limiter, Clock: clock},
 		Mailboxes:   mailboxes,
 		Devices:     devices,
 		TicketStubs: history, Backstage: totals, Eligibility: configuration.Eligibility, Clock: clock,

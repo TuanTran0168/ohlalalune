@@ -18,7 +18,7 @@ const (
 )
 
 func (post Post) contentOf(letter application.Letter) (content, bool) {
-	news, isKnown := words.About(letter.Kind, letter.ShowID, letter.ShowTitle, words.HourWithPlace(letter.StartsAt, letter.TimeZone))
+	news, isKnown := words.About(letter.Kind, letter.ShowID, letter.ShowTitle, words.HourWithPlace(letter.StartsAt, letter.TimeZone), letter.Subject)
 	if !isKnown {
 		return content{}, false
 	}

@@ -24,6 +24,7 @@ type News struct {
 	Kind        notice.Kind
 	ShowID      string
 	Reference   string
+	Subject     string // the song it is about, if any
 	Routes      notice.Routes
 	UsefulUntil time.Time
 }
@@ -33,6 +34,7 @@ type ListedNotice struct {
 	Kind      notice.Kind
 	ShowID    string
 	ShowTitle string
+	Subject   string
 	StartsAt  time.Time
 	CreatedAt time.Time
 	IsSeen    bool
@@ -43,6 +45,7 @@ type Reader struct {
 	GuestID  string
 	ShowID   string
 	StartsAt time.Time
+	Subject  string
 }
 
 type ShowWish struct {
@@ -71,6 +74,11 @@ type NoticeStore interface {
 	// ListUntoldOfCancellation is about those who asked for a reminder. Tickets
 	// are told about when they are paid back.
 	ListUntoldOfCancellation(ctx context.Context, limit int) ([]Reader, error)
+
+	// ListUntoldOfFavourites names each guest once, with the next evening that has
+	// a song they like. Who was told of any after quietSince is left out, and so is
+	// who will be there anyway.
+	ListUntoldOfFavourites(ctx context.Context, now, startsBefore, quietSince time.Time, limit int) ([]Reader, error)
 
 	// PutWish returns ErrShowNotFound for a show nobody can wait for.
 	PutWish(ctx context.Context, guestID string, wish ShowWish, now time.Time) error
@@ -107,6 +115,7 @@ type Letter struct {
 	Kind      notice.Kind
 	ShowID    string
 	ShowTitle string
+	Subject   string
 	StartsAt  time.Time
 	Address   string
 	TimeZone  string
@@ -142,6 +151,7 @@ type Push struct {
 	Kind        notice.Kind
 	ShowID      string
 	ShowTitle   string
+	Subject     string
 	StartsAt    time.Time
 	UsefulUntil time.Time
 	Attempts    int // including the one that is being made

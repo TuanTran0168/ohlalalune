@@ -49,6 +49,20 @@ type Source struct {
 	ArrangementKey string
 }
 
+// SongKey names a song wherever it is played: in another evening, or in a room
+// that is open around the clock. The title is not enough, because two recordings
+// may share one.
+func (source Source) SongKey() string {
+	switch source.Kind {
+	case SourceYouTube:
+		return fmt.Sprintf("%s:%s:%d", source.Kind, source.VideoID, source.StartAt.Milliseconds())
+	case SourceSynthesized:
+		return fmt.Sprintf("%s:%s", source.Kind, source.ArrangementKey)
+	default:
+		return fmt.Sprintf("%s:%s", source.Kind, source.URL)
+	}
+}
+
 type LightingCue struct {
 	At        time.Duration
 	Colors    [2]string

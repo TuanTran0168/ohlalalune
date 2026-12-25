@@ -67,9 +67,9 @@ func (letters Letters) Take(ctx context.Context, now, nextAttempt time.Time, lim
 		`WITH taken AS (
 		     UPDATE notices SET mail_attempts = mail_attempts + 1, next_attempt_at = $2 WHERE id IN (
 		         SELECT id FROM notices WHERE mail_state = 'waiting' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $3 FOR UPDATE SKIP LOCKED)
-		     RETURNING id, guest_id, show_id, kind, mail_attempts
+		     RETURNING id, guest_id, show_id, kind, subject, mail_attempts
 		 )
-		 SELECT taken.id::text, kind, show_id::text, title, starts_at, address, time_zone, off_code, mail_attempts
+		 SELECT taken.id::text, kind, show_id::text, title, subject, starts_at, address, time_zone, off_code, mail_attempts
 		 FROM taken JOIN shows ON shows.id = show_id JOIN mailboxes USING (guest_id) WHERE is_confirmed`, now, nextAttempt, limit)
 	if err != nil {
 		return nil, err

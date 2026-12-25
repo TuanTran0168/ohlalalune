@@ -109,6 +109,7 @@ export function HomePage() {
       )}
       <footer className="pageFooter">
         <Link href="/wallet">{text.wallet.title}</Link>
+        <Link href="/favourite-songs">{text.favourites.title}</Link>
         <Link href="/ticket-stubs">{text.home.ticketStubs}</Link>
         <Link href="/backstage">{text.home.backstage}</Link>
         <Link href="/privacy">{text.home.privacy}</Link>

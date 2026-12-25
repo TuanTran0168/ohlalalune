@@ -15,6 +15,7 @@ type noticeBody struct {
 	Kind                  string `json:"kind"`
 	ShowID                string `json:"showId"`
 	ShowTitle             string `json:"showTitle"`
+	SongTitle             string `json:"songTitle,omitempty"`
 	StartsAtMilliseconds  int64  `json:"startsAtMilliseconds"`
 	CreatedAtMilliseconds int64  `json:"createdAtMilliseconds"`
 	IsSeen                bool   `json:"isSeen"`
@@ -33,7 +34,7 @@ func (api *API) listNotices(response http.ResponseWriter, request *http.Request,
 	}
 	bodies := make([]noticeBody, len(listed))
 	for index, item := range listed {
-		bodies[index] = noticeBody{item.ID, string(item.Kind), item.ShowID, item.ShowTitle, item.StartsAt.UnixMilli(), item.CreatedAt.UnixMilli(), item.IsSeen}
+		bodies[index] = noticeBody{item.ID, string(item.Kind), item.ShowID, item.ShowTitle, item.Subject, item.StartsAt.UnixMilli(), item.CreatedAt.UnixMilli(), item.IsSeen}
 	}
 	return writeJSON(response, http.StatusOK, noticesBody{bodies})
 }

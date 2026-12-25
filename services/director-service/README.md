@@ -66,7 +66,7 @@ sequenceDiagram
   O->>P: sent, or try again later
 ```
 
-Four kinds of notice on three ways, the site, mail and the phone, each with a switch
+Five kinds of notice on three ways, the site, mail and the phone, each with a switch
 in the office. Letters about a bought ticket are written but switched off. Nobody gets a
 letter before a code sent to that address was typed in, and every letter has a link
 that ends them and deletes the address. On your machine every letter stays in the
@@ -77,6 +77,16 @@ the notice, which is encrypted for that one browser, and only known services are
 called, because the address comes from the browser. A courier sends ten at a time, and
 a service that is down only holds up its own devices. Reasons:
 [design of notices](../../agent-system/plans/architecture/notices-design.md).
+
+## Favourite songs
+
+A song is the same wherever it is played: the same recording, the same YouTube video
+from the same second, or the same arrangement of the house band. `show_songs` is the
+way back from a song to the shows that still play it, written in the same transaction
+as the show. From it come the hearts in the room, the page that says where a song is
+heard next, and at most one notice a day about an evening that has it. An encore is
+not in it until the room has asked for it. Reasons:
+[design of favourite songs](../../agent-system/plans/architecture/favourite-songs-design.md).
 
 ## The office of the staff
 

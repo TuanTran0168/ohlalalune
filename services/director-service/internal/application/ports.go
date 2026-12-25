@@ -65,6 +65,7 @@ type Stores struct {
 	Notices      NoticeStore
 	Mailboxes    MailboxStore
 	Devices      DeviceStore
+	Favourites   FavouriteStore
 }
 
 type UnitOfWork interface {
@@ -213,6 +214,13 @@ type ShowPage struct {
 type ShowReader interface {
 	Find(ctx context.Context, showID string) (show.Timeline, error)
 	ListScheduled(ctx context.Context, afterShowID string) (page ShowPage, err error)
+}
+
+// RevisionReader is for a browser that has heard of a change before the reader
+// has: the answer is as new as the revision the browser knows of.
+type RevisionReader interface {
+	ShowReader
+	FindSince(ctx context.Context, showID string, revision int64) (show.Timeline, error)
 }
 
 type RateLimit struct {

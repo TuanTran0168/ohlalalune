@@ -5,10 +5,11 @@ import (
 	"time"
 )
 
-func TestATicketIsOnlyToldOnTheSiteAtFirst(t *testing.T) {
+func TestWhatIsSwitchedOnAtFirst(t *testing.T) {
 	for _, kind := range EveryKind {
 		routes := Switches{}.RoutesOf(kind)
-		if !routes.OnSite || routes.ByMail != (kind != TicketIssued) || routes.ByPush != routes.ByMail {
+		isMailed := kind != TicketIssued && kind != FavouriteSong
+		if !routes.OnSite || routes.ByMail != isMailed || routes.ByPush != (kind != TicketIssued) {
 			t.Errorf("%s: %+v", kind, routes)
 		}
 	}

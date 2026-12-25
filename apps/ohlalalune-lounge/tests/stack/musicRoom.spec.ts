@@ -65,7 +65,8 @@ test("a manager opens a music room and changes it while guests listen", async ({
     await slip.getByRole("button", { name: "Đóng phòng" }).click();
     await slip.getByRole("button", { name: /Bấm lần nữa/ }).click({ delay: 600 });
     await expect(slip).toHaveCount(0);
-    expect((await current()).kind).toBe("cancelled");
+    // The Directors answer from memory for a second.
+    await expect.poll(async () => (await current()).kind).toBe("cancelled");
     for (const guest of guests) await expect(guest.getByText("Phòng nhạc đã đóng cửa.", { exact: false })).toBeVisible();
   });
 });

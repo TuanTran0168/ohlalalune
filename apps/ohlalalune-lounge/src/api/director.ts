@@ -135,16 +135,35 @@ export interface VoiceAccess {
   expiresAtMilliseconds: number;
 }
 
-export type NoticeKind = "ticket_issued" | "evening_reminder" | "evening_cancelled" | "place_free";
+export type NoticeKind = "ticket_issued" | "evening_reminder" | "evening_cancelled" | "place_free" | "favourite_song";
 
 export interface Notice {
   noticeId: string;
   kind: NoticeKind;
   showId: string;
   showTitle: string;
+  /** Only when it is about a song. */
+  songTitle?: string;
   startsAtMilliseconds: number;
   createdAtMilliseconds: number;
   isSeen: boolean;
+}
+
+/** Where a song can be heard first. */
+export interface SongHearing {
+  showId: string;
+  showTitle: string;
+  mode: "once" | "loop";
+  /** Is over while the song is sung. */
+  atMilliseconds: number;
+}
+
+export interface FavouriteSong {
+  favouriteSongId: string;
+  title: string;
+  artist: string;
+  /** Missing when no open show has it. */
+  hearing?: SongHearing;
 }
 
 /** What a guest asked to be told about: the hour of a free show, or a place in one that is sold out. */
@@ -231,6 +250,15 @@ export const director = {
   putMailbox: (address: string, timeZone: string) => call<undefined>("PUT", "/mailbox", { address, timeZone }),
   confirmMailbox: (code: string) => call<undefined>("POST", "/mailbox/confirmation", { code }),
   removeMailbox: () => call<undefined>("DELETE", "/mailbox"),
+  listFavouriteSongs: () => call<{ songs: FavouriteSong[] }>("GET", "/favourite-songs"),
+  listFavouriteSongsOfShow: (showId: string, revision: number) =>
+    call<{ songs: { performanceId: string; favouriteSongId: string }[] }>(
+      "GET",
+      `/shows/${encode(showId)}/favourite-songs?revision=${revision}`,
+    ),
+  likeSong: (showId: string, performanceId: string) =>
+    call<{ favouriteSongId: string }>("PUT", `/shows/${encode(showId)}/favourite-songs/${encode(performanceId)}`),
+  dropFavouriteSong: (favouriteSongId: string) => call<undefined>("DELETE", `/favourite-songs/${encode(favouriteSongId)}`),
   readPushKey: () => call<{ publicKey?: string }>("GET", "/push"),
   putPushDevice: (device: PushDevice) => call<undefined>("PUT", "/push/device", device),
   removePushDevice: (endpoint: string) => call<undefined>("POST", "/push/device/removal", { endpoint }),

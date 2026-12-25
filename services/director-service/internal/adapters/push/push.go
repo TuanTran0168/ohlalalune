@@ -172,7 +172,7 @@ func (sender *Sender) Greet(ctx context.Context, device notice.Device) error {
 }
 
 func (sender *Sender) Send(ctx context.Context, push application.Push) error {
-	news, isKnown := words.About(push.Kind, push.ShowID, push.ShowTitle, words.Hour(push.StartsAt, push.Device.TimeZone))
+	news, isKnown := words.About(push.Kind, push.ShowID, push.ShowTitle, words.Hour(push.StartsAt, push.Device.TimeZone), push.Subject)
 	if !isKnown {
 		return fmt.Errorf("%w: there are no words for %q", application.ErrPushRefused, push.Kind)
 	}

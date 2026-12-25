@@ -20,21 +20,21 @@ func (store noticeStore) Tell(ctx context.Context, news application.News, guestI
 	// address or a device later is not sent what is past.
 	_, err := store.connection.Exec(ctx,
 		`WITH told AS (
-		 INSERT INTO notices (guest_id, show_id, kind, reference, is_on_site, created_at, mail_state, next_attempt_at, useful_until)
-		 SELECT guests.id, $2, $3, $4, $5, $6, CASE WHEN $7 AND mailboxes.is_confirmed THEN 'waiting' ELSE 'none' END, $6, $8
+		 INSERT INTO notices (guest_id, show_id, kind, reference, is_on_site, created_at, mail_state, next_attempt_at, useful_until, subject)
+		 SELECT guests.id, $2, $3, $4, $5, $6, CASE WHEN $7 AND mailboxes.is_confirmed THEN 'waiting' ELSE 'none' END, $6, $8, $10
 		 FROM guests LEFT JOIN mailboxes ON mailboxes.guest_id = guests.id
 		 WHERE guests.id = ANY ($1::uuid[]) ORDER BY guests.id
 		 ON CONFLICT (show_id, kind, guest_id, reference) DO NOTHING
 		 RETURNING id, guest_id)
 		 INSERT INTO pushes (notice_id, device_id, next_attempt_at, useful_until)
 		 SELECT told.id, devices.id, $6, $8 FROM told JOIN devices USING (guest_id) WHERE $9`,
-		guestIDs, news.ShowID, string(news.Kind), news.Reference, news.Routes.OnSite, now, news.Routes.ByMail, news.UsefulUntil, news.Routes.ByPush)
+		guestIDs, news.ShowID, string(news.Kind), news.Reference, news.Routes.OnSite, now, news.Routes.ByMail, news.UsefulUntil, news.Routes.ByPush, news.Subject)
 	return err
 }
 
 func (store noticeStore) ListFor(ctx context.Context, guestID string) ([]application.ListedNotice, error) {
 	rows, err := store.connection.Query(ctx,
-		`SELECT notices.id::text, kind, show_id::text, title, starts_at, notices.created_at, seen_at IS NOT NULL
+		`SELECT notices.id::text, kind, show_id::text, title, subject, starts_at, notices.created_at, seen_at IS NOT NULL
 		 FROM notices JOIN shows ON shows.id = show_id
 		 WHERE guest_id = $1 AND is_on_site ORDER BY notices.created_at DESC, notices.id LIMIT $2`, guestID, maximumListedNotices)
 	if err != nil {
@@ -55,7 +55,7 @@ func (store noticeStore) Forget(ctx context.Context, createdBefore time.Time) er
 
 func (store noticeStore) ListUnreminded(ctx context.Context, startsAfter, startsBefore time.Time, remindBefore time.Duration, limit int) ([]application.Reader, error) {
 	rows, err := store.connection.Query(ctx,
-		`SELECT guest_id::text, show_id::text, starts_at FROM (
+		`SELECT guest_id::text, show_id::text, starts_at, '' FROM (
 		     SELECT guest_id, show_id, changed_at AS known_at FROM ticket_orders WHERE status = 'issued'
 		     UNION ALL
 		     SELECT guest_id, show_id, asked_at FROM show_wishes WHERE wish = 'reminder'
@@ -69,10 +69,24 @@ func (store noticeStore) ListUnreminded(ctx context.Context, startsAfter, starts
 
 func (store noticeStore) ListUntoldOfCancellation(ctx context.Context, limit int) ([]application.Reader, error) {
 	rows, err := store.connection.Query(ctx,
-		`SELECT guest_id::text, show_id::text, starts_at FROM show_wishes JOIN shows ON shows.id = show_id
+		`SELECT guest_id::text, show_id::text, starts_at, '' FROM show_wishes JOIN shows ON shows.id = show_id
 		 WHERE status = 'cancelled' AND wish = 'reminder'
 		   AND NOT EXISTS (SELECT FROM notices WHERE notices.show_id = show_wishes.show_id AND notices.guest_id = show_wishes.guest_id AND kind = $1)
 		 ORDER BY show_id, guest_id LIMIT $2`, string(notice.EveningCancelled), limit)
+	return collectReaders(rows, err)
+}
+
+func (store noticeStore) ListUntoldOfFavourites(ctx context.Context, now, startsBefore, quietSince time.Time, limit int) ([]application.Reader, error) {
+	rows, err := store.connection.Query(ctx,
+		`SELECT DISTINCT ON (liked.guest_id) liked.guest_id::text, shows.id::text, starts_at, liked.title
+		 FROM shows JOIN show_songs ON show_songs.show_id = shows.id JOIN favourite_songs AS liked USING (song_key)
+		 WHERE status = 'scheduled' AND mode = 'once' AND starts_at > $1 AND starts_at <= $2
+		   AND NOT EXISTS (SELECT FROM notices WHERE notices.guest_id = liked.guest_id AND kind = $4 AND (notices.show_id = shows.id OR notices.created_at > $3))
+		   AND NOT EXISTS (SELECT FROM show_wishes WHERE show_wishes.show_id = shows.id AND show_wishes.guest_id = liked.guest_id)
+		   AND NOT EXISTS (SELECT FROM ticket_orders WHERE ticket_orders.show_id = shows.id AND ticket_orders.guest_id = liked.guest_id AND ticket_orders.status IN ('awaiting_payment', 'issued'))
+		   AND NOT EXISTS (SELECT FROM ticket_sales WHERE ticket_sales.show_id = shows.id AND (NOT is_open OR held >= capacity))
+		 ORDER BY liked.guest_id, starts_at, shows.id, liked.liked_at DESC, liked.id LIMIT $5`,
+		now, startsBefore, quietSince, string(notice.FavouriteSong), limit)
 	return collectReaders(rows, err)
 }
 

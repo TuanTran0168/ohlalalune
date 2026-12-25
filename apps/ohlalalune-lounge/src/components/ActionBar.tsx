@@ -1,6 +1,7 @@
 "use client";
 
 import { type CueSegment, GESTURES } from "@ohlalalune/contracts";
+import { Fragment } from "react";
 
 import type { GestureKey } from "@/live/evening";
 import { text } from "@/text/vi";
@@ -17,6 +18,8 @@ interface ActionBarProps {
   panels: readonly PanelName[];
   openPanel: PanelName | null;
   lit: { isPhoneLit: boolean; isSwaying: boolean; isAskingForEncore: boolean };
+  /** Missing while nobody sings. */
+  song: { isLiked: boolean; onLike(): void } | null;
   onGesture(key: GestureKey): void;
   onSip(): void;
   onPanel(name: PanelName): void;
@@ -38,7 +41,7 @@ function gesturesDuring({ hasTable, isEncorePossible, segmentKind }: ActionBarPr
 }
 
 export function ActionBar(props: ActionBarProps) {
-  const { lit, onGesture, onPanel, onSip, openPanel, panels } = props;
+  const { lit, onGesture, onPanel, onSip, openPanel, panels, song } = props;
   const pressed: Partial<Record<GestureKey, boolean>> = {
     phone_light: lit.isPhoneLit,
     sway: lit.isSwaying,
@@ -49,7 +52,18 @@ export function ActionBar(props: ActionBarProps) {
       <div className="actionRow">
         <div className="actionGroup">
           {gesturesDuring(props).map((key) => (
-            <Action key={key} icon={key} label={text.gestures[key]} isPressed={pressed[key]} onPress={() => onGesture(key)} />
+            <Fragment key={key}>
+              <Action icon={key} label={text.gestures[key]} isPressed={pressed[key]} onPress={() => onGesture(key)} />
+              {/* After the clapping, which must not move under a finger when a song begins. */}
+              {key === "clap" && song && (
+                <Action
+                  icon="favourite"
+                  label={song.isLiked ? text.favourites.liked : text.favourites.like}
+                  isPressed={song.isLiked}
+                  onPress={song.onLike}
+                />
+              )}
+            </Fragment>
           ))}
           <Action icon="sip" label={text.room.sip} onPress={onSip} />
         </div>

@@ -1,0 +1,76 @@
+package httpapi
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
+)
+
+type hearingBody struct {
+	ShowID         string `json:"showId"`
+	ShowTitle      string `json:"showTitle"`
+	Mode           string `json:"mode"`
+	AtMilliseconds int64  `json:"atMilliseconds"`
+}
+
+type favouriteBody struct {
+	FavouriteSongID string       `json:"favouriteSongId"`
+	Title           string       `json:"title"`
+	Artist          string       `json:"artist"`
+	Hearing         *hearingBody `json:"hearing,omitempty"`
+}
+
+type likedBody struct {
+	PerformanceID   string `json:"performanceId"`
+	FavouriteSongID string `json:"favouriteSongId"`
+}
+
+type songsBody[Song any] struct {
+	Songs []Song `json:"songs"`
+}
+
+func noFavourites(*API) any { return songsBody[favouriteBody]{[]favouriteBody{}} }
+
+func (api *API) listFavourites(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	listed, err := api.useCases.Favourites.List(request.Context(), visitor)
+	if err != nil {
+		return err
+	}
+	bodies := make([]favouriteBody, len(listed))
+	for index, song := range listed {
+		bodies[index] = favouriteBody{FavouriteSongID: song.ID, Title: song.Title, Artist: song.Artist}
+		if next := song.Next; next != nil {
+			bodies[index].Hearing = &hearingBody{next.ShowID, next.ShowTitle, string(next.Mode), next.At.UnixMilli()}
+		}
+	}
+	return writeJSON(response, http.StatusOK, songsBody[favouriteBody]{bodies})
+}
+
+func (api *API) listFavouritesOfShow(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	// A browser that knows no revision takes any.
+	revision, _ := strconv.ParseInt(request.URL.Query().Get("revision"), 10, 64)
+	liked, err := api.useCases.Favourites.InShow(request.Context(), visitor, request.PathValue("showId"), revision)
+	if err != nil {
+		return err
+	}
+	bodies := []likedBody{}
+	for performanceID, favouriteID := range liked {
+		bodies = append(bodies, likedBody{performanceID, favouriteID})
+	}
+	return writeJSON(response, http.StatusOK, songsBody[likedBody]{bodies})
+}
+
+func (api *API) likeSong(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	favouriteID, err := api.useCases.Favourites.Like(request.Context(), visitor, request.PathValue("showId"), request.PathValue("performanceId"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusOK, struct {
+		FavouriteSongID string `json:"favouriteSongId"`
+	}{favouriteID})
+}
+
+func (api *API) dropFavourite(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	return answerNothing(response, api.useCases.Favourites.Drop(request.Context(), visitor, request.PathValue("favouriteSongId")))
+}
