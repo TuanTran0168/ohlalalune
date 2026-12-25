@@ -32,11 +32,12 @@ always on top; the requirements and the system design say why.
 | The guest sees who they are: a character with a name that does what they press, while the crowd only does what others do. Drinking can be heard and the glass empties | Done | PR 29 |
 | Nothing jumps or stops for a moment: panels slide, the singer walks to the new place, the screen comes down, sounds are prepared in small pieces | Done | PR 30 |
 | Messages stay: whoever comes later reads what was said, page by page. They used to disappear after 24 hours | Done | PR 31 |
-| The local stack has a manager for `/admin` from the start, and refuses to make it where the site is served over HTTPS | In review, [pull request 32](https://github.com/TuanTran0168/ohlalalune/pull/32) | `feat/be/local-account` |
-| The office looks like a place to work in: a rail of screens with signs, a picture of every place, real switches. Every screen is one entry in `officeScreens.tsx` | In review, [pull request 33](https://github.com/TuanTran0168/ohlalalune/pull/33) | `feat/fe/office` |
-| A link from YouTube becomes a song of an evening or a music room, after the staff have seen that it plays here. The player tells the length, because oEmbed does not and the data API needs a key | In review, [pull request 34](https://github.com/TuanTran0168/ohlalalune/pull/34) | `feat/repo/youtube-links` |
-| A music room of Vietnamese ballads: eleven official videos, never downloaded, never for sale. VCPMC still has to be asked before the public comes in | In review, [pull request 36](https://github.com/TuanTran0168/ohlalalune/pull/36) | `feat/repo/ballad-room` |
-| Five very old tunes from England, Scotland and America take turns with those of the house. [Why they are free](../product/music-rights.md) | In review, [pull request 38](https://github.com/TuanTran0168/ohlalalune/pull/38) | `feat/repo/old-tunes` |
+| The local stack has a manager for `/admin` from the start, and refuses to make it where the site is served over HTTPS | Done, [pull request 32](https://github.com/TuanTran0168/ohlalalune/pull/32) | `feat/be/local-account` |
+| The office looks like a place to work in: a rail of screens with signs, a picture of every place, real switches. Every screen is one entry in `officeScreens.tsx` | Done, [pull request 33](https://github.com/TuanTran0168/ohlalalune/pull/33) | `feat/fe/office` |
+| A link from YouTube becomes a song of an evening or a music room, after the staff have seen that it plays here. The player tells the length, because oEmbed does not and the data API needs a key | Done, [pull request 34](https://github.com/TuanTran0168/ohlalalune/pull/34) | `feat/repo/youtube-links` |
+| A music room of Vietnamese ballads: eleven official videos, never downloaded, never for sale. VCPMC still has to be asked before the public comes in | Done, [pull request 36](https://github.com/TuanTran0168/ohlalalune/pull/36) | `feat/repo/ballad-room` |
+| Five very old tunes from England, Scotland and America take turns with those of the house. [Why they are free](../product/music-rights.md) | Done, [pull request 38](https://github.com/TuanTran0168/ohlalalune/pull/38) | `feat/repo/old-tunes` |
+| CI checks only what a change touches, and not again after the merge: the free minutes of a month were gone in two days | In `staging`, [pull request 41](https://github.com/TuanTran0168/ohlalalune/pull/41). GitHub has not run it yet | `fix/ci/fewer-minutes` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 
@@ -51,4 +52,4 @@ Ideas that were looked at and left for later, with the reason:
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |
 
-Every pull request goes into `main` directly and is merged with a merge commit once CI is green.
+Pull requests go into `staging`, and from there into `main` when everything passes: [Git convention](../../rules/git-convention.md).
