@@ -552,6 +552,10 @@ p {
   stroke-linejoin: round;
 }
 
+.action[aria-pressed="true"] svg[data-icon="favourite"] {
+  fill: currentColor;
+}
+
 /* There is no room between the player and the bar, so words pass over the bar. */
 @media (max-height: 480px) {
   .toast {
@@ -1113,6 +1117,11 @@ button.ticketStub:disabled {
   gap: 4px 16px;
   font-size: 14px;
   color: #dcbfae;
+}
+
+/* Also when the words before it fill a line of their own. */
+.noticeFoot button {
+  margin-left: auto;
 }
 
 .noticeFoot a {

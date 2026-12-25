@@ -52,7 +52,7 @@ export function NoticesPage() {
               <li key={notice.noticeId} data-new={!notice.isSeen}>
                 <p>
                   {!notice.isSeen && <span className="tag">{words.isNew} </span>}
-                  {words.sentences[notice.kind](notice.showTitle, whenOf(notice.startsAtMilliseconds))}
+                  {words.sentences[notice.kind](notice.showTitle, whenOf(notice.startsAtMilliseconds), notice.songTitle)}
                 </p>
                 <p className="noticeFoot">
                   <time dateTime={new Date(notice.createdAtMilliseconds).toISOString()}>

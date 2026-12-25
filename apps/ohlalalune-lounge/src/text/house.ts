@@ -19,6 +19,10 @@ const NOTICE_KINDS: Record<NoticeKind, { title: string; explanation: string }> =
   evening_reminder: { title: "Nhắc giờ mở màn", explanation: "Hai giờ trước, cho người có vé và người đã bấm “Nhắc tôi”." },
   evening_cancelled: { title: "Đêm diễn bị hủy", explanation: "Cho người có vé và người đã xin nhắc." },
   place_free: { title: "Có chỗ trống lại", explanation: "Cho người chờ chỗ, ai xin trước báo trước, từng đợt nhỏ." },
+  favourite_song: {
+    title: "Có bài khách thích",
+    explanation: "Đêm diễn trong 7 ngày tới, mỗi khách nhiều nhất một tin mỗi ngày. Qua thư thì tắt sẵn.",
+  },
 };
 
 const count = (value: number) => value.toLocaleString("vi-VN");

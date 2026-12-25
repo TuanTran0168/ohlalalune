@@ -23,6 +23,7 @@ import { SoundPanel } from "./SoundPanel";
 import { StubPanel } from "./StubPanel";
 import { TablePanel } from "./TablePanel";
 import { useAwakeScreen } from "./useAwakeScreen";
+import { useFavouriteSongs } from "./useFavouriteSongs";
 import { useStore } from "./useStore";
 import { VoicePanel } from "./VoicePanel";
 
@@ -53,6 +54,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
   const { content, table } = state;
   const [isAwake, setIsAwake] = useAwakeScreen(!OVER.has(kind) && !view.isAsleep);
   const isOnce = content?.mode === "once";
+  const favourites = useFavouriteSongs(visit.showId, state.cue?.order[0]);
 
   const say = useCallback((words: string) => {
     clearTimeout(toastTimer.current);
@@ -75,8 +77,8 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
 
   // A place that is free again, or another evening that begins soon.
   useEffect(() => {
-    const watch = new NoticeWatch(director, ({ kind, showTitle, startsAtMilliseconds }) =>
-      say(text.notices.sentences[kind](showTitle, formatTime(startsAtMilliseconds))),
+    const watch = new NoticeWatch(director, ({ kind, showTitle, songTitle, startsAtMilliseconds }) =>
+      say(text.notices.sentences[kind](showTitle, formatTime(startsAtMilliseconds), songTitle)),
     );
     const look = () => void watch.look().catch(() => {});
     look();
@@ -106,6 +108,15 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
       call.setBlocked(blocked);
       visit.hideMessagesOf(guestId);
       say(text.chat.blocked(displayName));
+    } catch (error) {
+      say(explain(error));
+    }
+  };
+  const performanceId = kind === "song" ? view.segment?.performanceId : undefined;
+  const likeSong = async (id: string) => {
+    const title = content?.performances[id]?.title ?? "";
+    try {
+      say((await favourites.toggle(id)) ? text.favourites.kept(title) : text.favourites.dropped(title));
     } catch (error) {
       say(explain(error));
     }
@@ -156,6 +167,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
         panels={panels}
         openPanel={shownPanel}
         lit={view}
+        song={performanceId ? { isLiked: favourites.liked.has(performanceId), onLike: () => void likeSong(performanceId) } : null}
         onGesture={(key) => room.gesture(key)}
         onSip={() => room.sip()}
         onPanel={(name) => setPanel(panel === name ? null : name)}
