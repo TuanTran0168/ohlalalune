@@ -954,6 +954,20 @@ p {
   color: #c4a596;
 }
 
+.chat :is(.when, .earlier) {
+  padding: 8px 0;
+  text-align: center;
+  color: #c4a596;
+  font-size: 13px;
+}
+
+.chat .earlier button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
 .chat details {
   position: static;
 }
@@ -1042,6 +1056,37 @@ p {
     height: var(--dock-full);
     border-left: 0;
     border-top: 1px solid var(--line);
+  }
+
+  /* The pressed button above already says what this is, and every line goes to the words. */
+  .dock:has(.chat) {
+    position: relative;
+    padding-bottom: 10px;
+    gap: 0;
+  }
+
+  .dock:has(.chat) .dockHeader {
+    position: absolute;
+    top: 10px;
+    right: 16px;
+
+    h2 {
+      display: none;
+    }
+  }
+
+  .chat {
+    gap: 6px;
+  }
+
+  .chat .tabs {
+    padding-right: 66px;
+
+    button {
+      flex: none;
+      padding: 0 9px;
+      font-size: 15px;
+    }
   }
 
   /* Over the lamps instead of over the singer, who is small now. */

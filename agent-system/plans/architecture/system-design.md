@@ -261,6 +261,7 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `POST` | `/api/v1/tables/{tableId}/voice-access` | Thẻ vào voice của bàn đang ngồi |
 | `PUT`, `DELETE` | `/api/v1/blocked-guests/{guestId}` | Chặn, bỏ chặn một người |
 | `POST` | `/api/v1/chat-reports` | Báo cáo một tin nhắn |
+| `GET` | `/api/v1/shows/{showId}/chat-messages` | Tin cũ của khu hoặc bàn mình ngồi |
 | `GET` | `/api/v1/ticket-stubs` | Cuống vé của khách |
 | `GET` | `/api/v1/shows/{showId}/memory` | Mọi cue và nhịp phòng của một đêm đã diễn xong, cho khách đã có mặt |
 | `GET` | `/api/v1/notices` | Tin đã báo cho khách; `POST …/seen` khi đã xem |
@@ -462,7 +463,7 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 |---|---|---|---|---|
 | `ohlalalune.show.timeline.v1` | `showId` | Compacted | Director | Mọi bản Realtime |
 | `ohlalalune.table.state.v1` | `showId:tableId` | Compacted | Director | Mọi bản Realtime |
-| `ohlalalune.chat.message.v1` | Kênh chat: khu hoặc bàn của một show | Giữ 24 giờ | Realtime | Mọi bản Realtime; Director chỉ đếm số tin |
+| `ohlalalune.chat.message.v1` | Kênh chat: khu hoặc bàn của một show | Giữ 7 ngày | Realtime | Mọi bản Realtime; Director đếm và cất tin |
 | `ohlalalune.moderation.state.v1` (tắt tiếng, danh sách chặn) | `guestId` | Compacted | Director | Mọi bản Realtime |
 | `ohlalalune.attendance.recorded.v1` | `showId` | Giữ 7 ngày | Realtime | Director |
 | `ohlalalune.attendance.dead-letter.v1` | `showId` | Giữ 30 ngày | Director | Người vận hành |
@@ -599,7 +600,9 @@ flowchart LR
 ```
 
 - **Thứ tự:** khóa Kafka là khu hoặc bàn, nên mọi người thấy tin theo cùng một thứ tự.
-- **Lịch sử:** Realtime giữ 50 tin gần nhất của mỗi khu và bàn. Khi khởi động, nó đọc lại 15 phút cuối từ Kafka. Không lưu tin vào Postgres; Kafka tự xóa sau 24 giờ.
+- **Lịch sử:** Realtime giữ 50 tin gần nhất của mỗi khu và bàn. Khi khởi động, nó đọc lại 15 phút cuối từ Kafka. Director nghe cùng topic đó và cất lời của người thật vào bảng `chat_messages`, **không tự xóa**. Realtime vẫn không chạm vào database, nên Postgres chậm thì chat vẫn chạy; tin chỉ được cất muộn hơn.
+- **Đọc tin cũ:** `GET /api/v1/shows/{showId}/chat-messages` trả từng trang 40 tin, tính ngược từ tin cũ nhất trình duyệt đang có. Mã tin là UUIDv7 nên tăng theo thời gian, một chỉ mục `(show_id, channel_id, id)` là đủ cho trang nào cũng nhanh như nhau. Khách chỉ đọc được khu và bàn mình đang ngồi. Tin của người mình đã chặn, và tin người bị tắt tiếng nói trước đó, không hiện.
+- **Riêng tư:** bảng không có cột tên; tên lấy từ `guests`. Khách bị quên sau 12 tháng thì tin còn, tên thì mất. Nhà nào không muốn cất thì đặt `CHAT_HISTORY=false`, khi đó Director chỉ đếm.
 - **Giới hạn:** 200 ký tự, một tin mỗi 2 giây cho mỗi khách, tính chung mọi tab. Khu quá nhiều tin thì tự giãn thành một tin mỗi 5 rồi 10 giây.
 - **Kiểm duyệt theo chuỗi:** ký tự lạ, tin lặp, đường link, danh sách từ cấm (đã chuẩn hóa dấu tiếng Việt và cách viết lách). Mỗi luật là một bước riêng.
 - **Chặn:** Realtime không gửi tin của người bị chặn cho người đã chặn. Nếu hai người đang cùng bàn, Director bảo LiveKit ngừng gửi tiếng giữa họ.
@@ -852,7 +855,7 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 | `presence:{showId}:areaId` | Sorted set, điểm là giờ hết hạn | Đếm khách không trùng giữa các bản; ai cùng bàn đang online |
 | `area-count:{showId}` | Hash | Số khách mỗi khu, để Director chọn khu còn chỗ |
 | `audience:{showId}` | Bộ nhớ đệm ngắn hạn | Tổng số khách của phòng |
-| `chat:<id>` | Chuỗi, hết hạn sau 24 giờ | Bản gốc của tin nhắn, để kiểm tra báo cáo |
+| `chat:<id>` | Chuỗi, hết hạn sau 24 giờ | Bản gốc của tin nhắn, để kiểm tra báo cáo; tin cũ hơn thì tìm trong Postgres |
 | `instances:realtime` | Hash có giờ cập nhật | Số liệu cho trang Hậu trường |
 | `rate:…` | Bộ đếm có hạn | Giới hạn tần suất dùng chung giữa các bản Director |
 
@@ -1072,7 +1075,7 @@ CI chạy song song một job cho mỗi module, cộng job contracts và job ki�
 | Clean Architecture, chia theo tầng | Chia theo `handlers`, `services` | Luật nghiệp vụ test nhanh, đổi hạ tầng không đụng tới | |
 | Kho kiểu S3 cho bản thu | MongoDB GridFS, ổ đĩa | Trình duyệt tải lên và tua thẳng với kho; đổi nhà cung cấp bằng cấu hình | Có khách mạng yếu: thêm HLS |
 | Dùng LiveKit cho voice | Tự viết media server, gọi trực tiếp giữa các máy (mesh) | Truyền tiếng qua mạng thật rất khó làm đúng; có sẵn TURN và cách chạy nhiều máy | Chi phí băng thông quá lớn |
-| Chat đi qua Kafka | Redis Pub/Sub, lưu Postgres | Cần đúng thứ tự và cần lịch sử ngắn cho người vào sau; tự xóa sau 24 giờ | Độ trễ đo được quá cao |
+| Chat đi qua Kafka | Redis Pub/Sub, lưu Postgres | Cần đúng thứ tự, cần lịch sử ngắn cho người vào sau, và cất vào Postgres mà không bắt người gửi chờ | Độ trễ đo được quá cao |
 | Ba service: Director, Realtime, Ví | Một chương trình, hoặc nhiều service nhỏ | Director và Realtime có hai loại tải khác hẳn; Ví là miền độc lập có sổ cái riêng | Có miền nghiệp vụ mới thật sự độc lập |
 | JSON và JSON Schema cho mọi tin | Protobuf, Avro với schema registry | Dễ đọc khi gỡ lỗi, dễ cho người xem repo | Băng thông thành vấn đề khi đo |
 

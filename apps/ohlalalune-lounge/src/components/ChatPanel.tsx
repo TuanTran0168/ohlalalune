@@ -1,11 +1,11 @@
 "use client";
 
 import type { ChatEntry } from "@ohlalalune/contracts";
-import { type FormEvent, type UIEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, Fragment, type UIEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { director, type ReportReason } from "@/api/director";
 import type { ChatScope, Visit } from "@/live/visit";
-import { explain } from "@/text/format";
+import { explain, formatMoment } from "@/text/format";
 import { text } from "@/text/vi";
 
 import { useStore } from "./useStore";
@@ -15,6 +15,10 @@ const REASONS = Object.keys(text.chat.reasons) as ReportReason[];
 const SCOPES: readonly ChatScope[] = ["area", "table"];
 /** Someone who scrolled further up than this is reading older messages. */
 const NEAR_THE_END = 60;
+/** Fewer than this leave the list half empty. */
+const A_FULL_LIST = 12;
+/** After such a silence the hour is written down. */
+const SILENCE = 60 * 60_000;
 
 interface ChatPanelProps {
   visit: Visit;
@@ -24,7 +28,7 @@ interface ChatPanelProps {
 }
 
 export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
-  const { canChat, chat, chatRejection, guestId, table } = useStore(visit.store);
+  const { canChat, chat, chatRejection, guestId, isWholeChat, table } = useStore(visit.store);
   const [scope, setScope] = useState<ChatScope>("area");
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
@@ -41,6 +45,32 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
   const noticeScrolling = ({ currentTarget: element }: UIEvent<HTMLUListElement>) => {
     isAtTheEnd.current = element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_THE_END;
   };
+
+  // Older messages come in above the ones the guest is reading, which stay where they are.
+  const firstId = entries[0]?.chatMessageId;
+  const belowTheTop = useRef<number | null>(null);
+  const isReading = useRef(false);
+  const readEarlier = useCallback(async () => {
+    if (isReading.current) return;
+    isReading.current = true;
+    const element = list.current;
+    belowTheTop.current = element && element.scrollHeight - element.scrollTop;
+    await visit.readEarlier(scope).catch(() => {}); // opening the panel again asks again
+    isReading.current = false;
+  }, [scope, visit]);
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (element && belowTheTop.current !== null && !isAtTheEnd.current) {
+      element.scrollTop = element.scrollHeight - belowTheTop.current;
+    }
+    belowTheTop.current = null;
+  }, [firstId]);
+  const isWhole = isWholeChat[scope];
+  const isHalfEmpty = guestId !== null && !isWhole && entries.length < A_FULL_LIST && (scope === "area" || table !== null);
+  useEffect(() => {
+    if (isHalfEmpty && !isOff) void readEarlier();
+  }, [isHalfEmpty, isOff, readEarlier]);
+
   const show = (name: ChatScope) => {
     isAtTheEnd.current = true;
     setScope(name);
@@ -89,35 +119,47 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
       </div>
       <ul ref={list} aria-live="polite" onScroll={noticeScrolling}>
         {entries.length === 0 && <li className="hint">{scope === "table" && !table ? text.chat.noTable : text.chat.empty}</li>}
-        {entries.map((entry) => (
-          <li key={entry.chatMessageId}>
-            <p>
-              <strong>{entry.displayName}</strong>{" "}
-              {entry.isCompanion && (
-                <>
-                  <span className="companion" title={text.chat.companionHint}>
-                    {text.chat.companion}
-                  </span>{" "}
-                </>
-              )}
-              {entry.text}
-            </p>
-            {entry.guestId !== guestId && !entry.isCompanion && (
-              <details>
-                <summary aria-label={text.chat.more(entry.displayName)}>⋯</summary>
-                <div className="menu">
-                  {REASONS.map((reason) => (
-                    <button key={reason} type="button" onClick={() => void report(entry, reason)}>
-                      {text.chat.report}: {text.chat.reasons[reason]}
-                    </button>
-                  ))}
-                  <button type="button" onClick={() => onBlock(entry.guestId, entry.displayName)}>
-                    {text.chat.block(entry.displayName)}
-                  </button>
-                </div>
-              </details>
-            )}
+        {entries.length >= A_FULL_LIST && !isWhole && (
+          <li className="earlier">
+            <button type="button" onClick={() => void readEarlier()}>
+              {text.chat.earlier}
+            </button>
           </li>
+        )}
+        {entries.map((entry, index) => (
+          <Fragment key={entry.chatMessageId}>
+            {isAfterSilence(entry.sentAtMilliseconds, entries[index - 1]?.sentAtMilliseconds, visit.serverNow()) && (
+              <li className="when">{formatMoment(entry.sentAtMilliseconds, visit.serverNow())}</li>
+            )}
+            <li>
+              <p>
+                <strong>{entry.displayName}</strong>{" "}
+                {entry.isCompanion && (
+                  <>
+                    <span className="companion" title={text.chat.companionHint}>
+                      {text.chat.companion}
+                    </span>{" "}
+                  </>
+                )}
+                {entry.text}
+              </p>
+              {entry.guestId && entry.guestId !== guestId && !entry.isCompanion && (
+                <details>
+                  <summary aria-label={text.chat.more(entry.displayName)}>⋯</summary>
+                  <div className="menu">
+                    {REASONS.map((reason) => (
+                      <button key={reason} type="button" onClick={() => void report(entry, reason)}>
+                        {text.chat.report}: {text.chat.reasons[reason]}
+                      </button>
+                    ))}
+                    <button type="button" onClick={() => onBlock(entry.guestId, entry.displayName)}>
+                      {text.chat.block(entry.displayName)}
+                    </button>
+                  </div>
+                </details>
+              )}
+            </li>
+          </Fragment>
         ))}
       </ul>
       {problem && <p role="alert">{problem}</p>}
@@ -142,6 +184,10 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
     </div>
   );
 }
+
+/** The first message of the list needs its hour only when it is old. */
+const isAfterSilence = (sentAt: number, previousAt: number | undefined, now: number) =>
+  previousAt === undefined ? now - sentAt > SILENCE : sentAt - previousAt > SILENCE;
 
 function InvitationForm({ visit }: { visit: Visit }) {
   const [code, setCode] = useState("");

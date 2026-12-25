@@ -21,6 +21,7 @@ type UseCases struct {
 	Tables        application.Tables
 	Requests      application.SongRequests
 	Moderation    application.Moderation
+	ChatHistory   application.ChatHistory
 	Voice         *application.Voice // nil when no voice server is configured
 	BoxOffice     application.BoxOffice
 	Points        application.Points
@@ -116,6 +117,7 @@ var routes = []route{
 	{http.MethodPut, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).blockGuest)},
 	{http.MethodDelete, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).unblockGuest)},
 	{http.MethodPost, "/api/v1/chat-reports", groupWrite, asGuest((*API).reportMessage)},
+	{http.MethodGet, "/api/v1/shows/{showId}/chat-messages", groupRead, asGuest((*API).readChatHistory)},
 	{http.MethodGet, "/api/v1/tickets", groupRead, asGuestOr(noTickets, (*API).listTickets)},
 	{http.MethodGet, "/api/v1/ticket-stubs", groupRead, asGuest((*API).listTicketStubs)},
 	{http.MethodGet, "/api/v1/shows/{showId}/memory", groupRead, asGuest((*API).readMemory)},

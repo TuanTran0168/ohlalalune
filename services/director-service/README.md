@@ -177,6 +177,7 @@ Port 8080 serves it. Port 9090 has `/readyz` and `/metrics`, for the inside only
 | `ADMISSION_KEY_ID`, `ADMISSION_PRIVATE_KEY_FILE` | required | Signs the admissions that Realtime checks |
 | `OBJECT_STORE_ENDPOINT`, `OBJECT_STORE_PUBLIC_ENDPOINT`, `OBJECT_STORE_ACCESS_KEY`, `OBJECT_STORE_SECRET_KEY`, `ORIGINALS_BUCKET`, `PUBLISHED_BUCKET` | see [compose](docker-compose-local.yaml) | |
 | `RECORDING_LIMIT_BYTES` | 8 GB | All recordings together |
+| `CHAT_HISTORY` | `true` | Keep what people say, so that whoever comes later can read it. Anything else keeps only the number of messages |
 | `CHAT_ELIGIBILITY` | `disabled` | Or `invited_only` with `CHAT_INVITATION_CODE`, or `everyone` |
 | `LIVEKIT_PUBLIC_URL`, `LIVEKIT_API_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | empty | Without them there is no voice |
 | `SMTP_URL`, `MAIL_FROM`, `PUBLIC_ORIGIN` | empty | Like `smtps://user:password@smtp.example.org:465`. Without them there are no letters |

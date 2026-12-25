@@ -93,7 +93,7 @@ test("the chat opens at the newest message and does not disturb who reads older 
         guestId: "b",
         displayName: "Bình",
         text: `câu số ${index}`,
-        sentAtMilliseconds: index,
+        sentAtMilliseconds: Date.now(),
       },
     });
   for (let index = 1; index <= 40; index += 1) say(index);
@@ -101,11 +101,39 @@ test("the chat opens at the newest message and does not disturb who reads older 
   await expect(page.getByText("câu số 40")).toBeInViewport();
   say(41);
   await expect(page.getByText("câu số 41")).toBeInViewport();
-  await page.locator(".chat ul").evaluate((list) => (list.scrollTop = 0));
+  await page.getByText("Bình câu số 1", { exact: true }).evaluate((message) => message.scrollIntoView());
   await expect(page.getByText("Bình câu số 1", { exact: true })).toBeInViewport();
   say(42);
   await expect(page.getByText("câu số 42")).toBeAttached();
   await expect(page.getByText("Bình câu số 1", { exact: true })).toBeInViewport();
+});
+
+test("what was said before the guest came can be read page by page, without losing the place", async ({ page }) => {
+  const yesterday = Date.now() - 26 * 3_600_000;
+  const saidBefore = Array.from({ length: 60 }, (_, index) => ({
+    chatMessageId: `k${String(index).padStart(3, "0")}`,
+    scope: "area" as const,
+    guestId: index === 59 ? "" : "b",
+    displayName: index === 59 ? "Khách cũ" : "Bình",
+    text: `chuyện cũ ${index}`,
+    sentAtMilliseconds: yesterday + index * 1_000,
+  }));
+  await openEvening(page, { saidBefore });
+  await goIn(page);
+  await page.getByRole("button", { name: "Trò chuyện" }).click();
+  await expect(page.getByText("chuyện cũ 59")).toBeInViewport();
+  await expect(page.getByText("Bình chuyện cũ 20", { exact: true })).toBeAttached();
+  await expect(page.locator(".chat .when")).toHaveCount(1);
+  // Nobody can report or block somebody who is forgotten.
+  await expect(page.getByLabel("Tùy chọn cho tin của Khách cũ")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Xem tin cũ hơn" }).scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Xem tin cũ hơn" }).click();
+  await expect(page.getByText("Bình chuyện cũ 0", { exact: true })).toBeAttached();
+  // The list grew above what the guest was looking at, and did not jump there.
+  await expect(page.getByText("Bình chuyện cũ 0", { exact: true })).not.toBeInViewport();
+  await expect(page.getByText("Bình chuyện cũ 19", { exact: true })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Xem tin cũ hơn" })).toHaveCount(0);
 });
 
 test("tearing the ticket walks into the room", async ({ page }) => {
@@ -245,7 +273,7 @@ test("chat: say, hear, be refused, report, and silence in the dark", async ({ pa
     guestId: "b",
     displayName: "Bình",
     text: "<b>Bài này hay quá</b>",
-    sentAtMilliseconds: 1,
+    sentAtMilliseconds: Date.now(),
   } as const;
   backend.send({ type: "chat_message", ...time(), data: entry });
   backend.send({
@@ -278,7 +306,7 @@ test("a simulated guest never passes for a person", async ({ page }, info) => {
   backend.send({ type: "room_pulse", ...time(), data: { audienceCount: 24, companionCount: 20, gestures: {} } });
   await expect(page.locator(".roomHeader .count")).toHaveText("4 khách, 20 giả lập");
   await page.getByRole("button", { name: "Trò chuyện" }).click();
-  const entry = { scope: "area", guestId: "b", sentAtMilliseconds: 1 } as const;
+  const entry = { scope: "area", guestId: "b", sentAtMilliseconds: Date.now() } as const;
   backend.send({
     type: "chat_message",
     ...time(),

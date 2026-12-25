@@ -27,6 +27,7 @@ type Configuration struct {
 	AdmissionPrivateKeyFile string
 	Eligibility             guest.ChatEligibility
 	InvitationCode          string
+	KeepsChat               bool
 	IsSecure                bool
 	TrustsProxyHeaders      bool
 	VoicePublicURL          string
@@ -90,6 +91,7 @@ func ReadConfiguration() (Configuration, error) {
 	loaded.AdmissionKeyID = reader.Required("ADMISSION_KEY_ID")
 	loaded.AdmissionPrivateKeyFile = reader.Required("ADMISSION_PRIVATE_KEY_FILE")
 	loaded.InvitationCode = reader.Text("CHAT_INVITATION_CODE", "")
+	loaded.KeepsChat = reader.Text("CHAT_HISTORY", yes) == yes
 	loaded.AcceptsCards = reader.Text("CARD_PAYMENTS", "") == yes
 	loaded.Mail = mail.Settings{
 		ServerURL: reader.Text("SMTP_URL", ""), From: reader.Text("MAIL_FROM", ""), Origin: reader.Text("PUBLIC_ORIGIN", ""),

@@ -174,6 +174,15 @@ paths:
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/chat-messages:
+    get:
+      operationId: readChatHistory
+      summary: What was said where this guest sits, oldest first
+      description: The newest messages, or those right before one the browser has. Empty when the house does not keep messages, and at no table.
+      parameters: [{ $ref: "#/components/parameters/showId" }, { name: scope, in: query, required: true, schema: { type: string, enum: [area, table] } }, { name: before, in: query, required: false, description: The identifier of the oldest message the browser has, schema: { type: string } }]
+      responses:
+        "200": { description: Messages, content: { application/json: { schema: { type: object, required: [messages, hasEarlier], properties: { messages: { type: array, items: { $ref: "#/components/schemas/KeptMessage" } }, hasEarlier: { type: boolean } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/ticket-stubs:
     get:
       operationId: listTicketStubs
@@ -744,6 +753,11 @@ components:
       type: object
       required: [noticeId, kind, showId, showTitle, startsAtMilliseconds, createdAtMilliseconds, isSeen]
       properties: { noticeId: { type: string }, kind: { $ref: "#/components/schemas/NoticeKind" }, showId: { type: string }, showTitle: { type: string }, songTitle: { type: string, description: Only when the notice is about a song }, startsAtMilliseconds: { type: integer }, createdAtMilliseconds: { type: integer }, isSeen: { type: boolean } }
+    KeptMessage:
+      type: object
+      description: Without guestId and displayName when the guest was forgotten
+      required: [chatMessageId, text, sentAtMilliseconds]
+      properties: { chatMessageId: { type: string }, guestId: { type: string }, displayName: { type: string }, text: { type: string }, sentAtMilliseconds: { type: integer } }
     FavouriteSong:
       type: object
       required: [favouriteSongId, title, artist]

@@ -91,7 +91,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 	if err != nil {
 		return err
 	}
-	messages, err := kafka.NewMessageConsumer(configuration.KafkaBrokers, kafka.MessageGroup, postgres.Messages{Pool: pool}, logger)
+	messages, err := kafka.NewMessageConsumer(configuration.KafkaBrokers, kafka.MessageGroup, postgres.Messages{Pool: pool, KeepsText: configuration.KeepsChat}, logger)
 	if err != nil {
 		return err
 	}
@@ -132,6 +132,16 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		}
 	}
 
+	chatHistory := application.ChatHistory{Work: work, Shows: shows, Areas: areas, Door: door, Limiter: limiter}
+	archives := application.ChatArchives{redis.ChatArchive{Client: redisClient}}
+	if configuration.KeepsChat {
+		kept := postgres.ChatHistory{Pool: pool}
+		chatHistory.Reader = kept
+		archives = append(archives, kept)
+	} else {
+		logger.Info("messages are not kept: CHAT_HISTORY is off")
+	}
+
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}), totals)
 
@@ -141,7 +151,8 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Admissions:    application.AdmitGuest{Work: work, Shows: shows, Areas: areas, Door: door, Signer: signer, Eligibility: configuration.Eligibility, Limiter: limiter, Clock: clock},
 		Tables:        tables,
 		Requests:      application.SongRequests{Work: work, Shows: shows, Door: door, Limiter: limiter, Clock: clock},
-		Moderation:    application.Moderation{Work: work, Archive: redis.ChatArchive{Client: redisClient}, Limiter: limiter, Clock: clock},
+		Moderation:    application.Moderation{Work: work, Archive: archives, Limiter: limiter, Clock: clock},
+		ChatHistory:   chatHistory,
 		BoxOffice:     office,
 		Points:        application.Points{Work: work, Limiter: limiter, Clock: clock},
 		StaffSessions: application.StaffSessions{Work: work, Identifiers: identifiers, Passwords: security.NewPasswords(), Limiter: limiter, Clock: clock},
@@ -168,7 +179,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		{Name: "conductor", Run: application.Conductor{Work: work, Leases: postgres.Leases{Pool: pool}, Clock: clock, Logger: logger, HolderID: configuration.InstanceID}.Run},
 		{Name: "attendance", Run: attendance.Run},
 		{Name: "moments", Run: moments.Run},
-		{Name: "message count", Run: messages.Run},
+		{Name: "messages", Run: messages.Run},
 		{Name: "wallet answers", Run: walletAnswers.Run},
 		{Name: "payment answers", Run: paymentAnswers.Run},
 		{Name: "media answers", Run: mediaAnswers.Run},

@@ -15,6 +15,13 @@ export function formatDate(milliseconds: number): string {
   return date.charAt(0).toUpperCase() + date.slice(1);
 }
 
+/** The hour, with the day in front unless it is today. */
+export function formatMoment(milliseconds: number, now: number): string {
+  const day = (moment: number) => new Date(moment).toDateString();
+  if (day(milliseconds) === day(now)) return formatTime(milliseconds);
+  return `${new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "numeric" }).format(milliseconds)}, ${formatTime(milliseconds)}`;
+}
+
 /** Minutes and seconds, like on the back of a record. */
 export function formatLength(milliseconds: number): string {
   const seconds = Math.round(milliseconds / 1_000);

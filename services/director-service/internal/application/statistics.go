@@ -151,13 +151,6 @@ type StatisticsReader interface {
 	ReadShow(ctx context.Context, timeline show.Timeline, period Period, step time.Duration) (ShowReport, error)
 }
 
-// SentMessage is a message in the chat without what it says.
-type SentMessage struct {
-	Offset int64 // where it is in its partition
-	ShowID string
-	At     time.Time
-}
-
 type Statistics struct {
 	Reader StatisticsReader
 	Shows  ShowReader

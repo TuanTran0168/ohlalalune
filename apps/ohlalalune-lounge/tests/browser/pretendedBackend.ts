@@ -1,4 +1,13 @@
-import type { ClientMessage, CueSegment, Performance, Scene, ServerMessage, StageContent, StageCue } from "@ohlalalune/contracts";
+import type {
+  ChatEntry,
+  ClientMessage,
+  CueSegment,
+  Performance,
+  Scene,
+  ServerMessage,
+  StageContent,
+  StageCue,
+} from "@ohlalalune/contracts";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
 import type { Season, ShowMemory, ShowSummary } from "../../src/api/director";
@@ -16,6 +25,8 @@ export interface Evening {
   next?: CueSegment;
   performances?: Record<string, Performance>;
   canChat?: boolean;
+  /** What was said before the guest came. The identifiers grow. */
+  saidBefore?: ChatEntry[];
   /** How many connections find an instance that has not heard of the show yet. */
   instancesBehind?: number;
   /** Makes the pretended player fail with this YouTube error. */
@@ -147,6 +158,14 @@ export class PretendedBackend {
       if (path === "/tickets") return json({ shows: this.evening.tickets ?? [] });
       if (path === "/ticket-stubs") return json({ ticketStubs: this.evening.ticketStubs ?? [] });
       if (path.endsWith("/memory") && this.evening.memory) return json(this.evening.memory);
+      if (path.endsWith("/chat-messages")) {
+        const { searchParams } = new URL(request.url());
+        const said = (this.evening.saidBefore ?? []).filter(
+          ({ chatMessageId, scope }) =>
+            scope === searchParams.get("scope") && chatMessageId < (searchParams.get("before") ?? "~"),
+        );
+        return json({ messages: said.slice(-CHAT_PAGE), hasEarlier: said.length > CHAT_PAGE });
+      }
       if (path.endsWith("/song-request")) {
         return request.method() === "GET"
           ? json({
@@ -221,6 +240,8 @@ export class PretendedBackend {
   }
 }
 
+/** As many as the Director answers with. */
+const CHAT_PAGE = 40;
 const HOUR = 3_600_000;
 
 export const listed = (showId: string, title: string, details: Partial<ShowSummary> = {}): ShowSummary => ({

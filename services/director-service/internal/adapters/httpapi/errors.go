@@ -116,6 +116,7 @@ var problems = []problem{
 	{application.ErrTableNotFound, http.StatusNotFound, "table_not_found"},
 	{application.ErrGuestUnknown, http.StatusNotFound, "guest_not_found"},
 	{application.ErrMessageNotFound, http.StatusNotFound, "message_not_found"},
+	{application.ErrUnknownScope, http.StatusBadRequest, "invalid_scope"},
 	{application.ErrShowOver, http.StatusGone, "show_over"},
 	{application.ErrDoorsClosed, http.StatusConflict, "doors_closed"},
 	{application.ErrNotSeated, http.StatusForbidden, "not_seated"},

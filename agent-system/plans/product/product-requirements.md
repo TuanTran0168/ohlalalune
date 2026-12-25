@@ -161,7 +161,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | TLK-6 | Chat thu lại lúc đèn tắt, mờ đi trong bài | P1 | Không đè lên khung YouTube ở mọi cỡ màn hình |
 | TLK-7 | Giơ tay xin nói với cả phòng, giữa các bài | P2 | Người vận hành duyệt trước khi mở mic |
 
-Chat tự xóa sau 24 giờ; voice không ghi âm.
+Chat được giữ lại, người vào sau đọc được; voice không ghi âm.
 
 ### Thống kê và xem lại, cho chủ phòng trà
 
