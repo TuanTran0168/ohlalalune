@@ -31,7 +31,10 @@ impl ChatChannels {
         {
             return false;
         }
-        channel.slow_mode.record(entry.sent_at);
+        // Simulated guests must not make people wait.
+        if !entry.is_companion {
+            channel.slow_mode.record(entry.sent_at);
+        }
         channel.entries.push_back(entry);
         if channel.entries.len() > HISTORY_LENGTH {
             channel.entries.pop_front();

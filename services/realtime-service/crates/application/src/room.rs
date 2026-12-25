@@ -2,7 +2,7 @@
 //! keep them in time.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicI64, AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicI64, AtomicU32, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use realtime_domain::attendance::AttendanceTracker;
@@ -13,7 +13,7 @@ use tokio::sync::{mpsc, watch};
 use tokio_util::sync::CancellationToken;
 
 use crate::events::{Frame, Pulse, ShowContent, TableGesture};
-use crate::ports::Admission;
+use crate::ports::{Admission, Attendee, Audience};
 use crate::statistics::Statistics;
 
 /// Guests per shard. Each shard has its own counters and channels, so guests of
@@ -22,7 +22,6 @@ const SHARD_CAPACITY: usize = 1_000;
 const PRIVATE_QUEUE: usize = 32;
 const CONNECTIONS_PER_GUEST: usize = 5;
 const PENDING_TABLE_GESTURES: usize = 200;
-const UNKNOWN_AUDIENCE: u64 = u64::MAX;
 
 pub(crate) struct CueFrame {
     pub cue: Cue,
@@ -47,9 +46,16 @@ struct GestureCounter {
     active: AtomicI64,
 }
 
+impl GestureCounter {
+    fn many(count: usize) -> Box<[Self]> {
+        (0..count).map(|_| Self::default()).collect()
+    }
+}
+
 pub(crate) struct Shard {
     guests: AtomicUsize,
-    counters: Box<[GestureCounter]>,
+    people: Box<[GestureCounter]>,
+    companions: Box<[GestureCounter]>,
     pub cue: watch::Sender<Arc<CueFrame>>,
     pub content: watch::Sender<Frame>,
     pub pulse: watch::Sender<Frame>,
@@ -59,22 +65,32 @@ impl Shard {
     fn new(latest: &Latest, gesture_count: usize) -> Self {
         Self {
             guests: AtomicUsize::new(0),
-            counters: (0..gesture_count).map(|_| GestureCounter::default()).collect(),
+            people: GestureCounter::many(gesture_count),
+            companions: GestureCounter::many(gesture_count),
             cue: watch::Sender::new(latest.cue.clone()),
             content: watch::Sender::new(latest.content_frame.clone()),
             pulse: watch::Sender::new(latest.pulse_frame.clone()),
         }
     }
 
-    pub fn count_gesture(&self, index: usize) {
-        self.counters[index].count.fetch_add(1, Relaxed);
+    fn counters(&self, are_companions: bool) -> &[GestureCounter] {
+        if are_companions {
+            &self.companions
+        } else {
+            &self.people
+        }
     }
 
-    pub fn set_active(&self, index: usize, is_active: bool) {
+    pub fn count_gesture(&self, index: usize, is_companion: bool) {
+        self.counters(is_companion)[index].count.fetch_add(1, Relaxed);
+    }
+
+    pub fn set_active(&self, index: usize, is_active: bool, is_companion: bool) {
+        let active = &self.counters(is_companion)[index].active;
         if is_active {
-            self.counters[index].active.fetch_add(1, Relaxed);
+            active.fetch_add(1, Relaxed);
         } else {
-            self.counters[index].active.fetch_sub(1, Relaxed);
+            active.fetch_sub(1, Relaxed);
         }
     }
 }
@@ -83,6 +99,7 @@ impl Shard {
 pub(crate) struct Member {
     pub guest_id: Identifier,
     pub display_name: Identifier,
+    pub is_companion: bool,
     /// The area to return to when the guest has no table.
     own_area_id: Identifier,
     sender: mpsc::Sender<Frame>,
@@ -108,6 +125,7 @@ impl Member {
 
 struct Presence {
     joined_at: Milliseconds,
+    is_companion: bool,
     area_id: Identifier,
     members: Vec<Arc<Member>>,
 }
@@ -130,7 +148,8 @@ pub(crate) struct Room {
     latest: Mutex<Latest>,
     attendees: Mutex<Attendees>,
     pending_table_gestures: Mutex<Vec<TableGesture>>,
-    audience: AtomicU64,
+    /// Unknown when nobody can tell.
+    audience: Mutex<Option<Audience>>,
     gesture_count: usize,
 }
 
@@ -162,7 +181,7 @@ impl Room {
             latest: Mutex::new(latest),
             attendees: Mutex::new(attendees),
             pending_table_gestures: Mutex::default(),
-            audience: AtomicU64::new(UNKNOWN_AUDIENCE),
+            audience: Mutex::default(),
             gesture_count,
         }
     }
@@ -191,6 +210,7 @@ impl Room {
         let member = Arc::new(Member {
             guest_id: admission.guest_id.clone(),
             display_name: admission.display_name.clone(),
+            is_companion: admission.is_companion,
             own_area_id: admission.area_id.clone(),
             sender,
             closing: self.closing.child_token(),
@@ -208,6 +228,7 @@ impl Room {
                     .insert(member.guest_id.clone());
                 Presence {
                     joined_at: now,
+                    is_companion: member.is_companion,
                     area_id,
                     members: Vec::with_capacity(1),
                 }
@@ -239,7 +260,9 @@ impl Room {
         if !presence.members.is_empty() {
             return;
         }
-        attendance.add_stay(&member.guest_id, presence.joined_at, now);
+        if !presence.is_companion {
+            attendance.add_stay(&member.guest_id, presence.joined_at, now);
+        }
         if let Some(area) = by_area.get_mut(&presence.area_id) {
             area.remove(&member.guest_id);
             if area.is_empty() {
@@ -255,7 +278,7 @@ impl Room {
         let Attendees {
             by_guest, attendance, ..
         } = &mut *attendees;
-        for (guest_id, presence) in by_guest.iter() {
+        for (guest_id, presence) in by_guest.iter().filter(|(_, presence)| !presence.is_companion) {
             attendance.add_stay(guest_id, presence.joined_at, now);
         }
         attendance.switch_song(next_started_at, now)
@@ -304,11 +327,12 @@ impl Room {
         shards.iter().for_each(|shard| send(shard, &latest));
     }
 
-    /// Adds up all shards and starts counting again.
-    pub fn take_tallies(&self) -> Vec<Tally> {
+    /// Adds up what people, or simulated guests, did in all shards and starts
+    /// counting again.
+    pub fn take_tallies(&self, of_companions: bool) -> Vec<Tally> {
         let shards = self.shards.read().unwrap_or_else(PoisonError::into_inner);
         let tally = |index: usize| {
-            let counters = || shards.iter().map(|shard| &shard.counters[index]);
+            let counters = || shards.iter().map(|shard| &shard.counters(of_companions)[index]);
             let active: i64 = counters().map(|counter| counter.active.load(Relaxed)).sum();
             Tally {
                 count: counters().map(|counter| counter.count.swap(0, Relaxed)).sum(),
@@ -354,13 +378,16 @@ impl Room {
             .collect()
     }
 
-    /// Every guest as `(area, guest)`.
-    pub fn guests_with_areas(&self) -> Vec<(Identifier, Identifier)> {
+    pub fn attendees(&self) -> Vec<Attendee> {
         let attendees = lock(&self.attendees);
         attendees
             .by_guest
             .iter()
-            .map(|(guest_id, presence)| (presence.area_id.clone(), guest_id.clone()))
+            .map(|(guest_id, presence)| Attendee {
+                area_id: presence.area_id.clone(),
+                guest_id: guest_id.clone(),
+                is_companion: presence.is_companion,
+            })
             .collect()
     }
 
@@ -397,12 +424,12 @@ impl Room {
         presence.area_id = area_id;
     }
 
-    pub fn set_audience(&self, count: Option<u64>) {
-        self.audience.store(count.unwrap_or(UNKNOWN_AUDIENCE), Relaxed);
+    pub fn set_audience(&self, audience: Option<Audience>) {
+        *lock(&self.audience) = audience;
     }
 
-    pub fn audience(&self) -> Option<u64> {
-        Some(self.audience.load(Relaxed)).filter(|count| *count != UNKNOWN_AUDIENCE)
+    pub fn audience(&self) -> Option<Audience> {
+        *lock(&self.audience)
     }
 
     pub fn local_guests(&self) -> u64 {

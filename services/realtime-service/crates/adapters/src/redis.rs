@@ -15,7 +15,8 @@ use ohlalalune_shared::circuit_breaker::{CircuitBreaker, CircuitSettings};
 use ohlalalune_shared::retry::Backoff;
 use realtime_application::events::ChatEntry;
 use realtime_application::ports::{
-    ChatArchive, Contribution, InstanceReporter, Presence, PresenceUnavailable, PulseTopology,
+    Attendee, Audience, ChatArchive, Contribution, InstanceReporter, Presence, PresenceUnavailable,
+    PulseTopology,
 };
 use realtime_application::statistics::InstanceStatus;
 use realtime_domain::{Identifier, Milliseconds};
@@ -214,6 +215,11 @@ fn audience_key(show_id: &str) -> String {
     format!("audience:{{{show_id}}}")
 }
 
+/// Those of the audience who are simulated.
+fn companions_key(show_id: &str) -> String {
+    format!("companions:{{{show_id}}}")
+}
+
 impl RedisStore {
     /// For the metrics page.
     pub fn is_available(&self) -> bool {
@@ -266,21 +272,22 @@ impl Presence for RedisStore {
     async fn refresh(
         &self,
         show_id: &Identifier,
-        guests: Vec<(Identifier, Identifier)>,
+        guests: Vec<Attendee>,
         expires_at: Milliseconds,
     ) -> Result<(), PresenceUnavailable> {
         // In pieces, so one large room does not hold up everybody else in Redis.
         for batch in guests.chunks(PRESENCE_BATCH) {
             let mut by_key: HashMap<String, Vec<(Milliseconds, &str)>> = HashMap::new();
-            for (area_id, guest_id) in batch {
-                by_key
-                    .entry(names::presence_key(show_id, area_id))
-                    .or_default()
-                    .push((expires_at, guest_id));
-                by_key
-                    .entry(audience_key(show_id))
-                    .or_default()
-                    .push((expires_at, guest_id));
+            for attendee in batch {
+                let keys = [
+                    Some(names::presence_key(show_id, &attendee.area_id)),
+                    Some(audience_key(show_id)),
+                    attendee.is_companion.then(|| companions_key(show_id)),
+                ];
+                for key in keys.into_iter().flatten() {
+                    let members = by_key.entry(key).or_default();
+                    members.push((expires_at, &attendee.guest_id));
+                }
             }
             let mut pipeline = Pipeline::new();
             for (key, members) in by_key {
@@ -299,16 +306,18 @@ impl Presence for RedisStore {
         Ok(())
     }
 
-    async fn count(&self, show_id: &Identifier, now: Milliseconds) -> Result<u64, PresenceUnavailable> {
-        let key = audience_key(show_id);
+    async fn count(&self, show_id: &Identifier, now: Milliseconds) -> Result<Audience, PresenceUnavailable> {
+        let keys = [audience_key(show_id), companions_key(show_id)];
         let mut pipeline = Pipeline::new();
-        pipeline.zrembyscore(&key, "-inf", now).ignore().zcard(&key);
+        for key in &keys {
+            pipeline.zrembyscore(key, "-inf", now).ignore().zcard(key);
+        }
         let mut connection = self.connection.clone();
-        let query = pipeline.query_async::<(u64,)>(&mut connection);
+        let query = pipeline.query_async::<(u64, u64)>(&mut connection);
         self.circuit
             .call(query)
             .await
-            .map(|(count,)| count)
+            .map(|(total, companions)| Audience { total, companions })
             .map_err(|_| PresenceUnavailable)
     }
 }

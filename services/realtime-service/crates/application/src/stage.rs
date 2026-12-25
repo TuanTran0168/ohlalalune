@@ -138,7 +138,7 @@ async fn keep_presence(lounge: &Arc<Lounge>, room: &Arc<Room>) {
             announced = guests;
             let _ = services
                 .presence
-                .refresh(&room.show_id, room.guests_with_areas(), now + PRESENCE_LASTS)
+                .refresh(&room.show_id, room.attendees(), now + PRESENCE_LASTS)
                 .await;
         } else {
             announced = announced.min(guests);

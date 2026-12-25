@@ -47,6 +47,7 @@ pub struct ChatEntry {
     pub display_name: Identifier,
     pub text: Arc<str>,
     pub sent_at: Milliseconds,
+    pub is_companion: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +62,8 @@ pub struct TableGesture {
 pub struct Pulse {
     /// Absent when nobody can tell. The room never shows an invented number.
     pub audience_count: Option<u64>,
+    /// How many of the audience are simulated.
+    pub companion_count: u64,
     pub levels: Vec<(Identifier, Level)>,
 }
 

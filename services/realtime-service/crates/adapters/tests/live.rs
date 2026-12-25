@@ -57,6 +57,7 @@ impl AdmissionVerifier for Trusting {
             display_name: guest.split('-').next().unwrap().into(),
             area_id: "area-1".into(),
             can_chat: true,
+            is_companion: false,
         })
     }
 }
