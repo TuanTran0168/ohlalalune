@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createRandom } from "@/drawing/random";
 import { arrange, layOut, SMALLEST_SCREEN } from "@/room/layout";
 import { advanceMood, createMood, lightingAt, type MoodInput } from "@/room/mood";
+import { heightAbove, MovingPlaces } from "@/room/movingPlaces";
 import { type OwnPart, Pace, withoutOwnPart } from "@/room/otherGuests";
 import { createOwnTable, drinkAt, isEmpty, POUR_SECONDS, REFILL_AFTER_SECONDS, sip, SIP_SECONDS } from "@/room/ownTable";
 import { Tablemates } from "@/room/tablemates";
@@ -54,6 +55,8 @@ describe("the singer on stage", () => {
     segment: { segmentId: singerKey, kind: "interlude", startsAtMilliseconds: 0, singerKey },
     performance: null,
     hasSinger: true,
+    hasBand: true,
+    hasScreen: false,
     houseLight: [255, 255, 255],
     accent: [255, 255, 255],
     serverNow: 1_000,
@@ -76,6 +79,63 @@ describe("the singer on stage", () => {
     expect(lastSeen).toBeLessThan(0.05);
     for (let step = 0; step < 100; step += 1) advanceMood(mood, at("man"));
     expect(mood.singer).toBeGreaterThan(0.9);
+  });
+});
+
+describe("between two songs", () => {
+  const song = (segmentId: string, startsAtMilliseconds: number, serverNow: number): MoodInput => ({
+    segment: { segmentId, kind: "song", startsAtMilliseconds },
+    performance: {
+      beatsPerMinute: 96,
+      lighting: [{ atMilliseconds: 0, colors: ["#ff0000", "#000000"], intensity: 1, pulseMilliseconds: 1_000 }],
+    } as unknown as Performance,
+    hasSinger: true,
+    hasBand: true,
+    hasScreen: false,
+    houseLight: [255, 255, 255],
+    accent: [255, 255, 255],
+    serverNow,
+    deltaSeconds: 1 / 60,
+    energy: 0,
+    clapping: 0,
+    phones: 0,
+    swaying: 1,
+  });
+  const lean = (beat: number) => Math.sin((beat * Math.PI) / 2);
+
+  it("nobody snaps to the new beat, and soon everybody keeps it", () => {
+    const mood = createMood(song("one", 0, 60_000));
+    let now = 60_000;
+    let before = lean(mood.beat);
+    let furthest = 0;
+    for (let frame = 0; frame < 300; frame += 1) {
+      now += 1000 / 60;
+      const input = frame < 60 ? song("one", 0, now) : song("two", 61_000, now);
+      advanceMood(mood, input);
+      furthest = Math.max(furthest, Math.abs(lean(mood.beat) - before));
+      before = lean(mood.beat);
+    }
+    expect(furthest).toBeLessThan(0.12);
+    const beatOfTheSong = ((now - 61_000) / 60_000) * 96;
+    expect(mood.beat).toBeCloseTo(beatOfTheSong, 1);
+  });
+
+  it("the singer walks to the new place and the screen comes down", () => {
+    const layout = layOut(1280, 720);
+    const [alone, beside] = [arrange(layout, "singer_only"), arrange(layout, "singer_beside_screen")];
+    const places = new MovingPlaces();
+    const mood = { singer: 1, band: 1, screen: 0 };
+    const start = places.follow(alone, mood, layout, 1 / 60).singer?.x ?? 0;
+    const next = places.follow(beside, mood, layout, 1 / 60).singer?.x ?? 0;
+    const end = beside.singer?.x ?? 0;
+    expect(next).toBeGreaterThan(start);
+    expect(next - start).toBeLessThan((end - start) * 0.1);
+    for (let frame = 0; frame < 200; frame += 1) places.follow(beside, mood, layout, 1 / 60);
+    expect(places.follow(beside, mood, layout, 1 / 60).singer?.x).toBeCloseTo(end, 0);
+    const screen = beside.screen;
+    if (!screen) throw new Error("no screen");
+    expect(heightAbove(screen, 0)).toBeGreaterThan(screen.y + screen.height);
+    expect(heightAbove(screen, 1)).toBe(0);
   });
 });
 
@@ -173,12 +233,16 @@ describe("the people at the table", () => {
   const you = { chairNumber: 1, guestId: "you", displayName: "An" };
   const table: TableView = { tableId: "t", tableNumber: 1, position: "middle", seats: [you] };
 
-  it("shows a move to another part of the room, not to another chair", () => {
+  it("walks to another part of the room, and does not jump", () => {
     const mates = new Tablemates();
-    expect(mates.sit(null, "you", 0)).toBe(false); // they only came in
-    expect(mates.sit(table, "you", 1)).toBe(true);
-    expect(mates.sit({ ...table, seats: [{ ...you, chairNumber: 4 }] }, "you", 2)).toBe(false);
-    expect(mates.sit({ ...table, position: "near_stage" }, "you", 3)).toBe(true);
+    mates.sit(null, "you", 0);
+    const before = mates.rowsAhead;
+    mates.sit({ ...table, position: "near_stage" }, "you", 1);
+    mates.advance(0.016, false);
+    expect(before - mates.rowsAhead).toBeGreaterThan(0);
+    expect(before - mates.rowsAhead).toBeLessThan(0.3);
+    for (let step = 0; step < 200; step += 1) mates.advance(0.016, false);
+    expect(mates.rowsAhead).toBeCloseTo(1);
   });
 
   it("sees more rows ahead the further back the table is", () => {

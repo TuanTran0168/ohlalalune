@@ -30,12 +30,15 @@ export class Decorations {
   private props: Layer | null = null;
   private garland: Layer | null = null;
   private doorBulbs: Bulb[] = [];
+  /** The measures it was put up for; for a moment the window may already have others. */
+  private hung = { width: 1, stageY: 1 };
 
   /** Paints everything that stands still. */
   putUp(key: SeasonKey | null, layout: Layout, pixelRatio: number, seed: number): void {
     this.art = key && findSeason(key);
     this.props = null;
     this.garland = null;
+    this.hung = layout;
     const { art } = this;
     if (!art) return;
     const random = createRandom(seed);
@@ -64,11 +67,11 @@ export class Decorations {
 
   /** Behind the band. A screen needs the whole stage. */
   drawProps(frame: Frame, light: number): void {
-    if (!frame.places.screen) draw(frame, this.props, light);
+    if (!frame.places.screen) draw(frame, this.props, light, this.hung);
   }
 
   drawGarland(frame: Frame, light: number): void {
-    draw(frame, this.garland, light);
+    draw(frame, this.garland, light, this.hung);
   }
 
   drawAir(frame: Frame): void {
@@ -85,13 +88,21 @@ type Middle = Omit<Spot, "side">;
 const paintPair = (art: SeasonArt, paint: Paint, random: Random, middle: Middle, distance: number): Bulb[] =>
   SIDES.flatMap(([side, sign]) => art.paintProp(paint, { ...middle, x: middle.x + sign * distance, side }, random));
 
-function draw({ brush, drift, layout }: Frame, layer: Layer | null, light: number): void {
+function draw(
+  { brush, drift, layout }: Frame,
+  layer: Layer | null,
+  light: number,
+  hung: { width: number; stageY: number },
+): void {
   if (!layer) return;
   const { paint } = brush;
   paint.globalAlpha = light;
   paint.drawImage(layer.canvas, 0, 0, layout.width, layout.stageY + layout.singerSize * 0.1);
   paint.globalAlpha = 1;
+  paint.save();
+  paint.scale(layout.width / hung.width, layout.stageY / hung.stageY);
   twinkle(brush, layer.bulbs, drift);
+  paint.restore();
 }
 
 /** Small lights stay on while the stage is dark, and never flash. */

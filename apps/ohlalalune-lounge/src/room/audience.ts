@@ -21,6 +21,7 @@ interface Silhouette {
 const ROWS = 4;
 const CANDLES_PER_ROW = 7;
 const EMPTY_CHAIRS = 0.1;
+const SEEDS_APART = 7919;
 /** Every person joins in a little after the one before them, not all at once. */
 const JOINING_STEEPNESS = 5;
 const EVERYBODY_AT = 1.2;
@@ -33,9 +34,10 @@ export class Audience {
   private silhouettes: Silhouette[] = [];
 
   seat(layout: Layout, seed: number): void {
-    const random = createRandom(seed);
     this.silhouettes = [];
     for (let row = 0; row < ROWS; row += 1) {
+      // A window that gets wider shows more people, and leaves the others where they are.
+      const random = createRandom(seed + row * SEEDS_APART);
       const depth = row / (ROWS - 1);
       const size = layout.usable * (0.017 + depth * 0.021);
       const y = layout.lipY + layout.usable * (0.052 + depth * 0.155);
@@ -66,14 +68,17 @@ export class Audience {
     const rimAlpha = clamp(0.2 + mood.stage * 0.55 + mood.house * 0.35, 0, 1);
     let row = -1;
     for (const silhouette of this.silhouettes) {
-      if (silhouette.row >= rowsAhead) break;
+      const presence = clamp(rowsAhead - silhouette.row, 0, 1);
+      if (presence < 0.01) break;
       if (silhouette.row !== row) {
         row = silhouette.row;
-        drawCandles(frame, silhouette);
+        drawCandles(frame, silhouette, presence);
       }
       const isInTheWay = row === ROWS - 1 && silhouette.x > clearing.from && silhouette.x < clearing.to;
       if (isInTheWay) continue;
+      frame.brush.paint.globalAlpha = presence;
       this.drawSilhouette(frame, silhouette, rim, rimAlpha * (1 - silhouette.depth * 0.45));
+      frame.brush.paint.globalAlpha = 1;
     }
   }
 
@@ -134,16 +139,18 @@ export class Audience {
   }
 }
 
-function drawCandles({ brush, layout, drift, isMotionReduced }: Frame, { row, depth, size }: Silhouette): void {
+function drawCandles({ brush, layout, drift, isMotionReduced }: Frame, { row, depth, size }: Silhouette, presence: number): void {
   const { paint } = brush;
   for (let index = 0; index < CANDLES_PER_ROW; index += 1) {
     const x = ((index + (row % 2) * 0.5 + 0.2) / 6.5) * layout.width;
     const y = layout.lipY + layout.usable * (0.062 + depth * 0.155) + size;
     const flicker = isMotionReduced ? 1 : 1 + Math.sin(drift * 7 + index * 3 + row) * 0.07;
-    brush.addLight(() => brush.glow(x, y, size * 5 * flicker, size * 3.6, CANDLE, 0.5));
+    brush.addLight(() => brush.glow(x, y, size * 5 * flicker, size * 3.6, CANDLE, 0.5 * presence));
+    paint.globalAlpha = presence;
     paint.fillStyle = "#ffd9a3";
     paint.beginPath();
     paint.ellipse(x, y, size * 0.2, size * 0.36 * flicker, 0, 0, FULL_TURN);
     paint.fill();
+    paint.globalAlpha = 1;
   }
 }

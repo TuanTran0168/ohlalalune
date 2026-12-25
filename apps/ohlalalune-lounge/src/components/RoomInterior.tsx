@@ -174,7 +174,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
         onPanel={(name) => setPanel(panel === name ? null : name)}
       />
       {shownPanel && (
-        <aside className={kind === "song" ? "dock isDim" : "dock"} aria-label={text.room.panels[shownPanel]}>
+        <aside key={shownPanel} className={kind === "song" ? "dock isDim" : "dock"} aria-label={text.room.panels[shownPanel]}>
           <div className="dockHeader">
             <h2>{text.room.panels[shownPanel]}</h2>
             <button type="button" onClick={() => setPanel(null)}>

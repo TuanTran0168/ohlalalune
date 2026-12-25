@@ -46,6 +46,37 @@ button {
   background: none;
 }
 
+/* Every press is answered at once, before anything else happens. */
+:is(button, .button, .status a) {
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    border-color 0.18s,
+    scale 0.14s ease-out;
+}
+
+:is(button, .button, .status a):active:not(:disabled) {
+  scale: 0.95;
+}
+
+/* One page gives way to the next instead of being cut off. */
+main {
+  animation: appear 0.35s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
 button:disabled {
   opacity: 0.6;
   cursor: default;
@@ -358,13 +389,28 @@ p {
 
 /* The canvas, the bar and the open panel never overlap, so that nothing can
    end up in front of the YouTube player. */
+/* A length that can be animated: the stage gives way while a panel slides in. */
+@property --dock {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .visit {
   position: fixed;
   /* From a home screen the page also lies under the notch and the line of the phone. */
   inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: grid;
-  grid-template: "stage dock" minmax(0, 1fr) / minmax(0, 1fr) auto;
+  --dock-full: 330px;
+  --dock: 0px;
+  grid-template: "stage dock" minmax(0, 1fr) / minmax(0, 1fr) var(--dock);
+  background: #1b0a10;
+  transition: --dock 0.34s cubic-bezier(0.2, 0.7, 0.2, 1);
   overflow: hidden;
+}
+
+.visit:has(.dock) {
+  --dock: var(--dock-full);
 }
 
 .stage {
@@ -383,6 +429,11 @@ p {
 .screen {
   position: absolute;
   background: #000;
+}
+
+/* The frame on the canvas comes down from the ceiling first. */
+.screen:not([hidden]) {
+  animation: appear 0.4s 0.6s ease-out both;
 }
 
 .screen > * {
@@ -451,6 +502,7 @@ p {
 }
 
 .caption.inHeader {
+  animation: appear 0.6s ease-out;
   position: static;
   flex: 1;
   width: auto;
@@ -509,6 +561,7 @@ p {
   border-radius: 18px;
   background: #12060ad9;
   font-size: 15px;
+  animation: rise 0.28s ease-out;
 }
 
 /* Only at the goodbye, when no player is on the stage. */
@@ -676,6 +729,16 @@ p {
   color: var(--print);
 }
 
+.action[aria-pressed="true"] svg {
+  animation: pop 0.32s ease-out;
+}
+
+@keyframes pop {
+  40% {
+    scale: 1.25;
+  }
+}
+
 .action svg {
   width: 24px;
   height: 24px;
@@ -702,7 +765,7 @@ p {
 
 .dock {
   grid-area: dock;
-  width: 330px;
+  width: var(--dock-full);
   padding: 12px 16px 16px;
   display: flex;
   flex-direction: column;
@@ -711,6 +774,10 @@ p {
   background: #1b0a10;
   border-left: 1px solid var(--line);
   transition: color 1.2s;
+}
+
+.dock > * {
+  animation: rise 0.3s ease-out;
 }
 
 .dock.isDim {
@@ -965,13 +1032,14 @@ p {
 
 @media (max-width: 700px) and (orientation: portrait) {
   .visit {
-    grid-template: "stage" minmax(0, 1fr) "dock" auto / minmax(0, 1fr);
+    /* The stage keeps enough height for a whole player and both bars. */
+    --dock-full: min(46dvh, 380px, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 140px - max(200px, 56.25vw));
+    grid-template: "stage" minmax(0, 1fr) "dock" var(--dock) / minmax(0, 1fr);
   }
 
   .dock {
     width: auto;
-    /* The stage keeps enough height for a whole player and both bars. */
-    height: min(46dvh, 380px, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 140px - max(200px, 56.25vw));
+    height: var(--dock-full);
     border-left: 0;
     border-top: 1px solid var(--line);
   }
@@ -1015,8 +1083,8 @@ p {
 }
 
 @media (max-width: 900px) and (orientation: landscape) {
-  .dock {
-    width: 250px;
+  .visit {
+    --dock-full: 250px;
   }
 }
 
@@ -1098,7 +1166,6 @@ p {
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
-  transition: background 0.2s;
 }
 
 button.ticketStub:hover {

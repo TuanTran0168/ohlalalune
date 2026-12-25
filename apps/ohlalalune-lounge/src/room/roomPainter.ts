@@ -18,12 +18,15 @@ import { Flowers } from "./flowers";
 import type { Frame } from "./frame";
 import { type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
 import type { Mood } from "./mood";
+import { heightAbove } from "./movingPlaces";
 import { drawOwnTable, type OwnTable } from "./ownTable";
 import { drawBeams, drawFloor, drawHouseLight, drawLamps, drawLip } from "./stageFloor";
 import type { Tablemates } from "./tablemates";
 import { drawWeather } from "./weather";
 
 const MAXIMUM_PIXEL_RATIO = 2;
+/** A size that has not changed for this long will stay. */
+const REST_MILLISECONDS = 140;
 const REFLECTION_STRIP = 3;
 const ENTRANCE_ZOOM = 3.2;
 
@@ -43,8 +46,6 @@ export interface RoomPicture {
   tablemates: Tablemates;
   /** Darkness over the whole room, from 0 to 1. The player is never covered. */
   veil: number;
-  /** A framed screen is waiting for the player, or a recording is blended in. */
-  isScreenVisible: boolean;
   blendedVideo: HTMLVideoElement | null;
 }
 
@@ -61,6 +62,7 @@ export class RoomPainter {
   private readonly isMotionReduced = matchMedia("(prefers-reduced-motion: reduce)");
   private place: Place | null = null;
   private pixelRatio = 1;
+  private restTimer: ReturnType<typeof setTimeout> | undefined;
   private layers: {
     backdrop: HTMLCanvasElement;
     foreground: HTMLCanvasElement | null;
@@ -77,10 +79,19 @@ export class RoomPainter {
 
   resize(width: number, height: number, mayHaveTwoRows = false): void {
     this.pixelRatio = Math.min(devicePixelRatio || 1, MAXIMUM_PIXEL_RATIO);
-    this.canvas.width = Math.round(width * this.pixelRatio);
-    this.canvas.height = Math.round(height * this.pixelRatio);
     this.layout = layOut(width, height, mayHaveTwoRows);
-    this.paintLayers();
+    if (!this.layers || !this.place) {
+      this.paintLayers();
+      return;
+    }
+    // While a panel slides in the size changes with every frame. The old layers are stretched until it rests.
+    this.audience.seat(this.layout, this.place.scene.crowdSeed);
+    clearTimeout(this.restTimer);
+    this.restTimer = setTimeout(() => this.paintLayers(), REST_MILLISECONDS);
+  }
+
+  dispose(): void {
+    clearTimeout(this.restTimer);
   }
 
   /** Returns true when the guest arrives somewhere else. */
@@ -111,7 +122,7 @@ export class RoomPainter {
     drawBeams(frame);
     this.decorations.drawProps(frame, clamp(0.35 + mood.house * 0.4 + mood.stage * 0.5, 0, 1));
     if (places.band) drawBand(frame, places.band.size);
-    if (picture.isScreenVisible && places.screen) this.drawScreen(frame, scenery, places.screen, picture.blendedVideo);
+    if (mood.screen > 0 && places.screen) this.drawScreen(frame, scenery, places.screen, picture.blendedVideo);
     if (places.singer && mood.singer > 0.01) {
       const { size, x } = places.singer;
       const walked = x + (1 - smooth(mood.walk)) * halfStage * 1.05;
@@ -151,8 +162,9 @@ export class RoomPainter {
     drawLip(frame, scenery.floor, scenery.ground);
     drawHouseLight(frame, scenery.houseLight);
     const { tablemates } = picture;
+    tablemates.advance(picture.deltaSeconds, frame.isMotionReduced);
     this.audience.draw(frame, tablemates.rowsAhead, tablemates.clearing(this.layout));
-    tablemates.draw(frame, picture.deltaSeconds);
+    tablemates.draw(frame);
     drawOwnTable(frame, picture.ownTable, scenery.ground, tablemates.ownMouth(this.layout));
     paint.drawImage(this.layers.vignette, 0, 0, width, height);
     this.drawVeil(picture.veil);
@@ -203,9 +215,12 @@ export class RoomPainter {
       this.blendedVideo.draw(frame, video, screen);
       return;
     }
+    this.paint.save();
+    this.paint.translate(0, -heightAbove(screen, frame.mood.screen));
     scenery.drawScreenFrame(frame, screen);
     this.paint.fillStyle = "#050305";
     this.paint.fillRect(screen.x, screen.y, screen.width, screen.height);
+    this.paint.restore();
   }
 
   private drawVeil(veil: number): void {
@@ -243,7 +258,11 @@ export class RoomPainter {
     paint.fillRect(0, ground - 1, width, 4);
   }
 
+  /** A canvas is emptied when its size changes, so that happens right before it is drawn again. */
   private reset(): void {
+    const [width, height] = [this.layout.width, this.layout.height].map((length) => Math.round(length * this.pixelRatio));
+    if (this.canvas.width !== width && width) this.canvas.width = width;
+    if (this.canvas.height !== height && height) this.canvas.height = height;
     this.paint.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
     this.paint.globalAlpha = 1;
     this.paint.globalCompositeOperation = "source-over";

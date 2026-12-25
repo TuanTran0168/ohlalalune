@@ -4,6 +4,7 @@ import { clamp } from "@/drawing/numbers";
 import { createRandom } from "@/drawing/random";
 
 import { GUEST_SOUNDS, type GuestSound, writeClap } from "./guestSounds";
+import { inPieces } from "./inPieces";
 
 type AmbienceKey = Scene["ambienceKey"];
 
@@ -63,7 +64,8 @@ export class SoundDesk {
   private readonly roomEcho: GainNode;
   /** Rain and wind do not come through the door. */
   private readonly air: GainNode;
-  private readonly applauseBuffer: AudioBuffer;
+  /** Missing for a moment after the guest came in. */
+  private applauseBuffer: AudioBuffer | null = null;
   private readonly random = createRandom(2024);
   private weatherSources: AudioScheduledSourceNode[] = [];
   private ambience: Ambience = AMBIENCES.murmuring_guests;
@@ -95,7 +97,6 @@ export class SoundDesk {
     this.stage.connect(stageSend).connect(this.reverb);
 
     this.noise = this.noiseBuffer(2);
-    this.applauseBuffer = this.clapBuffer(APPLAUSE_SECONDS, CLAPS_IN_APPLAUSE);
     this.room = context.createGain();
     this.room.connect(this.door);
     this.roomEcho = context.createGain();
@@ -104,7 +105,13 @@ export class SoundDesk {
     this.air.connect(this.master);
     this.crowd = this.quiet(this.room);
     this.weather = this.quiet(this.air);
-    void this.startMurmur();
+    void this.rehearse();
+  }
+
+  /** Takes too long for the click that opens the door. */
+  private async rehearse(): Promise<void> {
+    this.applauseBuffer = await inPieces(this.clapBuffer(APPLAUSE_SECONDS, CLAPS_IN_APPLAUSE));
+    await this.startMurmur();
   }
 
   /** Browsers only allow sound after the guest did something. */
@@ -150,7 +157,7 @@ export class SoundDesk {
   applaud(loudness: number, seconds: number): void {
     const { context } = this;
     const time = context.currentTime;
-    if (time - this.lastApplauseAt < SHORTEST_APPLAUSE_GAP) return;
+    if (!this.applauseBuffer || time - this.lastApplauseAt < SHORTEST_APPLAUSE_GAP) return;
     this.lastApplauseAt = time;
     const source = context.createBufferSource();
     source.buffer = this.applauseBuffer;
@@ -215,7 +222,7 @@ export class SoundDesk {
     return buffer;
   }
 
-  private clapBuffer(seconds: number, claps: number): AudioBuffer {
+  private *clapBuffer(seconds: number, claps: number): Generator<undefined, AudioBuffer> {
     const { random } = this;
     const { sampleRate } = this.context;
     const buffer = this.context.createBuffer(2, sampleRate * seconds, sampleRate);
@@ -225,6 +232,7 @@ export class SoundDesk {
       const position = random();
       const density = Math.min(1, position * 9) * (1 - position) ** 0.8;
       if (random() > density) continue;
+      yield;
       const start = Math.floor(position * (seconds - 0.1) * sampleRate);
       const tone = 900 + random() * 1500;
       const loudness = 0.05 + random() * 0.12;
@@ -239,6 +247,16 @@ export class SoundDesk {
 
   /** Voices without words, rendered once and then looped. */
   private async startMurmur(): Promise<void> {
+    const buffer = await (await inPieces(this.murmur())).startRendering();
+    if (this.context.state === "closed") return;
+    const loop = this.context.createBufferSource();
+    loop.buffer = buffer;
+    loop.loop = true;
+    loop.connect(this.crowd);
+    loop.start();
+  }
+
+  private *murmur(): Generator<undefined, OfflineAudioContext> {
     const { random } = this;
     const offline = new OfflineAudioContext(1, MURMUR_SAMPLE_RATE * MURMUR_SECONDS, MURMUR_SAMPLE_RATE);
     const sum = offline.createBiquadFilter();
@@ -246,6 +264,7 @@ export class SoundDesk {
     sum.frequency.value = 1500;
     sum.connect(offline.destination);
     for (let talker = 0; talker < TALKERS; talker += 1) {
+      yield;
       const voice = offline.createOscillator();
       const level = offline.createGain();
       const pitch = 95 + random() * 130;
@@ -276,12 +295,6 @@ export class SoundDesk {
       level.connect(sum);
       voice.start();
     }
-    const buffer = await offline.startRendering();
-    if (this.context.state === "closed") return;
-    const loop = this.context.createBufferSource();
-    loop.buffer = buffer;
-    loop.loop = true;
-    loop.connect(this.crowd);
-    loop.start();
+    return offline;
   }
 }

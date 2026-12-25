@@ -37,7 +37,8 @@ const LONGEST_NAME = 12;
 const WALK_SPEED = 3.5;
 const EASE_SPEED = 4;
 
-const OWN_CLOTHES: Color = [201, 116, 74];
+/** Easy to find, and still darker than the stage. */
+const OWN_CLOTHES: Color = [146, 76, 50];
 const MATE_CLOTHES: Color = [104, 58, 66];
 const HAIR: Color = [44, 23, 24];
 const SKIN: Color = [214, 158, 124];
@@ -58,7 +59,9 @@ interface Mate {
  * name, and nobody at another table is told who sits here.
  */
 export class Tablemates {
+  /** Changes gradually while the guest walks to another part of the room. */
   rowsAhead = ROWS_AHEAD_WITHOUT_TABLE;
+  rowsAheadSoon = ROWS_AHEAD_WITHOUT_TABLE;
 
   private mates: Mate[] = [];
   private chairs = ONLY_CHAIR;
@@ -70,10 +73,9 @@ export class Tablemates {
   private newsAt = Number.NEGATIVE_INFINITY;
   private swaying = 0;
 
-  /** Returns true when the guest now sits in another part of the room. */
-  sit(table: TableView | null, guestId: string | null, seconds: number): boolean {
+  sit(table: TableView | null, guestId: string | null, seconds: number): void {
     const held = this.seatedAt;
-    if (held && held.table === table && held.guestId === guestId) return false;
+    if (held && held.table === table && held.guestId === guestId) return;
     this.seatedAt = { table, guestId };
     const seats = table?.seats.length ? table.seats : [{ guestId: guestId ?? "", displayName: "", chairNumber: ONLY_CHAIR }];
     const chairs = table?.seats.length ? CHAIRS : ONLY_CHAIR;
@@ -92,10 +94,8 @@ export class Tablemates {
       };
     });
     this.newsAt = seconds;
-    const rowsAhead = table ? ROWS_AHEAD[table.position] : ROWS_AHEAD_WITHOUT_TABLE;
-    const hasMoved = held !== null && rowsAhead !== this.rowsAhead;
-    this.rowsAhead = rowsAhead;
-    return hasMoved;
+    this.rowsAheadSoon = table ? ROWS_AHEAD[table.position] : ROWS_AHEAD_WITHOUT_TABLE;
+    if (!held) this.rowsAhead = this.rowsAheadSoon; // they only came in
   }
 
   /** What this guest does. */
@@ -136,12 +136,19 @@ export class Tablemates {
     };
   }
 
-  draw(frame: Frame, deltaSeconds: number): void {
+  /** Goes on with everything that takes a moment. */
+  advance(deltaSeconds: number, isMotionReduced: boolean): void {
+    this.swaying = approach(this.swaying, Number(this.held.has("sway")), EASE_SPEED, deltaSeconds);
+    this.rowsAhead = approach(this.rowsAhead, this.rowsAheadSoon, WALK_SPEED, deltaSeconds);
+    for (const mate of this.mates) {
+      mate.chair = isMotionReduced ? mate.chairNumber : approach(mate.chair, mate.chairNumber, WALK_SPEED, deltaSeconds);
+    }
+  }
+
+  draw(frame: Frame): void {
     const { layout } = frame;
     const size = sizeOf(layout, this.chairs);
-    this.swaying = approach(this.swaying, Number(this.held.has("sway")), EASE_SPEED, deltaSeconds);
     for (const mate of this.mates) {
-      mate.chair = frame.isMotionReduced ? mate.chairNumber : approach(mate.chair, mate.chairNumber, WALK_SPEED, deltaSeconds);
       this.drawMate(frame, mate, this.placeOf(mate, layout, size), size);
     }
     // Names come last, so that no shoulder hides one.
@@ -163,7 +170,7 @@ export class Tablemates {
     const sway = Math.sin((mood.beat * Math.PI) / 2 + (mate.isYou ? 0 : mate.offset)) * swing;
     const jump = isMotionReduced ? 0 : (move?.jump?.(passed) ?? 0) * size;
 
-    if (mate.isYou) brush.addLight(() => brush.glow(x, y, size * 5, size * 4.4, CANDLE, 0.3));
+    if (mate.isYou) brush.addLight(() => brush.glow(x, y, size * 5, size * 4.4, CANDLE, 0.18));
     paint.save();
     paint.translate(x + sway * size * 5, y - jump);
     paint.rotate(sway);
