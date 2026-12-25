@@ -1,6 +1,6 @@
 # Khách giả lập trong phòng nhạc
 
-> **Trạng thái:** Đã vào `main` (PR 25). Tính cách (mục 5) đang xây trên nhánh `feat/be/company-characters`.
+> **Trạng thái:** Đã vào `main` (PR 25, và PR 26 cho mục 5).
 > **Ngày viết:** 25/12/2026
 > **Tài liệu đi kèm:** [PRD](../product/product-requirements.md) (COM-1 tới COM-8), [Phòng nhạc 24/7](music-rooms-design.md), [Thống kê](statistics-design.md)
 
