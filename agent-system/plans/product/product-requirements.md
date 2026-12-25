@@ -220,6 +220,18 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | ROM-8 | Đang ở trong phòng thì sang được phòng khác | P1 | Một lần bấm, không xé vé lại; bàn ở phòng cũ vẫn được giữ |
 | ROM-9 | Khách thấy mọi vé mình đang giữ, và mọi đêm trong lịch | P1 | Vé nằm đầu trang chủ; lịch dài mấy cũng xem được hết |
 
+### Thông báo
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| NOT-1 | Nhắc trước giờ mở màn cho người có vé và người bấm "Nhắc tôi" | P1 | Mỗi người đúng một lời nhắc, khoảng 2 giờ trước |
+| NOT-2 | Báo khi đêm diễn bị hủy | P1 | Người có vé biết điểm hay tiền đang về |
+| NOT-3 | Báo khi đêm hết vé có chỗ trống lại | P1 | Ai xin trước được báo trước, từng đợt nhỏ |
+| NOT-4 | Báo khi mua vé xong | P1 | Hiện trên trang; thư có sẵn nhưng **tắt** cho tới khi chủ phòng trà bật |
+| NOT-5 | Mỗi loại tin, mỗi đường báo có công tắc riêng | P1 | Đổi trong `/admin`, có hiệu lực ngay, không khởi động lại |
+| NOT-6 | Nhận qua thư là tùy khách | P1 | Phải gõ mã gửi tới hộp thư mới nhận; tắt được từ chính lá thư; tắt là xóa địa chỉ |
+| NOT-7 | Máy chủ thư hỏng không ảnh hưởng tới phòng nhạc | P1 | Thư chờ và đi sau; phòng, vé, chat vẫn như thường |
+
 ### Quầy vé
 
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |
@@ -283,7 +295,7 @@ Làm như tiền thật để sau này chỉ còn việc pháp lý và chọn c�
 | **Quá tải** | Giảm tương tác trước; bài đang diễn luôn đúng và khách mới vẫn xem được |
 | **Thiết bị** | Chrome, Edge, Safari, Firefox bản hiện hành; điện thoại từ 360 px |
 | **Trợ năng** | Tôn trọng cài đặt giảm chuyển động; không nháy quá ba lần mỗi giây; dùng được bằng bàn phím |
-| **Riêng tư** | Không thu email, số điện thoại hay vị trí để xem show. Riêng chat có thể phải xác thực số điện thoại nếu luật yêu cầu. Xóa khách không quay lại sau 12 tháng **(đề xuất)** |
+| **Riêng tư** | Không thu email, số điện thoại hay vị trí để xem show. Ai muốn được nhắc qua thư thì tự nhập địa chỉ, tắt là xóa. Riêng chat có thể phải xác thực số điện thoại nếu luật yêu cầu. Xóa khách không quay lại sau 12 tháng **(đề xuất)** |
 | **Ngôn ngữ** | Tiếng Việt ở bản đầu; chữ giao diện tách riêng để thêm tiếng Anh |
 
 ## 11. Ràng buộc pháp lý
