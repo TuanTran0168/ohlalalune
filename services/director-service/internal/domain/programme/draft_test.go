@@ -88,3 +88,14 @@ func TestDraftsThatCannotBePerformed(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryTuneOfTheHouseHasATempo(t *testing.T) {
+	for _, key := range show.ArrangementKeys() {
+		if houseTempos[key] == 0 {
+			t.Errorf("%s", key)
+		}
+	}
+	if len(houseTempos) != len(show.ArrangementKeys()) {
+		t.Error("a tempo for a tune that the band does not know")
+	}
+}
