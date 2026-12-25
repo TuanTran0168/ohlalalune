@@ -29,6 +29,7 @@ A cue also names the next segment, so the show goes on for a while without a con
 | `components`                          | Everything that is not the canvas                                                                                        |
 | `text`                                | All Vietnamese words on screen                                                                                           |
 
+A new season is one file in `seasons/`: it lies over every scenery, and the Director says when.
 A new style for the house band is one entry in `playback/styles.ts`, and a new tune one in
 `playback/arrangements.ts` and in the [contract](../../contracts/schemas/common/performance.schema.json).
 A new scenery is one file in `sceneries` and one entry in
