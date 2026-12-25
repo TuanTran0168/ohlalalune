@@ -2,9 +2,17 @@ import type { UploadPart } from "@/live/uploadDesk";
 import type { SceneryKey } from "@/sceneries";
 
 import { call } from "./call";
+import type { NoticeKind } from "./director";
 
 export type Permission =
-  "view_house" | "schedule_shows" | "sell_tickets" | "cancel_shows" | "create_vouchers" | "manage_recordings" | "repay_tickets";
+  | "view_house"
+  | "schedule_shows"
+  | "sell_tickets"
+  | "cancel_shows"
+  | "create_vouchers"
+  | "manage_recordings"
+  | "repay_tickets"
+  | "switch_notices";
 
 export interface StaffMember {
   username: string;
@@ -152,6 +160,19 @@ export interface Voucher {
   expiresAtMilliseconds: number;
 }
 
+export type NoticeChannel = "site" | "mail";
+
+export interface NoticeSwitch {
+  kind: NoticeKind;
+  channel: NoticeChannel;
+  isOn: boolean;
+}
+
+export interface NoticeSwitches {
+  hasMailServer: boolean;
+  switches: NoticeSwitch[];
+}
+
 export interface StaffAction {
   username: string;
   action:
@@ -166,7 +187,8 @@ export interface StaffAction {
     | "programme_removed"
     | "room_opened"
     | "room_changed"
-    | "ticket_repaid";
+    | "ticket_repaid"
+    | "notice_switched";
   subject: string;
   details: {
     title?: string;
@@ -178,6 +200,8 @@ export interface StaffAction {
     capacity?: number;
     maximumUses?: number;
     isOpen?: boolean;
+    channel?: NoticeChannel;
+    isOn?: boolean;
   };
   createdAtMilliseconds: number;
 }
@@ -213,5 +237,7 @@ export const house = {
   completeUpload: (recordingId: string) => call<Recording>("POST", `/staff/recordings/${encode(recordingId)}/completion`),
   retryRecording: (recordingId: string) => call<Recording>("POST", `/staff/recordings/${encode(recordingId)}/retry`),
   removeRecording: (recordingId: string) => call<undefined>("DELETE", `/staff/recordings/${encode(recordingId)}`),
+  listNoticeSwitches: () => call<NoticeSwitches>("GET", "/staff/notice-switches"),
+  switchNotice: (changed: NoticeSwitch) => call<undefined>("PUT", "/staff/notice-switches", changed),
   listActions: () => call<{ actions: StaffAction[] }>("GET", "/staff/actions"),
 };

@@ -17,6 +17,7 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/httpapi"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/kafka"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/livekit"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/mail"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/postgres"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/programmefile"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/recordingfiles"
@@ -40,6 +41,7 @@ const (
 	writeConcurrency    = 64
 	entranceConcurrency = 128
 	staffConcurrency    = 8
+	mailConcurrency     = 8
 )
 
 func RunService(ctx context.Context, configuration Configuration, logger *slog.Logger) error {
@@ -109,6 +111,13 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		return err
 	}
 
+	mailboxes := application.Mailboxes{Work: work, Identifiers: identifiers, Limiter: limiter, Clock: clock}
+	if configuration.Mail.ServerURL != "" {
+		if mailboxes.Mailer, err = mail.NewPost(configuration.Mail); err != nil {
+			return err
+		}
+	}
+
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}), totals)
 
@@ -132,6 +141,8 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Composer:    application.Composer{Work: work, Identifiers: identifiers, Clock: clock},
 		Rooms:       application.Rooms{Work: work, Importer: application.ImportProgramme{Work: work, Identifiers: identifiers}, Identifiers: identifiers, Clock: clock},
 		Memories:    application.Memories{Shows: shows, Moments: work.Direct().Moments, Attendance: history},
+		Notices:     application.Notices{Work: work, Limiter: limiter, Clock: clock},
+		Mailboxes:   mailboxes,
 		TicketStubs: history, Backstage: totals, Eligibility: configuration.Eligibility, Clock: clock,
 	}
 
@@ -144,11 +155,18 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		{Name: "media answers", Run: mediaAnswers.Run},
 		{Name: "archivist", Run: application.Archivist{Recordings: recordings, Logger: logger}.Run},
 		{Name: "ticket sweeper", Run: application.Sweeper{Office: office, Logger: logger}.Run},
+		{Name: "herald", Run: application.Herald{Work: work, Clock: clock, Logger: logger}.Run},
 		{Name: "maintenance", Run: application.Maintenance{Work: work, Tables: tables, Outbox: outbox.Cleaner{Pool: pool}, Clock: clock, Logger: logger}.Run},
 	}
 	for shard := range outbox.Shards {
 		relay := outbox.Relay{Pool: pool, Publisher: broker.Publisher{Client: producer}, Logger: logger, Shard: shard}
 		tasks = append(tasks, lifecycle.Task{Name: fmt.Sprintf("outbox relay %d", shard), Run: relay.Run})
+	}
+	if mailboxes.IsOffered() {
+		postman := application.Postman{Letters: postgres.Letters{Pool: pool}, Mailer: mailboxes.Mailer, Clock: clock, Logger: logger}
+		tasks = append(tasks, lifecycle.Task{Name: "postman", Run: postman.Run})
+	} else {
+		logger.Info("letters are off: SMTP_URL is not set")
 	}
 	if configuration.VoiceAPIURL != "" {
 		voice := application.Voice{
@@ -164,7 +182,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 
 	api := httpapi.NewHandler(useCases, httpapi.Settings{
 		IsSecure: configuration.IsSecure, TrustsProxyHeaders: configuration.TrustsProxyHeaders,
-		ReadConcurrency: readConcurrency, WriteConcurrency: writeConcurrency, EntranceConcurrency: entranceConcurrency, StaffConcurrency: staffConcurrency,
+		ReadConcurrency: readConcurrency, WriteConcurrency: writeConcurrency, EntranceConcurrency: entranceConcurrency, StaffConcurrency: staffConcurrency, MailConcurrency: mailConcurrency,
 	}, logger, httpapi.NewMetrics(registry))
 	operationsHandler := operations.Handler(promhttp.HandlerFor(registry, promhttp.HandlerOpts{ErrorHandling: promhttp.ContinueOnError}),
 		map[string]operations.Check{"database": pool.Ping})

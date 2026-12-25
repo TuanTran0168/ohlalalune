@@ -16,7 +16,8 @@ always on top; the requirements and the system design say why.
 | [Production on one machine](../../../infra/production/README.md) | Done, [pull request 5](https://github.com/TuanTran0168/ohlalalune/pull/5). Tried on a local machine, not on a rented one | `feat/repo/production` |
 | [Music rooms around the clock](../architecture/music-rooms-design.md): arranged by the Director, changed while guests listen | Done, [pull request 11](https://github.com/TuanTran0168/ohlalalune/pull/11) | `feat/repo/music-rooms` |
 | [Tickets paid by card](../architecture/payments-design.md), test mode: gateway behind the wallet, reconciliation, refunds by hand | Done, [pull request 13](https://github.com/TuanTran0168/ohlalalune/pull/13). Never tried with Stripe itself: that needs a key | `feat/repo/card-payments` |
-| [Many rooms at once](../architecture/parallel-rooms-design.md): walk from room to room, a calendar without end, one round of leases, load test with ten rooms | In review | `feat/repo/parallel-rooms` |
+| [Many rooms at once](../architecture/parallel-rooms-design.md): walk from room to room, a calendar without end, one round of leases, load test with ten rooms | Done, [pull request 15](https://github.com/TuanTran0168/ohlalalune/pull/15) | `feat/repo/parallel-rooms` |
+| [Notices and letters](../architecture/notices-design.md): reminders, free places, cancellations, a switch for each | In review. No real letter was ever sent: that needs an account at a mail provider | `feat/repo/notifications` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 
@@ -29,6 +30,7 @@ Ideas that were looked at and left for later, with the reason:
 | Own singers and own lounges, set up by the staff | The owner wants it later. Programmes are kept as `jsonb`, so new fields need no migration |
 | Song requests in a music room | A room needs nobody to run it, and that is what keeps it playing when every Director is down |
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
+| Notices of the browser itself (Web Push) | Suits phones and needs no address, but iPhones only allow it for a page on the home screen, so that comes first |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |
 
 Every pull request goes into `main` directly and is merged with a merge commit once CI is green.

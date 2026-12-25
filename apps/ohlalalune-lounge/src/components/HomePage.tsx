@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { director, type ShowSummary } from "@/api/director";
+import { director, type ShowSummary, type ShowWish } from "@/api/director";
 import { SceneryPicture } from "@/components/SceneryPicture";
+import { WishButton } from "@/components/WishButton";
+import { countUnseen } from "@/live/noticeBoard";
+import { isOpen } from "@/live/otherRooms";
 import { nameOfScenery } from "@/sceneries";
 import { formatDate, formatTime, formatTimeZone } from "@/text/format";
 import { text } from "@/text/vi";
@@ -15,15 +18,24 @@ const SHOWN_SONGS = 6;
 export function HomePage() {
   const [calendar, setCalendar] = useState<Calendar | null>(null);
   const [tickets, setTickets] = useState<ShowSummary[]>([]);
+  const [wishedIds, setWishedIds] = useState<ReadonlySet<string>>(new Set());
+  const [unseen, setUnseen] = useState(0);
   const [pageCount, setPageCount] = useState(1);
   const [isUnavailable, setIsUnavailable] = useState(false);
 
   useEffect(() => {
     let isGone = false;
     const ask = () => {
-      // Someone who was never here has no tickets and is told so with an error.
       director.listTickets().then(
         ({ shows }) => !isGone && setTickets(shows),
+        () => {},
+      );
+      director.listNotices().then(
+        ({ notices }) => !isGone && setUnseen(countUnseen(notices)),
+        () => {},
+      );
+      director.listShowWishes().then(
+        ({ wishes }) => !isGone && setWishedIds(new Set(wishes.map((wish) => wish.showId))),
         () => {},
       );
       return readCalendar(pageCount).then(
@@ -52,6 +64,9 @@ export function HomePage() {
       <header className="pageHeader">
         <h1>{text.siteName}</h1>
         <p>{text.tagline}</p>
+        <Link className="button noticesLink" href="/notices">
+          {text.notices.link(unseen)}
+        </Link>
       </header>
       {!shows && <p role="status">{isUnavailable ? text.home.unavailable : text.home.loading}</p>}
       {shows && (
@@ -77,7 +92,12 @@ export function HomePage() {
             <h2>{text.home.upcoming}</h2>
             {evenings.length === 0 && <p>{text.home.empty}</p>}
             {evenings.map((show) => (
-              <ShowCard key={show.showId} show={show} />
+              <ShowCard
+                key={show.showId}
+                show={show}
+                isWished={wishedIds.has(show.showId)}
+                onWish={(isWished) => setWishedIds(withOrWithout(wishedIds, show.showId, isWished))}
+              />
             ))}
             {calendar.hasMore && (
               <button type="button" className="button" onClick={() => setPageCount(pageCount + 1)}>
@@ -114,7 +134,23 @@ async function readCalendar(pageCount: number): Promise<Calendar> {
   return { shows, hasMore: nextPage !== undefined };
 }
 
-function ShowCard({ hasTicket = false, show }: { show: ShowSummary; hasTicket?: boolean }) {
+function withOrWithout(ids: ReadonlySet<string>, id: string, isIn: boolean): ReadonlySet<string> {
+  const changed = new Set(ids);
+  if (isIn) changed.add(id);
+  else changed.delete(id);
+  return changed;
+}
+
+interface ShowCardProps {
+  show: ShowSummary;
+  hasTicket?: boolean;
+  isWished?: boolean;
+  /** Missing where there is nothing to be told about. */
+  onWish?(isWished: boolean): void;
+}
+
+function ShowCard({ hasTicket = false, isWished = false, onWish, show }: ShowCardProps) {
+  const wish = wishFor(show);
   const isEvening = show.mode === "once";
   const hiddenSongs = show.songTitles.length - SHOWN_SONGS;
   return (
@@ -146,13 +182,21 @@ function ShowCard({ hasTicket = false, show }: { show: ShowSummary; hasTicket?: 
               {text.home.addToCalendar}
             </a>
           )}
+          {onWish && wish && <WishButton showId={show.showId} wish={wish} isWished={isWished} onChange={onWish} />}
         </div>
       </div>
     </article>
   );
 }
 
+/** A free evening can be forgotten, and a sold out one can get a place again. */
+function wishFor(show: ShowSummary): ShowWish | null {
+  if (show.ticketPricePoints === undefined) return isOpen(show, Date.now()) ? null : "reminder";
+  return show.ticketsRemaining === 0 ? "place" : null;
+}
+
 function callToAction(show: ShowSummary, hasTicket: boolean): string {
   if (hasTicket) return text.home.haveTicket;
+  if (show.ticketsRemaining === 0) return text.home.desk;
   return show.ticketPricePoints === undefined ? text.home.enter : text.home.buy(show.ticketPricePoints);
 }

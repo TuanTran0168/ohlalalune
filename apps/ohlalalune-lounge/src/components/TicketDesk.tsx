@@ -14,7 +14,9 @@ import { CardPayment, wasPaymentSent } from "./CardPayment";
 import { LONGEST_NAME, recallName, rememberName } from "./guestName";
 import { SceneryPicture } from "./SceneryPicture";
 import { useStore } from "./useStore";
+import { useWish } from "./useWish";
 import { VoucherForm } from "./VoucherForm";
+import { WishButton } from "./WishButton";
 
 interface TicketDeskProps {
   counter: TicketCounter;
@@ -47,6 +49,7 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [isSent, setIsSent] = useState(wasPaymentSent);
+  const { isWished, setIsWished } = useWish(counter.showId);
 
   useEffect(() => {
     let isGone = false;
@@ -176,6 +179,9 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
         <div className="ticketFoot">
           {problem && <span role="alert">{problem}</span>}
           {!problem && ending && <span role="status">{ending}</span>}
+          {show && sale?.isOpen && remaining === 0 && !isPrinting && !isRefunding && (
+            <WishButton showId={show.showId} wish="place" isWished={isWished} onChange={setIsWished} />
+          )}
           {show && canOrder && sale.priceVnd !== undefined && (
             <>
               <button className="payByCard" type="button" disabled={isBusy} onClick={() => void buy("card")}>

@@ -13,7 +13,9 @@ export default function Page() {
       <header className="pageHeader">
         <h1>{privacy.title}</h1>
         <p>
-          <Link href="/">{text.siteName}</Link>
+          <Link className="wayBack" href="/">
+            {text.siteName}
+          </Link>
         </p>
       </header>
       {privacy.sections.map(({ paragraphs, title }) => (

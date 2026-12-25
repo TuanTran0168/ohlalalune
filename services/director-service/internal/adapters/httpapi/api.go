@@ -3,6 +3,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
@@ -30,6 +31,8 @@ type UseCases struct {
 	Rooms         application.Rooms
 	TicketStubs   application.TicketStubReader
 	Memories      application.Memories
+	Notices       application.Notices
+	Mailboxes     application.Mailboxes
 	Backstage     application.BackstageReader
 	Eligibility   guest.ChatEligibility
 	Clock         application.Clock
@@ -42,6 +45,7 @@ type Settings struct {
 	WriteConcurrency    int
 	EntranceConcurrency int
 	StaffConcurrency    int
+	MailConcurrency     int
 }
 
 const (
@@ -72,6 +76,8 @@ const (
 	groupWrite    group = "write"
 	groupEntrance group = "entrance"
 	groupStaff    group = "staff"
+	// groupMail waits for another server, and must not keep places others need.
+	groupMail group = "mail"
 )
 
 func (group group) maximumBodyBytes() int64 {
@@ -105,7 +111,7 @@ var routes = []route{
 	{http.MethodPut, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).blockGuest)},
 	{http.MethodDelete, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).unblockGuest)},
 	{http.MethodPost, "/api/v1/chat-reports", groupWrite, asGuest((*API).reportMessage)},
-	{http.MethodGet, "/api/v1/tickets", groupRead, asGuest((*API).listTickets)},
+	{http.MethodGet, "/api/v1/tickets", groupRead, asGuestOr(noTickets, (*API).listTickets)},
 	{http.MethodGet, "/api/v1/ticket-stubs", groupRead, asGuest((*API).listTicketStubs)},
 	{http.MethodGet, "/api/v1/shows/{showId}/memory", groupRead, asGuest((*API).readMemory)},
 	{http.MethodGet, "/api/v1/wallet", groupRead, asGuest((*API).readWallet)},
@@ -115,6 +121,16 @@ var routes = []route{
 	{http.MethodPut, "/api/v1/ticket-orders/{orderId}", groupWrite, asGuest((*API).buyTicket)},
 	{http.MethodGet, "/api/v1/ticket-orders/{orderId}", groupRead, asGuest((*API).readTicketOrder)},
 	{http.MethodDelete, "/api/v1/ticket-orders/{orderId}", groupWrite, asGuest((*API).returnTicket)},
+	{http.MethodGet, "/api/v1/notices", groupRead, asGuestOr(noNotices, (*API).listNotices)},
+	{http.MethodPost, "/api/v1/notices/seen", groupWrite, asGuest((*API).markNoticesSeen)},
+	{http.MethodGet, "/api/v1/show-wishes", groupRead, asGuestOr(noWishes, (*API).listWishes)},
+	{http.MethodPut, "/api/v1/shows/{showId}/wish", groupWrite, asGuest((*API).putWish)},
+	{http.MethodDelete, "/api/v1/shows/{showId}/wish", groupWrite, asGuest((*API).removeWish)},
+	{http.MethodGet, "/api/v1/mailbox", groupRead, asGuestOr(noMailbox, (*API).readMailbox)},
+	{http.MethodPut, "/api/v1/mailbox", groupMail, asGuest((*API).putMailbox)},
+	{http.MethodDelete, "/api/v1/mailbox", groupWrite, asGuest((*API).removeMailbox)},
+	{http.MethodPost, "/api/v1/mailbox/confirmation", groupWrite, asGuest((*API).confirmMailbox)},
+	{http.MethodPost, "/api/v1/mailbox/cancellation", groupWrite, (*API).cancelMail},
 	{http.MethodPost, "/api/v1/staff/session", groupStaff, (*API).openStaffSession},
 	{http.MethodGet, "/api/v1/staff/session", groupStaff, asStaff(staff.ViewHouse, (*API).readStaffSession)},
 	{http.MethodDelete, "/api/v1/staff/session", groupStaff, (*API).closeStaffSession},
@@ -138,6 +154,8 @@ var routes = []route{
 	{http.MethodPost, "/api/v1/staff/vouchers", groupStaff, asStaff(staff.CreateVouchers, (*API).createVoucher)},
 	{http.MethodGet, "/api/v1/staff/failed-refunds", groupStaff, asStaff(staff.RepayTickets, (*API).listFailedRefunds)},
 	{http.MethodPost, "/api/v1/staff/failed-refunds/{orderId}/repayment", groupStaff, asStaff(staff.RepayTickets, (*API).repayTicket)},
+	{http.MethodGet, "/api/v1/staff/notice-switches", groupStaff, asStaff(staff.SwitchNotices, (*API).listNoticeSwitches)},
+	{http.MethodPut, "/api/v1/staff/notice-switches", groupStaff, asStaff(staff.SwitchNotices, (*API).putNoticeSwitch)},
 	{http.MethodGet, "/api/v1/staff/actions", groupStaff, asStaff(staff.ViewHouse, (*API).listActions)},
 	{http.MethodGet, "/api/v1/backstage", groupRead, (*API).readBackstage},
 }
@@ -149,6 +167,7 @@ func NewHandler(useCases UseCases, settings Settings, logger *slog.Logger, metri
 		groupWrite:    resilience.NewBulkhead(settings.WriteConcurrency, bulkheadWait),
 		groupEntrance: resilience.NewBulkhead(settings.EntranceConcurrency, bulkheadWait),
 		groupStaff:    resilience.NewBulkhead(settings.StaffConcurrency, bulkheadWait),
+		groupMail:     resilience.NewBulkhead(settings.MailConcurrency, bulkheadWait),
 	}
 	mux := http.NewServeMux()
 	for _, route := range routes {
@@ -209,6 +228,19 @@ func asGuest(handler guestHandler) func(*API, http.ResponseWriter, *http.Request
 			return asUnauthenticated(err)
 		}
 		return handler(api, response, request, visitor)
+	}
+}
+
+// asGuestOr is for questions whose answer to somebody who was never here is
+// plain, so that the first visit does not begin with an error.
+func asGuestOr(answerStranger func(*API) any, handler guestHandler) func(*API, http.ResponseWriter, *http.Request) error {
+	known := asGuest(handler)
+	return func(api *API, response http.ResponseWriter, request *http.Request) error {
+		err := known(api, response, request)
+		if errors.Is(err, errUnauthenticated) {
+			return writeJSON(response, http.StatusOK, answerStranger(api))
+		}
+		return err
 	}
 }
 

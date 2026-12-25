@@ -9,6 +9,7 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/moderation"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/notice"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/points"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/recording"
@@ -70,6 +71,14 @@ var problems = []problem{
 	{ticketing.ErrLoopIsFree, http.StatusConflict, "loop_is_free"},
 	{ticketing.ErrSaleTooLate, http.StatusConflict, "sale_too_late"},
 	{ticketing.ErrYouTubeIsFree, http.StatusConflict, "youtube_is_free"},
+	{notice.ErrInvalidAddress, http.StatusBadRequest, "invalid_address"},
+	{notice.ErrUnknownTimeZone, http.StatusBadRequest, "unknown_time_zone"},
+	{notice.ErrNoMailbox, http.StatusNotFound, "no_mailbox"},
+	{notice.ErrWrongCode, http.StatusConflict, "wrong_code"},
+	{notice.ErrCodeOver, http.StatusConflict, "code_over"},
+	{notice.ErrUnknownWish, http.StatusBadRequest, "unknown_wish"},
+	{application.ErrUnknownSwitch, http.StatusNotFound, "unknown_switch"},
+	{application.ErrMailUnavailable, http.StatusServiceUnavailable, "mail_unavailable"},
 	{application.ErrVoucherInvalid, http.StatusNotFound, "voucher_invalid"},
 	{application.ErrVoucherUsed, http.StatusConflict, "voucher_used"},
 	{points.ErrInvalidVoucher, http.StatusBadRequest, "invalid_voucher_terms"},

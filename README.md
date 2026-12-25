@@ -9,6 +9,7 @@ Everybody in the room hears the same moment of the same song.
 - **Music** from YouTube, from recordings the house uploads, or from a small band played by the browser.
 - **A room that reacts.** Clap, light your phone, throw flowers, raise a glass, share a table, chat and talk.
 - **Whole evenings.** Buy a ticket with points or, in test mode, by card, ask for a song, call the singer back, and live through the night again later.
+- **News when you are away.** A reminder two hours before, a place that is free again, a cancelled evening: on the site and, if you ask for it, by mail.
 - **An office for the staff** to upload recordings, compose evenings and sell tickets.
 
 ## Architecture

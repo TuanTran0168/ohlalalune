@@ -1,6 +1,23 @@
-import type { ArrangementKey, Mood, Permission, RecordingFailure, StaffAction, StaffMember, StagingMode } from "@/api/staff";
+import type { NoticeKind } from "@/api/director";
+import type {
+  ArrangementKey,
+  Mood,
+  NoticeChannel,
+  Permission,
+  RecordingFailure,
+  StaffAction,
+  StaffMember,
+  StagingMode,
+} from "@/api/staff";
 
 import { formatMoney } from "./format";
+
+const NOTICE_KINDS: Record<NoticeKind, { title: string; explanation: string }> = {
+  ticket_issued: { title: "Mua vé xong", explanation: "Khách đã thấy vé ngay lúc mua, nên thư tắt sẵn." },
+  evening_reminder: { title: "Nhắc giờ mở màn", explanation: "Hai giờ trước, cho người có vé và người đã bấm “Nhắc tôi”." },
+  evening_cancelled: { title: "Đêm diễn bị hủy", explanation: "Cho người có vé và người đã xin nhắc." },
+  place_free: { title: "Có chỗ trống lại", explanation: "Cho người chờ chỗ, ai xin trước báo trước, từng đợt nhỏ." },
+};
 
 const count = (value: number) => value.toLocaleString("vi-VN");
 
@@ -23,6 +40,7 @@ export const houseText = {
     composer: "Soạn chương trình",
     recordings: "Bản thu",
     vouchers: "Phiếu điểm",
+    notices: "Thông báo",
     actions: "Nhật ký",
   },
   shows: {
@@ -203,8 +221,16 @@ export const houseText = {
       programme_removed: ({ title }) => `xóa chương trình “${title ?? ""}”`,
       room_opened: ({ songs, title }) => `mở phòng 24/7 “${title ?? ""}” với ${count(songs ?? 0)} bài`,
       room_changed: ({ songs, title }) => `đổi bài trong phòng “${title ?? ""}”, còn ${count(songs ?? 0)} bài`,
+      notice_switched: ({ channel, isOn }, subject) =>
+        `${isOn ? "bật" : "tắt"} “${NOTICE_KINDS[subject as NoticeKind]?.title ?? subject}” ${channel === "mail" ? "qua thư" : "trên trang"}`,
       ticket_repaid: ({ priceVnd }) => `trả tay ${formatMoney(priceVnd ?? 0)} cho một khách`,
-    } satisfies Record<StaffAction["action"], (details: StaffAction["details"]) => string>,
+    } satisfies Record<StaffAction["action"], (details: StaffAction["details"], subject: string) => string>,
+  },
+  notices: {
+    intro: "Đổi là có hiệu lực ngay. Khách chỉ nhận thư khi tự đăng ký địa chỉ.",
+    noMailServer: "Máy chủ chưa nối hộp thư gửi đi nên phần thư đang nghỉ.",
+    channels: { site: "Trên trang", mail: "Qua thư" } satisfies Record<NoticeChannel, string>,
+    kinds: NOTICE_KINDS,
   },
   missingPermission: {
     schedule_shows: "Tài khoản soát vé chỉ xem được, không lên lịch được.",

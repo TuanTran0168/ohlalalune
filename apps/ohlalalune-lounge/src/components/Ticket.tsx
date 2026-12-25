@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import type { Table } from "@/api/director";
 import { formatDate, formatTime } from "@/text/format";
@@ -29,9 +29,11 @@ interface TicketProps {
   onEnter(displayName: string, isStraight: boolean): void;
   /** Missing when there is no ticket that could be returned. */
   onGiveBack?: () => void;
+  /** Something more to do at a closed door. */
+  extra?: ReactNode;
 }
 
-export function Ticket({ details, invitation, isTorn, notice, onEnter, onGiveBack }: TicketProps) {
+export function Ticket({ details, extra, invitation, isTorn, notice, onEnter, onGiveBack }: TicketProps) {
   const [name, setName] = useState(() => recallName());
   const enter = (isStraight: boolean) => onEnter(name.trim() || text.ticket.defaultName, isStraight);
   const submit = (event: FormEvent) => {
@@ -86,8 +88,9 @@ export function Ticket({ details, invitation, isTorn, notice, onEnter, onGiveBac
           </button>
         )}
       </div>
-      <p className="ticketFoot">
+      <div className="ticketFoot">
         {notice && <span role="alert">{notice}</span>}
+        {extra}
         {closedBecause ? (
           <Link href="/">{text.ticket.backHome}</Link>
         ) : (
@@ -100,7 +103,7 @@ export function Ticket({ details, invitation, isTorn, notice, onEnter, onGiveBac
             {text.counter.giveBack}
           </ConfirmButton>
         )}
-      </p>
+      </div>
     </form>
   );
 }

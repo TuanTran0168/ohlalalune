@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { director } from "@/api/director";
+import { NoticeWatch } from "@/live/noticeBoard";
 import type { Visit } from "@/live/visit";
 import type { VoiceCall } from "@/live/voiceCall";
 import type { Room } from "@/room/room";
-import { explain } from "@/text/format";
+import { explain, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
 
 import { ActionBar, type PanelName } from "./ActionBar";
@@ -28,6 +29,8 @@ import { VoicePanel } from "./VoicePanel";
 const CHAT_OFF_KEY = "isChatOff";
 const BLOCKED_KEY = "blockedGuests";
 const TOAST_MILLISECONDS = 3_500;
+const READING_MILLISECONDS_PER_LETTER = 70;
+const NOTICES_EVERY = 60_000;
 /** Nothing plays any more. */
 const OVER = new Set(["closed", "finished", "cancelled"]);
 
@@ -54,7 +57,10 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
   const say = useCallback((words: string) => {
     clearTimeout(toastTimer.current);
     setToast(words);
-    toastTimer.current = setTimeout(() => setToast(null), TOAST_MILLISECONDS);
+    toastTimer.current = setTimeout(
+      () => setToast(null),
+      Math.max(TOAST_MILLISECONDS, words.length * READING_MILLISECONDS_PER_LETTER),
+    );
   }, []);
 
   useEffect(() => {
@@ -66,6 +72,17 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
       stop();
     };
   }, [say, visit]);
+
+  // A place that is free again, or another evening that begins soon.
+  useEffect(() => {
+    const watch = new NoticeWatch(director, ({ kind, showTitle, startsAtMilliseconds }) =>
+      say(text.notices.sentences[kind](showTitle, formatTime(startsAtMilliseconds))),
+    );
+    const look = () => void watch.look().catch(() => {});
+    look();
+    const timer = setInterval(look, NOTICES_EVERY);
+    return () => clearInterval(timer);
+  }, [say]);
 
   // People speak more softly while somebody sings.
   useEffect(() => call.setWhispering(kind === "song"), [call, kind]);

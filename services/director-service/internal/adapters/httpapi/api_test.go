@@ -27,6 +27,20 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
 )
 
+func TestAStrangerHasNothingInsteadOfAnError(t *testing.T) {
+	handler := newTestHandler(false)
+	for path, expected := range map[string]string{
+		"/api/v1/tickets":     `{"shows":[]}`,
+		"/api/v1/notices":     `{"notices":[]}`,
+		"/api/v1/show-wishes": `{"wishes":[]}`,
+		"/api/v1/mailbox":     `{"isOffered":false,"isConfirmed":false}`,
+	} {
+		if answer, _ := call(t, handler, http.MethodGet, path, "", nil); answer.Code != http.StatusOK || strings.TrimSpace(answer.Body.String()) != expected {
+			t.Errorf("%s: %d %s", path, answer.Code, answer.Body)
+		}
+	}
+}
+
 func TestRoutesAndContractNameTheSameOperations(t *testing.T) {
 	body, err := os.ReadFile("../../../../../contracts/openapi.yaml")
 	if err != nil {
@@ -129,7 +143,7 @@ func newTestHandler(isSecure bool) http.Handler {
 		Sessions:    application.GuestSessions{Work: fakeWork{}, Identifiers: fakeIdentifiers{}, Clock: clock, Limiter: allowAll{}},
 		Tables:      application.Tables{Work: fakeWork{}, Limiter: allowAll{}},
 		Eligibility: guest.NobodyTalks{}, Clock: clock,
-	}, Settings{IsSecure: isSecure, ReadConcurrency: 4, WriteConcurrency: 4, EntranceConcurrency: 4, StaffConcurrency: 4},
+	}, Settings{IsSecure: isSecure, ReadConcurrency: 4, WriteConcurrency: 4, EntranceConcurrency: 4, StaffConcurrency: 4, MailConcurrency: 4},
 		slog.New(slog.NewTextHandler(io.Discard, nil)), NewMetrics(prometheus.NewRegistry()))
 }
 

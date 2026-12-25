@@ -24,6 +24,8 @@ import { inviteKey } from "./TablePanel";
 import { Ticket, type TicketDetails } from "./Ticket";
 import { TicketDesk } from "./TicketDesk";
 import { useStore } from "./useStore";
+import { useWish } from "./useWish";
+import { WishButton } from "./WishButton";
 
 /** The ticket is torn first, then the guest walks in. */
 const TEAR_MILLISECONDS = 700;
@@ -91,6 +93,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
   const [needsTicket, setNeedsTicket] = useState(false);
   const [isMissing, setIsMissing] = useState(false);
   const [isUnreachable, setIsUnreachable] = useState(false);
+  const { isWished, setIsWished } = useWish(visit.showId);
   const [isWalkingOver, setIsWalkingOver] = useState(() => isWalkingOverTo(visit.showId));
 
   const peek = useCallback(() => {
@@ -199,6 +202,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
     setNotice(null);
     void counter.giveBack().catch((error: unknown) => setNotice(explain(error)));
   };
+  const canBeReminded = kind === "closed" && content.mode === "once" && show?.ticketPricePoints === undefined;
   const canGiveBack = sale?.order?.status === "issued" && !sale.order.isAdmitted && !isTorn;
   const details: TicketDetails = {
     title: content.title,
@@ -216,6 +220,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
       isTorn={isTorn}
       onEnter={(name, isStraight) => void enter(name, isStraight)}
       onGiveBack={canGiveBack ? giveBack : undefined}
+      extra={canBeReminded && <WishButton showId={visit.showId} wish="reminder" isWished={isWished} onChange={setIsWished} />}
     />
   );
 }

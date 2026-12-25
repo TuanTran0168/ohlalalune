@@ -40,6 +40,10 @@ x-director: &director
     CHAT_INVITATION_CODE: ${CHAT_INVITATION_CODE:-}
     # Cards are taken as soon as the wallet has a key for the gateway.
     CARD_PAYMENTS: ${STRIPE_SECRET_KEY:+true}
+    # Without a mail server the notices stay on the site.
+    SMTP_URL: ${SMTP_URL:-}
+    MAIL_FROM: ${MAIL_FROM:-}
+    PUBLIC_ORIGIN: ${PUBLIC_ADDRESS:?}
     TRUST_PROXY_HEADERS: "true"
     LIVEKIT_PUBLIC_URL: wss://${VOICE_DOMAIN:?}
     LIVEKIT_API_URL: http://livekit:7880

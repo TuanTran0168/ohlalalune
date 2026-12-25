@@ -55,7 +55,8 @@ func (unit *UnitOfWork) stores(connection database.Queryer) application.Stores {
 		Announcer: outboxWriter{connection, unit.identifiers, unit.clock}, Wallet: outboxWriter{connection, unit.identifiers, unit.clock},
 		Payments: outboxWriter{connection, unit.identifiers, unit.clock},
 		Tickets:  ticketStore{connection}, Points: pointStore{connection}, Staff: staffStore{connection},
-		Recordings: recordingStore{connection}, Drafts: draftStore{connection}, Moments: momentStore{connection}, Rooms: roomStore{connection}, Preparations: outboxWriter{connection, unit.identifiers, unit.clock},
+		Recordings: recordingStore{connection}, Drafts: draftStore{connection}, Moments: momentStore{connection}, Rooms: roomStore{connection},
+		Notices: noticeStore{connection}, Mailboxes: mailboxStore{connection}, Preparations: outboxWriter{connection, unit.identifiers, unit.clock},
 	}
 }
 

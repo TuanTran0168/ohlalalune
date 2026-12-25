@@ -58,6 +58,20 @@ found within 20 seconds. Set the key only when every service has been updated, a
 before going back to a version from before card payments make sure that no order is
 waiting for a card or a refund: the old one does not know them.
 
+## Letters
+
+Off until `.env.production` names a mail server. Any provider that speaks SMTP will
+do; [Brevo](https://www.brevo.com/en/free-smtp-server/) gives 300 letters a day away.
+Characters like `@` or `/` in the user name or password are written as `%40` and `%2F`.
+
+```txt
+SMTP_URL=smtps://user:password@smtp.example.org:465
+MAIL_FROM=Ohlalalune <house@lounge.example.org>
+```
+
+The provider will ask for two or three DNS records of your domain. Without them most
+letters end up as spam. Which letters are sent is decided in `/admin`, not here.
+
 ## Update
 
 ```sh

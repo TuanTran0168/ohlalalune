@@ -1,7 +1,14 @@
-import type { DedicationKey, ReportReason, TablePosition } from "@/api/director";
+import type { DedicationKey, NoticeKind, ReportReason, ShowWish, TablePosition } from "@/api/director";
 import type { GestureKey } from "@/live/evening";
 
 const formatPoints = (points: number) => `${points.toLocaleString("vi-VN")} điểm`;
+
+const NOTICE_SENTENCES: Record<NoticeKind, (title: string, startsAt: string) => string> = {
+  ticket_issued: (title, startsAt) => `Bạn đã có vé “${title}”, mở màn ${startsAt}.`,
+  evening_reminder: (title, startsAt) => `“${title}” sắp mở màn: ${startsAt}. Tìm sẵn tai nghe nhé.`,
+  evening_cancelled: (title) => `“${title}” đã bị hủy. Nếu bạn mua vé thì điểm hoặc tiền đang được trả lại.`,
+  place_free: (title) => `“${title}” vừa có chỗ trống. Ai mua trước thì được nhé.`,
+};
 
 /** Every word on screen, apart from what the show itself brings. */
 export const text = {
@@ -14,7 +21,8 @@ export const text = {
       {
         title: "Chúng tôi giữ gì",
         paragraphs: [
-          "Bạn không cần tài khoản. Trình duyệt giữ một cookie ngẫu nhiên để nhận ra bạn khi quay lại. Chúng tôi không hỏi email, số điện thoại hay vị trí.",
+          "Bạn không cần tài khoản. Trình duyệt giữ một cookie ngẫu nhiên để nhận ra bạn khi quay lại. Chúng tôi không hỏi số điện thoại hay vị trí.",
+          "Muốn được nhắc lịch qua thư thì bạn tự nhập địa chỉ email. Chúng tôi chỉ dùng nó để gửi thư nhắc, không đưa cho ai ngoài dịch vụ chuyển thư. Tắt thư là địa chỉ bị xóa ngay, và thư nào cũng có link để tắt.",
           "Chúng tôi giữ tên bạn tự đặt, bàn bạn ngồi, bài bạn xin và những bài bạn đã nghe, để làm cuống vé. Chúng tôi cũng giữ số điểm và vé bạn đã mua. Phòng ghi lại nhịp chung như tiếng vỗ tay hay số khách bật đèn để nghe lại đêm cũ, không ghi ai đã làm gì. Khi trả bằng thẻ, bạn nhập số thẻ trên trang của Stripe. Chúng tôi không thấy số thẻ, chỉ giữ số tiền và kết quả. Khách không quay lại trong 12 tháng thì các thông tin này bị xóa.",
         ],
       },
@@ -50,9 +58,50 @@ export const text = {
     ticketStubs: "Cuống vé đã giữ",
     backstage: "Hậu trường",
     privacy: "Riêng tư và điều khoản",
+    desk: "Xem quầy vé",
     buy: (points: number) => `Mua vé, ${formatPoints(points)}`,
     remaining: (count: number) => (count === 0 ? "Hết chỗ" : `Còn ${count.toLocaleString("vi-VN")} chỗ`),
   },
+  notices: {
+    title: "Thông báo",
+    link: (count: number) => (count ? `Thông báo (${count.toLocaleString("vi-VN")})` : "Thông báo"),
+    loading: "Đang xem có tin gì…",
+    unavailable: "Chưa xem được thông báo. Tải lại trang sau ít phút nhé.",
+    none: "Chưa có tin nào. Mua vé hoặc bấm “Nhắc tôi” ở một đêm diễn, tới giờ sẽ có tin ở đây.",
+    isNew: "Mới",
+    sentences: NOTICE_SENTENCES,
+    actions: {
+      ticket_issued: "Xem vé",
+      evening_reminder: "Vào phòng",
+      evening_cancelled: "Xem các đêm khác",
+      place_free: "Mua vé",
+    } satisfies Record<NoticeKind, string>,
+  },
+  mailbox: {
+    title: "Nhận qua thư",
+    intro: "Không bắt buộc. Nhập email để được nhắc khi bạn không mở trang này. Tắt lúc nào cũng được.",
+    address: "Địa chỉ email",
+    placeholder: "ban@example.com",
+    sendCode: "Gửi mã",
+    codeSent: (address: string) => `Mã 6 số đã gửi tới ${address}. Không thấy thì xem thử mục thư rác.`,
+    code: "Mã xác nhận",
+    codePlaceholder: "Nhập mã 6 số",
+    confirm: "Xác nhận",
+    otherAddress: "Dùng địa chỉ khác",
+    isOn: (address: string) => `Thư nhắc sẽ tới ${address}.`,
+    turnOff: "Tắt thư và xóa địa chỉ",
+  },
+  lettersOff: {
+    title: "Ngừng nhận thư",
+    intro: "Bấm nút dưới đây thì sẽ không còn thư nào nữa, và địa chỉ của bạn bị xóa.",
+    turnOff: "Ngừng nhận thư",
+    done: "Xong rồi. Địa chỉ của bạn đã được xóa. Khi nào muốn nhận lại thì vào trang Thông báo nhé.",
+    incomplete: "Link này bị thiếu. Mở lại từ cuối lá thư giúp nhé.",
+  },
+  wishes: {
+    reminder: { ask: "Nhắc tôi", asked: "Đã hẹn nhắc" },
+    place: { ask: "Báo khi có chỗ", asked: "Sẽ báo bạn" },
+  } satisfies Record<ShowWish, { ask: string; asked: string }>,
   wallet: {
     title: "Ví điểm",
     intro: "Điểm dùng để mua vé những đêm diễn có bán vé. Điểm không phải tiền, không mua và không đổi được.",
@@ -340,6 +389,12 @@ export const text = {
     card_not_accepted: "Đêm này không nhận thẻ. Bạn trả bằng điểm nhé.",
     voucher_invalid: "Mã phiếu chưa đúng hoặc đã hết hạn.",
     voucher_used: "Phiếu này bạn dùng rồi, hoặc đã hết lượt.",
+    invalid_address: "Địa chỉ email này chưa đúng.",
+    unknown_time_zone: "Trình duyệt không cho biết múi giờ, nên chưa nhắc được.",
+    wrong_code: "Mã chưa đúng. Xem lại thư nhé.",
+    code_over: "Mã đã hết hạn hoặc nhập sai nhiều lần. Bấm “Dùng địa chỉ khác” để lấy mã mới.",
+    mail_unavailable: "Chưa gửi được thư. Thử lại sau ít phút nhé.",
+    show_not_found: "Đêm diễn này đã bắt đầu hoặc không còn nữa.",
     other: "Chưa làm được. Thử lại sau nhé.",
   } as Record<string, string>,
 };

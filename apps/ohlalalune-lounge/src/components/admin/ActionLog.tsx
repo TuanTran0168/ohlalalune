@@ -22,7 +22,7 @@ export function ActionLog({ onSignedOut }: { onSignedOut(): void }) {
               {formatTime(entry.createdAtMilliseconds)}, {formatDate(entry.createdAtMilliseconds)}
             </time>
             <p>
-              <strong>{entry.username}</strong> {words.sentences[entry.action](entry.details)}
+              <strong>{entry.username}</strong> {words.sentences[entry.action](entry.details, entry.subject)}
             </p>
           </li>
         ))}

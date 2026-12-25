@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/notice"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/staff"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
 )
@@ -36,7 +37,7 @@ func newBoxMemory() *boxMemory {
 func (box *boxMemory) Direct() Stores {
 	stores := box.memory.Direct()
 	stores.Tickets, stores.Points, stores.Wallet, stores.Staff = memoryTickets{boxMemory: box}, memoryPoints{boxMemory: box}, box, memoryStaff{boxMemory: box}
-	stores.Payments = box
+	stores.Payments, stores.Notices = box, memoryNotices{}
 	return stores
 }
 
@@ -52,6 +53,14 @@ func (box *boxMemory) Run(ctx context.Context, work func(context.Context, Stores
 	}
 	return err
 }
+
+type memoryNotices struct{ NoticeStore }
+
+func (memoryNotices) ReadSwitches(context.Context) (notice.Switches, error) {
+	return notice.Switches{}, nil
+}
+
+func (memoryNotices) Tell(context.Context, News, []string, time.Time) error { return nil }
 
 func (box *boxMemory) Command(_ context.Context, command WalletCommand) error {
 	box.commands = append(box.commands, command)
