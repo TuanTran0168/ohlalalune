@@ -20,6 +20,12 @@ type noticeBody struct {
 	IsSeen                bool   `json:"isSeen"`
 }
 
+type noticesBody struct {
+	Notices []noticeBody `json:"notices"`
+}
+
+func noNotices(*API) any { return noticesBody{[]noticeBody{}} }
+
 func (api *API) listNotices(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
 	listed, err := api.useCases.Notices.List(request.Context(), visitor)
 	if err != nil {
@@ -29,9 +35,7 @@ func (api *API) listNotices(response http.ResponseWriter, request *http.Request,
 	for index, item := range listed {
 		bodies[index] = noticeBody{item.ID, string(item.Kind), item.ShowID, item.ShowTitle, item.StartsAt.UnixMilli(), item.CreatedAt.UnixMilli(), item.IsSeen}
 	}
-	return writeJSON(response, http.StatusOK, struct {
-		Notices []noticeBody `json:"notices"`
-	}{bodies})
+	return writeJSON(response, http.StatusOK, noticesBody{bodies})
 }
 
 func (api *API) markNoticesSeen(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
@@ -43,6 +47,12 @@ type wishBody struct {
 	Wish   string `json:"wish"`
 }
 
+type wishesBody struct {
+	Wishes []wishBody `json:"wishes"`
+}
+
+func noWishes(*API) any { return wishesBody{[]wishBody{}} }
+
 func (api *API) listWishes(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
 	wishes, err := api.useCases.Notices.Wishes(request.Context(), visitor)
 	if err != nil {
@@ -52,9 +62,7 @@ func (api *API) listWishes(response http.ResponseWriter, request *http.Request, 
 	for index, wish := range wishes {
 		bodies[index] = wishBody{wish.ShowID, string(wish.Wish)}
 	}
-	return writeJSON(response, http.StatusOK, struct {
-		Wishes []wishBody `json:"wishes"`
-	}{bodies})
+	return writeJSON(response, http.StatusOK, wishesBody{bodies})
 }
 
 func (api *API) putWish(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
@@ -78,6 +86,8 @@ type mailboxBody struct {
 	Address     string `json:"address,omitempty"`
 	IsConfirmed bool   `json:"isConfirmed"`
 }
+
+func noMailbox(api *API) any { return mailboxBody{IsOffered: api.useCases.Mailboxes.IsOffered()} }
 
 func (api *API) readMailbox(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
 	mailbox, err := api.useCases.Mailboxes.Find(request.Context(), visitor)

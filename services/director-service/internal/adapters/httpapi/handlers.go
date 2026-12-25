@@ -158,14 +158,18 @@ func (api *API) listShows(response http.ResponseWriter, request *http.Request) e
 	}{now.UnixMilli(), nextPage, summariseAll(listed, now)})
 }
 
+type ticketsBody struct {
+	Shows []showSummary `json:"shows"`
+}
+
+func noTickets(*API) any { return ticketsBody{[]showSummary{}} }
+
 func (api *API) listTickets(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
 	listed, err := api.useCases.Shows.ListTickets(request.Context(), visitor)
 	if err != nil {
 		return err
 	}
-	return writeJSON(response, http.StatusOK, struct {
-		Shows []showSummary `json:"shows"`
-	}{summariseAll(listed, api.useCases.Clock.Now())})
+	return writeJSON(response, http.StatusOK, ticketsBody{summariseAll(listed, api.useCases.Clock.Now())})
 }
 
 func summariseAll(listed []application.ListedShow, now time.Time) []showSummary {

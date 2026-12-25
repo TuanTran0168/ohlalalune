@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { director, type Notice, RefusedError } from "@/api/director";
+import { director, type Notice } from "@/api/director";
 import { formatDate, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
 
 import { MailboxForm } from "./MailboxForm";
 
 const words = text.notices;
-const UNAUTHORIZED = 401;
 
 export function NoticesPage() {
   const [notices, setNotices] = useState<Notice[] | null>(null);
@@ -24,10 +23,8 @@ export function NoticesPage() {
         setNotices(answer.notices);
         // They stay marked as new on this page, and are old everywhere else.
         if (answer.notices.some((notice) => !notice.isSeen)) await director.markNoticesSeen();
-      } catch (error) {
-        if (isGone) return;
-        if (error instanceof RefusedError && error.status === UNAUTHORIZED) setNotices([]);
-        else setIsUnavailable(true);
+      } catch {
+        if (!isGone) setIsUnavailable(true);
       }
     };
     void read();

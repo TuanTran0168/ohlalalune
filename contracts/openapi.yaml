@@ -33,6 +33,8 @@ paths:
     get:
       operationId: listTickets
       summary: The shows this guest holds a ticket for and that are not over
+      description: Somebody without a session gets an empty answer.
+      security: [{ guestSession: [] }, {}]
       responses:
         "200": { description: Shows in the order they start, content: { application/json: { schema: { type: object, required: [shows], properties: { shows: { type: array, items: { $ref: "#/components/schemas/ShowSummary" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -393,6 +395,8 @@ paths:
     get:
       operationId: listNotices
       summary: What this guest was told, newest first
+      description: Somebody without a session gets an empty answer.
+      security: [{ guestSession: [] }, {}]
       responses:
         "200": { description: Notices, content: { application/json: { schema: { type: object, required: [notices], properties: { notices: { type: array, items: { $ref: "#/components/schemas/Notice" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -407,6 +411,8 @@ paths:
     get:
       operationId: listShowWishes
       summary: The shows this guest still waits to hear about
+      description: Somebody without a session gets an empty answer.
+      security: [{ guestSession: [] }, {}]
       responses:
         "200": { description: Wishes, content: { application/json: { schema: { type: object, required: [wishes], properties: { wishes: { type: array, items: { type: object, required: [showId, wish], properties: { showId: { type: string }, wish: { $ref: "#/components/schemas/ShowWish" } } } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -431,6 +437,8 @@ paths:
     get:
       operationId: readMailbox
       summary: Where letters go, if anywhere
+      description: Somebody without a session gets an empty answer.
+      security: [{ guestSession: [] }, {}]
       responses:
         "200": { description: The mailbox of this guest, content: { application/json: { schema: { $ref: "#/components/schemas/Mailbox" } } } }
         default: { $ref: "#/components/responses/Problem" }
