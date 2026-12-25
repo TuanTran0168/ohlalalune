@@ -6,6 +6,7 @@ import { house, type PlannedEvening } from "@/api/staff";
 import { toLocalInput } from "@/text/format";
 import { houseText } from "@/text/house";
 
+import { PlacePicture } from "./PlacePicture";
 import { SaleFields, USUAL_TERMS } from "./SaleFields";
 import { useChange } from "./useHouse";
 
@@ -29,6 +30,7 @@ export function ScheduleForm({ acceptsCards, onChanged, onSignedOut, programmes 
   const { change, isBusy, problem } = useChange(onSignedOut);
   const programme = programmes.find((candidate) => candidate.programmeKey === programmeKey) ?? programmes[0];
   if (!programme) return null;
+  const [sceneryKey] = programme.sceneryKeys;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -53,6 +55,7 @@ export function ScheduleForm({ acceptsCards, onChanged, onSignedOut, programmes 
           ))}
         </select>
       </label>
+      {sceneryKey && <PlacePicture sceneryKey={sceneryKey} atMilliseconds={new Date(startsAt).getTime() || undefined} />}
       <p className="quietWords">
         {programme.songTitles.join(" · ")}
         <br />

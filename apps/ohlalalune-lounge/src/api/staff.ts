@@ -148,6 +148,8 @@ export interface RoomDraft {
 export interface MusicRoom {
   showId: string;
   title: string;
+  /** Where the room is now; it may move after every round. */
+  sceneryKey?: SceneryKey;
   songCount: number;
   revision: number;
   roundMilliseconds: number;

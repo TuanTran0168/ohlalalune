@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { house, type StaffMember } from "@/api/staff";
 import { houseText } from "@/text/house";
 
+import { PlacePicture } from "./PlacePicture";
 import { explainToStaff } from "./useHouse";
 
 const words = houseText.signIn;
@@ -26,20 +27,25 @@ export function SignIn({ onSignedIn }: { onSignedIn(member: StaffMember): void }
     }
   };
   return (
-    <form className="slip signIn" onSubmit={(event) => void submit(event)}>
-      <label className="field">
-        {words.username}
-        <input name="username" autoComplete="username" autoCapitalize="none" required />
-      </label>
-      <label className="field">
-        {words.password}
-        <input name="password" type="password" autoComplete="current-password" required />
-      </label>
-      {problem && <p role="alert">{problem}</p>}
-      <button className="button primary" type="submit" disabled={isBusy}>
-        {words.submit}
-      </button>
-      <p className="quietWords">{words.hint}</p>
-    </form>
+    <div className="signIn">
+      <PlacePicture sceneryKey="velvet_room" />
+      <form className="fieldStack" onSubmit={(event) => void submit(event)}>
+        <h1>{houseText.title}</h1>
+        <p className="quietWords">{words.welcome}</p>
+        <label className="field">
+          {words.username}
+          <input name="username" autoComplete="username" autoCapitalize="none" required />
+        </label>
+        <label className="field">
+          {words.password}
+          <input name="password" type="password" autoComplete="current-password" required />
+        </label>
+        {problem && <p role="alert">{problem}</p>}
+        <button className="button primary" type="submit" disabled={isBusy}>
+          {words.submit}
+        </button>
+        <p className="quietWords">{words.hint}</p>
+      </form>
+    </div>
   );
 }

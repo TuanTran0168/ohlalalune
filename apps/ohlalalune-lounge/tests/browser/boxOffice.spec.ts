@@ -380,7 +380,7 @@ test("the switches of a notice are of one size on every screen, and off where th
   await page.getByRole("tab", { name: "Thông báo" }).click();
   await expect(page.getByRole("switch")).toHaveCount(switches.length);
   for (const shown of await page.getByRole("switch").all()) {
-    expect(await shown.boundingBox()).toMatchObject({ width: 22, height: 22 });
+    expect(await shown.boundingBox()).toMatchObject({ width: 44, height: 26 });
   }
   await expect(page.getByRole("switch", { name: /Trên máy/ })).toBeDisabled();
   await expect(page.getByRole("switch", { name: /Qua thư/ })).toBeEnabled();

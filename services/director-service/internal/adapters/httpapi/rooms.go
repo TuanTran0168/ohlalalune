@@ -10,6 +10,7 @@ import (
 type roomBody struct {
 	ShowID            string `json:"showId"`
 	Title             string `json:"title"`
+	SceneryKey        string `json:"sceneryKey"`
 	SongCount         int    `json:"songCount"`
 	Revision          int64  `json:"revision"`
 	RoundMilliseconds int64  `json:"roundMilliseconds"`
@@ -29,8 +30,9 @@ func (api *API) listRooms(response http.ResponseWriter, request *http.Request, _
 	for index, room := range open {
 		timeline := room.Timeline
 		rooms[index] = roomBody{
-			ShowID: room.ShowID, Title: timeline.Title, SongCount: len(songTitles(timeline)),
-			Revision: timeline.Revision, RoundMilliseconds: timeline.TotalDuration().Milliseconds(),
+			ShowID: room.ShowID, Title: timeline.Title, SceneryKey: timeline.Resolve(now).SceneryKey,
+			SongCount: len(songTitles(timeline)),
+			Revision:  timeline.Revision, RoundMilliseconds: timeline.TotalDuration().Milliseconds(),
 			CurrentSongTitle: currentSongTitle(timeline, now), CompanySeats: room.CompanySeats,
 		}
 		if !room.IsFromFile {

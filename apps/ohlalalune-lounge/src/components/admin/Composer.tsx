@@ -57,7 +57,7 @@ export function Composer({ draft, onDraft, onSignedOut }: DraftProps & { onSigne
       <section aria-labelledby="composed">
         <h2 id="composed">{words.composed}</h2>
         {(programmes.isUnavailable || recordings.isUnavailable) && <p role="alert">{houseText.unavailable}</p>}
-        {programmes.answer && composed.length === 0 && <p>{words.none}</p>}
+        {programmes.answer && composed.length === 0 && <p className="empty">{words.none}</p>}
         {composed.map((programme) => (
           <ComposedSlip
             key={programme.programmeKey}
