@@ -371,6 +371,7 @@ Các trang trên không nói gì về việc nhiều người xem đồng bộ. 
 - **Chưa rõ:** nhúng YouTube trên trang miễn phí có cần xin phép tác quyền không. Tôi chưa tìm được nguồn trả lời trực tiếp. Cần hỏi VCPMC trước khi mở công khai.
 - **Chat và voice:** [Nghị định 147/2024](https://vov.vn/xa-hoi/tu-hom-nay-nguoi-dung-mxh-phai-xac-thuc-moi-duoc-dang-bai-binh-luan-post1144421.vov) yêu cầu mạng xã hội xác thực số điện thoại thì người dùng mới được đăng bài, bình luận. Chưa rõ ohlalalune có thuộc diện này không; cần hỏi luật sư trước khi mở chat cho công chúng. Đêm thử chỉ mở cho khách mời.
 - Không dùng tên, hình ảnh hay nét nhận diện của ca sĩ, phòng trà thật khi chưa được phép. Ca sĩ 2D là nhân vật hư cấu.
+- **Ngoại lệ do chủ dự án chọn (25/12/2026):** video chính thức trên YouTube được ghi đúng tên bài và tên người hát, như chính YouTube ghi. Tên đó chỉ là lời ghi nguồn: phòng luôn miễn phí, không tự nhận có quan hệ với ca sĩ, ca sĩ 2D không đóng vai họ và không hát bài của họ. Không tải video hay tiếng về máy chủ.
 - Nhạc cho kiểu Ca sĩ 2D hát phải có quyền với **cả bài hát lẫn bản thu**. Bản diễn thử có thể dùng nhạc tự tạo trong demo.
 
 ## 12. Đo thành công

@@ -52,7 +52,7 @@ services:
         /tmp/stage-manager create-admission-key --directory /keys
         /tmp/migrate
         /tmp/stage-manager seed-local-staff
-        /tmp/stage-manager import-programme --only-if-empty --starts-in 3m /workspace/programmes/moonlit-wharf.yaml /workspace/programmes/always-open-room.yaml /workspace/programmes/cellar-room.yaml /workspace/programmes/quiet-room.yaml
+        /tmp/stage-manager import-programme --only-if-empty --starts-in 3m /workspace/programmes/moonlit-wharf.yaml /workspace/programmes/always-open-room.yaml /workspace/programmes/cellar-room.yaml /workspace/programmes/quiet-room.yaml /workspace/programmes/ballad-room.yaml
     depends_on:
       postgres: { condition: service_healthy }
       kafka: { condition: service_healthy }

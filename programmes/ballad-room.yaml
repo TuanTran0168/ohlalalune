@@ -1,0 +1,103 @@
+# Vietnamese ballads, each played by YouTube's own player from the channel of the
+# artist. Nothing is copied: views and advertisements stay with the owner. When a
+# video is taken down, the house band plays a tune of its own in that place.
+# A room with videos can never sell tickets.
+# Every video was opened inside the lounge on 2026-12-25.
+title: Phòng ballad Việt
+mode: loop
+sceneries: [rainy_rooftop, velvet_room, lantern_porch]
+seed: 2612
+startsAt: 2026-01-01T00:03:00+07:00
+
+songs:
+  - key: vi_em_tat_ca
+    title: Vì em tất cả
+    artist: Mỹ Tâm
+    duration: 3m46s
+    mood: warm
+    source: { kind: youtube, videoId: 3mY-cD25lPs }
+  - key: dau_mua
+    title: Dấu mưa
+    artist: Trung Quân
+    duration: 5m3s
+    mood: melancholy
+    source: { kind: youtube, videoId: pDYM_JBAnp4 }
+  - key: noi_tinh_yeu_ket_thuc
+    title: Nơi tình yêu kết thúc
+    artist: Bùi Anh Tuấn
+    duration: 5m2s
+    mood: melancholy
+    source: { kind: youtube, videoId: N1ADg9fMyQo }
+  - key: goi_mua
+    title: Gọi mưa
+    artist: Trung Quân
+    duration: 7m30s
+    mood: melancholy
+    source: { kind: youtube, videoId: C2AiNyYiPDI }
+  - key: nguoi_hay_quen_em_di
+    title: Người hãy quên em đi
+    artist: Mỹ Tâm
+    duration: 4m34s
+    mood: lively
+    source: { kind: youtube, videoId: f-BzUepNeZw }
+  - key: phia_sau_mot_co_gai
+    title: Phía sau một cô gái
+    artist: Soobin
+    duration: 5m29s
+    mood: dreamy
+    source: { kind: youtube, videoId: vCIc1g_4JWM }
+  - key: chua_bao_gio
+    title: Chưa bao giờ
+    artist: Trung Quân
+    duration: 5m37s
+    mood: melancholy
+    source: { kind: youtube, videoId: OIi2ZEUEMe8 }
+  - key: ngay_ay_ban_va_toi
+    title: Ngày ấy bạn và tôi
+    artist: Lynk Lee
+    duration: 7m14s
+    mood: warm
+    source: { kind: youtube, videoId: O1VMRDx3BCs }
+  - key: anh_doi_em_duoc_khong
+    title: Anh đợi em được không
+    artist: Mỹ Tâm
+    duration: 4m40s
+    mood: dreamy
+    source: { kind: youtube, videoId: 5QfXwgkJITA }
+  - key: tinh_nao_khong_nhu_tinh_dau
+    title: Tình nào không như tình đầu
+    artist: Trung Quân
+    duration: 6m58s
+    mood: melancholy
+    source: { kind: youtube, videoId: wLRe4rJzdgY }
+  - key: tam_biet_nhe
+    title: Tạm biệt nhé (acoustic)
+    artist: Lynk Lee
+    duration: 4m53s
+    mood: warm
+    source: { kind: youtube, videoId: vFOqPGxxMZg }
+
+runningOrder:
+  - { kind: walk_on }
+  - { kind: song, song: vi_em_tat_ca, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: dau_mua, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: noi_tinh_yeu_ket_thuc, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: goi_mua, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: nguoi_hay_quen_em_di, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: phia_sau_mot_co_gai, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: chua_bao_gio, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: ngay_ay_ban_va_toi, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: anh_doi_em_duoc_khong, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: tinh_nao_khong_nhu_tinh_dau, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: tam_biet_nhe, staging: big_screen }
+  - { kind: finale }
