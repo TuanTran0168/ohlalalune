@@ -127,8 +127,10 @@ not in it until the room has asked for it. Reasons:
 ## The office of the staff
 
 At <http://localhost:42300/admin> recordings are uploaded, evenings composed and
-scheduled, tickets sold and vouchers made. Accounts are created on the server, and
-the password is shown once:
+scheduled, tickets sold and vouchers made. The local stack has a manager from the
+start, named in [`.env.local`](../../.env.local). It is never made where the site is
+served over HTTPS. Every other account is created on the server, and the password is
+shown once:
 
 ```sh
 docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager create-staff --username lan --role manager
