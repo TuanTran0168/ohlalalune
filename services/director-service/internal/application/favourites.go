@@ -56,7 +56,7 @@ type ListedFavourite struct {
 // Favourites is private to each guest: nobody else sees or counts it.
 type Favourites struct {
 	Work    UnitOfWork
-	Shows   ShowReader
+	Shows   RevisionReader
 	Limiter RateLimiter
 	Clock   Clock
 }
@@ -104,9 +104,10 @@ func (favourites Favourites) nextHearings(ctx context.Context, whereabouts []Whe
 	return next, nil
 }
 
-// InShow finds the favourites of a guest among the songs of one show.
-func (favourites Favourites) InShow(ctx context.Context, visitor guest.Guest, showID string) (byPerformance map[string]string, err error) {
-	timeline, err := favourites.Shows.Find(ctx, showID)
+// InShow finds the favourites of a guest among the songs of one show, as they
+// are since a revision.
+func (favourites Favourites) InShow(ctx context.Context, visitor guest.Guest, showID string, revision int64) (byPerformance map[string]string, err error) {
+	timeline, err := favourites.Shows.FindSince(ctx, showID, revision)
 	if err != nil {
 		return nil, err
 	}
@@ -136,6 +137,12 @@ func (favourites Favourites) Like(ctx context.Context, visitor guest.Guest, show
 		return "", err
 	}
 	performance, exists := timeline.Performances[performanceID]
+	if !exists { // the song may have come into the show a moment ago
+		if timeline, err = favourites.Shows.FindSince(ctx, showID, timeline.Revision+1); err != nil {
+			return "", err
+		}
+		performance, exists = timeline.Performances[performanceID]
+	}
 	if !exists {
 		return "", ErrSongNotFound
 	}

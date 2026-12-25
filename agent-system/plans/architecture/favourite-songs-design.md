@@ -19,6 +19,8 @@ Danh sách bài của một đêm nằm trong cột `timeline` dạng JSON, khô
 
 **Bài hát thêm không lộ.** Mục lục chỉ lấy từ những gì mọi khách đều đọc được. Bài hát thêm vào đó khi cả phòng đã xin được nó.
 
+**Bài vừa vào phòng cũng thả tim được.** Director giữ câu trả lời một giây để chịu tải, nên trình duyệt có thể biết phòng đổi bài trước Director. Trình duyệt gửi kèm số phiên bản nó đang thấy. Bản Director giữ mà cũ hơn thì đọc lại, một lần cho mọi khách cùng hỏi.
+
 ## 3. Báo cho khách
 
 `Herald` đã đi hỏi "ai cần được báo gì" mỗi 30 giây. Bài yêu thích là câu hỏi thứ năm, loại tin `favourite_song`, có công tắc như các loại khác.

@@ -456,7 +456,7 @@ paths:
       summary: Which songs of this show the guest likes, wherever they heard them
       description: Somebody without a session gets an empty answer.
       security: [{ guestSession: [] }, {}]
-      parameters: [{ $ref: "#/components/parameters/showId" }]
+      parameters: [{ $ref: "#/components/parameters/showId" }, { name: revision, in: query, required: false, description: The first number in the order of the cue the browser holds. The answer is about the songs of this revision or of a later one, schema: { type: integer } }]
       responses:
         "200": { description: Songs, content: { application/json: { schema: { type: object, required: [songs], properties: { songs: { type: array, items: { type: object, required: [performanceId, favouriteSongId], properties: { performanceId: { type: string }, favouriteSongId: { type: string } } } } } } } } }
         default: { $ref: "#/components/responses/Problem" }

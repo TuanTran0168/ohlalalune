@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 )
@@ -47,7 +48,9 @@ func (api *API) listFavourites(response http.ResponseWriter, request *http.Reque
 }
 
 func (api *API) listFavouritesOfShow(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
-	liked, err := api.useCases.Favourites.InShow(request.Context(), visitor, request.PathValue("showId"))
+	// A browser that knows no revision takes any.
+	revision, _ := strconv.ParseInt(request.URL.Query().Get("revision"), 10, 64)
+	liked, err := api.useCases.Favourites.InShow(request.Context(), visitor, request.PathValue("showId"), revision)
 	if err != nil {
 		return err
 	}

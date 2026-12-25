@@ -14,7 +14,7 @@ import (
 const (
 	SiteName      = "Ohlalalune"
 	GreetingTitle = "Đã bật thông báo"
-	GreetingText  = "Sắp tới giờ diễn, có chỗ trống hay đêm diễn bị hủy, máy này sẽ báo bạn."
+	GreetingText  = "Sắp tới giờ diễn, có chỗ trống, có bài bạn thích hay đêm diễn bị hủy, máy này sẽ báo bạn."
 )
 
 // News is one notice in words.

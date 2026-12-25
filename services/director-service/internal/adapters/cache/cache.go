@@ -66,6 +66,25 @@ func (loader *Loader[Value]) Get(ctx context.Context, key string) (Value, error)
 	}
 }
 
+// GetWhen loads once more when the value that is kept is not good enough.
+func (loader *Loader[Value]) GetWhen(ctx context.Context, key string, isGood func(Value) bool) (Value, error) {
+	value, err := loader.Get(ctx, key)
+	if err != nil || isGood(value) {
+		return value, err
+	}
+	loader.dropUnless(key, isGood)
+	return loader.Get(ctx, key)
+}
+
+// dropUnless leaves what another caller has loaded in the meantime.
+func (loader *Loader[Value]) dropUnless(key string, isGood func(Value) bool) {
+	loader.mutex.Lock()
+	defer loader.mutex.Unlock()
+	if !isGood(loader.entries[key].value) {
+		delete(loader.entries, key)
+	}
+}
+
 func (loader *Loader[Value]) find(key string) (value Value, isFresh bool) {
 	loader.mutex.RLock()
 	defer loader.mutex.RUnlock()
@@ -135,6 +154,10 @@ func NewShows(source application.ShowReader) *Shows {
 
 func (shows *Shows) Find(ctx context.Context, showID string) (show.Timeline, error) {
 	return shows.single.Get(ctx, showID)
+}
+
+func (shows *Shows) FindSince(ctx context.Context, showID string, revision int64) (show.Timeline, error) {
+	return shows.single.GetWhen(ctx, showID, func(timeline show.Timeline) bool { return timeline.Revision >= revision })
 }
 
 func (shows *Shows) ListScheduled(ctx context.Context, afterShowID string) (application.ShowPage, error) {

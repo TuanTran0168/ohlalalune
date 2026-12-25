@@ -58,3 +58,25 @@ func TestFailuresAreNotKept(t *testing.T) {
 		t.Errorf("%d, %v", value, err)
 	}
 }
+
+func TestAnOldValueIsLoadedOnceMoreForEverybody(t *testing.T) {
+	var loads atomic.Int32
+	loader := NewLoader(func(context.Context, string) (int32, error) { return loads.Add(1), nil })
+	if _, err := loader.Get(t.Context(), "a"); err != nil {
+		t.Fatal(err)
+	}
+	isNew := func(value int32) bool { return value >= 2 }
+	var waitGroup sync.WaitGroup
+	for range 100 {
+		waitGroup.Go(func() {
+			if value, err := loader.GetWhen(t.Context(), "a", isNew); err != nil || value != 2 {
+				t.Errorf("%d, %v", value, err)
+			}
+		})
+	}
+	waitGroup.Wait()
+	// Asking for what does not exist yet gets the newest there is.
+	if value, err := loader.GetWhen(t.Context(), "a", func(int32) bool { return false }); err != nil || value != 3 {
+		t.Errorf("%d, %v", value, err)
+	}
+}

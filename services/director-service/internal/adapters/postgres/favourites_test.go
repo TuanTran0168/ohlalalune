@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/cache"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
@@ -17,7 +18,7 @@ import (
 )
 
 func favourites(now time.Time) application.Favourites {
-	return application.Favourites{Work: work(), Shows: work().Direct().Shows, Limiter: allowAll{}, Clock: stubClock{now}}
+	return application.Favourites{Work: work(), Shows: cache.NewShows(work().Direct().Shows), Limiter: allowAll{}, Clock: stubClock{now}}
 }
 
 // newSong is one that no other test plays.
@@ -64,7 +65,7 @@ func TestALikedSongIsKnownInEveryShow(t *testing.T) {
 		t.Error("the same song is kept twice")
 	}
 	for _, timeline := range []show.Timeline{evening, room} {
-		found, err := favourites(now).InShow(t.Context(), visitor, timeline.ShowID)
+		found, err := favourites(now).InShow(t.Context(), visitor, timeline.ShowID, timeline.Revision)
 		if err != nil || len(found) != 1 {
 			t.Fatalf("%v, %v", found, err)
 		}
@@ -105,6 +106,31 @@ func TestALikedSongIsKnownInEveryShow(t *testing.T) {
 	}
 	if err := favourites(now).Drop(t.Context(), visitor, "not-an-identifier"); !errors.Is(err, application.ErrSongNotFound) {
 		t.Errorf("%v", err)
+	}
+}
+
+func TestASongThatJustCameIntoTheRoomCanBeLiked(t *testing.T) {
+	now, before, after := moment(), newSong(), newSong()
+	room, visitor := showWith(t, show.ModeLoop, now, before), newGuest(t, "an")
+	kept := favourites(now) // remembers the room for a second
+	if _, err := kept.InShow(t.Context(), visitor, room.ShowID, room.Revision); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := room.PlayOn(showWith(t, show.ModeLoop, now, after), now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := work().Direct().Shows.Save(t.Context(), changed, application.EventRoomChanged); err != nil {
+		t.Fatal(err)
+	}
+	for performanceID := range changed.Performances {
+		if _, err := kept.Like(t.Context(), visitor, room.ShowID, performanceID); err != nil {
+			t.Fatal(err)
+		}
+		found, err := kept.InShow(t.Context(), visitor, room.ShowID, changed.Revision)
+		if err != nil || found[performanceID] == "" {
+			t.Errorf("%v, %v", found, err)
+		}
 	}
 }
 
