@@ -26,7 +26,8 @@ always on top; the requirements and the system design say why.
 | Three more tunes of the house band (slow rock, bossa, swing), and three music rooms instead of one | Done, [pull request 22](https://github.com/TuanTran0168/ohlalalune/pull/22) | `feat/repo/more-music` |
 | [Seasons](../architecture/seasons-design.md): Christmas, Tết and mid-autumn in every scenery, a switch for each | Done, [pull request 23](https://github.com/TuanTran0168/ohlalalune/pull/23) | `feat/repo/seasons` |
 | [Statistics](../architecture/statistics-design.md): how the house does, what happened in each evening, and a way to relive it | Done, [pull request 24](https://github.com/TuanTran0168/ohlalalune/pull/24) | `feat/repo/statistics` |
-| [Simulated guests](../architecture/company-design.md) in music rooms: they clap, chat and answer, are always marked, and never count | In review | `feat/repo/company` |
+| [Simulated guests](../architecture/company-design.md) in music rooms: they clap, chat and answer, are always marked, and never count | Done | [PR 25](https://github.com/TuanTran0168/ohlalalune/pull/25) |
+| Simulated guests have characters and voices of their own, and say what they are when asked | In review | `feat/be/company-characters` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

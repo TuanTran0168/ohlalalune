@@ -1,8 +1,8 @@
 # Khách giả lập trong phòng nhạc
 
-> **Trạng thái:** Đang xây trên nhánh `feat/repo/company`.
+> **Trạng thái:** Đã vào `main` (PR 25). Tính cách (mục 5) đang xây trên nhánh `feat/be/company-characters`.
 > **Ngày viết:** 25/12/2026
-> **Tài liệu đi kèm:** [PRD](../product/product-requirements.md) (COM-1 tới COM-6), [Phòng nhạc 24/7](music-rooms-design.md), [Thống kê](statistics-design.md)
+> **Tài liệu đi kèm:** [PRD](../product/product-requirements.md) (COM-1 tới COM-8), [Phòng nhạc 24/7](music-rooms-design.md), [Thống kê](statistics-design.md)
 
 Ngồi một mình trong phòng trà thì buồn. Khách giả lập ngồi cùng, vỗ tay sau mỗi bài, đung đưa theo nhạc, nói vài câu và trả lời khi có người bắt chuyện.
 
@@ -61,7 +61,8 @@ Mọi quyết định nằm ở `domain/company`, không đụng mạng và khô
 | Mở đầu bài hát | Vài người đung đưa, có bài thì bật đèn; đôi khi một người nói về bài |
 | Bài vừa dứt | Hơn nửa số khách vỗ tay vài giây, một hai người tặng hoa, có khi khen một câu |
 | Có người mới vào | Một người chào |
-| Có người nhắn tin | Một người trả lời sau 2 tới 5 giây: chào lại, nói tên bài đang hát, tạm biệt, hoặc cười theo |
+| Có người nhắn tin | Một người trả lời sau 2 tới 5 giây: chào lại, nói tên bài đang hát, đồng tình khi được khen bài hay, an ủi người buồn hay nhớ nhà, tạm biệt, cười theo |
+| Có người hỏi "có phải người thật không" | Nói thẳng mình là khách giả lập |
 | Phòng im lâu | Thỉnh thoảng một câu chuyện nhỏ |
 
 - **Không có người thật thì không ai nói gì.** Chỉ vỗ tay cho ai nhìn từ trang đầu thấy phòng sống.
@@ -70,13 +71,37 @@ Mọi quyết định nằm ở `domain/company`, không đụng mạng và khô
 - Câu chữ là mẫu có sẵn ở `internal/adapters/words`. Nội dung khách viết chỉ được đọc để chọn mẫu câu, không lưu, không ghi log.
 - Mỗi giây chỉ một khách giả lập vào hoặc ra, không cả nhóm cùng một lúc.
 
-## 5. Giới hạn
+## 5. Tính cách
+
+Hai mươi người nói cùng một giọng thì nghe ra máy ngay. Mỗi khách giả lập có ba thứ của riêng mình: tên, tính cách và một câu cửa miệng.
+
+| Tính cách | Hay làm gì | Giọng |
+|---|---|---|
+| Ấm áp `warm` | Chào người mới, trả lời người chào | Ân cần, mời ngồi |
+| Sôi nổi `lively` | Vỗ tay nhiều và lâu, khen khi hết bài, trả lời nhanh | Cảm thán, có biểu tượng |
+| Ít nói `quiet` | Hiếm khi nói, trả lời chậm, đung đưa | Vài chữ |
+| Mơ mộng `dreamy` | Bật đèn, tặng hoa | Có hình ảnh |
+| Tai thính `keen_ear` | Nói tên bài, bàn về bài | Nhịp, đoạn chuyển, cách thu |
+| Hay đùa `joker` | Cười theo, trêu nhẹ | Tự trêu mình là giả lập |
+| Hoài cổ `nostalgic` | Đung đưa, tặng hoa | Xưng "tui", nhắc băng đĩa, radio |
+| Hay hỏi `curious` | Phá im lặng bằng câu hỏi | Hỏi ý người nghe |
+
+- **Tính cách là số, giọng là chữ.** `domain/company` giữ các con số: nói nhiều hay ít, thích chuyện gì, vỗ tay thế nào, nhanh hay chậm. `adapters/words` giữ câu chữ. Thêm một tính cách là thêm một dòng ở mỗi bên, không thêm nhánh `if`.
+- **Chọn người nói trước, chọn câu sau.** Ai cũng có thể lên tiếng, người hợp chuyện thì dễ được chọn hơn. Không ai nói hai lần liền khi còn người khác.
+- **Câu cửa miệng** chỉ nói khi phòng im lâu, và mỗi người chỉ nói một lần cho tới khi có người nghe mới vào phòng vắng.
+- Tám khách đầu tiên có tám tính cách khác nhau, nên phòng ít khách vẫn nhiều giọng.
+- Ai buồn thì không ai đùa, kể cả người hay đùa.
+- Không ai kể về đời sống ngoài phòng, vì họ không có.
+
+Test giữ các điều đó: mỗi tính cách có ít nhất ba câu cho mỗi chuyện, không câu nào trùng nhau, không câu nào quá dài với màn hình điện thoại.
+
+## 6. Giới hạn
 
 - Mỗi phòng nhiều nhất 60 khách giả lập, và có tối đa 20 phòng. Đo trên máy cá nhân: hai phòng, 40 người, Director và Realtime mỗi bản dùng dưới 4% một nhân CPU.
 - Phòng mở từ tệp chương trình cũng mời được. Trang quản lý nay liệt kê cả những phòng đó, chỉ không đổi bài được.
 - Realtime từ chối hay sập thì khách giả lập chờ lâu dần rồi thử lại, như trình duyệt. Một phòng lỗi không ảnh hưởng phòng khác.
 
-## 6. Kiểm thử
+## 7. Kiểm thử
 
 - Domain Go: nhường chỗ, không nói khi không có người, giữ khoảng cách giữa hai câu, chọn câu trả lời.
 - Realtime: khách giả lập có trong nhịp phòng, không có trong khoảnh khắc và danh sách nghe, hai bản cùng tính ra một kết quả.

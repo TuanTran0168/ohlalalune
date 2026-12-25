@@ -240,6 +240,8 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | COM-4 | Vỗ tay, đung đưa, tặng hoa, trò chuyện và trả lời khi được bắt chuyện | P2 | Trả lời trong 2 tới 5 giây; không nói khi phòng không có người thật |
 | COM-5 | Không làm sai thống kê | P1 | Lượt khách, tiếng vỗ tay và số tin nhắn chỉ tính người thật |
 | COM-6 | Không tốn thêm tiền | P1 | Không gọi dịch vụ ngoài, không thêm tiến trình |
+| COM-7 | Mỗi khách giả lập có tính cách và câu cửa miệng riêng | P2 | Tám tính cách; không câu nào trùng nhau |
+| COM-8 | Hỏi có phải người thật không thì trả lời thật | P1 | Mọi câu trả lời đều nói rõ là giả lập |
 
 ### Nhiều phòng cùng lúc
 
