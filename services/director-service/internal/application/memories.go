@@ -20,6 +20,7 @@ const GestureEncore = "encore"
 type Moment struct {
 	ShowID        string
 	At            time.Time
+	PerformanceID string // empty between the songs
 	AudienceCount *int64 // nil when it was not known
 	Gestures      map[string]GestureLevel
 }
@@ -37,6 +38,9 @@ type MomentStore interface {
 	List(ctx context.Context, showID string) ([]Moment, error)
 	// LargestShare is 0 when nobody has made the gesture.
 	LargestShare(ctx context.Context, showID, gesture string, since time.Time) (float64, error)
+	// ForgetRooms drops the details of rooms that never close. What was added up
+	// for each hour stays.
+	ForgetRooms(ctx context.Context, before time.Time) error
 }
 
 type AttendanceReader interface {
@@ -57,8 +61,7 @@ type Memories struct {
 }
 
 func (memories Memories) Relive(ctx context.Context, showID, guestID string) (Memory, error) {
-	timeline, err := memories.Shows.Find(ctx, showID)
-	if err != nil {
+	if _, err := memories.Shows.Find(ctx, showID); err != nil {
 		return Memory{}, err
 	}
 	hasAttended, err := memories.Attendance.HasAttended(ctx, showID, guestID)
@@ -67,6 +70,15 @@ func (memories Memories) Relive(ctx context.Context, showID, guestID string) (Me
 	}
 	if !hasAttended {
 		return Memory{}, ErrNotAttended
+	}
+	return memories.Review(ctx, showID)
+}
+
+// Review is for the staff, who need not have been there.
+func (memories Memories) Review(ctx context.Context, showID string) (Memory, error) {
+	timeline, err := memories.Shows.Find(ctx, showID)
+	if err != nil {
+		return Memory{}, err
 	}
 	if timeline.Mode != show.ModeOnce || timeline.Status != show.StatusFinished {
 		return Memory{}, ErrNotRemembered

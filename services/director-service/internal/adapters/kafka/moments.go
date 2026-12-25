@@ -58,5 +58,12 @@ func decodeMoment(body []byte) (application.Moment, error) {
 	if data.AtMilliseconds <= 0 {
 		return application.Moment{}, errors.New("a moment needs a time")
 	}
-	return contractmapping.ToMoment(data.ShowID, time.UnixMilli(data.AtMilliseconds), data.Pulse), nil
+	moment := contractmapping.ToMoment(data.ShowID, time.UnixMilli(data.AtMilliseconds), data.Pulse)
+	if data.PerformanceID != "" {
+		if _, err := uuid.Parse(data.PerformanceID); err != nil {
+			return application.Moment{}, err
+		}
+		moment.PerformanceID = data.PerformanceID
+	}
+	return moment, nil
 }

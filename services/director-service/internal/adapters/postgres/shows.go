@@ -93,7 +93,8 @@ func (store showStore) Save(ctx context.Context, changed show.Timeline, event ap
 	return store.recordEvent(ctx, changed, event)
 }
 
-// indexSongs keeps the way back from a song to the shows that still play it.
+// indexSongs keeps the way back from a song to the shows that still play it, and
+// the name of everything that was ever played.
 func (store showStore) indexSongs(ctx context.Context, timeline show.Timeline) error {
 	keys := []string{}
 	if timeline.Status == show.StatusScheduled {
@@ -102,6 +103,21 @@ func (store showStore) indexSongs(ctx context.Context, timeline show.Timeline) e
 	_, err := store.connection.Exec(ctx,
 		`WITH gone AS (DELETE FROM show_songs WHERE show_id = $1 AND song_key <> ALL ($2::text[]))
 		 INSERT INTO show_songs (show_id, song_key) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`, timeline.ShowID, keys)
+	if err != nil {
+		return err
+	}
+	columns := [4][]string{}
+	for performanceID, performance := range timeline.Performances {
+		for index, value := range []string{performanceID, performance.Source.SongKey(), performance.Title, performance.Artist} {
+			columns[index] = append(columns[index], value)
+		}
+	}
+	_, err = store.connection.Exec(ctx,
+		`INSERT INTO performed_songs (show_id, performance_id, song_key, title, artist)
+		 SELECT $1, * FROM unnest($2::uuid[], $3::text[], $4::text[], $5::text[])
+		 ON CONFLICT (show_id, performance_id) DO UPDATE SET title = EXCLUDED.title, artist = EXCLUDED.artist
+		 WHERE (performed_songs.title, performed_songs.artist) IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.artist)`,
+		timeline.ShowID, columns[0], columns[1], columns[2], columns[3])
 	return err
 }
 

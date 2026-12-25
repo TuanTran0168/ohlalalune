@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/scene"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/venue"
 )
 
 type Key string
@@ -25,9 +26,6 @@ type Season struct {
 	Key              Key
 	StartsAt, EndsAt time.Time
 }
-
-// home is the clock of the lounge. Vietnam has no summer time.
-var home = time.FixedZone("Vietnam", int((7 * time.Hour).Seconds()))
 
 const (
 	newMoon  = 0.0
@@ -56,11 +54,11 @@ var calendar = map[Key]func(year int) Season{
 }
 
 func day(year int, month time.Month, day int) time.Time {
-	return time.Date(year, month, day, 0, 0, 0, 0, home)
+	return time.Date(year, month, day, 0, 0, 0, 0, venue.Clock)
 }
 
 func midnight(at time.Time) time.Time {
-	at = at.In(home)
+	at = at.In(venue.Clock)
 	return day(at.Year(), at.Month(), at.Day())
 }
 
@@ -68,7 +66,7 @@ func midnight(at time.Time) time.Time {
 func Between(from, until time.Time) []Season {
 	var found []Season
 	// Christmas reaches into the next year.
-	for year := from.In(home).Year() - 1; year <= until.In(home).Year(); year++ {
+	for year := from.In(venue.Clock).Year() - 1; year <= until.In(venue.Clock).Year(); year++ {
 		for _, key := range EveryKey {
 			season := calendar[key](year)
 			if season.EndsAt.After(from) && season.StartsAt.Before(until) {
@@ -82,7 +80,7 @@ func Between(from, until time.Time) []Season {
 
 // Next returns the season of this kind that is on, or else the one that comes next.
 func Next(key Key, now time.Time) Season {
-	for year := now.In(home).Year() - 1; ; year++ {
+	for year := now.In(venue.Clock).Year() - 1; ; year++ {
 		if season := calendar[key](year); season.EndsAt.After(now) {
 			return season
 		}

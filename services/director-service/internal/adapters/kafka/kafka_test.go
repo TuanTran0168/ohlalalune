@@ -132,6 +132,32 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 	t.Error("the broken message was not set aside")
 }
 
+func TestAMessageIsCountedWithoutReadingItOut(t *testing.T) {
+	body, err := os.ReadFile("../../../../../contracts/fixtures/kafka/chat-message.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	message, err := decodeSentMessage(&kgo.Record{Value: body, Offset: 12})
+	expected := application.SentMessage{Offset: 12, ShowID: "0194a1f0-0000-7000-8000-000000000001", At: time.UnixMilli(1_800_106_220_000).UTC()}
+	if err != nil || message != expected {
+		t.Errorf("%+v, %v", message, err)
+	}
+}
+
+func TestDecodeAQuietMoment(t *testing.T) {
+	body, err := os.ReadFile("../../../../../contracts/fixtures/kafka/room-moment-quiet.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	moment, err := decodeMoment(body)
+	if err != nil || moment.PerformanceID != "0194a1f0-0000-7000-8000-0000000000b1" || len(moment.Gestures) != 0 {
+		t.Errorf("%+v, %v", moment, err)
+	}
+	if _, err := decodeMoment([]byte(strings.ReplaceAll(string(body), moment.PerformanceID, "a song"))); err == nil {
+		t.Error("a song without an identifier was accepted")
+	}
+}
+
 func TestDecodeMoment(t *testing.T) {
 	body, err := os.ReadFile("../../../../../contracts/fixtures/kafka/room-moment.v1.json")
 	if err != nil {

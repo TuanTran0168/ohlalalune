@@ -50,6 +50,22 @@ The same record lets guests live through the evening again later. Why it works t
 Tickets are explained at the [wallet](../wallet-service/README.md#buying-a-ticket),
 uploads at [media](../media-service/README.md).
 
+## What happened
+
+The same record becomes [statistics](../../agent-system/plans/architecture/statistics-design.md).
+
+```mermaid
+flowchart LR
+  K[["Kafka: what each room did"]] -->|"one statement"| M[("moments, every few seconds")]
+  M -->|"only new rows are added up"| H[("hours, per song")]
+  M --> E["One evening"]
+  H --> O["7, 30 or 90 days"]
+```
+
+- **Counted once,** however often Kafka repeats it: only rows that are new reach the sums.
+- **Rooms are counted, not people.** Chat is never stored, only how many messages there were.
+- **One page is one snapshot,** read in one trip to the database.
+
 ## Telling guests something
 
 ```mermaid

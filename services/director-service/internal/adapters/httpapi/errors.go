@@ -78,6 +78,7 @@ var problems = []problem{
 	{notice.ErrCodeOver, http.StatusConflict, "code_over"},
 	{notice.ErrInvalidDevice, http.StatusBadRequest, "invalid_device"},
 	{notice.ErrUnknownWish, http.StatusBadRequest, "unknown_wish"},
+	{application.ErrUnknownPeriod, http.StatusBadRequest, "unknown_period"},
 	{application.ErrUnknownSwitch, http.StatusNotFound, "unknown_switch"},
 	{application.ErrMailUnavailable, http.StatusServiceUnavailable, "mail_unavailable"},
 	{application.ErrPushUnavailable, http.StatusServiceUnavailable, "push_unavailable"},
