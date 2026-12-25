@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { director, type ShowSummary, type ShowWish } from "@/api/director";
-import { SceneryPicture } from "@/components/SceneryPicture";
+import { OpenWindow } from "@/components/OpenWindow";
+import { PlacePoster } from "@/components/PlacePoster";
 import { WishButton } from "@/components/WishButton";
 import { countUnseen } from "@/live/noticeBoard";
 import { isOpen } from "@/live/otherRooms";
@@ -59,62 +60,77 @@ export function HomePage() {
   const heldIds = new Set(tickets.map((show) => show.showId));
   const evenings = shows?.filter((show) => show.mode === "once" && !heldIds.has(show.showId)) ?? [];
   const openRooms = shows?.filter((show) => show.mode === "loop") ?? [];
+  // Whoever comes to the street hears the first room, and finds the others below.
+  const [shownRoom, ...otherRooms] = openRooms;
   return (
-    <main className="page">
-      <header className="pageHeader">
-        <h1>{text.siteName}</h1>
-        <p>{text.tagline}</p>
-        <Link className="button noticesLink" href="/notices">
-          {text.notices.link(unseen)}
-        </Link>
+    <>
+      <header className="openWindow" data-is-empty={calendar !== null && !shownRoom}>
+        <div className="windowTop">
+          <div>
+            <h1>{text.siteName}</h1>
+            <p>{text.tagline}</p>
+          </div>
+          <Link className="button" href="/notices">
+            {text.notices.link(unseen)}
+          </Link>
+        </div>
+        {shownRoom && <OpenWindow key={shownRoom.showId} show={shownRoom} />}
       </header>
-      {!shows && <p role="status">{isUnavailable ? text.home.unavailable : text.home.loading}</p>}
-      {shows && (
-        <>
-          {tickets.length > 0 && (
-            <section>
-              <h2>{text.home.yourTickets}</h2>
-              {tickets.map((show) => (
-                <ShowCard key={show.showId} show={show} hasTicket />
-              ))}
-            </section>
-          )}
-          {/* What can be heard now comes before what is still to come. */}
-          {openRooms.length > 0 && (
-            <section>
-              <h2>{text.home.alwaysOpen}</h2>
-              {openRooms.map((show) => (
-                <ShowCard key={show.showId} show={show} />
-              ))}
-            </section>
-          )}
-          <section>
-            <h2>{text.home.upcoming}</h2>
-            {evenings.length === 0 && <p>{text.home.empty}</p>}
-            {evenings.map((show) => (
-              <ShowCard
-                key={show.showId}
-                show={show}
-                isWished={wishedIds.has(show.showId)}
-                onWish={(isWished) => setWishedIds(withOrWithout(wishedIds, show.showId, isWished))}
-              />
-            ))}
-            {calendar.hasMore && (
-              <button type="button" className="button" onClick={() => setPageCount(pageCount + 1)}>
-                {text.home.more}
-              </button>
+      <main className="page home">
+        {!shows && <p role="status">{isUnavailable ? text.home.unavailable : text.home.loading}</p>}
+        {shows && (
+          <>
+            {tickets.length > 0 && (
+              <section>
+                <h2>{text.home.yourTickets}</h2>
+                <div className="shows">
+                  {tickets.map((show) => (
+                    <ShowCard key={show.showId} show={show} hasTicket />
+                  ))}
+                </div>
+              </section>
             )}
-          </section>
-        </>
-      )}
-      <footer className="pageFooter">
-        <Link href="/wallet">{text.wallet.title}</Link>
-        <Link href="/favourite-songs">{text.favourites.title}</Link>
-        <Link href="/ticket-stubs">{text.home.ticketStubs}</Link>
-        <Link href="/backstage">{text.home.backstage}</Link>
-        <Link href="/privacy">{text.home.privacy}</Link>
-      </footer>
-    </main>
+            {/* What can be heard now comes before what is still to come. */}
+            {otherRooms.length > 0 && (
+              <section>
+                <h2>{text.home.alwaysOpen}</h2>
+                <div className="shows">
+                  {otherRooms.map((show) => (
+                    <ShowCard key={show.showId} show={show} />
+                  ))}
+                </div>
+              </section>
+            )}
+            <section>
+              <h2>{text.home.upcoming}</h2>
+              {evenings.length === 0 && <p>{text.home.empty}</p>}
+              <div className="shows">
+                {evenings.map((show) => (
+                  <ShowCard
+                    key={show.showId}
+                    show={show}
+                    isWished={wishedIds.has(show.showId)}
+                    onWish={(isWished) => setWishedIds(withOrWithout(wishedIds, show.showId, isWished))}
+                  />
+                ))}
+              </div>
+              {calendar.hasMore && (
+                <button type="button" className="button" onClick={() => setPageCount(pageCount + 1)}>
+                  {text.home.more}
+                </button>
+              )}
+            </section>
+          </>
+        )}
+        <footer className="pageFooter">
+          <Link href="/wallet">{text.wallet.title}</Link>
+          <Link href="/favourite-songs">{text.favourites.title}</Link>
+          <Link href="/ticket-stubs">{text.home.ticketStubs}</Link>
+          <Link href="/backstage">{text.home.backstage}</Link>
+          <Link href="/privacy">{text.home.privacy}</Link>
+        </footer>
+      </main>
+    </>
   );
 }
 
@@ -156,7 +172,7 @@ function ShowCard({ hasTicket = false, isWished = false, onWish, show }: ShowCar
   const hiddenSongs = show.songTitles.length - SHOWN_SONGS;
   return (
     <article className="showCard">
-      <SceneryPicture sceneryKey={show.sceneryKey} accentColor={show.accentColor} />
+      <PlacePoster sceneryKey={show.sceneryKey} accentColor={show.accentColor} />
       <div className="showDetails">
         <h3>{show.title}</h3>
         <p>

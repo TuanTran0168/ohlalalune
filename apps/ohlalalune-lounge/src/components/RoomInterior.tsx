@@ -140,6 +140,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
         <Caption
           view={view}
           isEvening={isOnce}
+          serverNow={visit.serverNow}
           startsAt={kind === "waiting" ? (view.segment?.endsAtMilliseconds ?? null) : null}
         />
         <div className="status">

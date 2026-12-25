@@ -1,0 +1,68 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+import { director, type ShowSummary } from "@/api/director";
+import { OpenStage } from "@/live/openStage";
+import { RoomWindow } from "@/room/roomWindow";
+import { nameOfScenery } from "@/sceneries";
+import { text } from "@/text/vi";
+
+import { SongProgress } from "./SongProgress";
+import { useStore } from "./useStore";
+
+interface Seen {
+  stage: OpenStage;
+  room: RoomWindow;
+}
+
+/** The first thing a visitor sees is the show itself, as it is at this moment. */
+export function OpenWindow({ show }: { show: ShowSummary }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [seen, setSeen] = useState<Seen | null>(null);
+  const { showId } = show;
+  useEffect(() => {
+    if (!canvas.current) return;
+    const stage = new OpenStage(() => director.readStage(showId));
+    const room = new RoomWindow(canvas.current, stage);
+    setSeen({ stage, room });
+    return () => {
+      room.dispose();
+      stage.close();
+    };
+  }, [showId]);
+  return (
+    <>
+      <canvas ref={canvas} aria-hidden="true" />
+      <div className="windowFoot">
+        {seen ? <OnStage seen={seen} show={show} /> : <h2>{show.title}</h2>}
+        <Link className="button primary" href={`/shows/${showId}`} aria-label={text.home.listenTo(show.title)}>
+          {text.home.listen}
+        </Link>
+      </div>
+    </>
+  );
+}
+
+function OnStage({ seen: { room, stage }, show }: { seen: Seen; show: ShowSummary }) {
+  const { performance, segment } = useStore(room.view);
+  const place = `${show.title} · ${nameOfScenery(show.sceneryKey)}`;
+  if (!performance || !segment) {
+    return (
+      <div>
+        <h2>{show.title}</h2>
+        <p>{show.currentSongTitle ? text.home.soon(show.currentSongTitle) : nameOfScenery(show.sceneryKey)}</p>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <p className="tag">{text.home.onStage}</p>
+      <h2>{performance.title}</h2>
+      <p>{performance.artist}</p>
+      <SongProgress key={segment.startsAtMilliseconds} segment={segment} serverNow={stage.serverNow} />
+      <p className="windowPlace">{place}</p>
+    </div>
+  );
+}
