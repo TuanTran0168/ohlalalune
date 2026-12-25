@@ -33,7 +33,8 @@ always on top; the requirements and the system design say why.
 | Nothing jumps or stops for a moment: panels slide, the singer walks to the new place, the screen comes down, sounds are prepared in small pieces | Done | PR 30 |
 | Messages stay: whoever comes later reads what was said, page by page. They used to disappear after 24 hours | Done | PR 31 |
 | The local stack has a manager for `/admin` from the start, and refuses to make it where the site is served over HTTPS | In review, [pull request 32](https://github.com/TuanTran0168/ohlalalune/pull/32) | `feat/be/local-account` |
-| The office looks like a place to work in: a rail of screens with signs, a picture of every place, real switches. Every screen is one entry in `officeScreens.tsx` | In review | `feat/fe/office` |
+| The office looks like a place to work in: a rail of screens with signs, a picture of every place, real switches. Every screen is one entry in `officeScreens.tsx` | In review, [pull request 33](https://github.com/TuanTran0168/ohlalalune/pull/33) | `feat/fe/office` |
+| A link from YouTube becomes a song of an evening or a music room, after the staff have seen that it plays here. The player tells the length, because oEmbed does not and the data API needs a key | In review | `feat/repo/youtube-links` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

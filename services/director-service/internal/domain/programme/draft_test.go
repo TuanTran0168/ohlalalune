@@ -69,6 +69,38 @@ func TestADraftBecomesAWholeEvening(t *testing.T) {
 	}
 }
 
+func TestAVideoFromYouTubeIsShownOnTheScreen(t *testing.T) {
+	video := DraftSong{VideoID: "aqz-KE-bpKQ", Title: "A film", Artist: "Its makers", Duration: 3 * time.Minute, Mood: scene.MoodWarm}
+	planned := Draft{Title: "An evening", SceneryKeys: []string{"velvet_room"}, Songs: []DraftSong{video}}
+	plan, err := planned.Plan(7, archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evening, err := Compile(plan, counter())
+	if err != nil {
+		t.Fatal(err)
+	}
+	song := evening.Timeline.Segments[2]
+	performance := evening.Timeline.Performances[song.PerformanceID]
+	if song.StagingMode != show.StagingBigScreen || performance.Duration != 3*time.Minute || performance.Source != (show.Source{Kind: show.SourceYouTube, VideoID: "aqz-KE-bpKQ"}) {
+		t.Errorf("%+v %+v", song, performance)
+	}
+}
+
+func TestARoomTakesEveryVideoOnce(t *testing.T) {
+	video := func(key string) DraftSong {
+		return DraftSong{VideoID: key, Title: key, Artist: "a", Duration: time.Minute, Mood: scene.MoodWarm}
+	}
+	room := RoomDraft{Title: "A room", SceneryKeys: []string{"velvet_room"}, Songs: []DraftSong{video("aqz-KE-bpKQ"), video("eRsGyueVLvQ")}}
+	if _, err := room.Plan(7, archive); err != nil {
+		t.Fatal(err)
+	}
+	room.Songs = append(room.Songs, room.Songs[0])
+	if _, err := room.Plan(7, archive); !errors.Is(err, ErrSongTwice) {
+		t.Errorf("%v", err)
+	}
+}
+
 func TestDraftsThatCannotBePerformed(t *testing.T) {
 	for name, spoil := range map[string]func(*Draft){
 		"no title":              func(draft *Draft) { draft.Title = " " },
@@ -79,7 +111,12 @@ func TestDraftsThatCannotBePerformed(t *testing.T) {
 		"one that is not ready": func(draft *Draft) { draft.Songs[0].RecordingID = "raw" },
 		"neither of both":       func(draft *Draft) { draft.Songs[2].ArrangementKey = "" },
 		"a lost encore":         func(draft *Draft) { draft.Encore = &DraftSong{RecordingID: "lost"} },
-		"both":                  func(draft *Draft) { draft.Songs[2].RecordingID = "song" },
+		"a video of no length":  func(draft *Draft) { draft.Songs[2] = DraftSong{VideoID: "aqz-KE-bpKQ", Title: "t", Artist: "a"} },
+		"a video of nobody": func(draft *Draft) {
+			draft.Songs[2] = DraftSong{VideoID: "aqz-KE-bpKQ", Title: "t", Duration: time.Minute}
+		},
+		"a video and a tune": func(draft *Draft) { draft.Songs[2].VideoID = "aqz-KE-bpKQ" },
+		"both":               func(draft *Draft) { draft.Songs[2].RecordingID = "song" },
 	} {
 		spoiled := draft()
 		spoil(&spoiled)

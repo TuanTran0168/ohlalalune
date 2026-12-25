@@ -8,10 +8,12 @@ import type { SceneryKey } from "@/sceneries";
 import { formatLength, formatSpan } from "@/text/format";
 import { houseText } from "@/text/house";
 
+import { type ChosenSong, chosenSong, recallSong, sourceKeyOf, toDraftSong } from "./chosenSong";
 import { LONGEST_TITLE } from "./Composer";
 import { PlacePicture } from "./PlacePicture";
-import { type ChosenSong, chosenSong, recallSong, SceneryChoice, SongPicker, SongSlip, toDraftSong } from "./SongFields";
+import { SceneryChoice, SongPicker, SongSlip } from "./SongFields";
 import { useChange, useFresh } from "./useHouse";
+import { VideoLink } from "./VideoLink";
 
 const words = houseText.rooms;
 /** Often enough to follow which song is on. */
@@ -155,7 +157,7 @@ function RoomForm({ onChanged, onRoom, onSignedOut, recordings, ref, room }: Roo
   const { changes, sceneryKeys, songs, title } = room;
   const { change, isBusy, problem } = useChange(onSignedOut);
   const edit = (edited: Partial<RoomInHand>) => onRoom({ ...room, ...edited });
-  const isChosen = (key: string) => songs.some(({ arrangementKey, recordingId }) => key === (recordingId ?? arrangementKey));
+  const isChosen = (key: string) => songs.some((song) => key === sourceKeyOf(song));
   const missing = recordings.filter(({ recordingId }) => !isChosen(recordingId));
   const space = MAXIMUM_SONGS - songs.length;
   const addAll = () => {
@@ -202,6 +204,7 @@ function RoomForm({ onChanged, onRoom, onSignedOut, recordings, ref, room }: Roo
           onPick={(song) => edit({ songs: [...songs, song] })}
         />
       )}
+      {space > 0 && <VideoLink isTaken={isChosen} onPick={(song) => edit({ songs: [...songs, song] })} />}
       {space > 0 && missing.length > 1 && (
         <button className="button" type="button" onClick={addAll}>
           {words.addAll(Math.min(space, missing.length))}

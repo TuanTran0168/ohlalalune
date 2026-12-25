@@ -3,6 +3,10 @@ export interface YouTubePlayer {
   playVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number;
+  /** 0 until the player knows. */
+  getDuration(): number;
+  /** Not in the reference, so it may be gone one day. */
+  getVideoData?(): { title?: string; author?: string };
   mute(): void;
   unMute(): void;
   /** From 0 to 100. Phones by Apple ignore it. */

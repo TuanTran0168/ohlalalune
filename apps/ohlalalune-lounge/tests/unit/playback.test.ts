@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ARRANGEMENTS, CHORDS, LONG_SWING_NOTE, readNote, swing } from "@/playback/arrangements";
 import { secondsPerRound } from "@/playback/houseBand";
 import { isGuestJump } from "@/playback/youtubeSource";
+import { readVideoId } from "@/playback/youtubeVideo";
 import { volumeBeforeSleep } from "@/playback/sleepTimer";
 
 describe("the sleep timer", () => {
@@ -63,4 +64,26 @@ describe("isGuestJump", () => {
     expect(isGuestJump(20_000, 500)).toBe(true);
     expect(isGuestJump(-20_000, 500)).toBe(true);
   });
+});
+
+describe("a link from YouTube", () => {
+  const VIDEO = "3mY-cD25lPs";
+
+  it.each([
+    VIDEO,
+    `https://www.youtube.com/watch?v=${VIDEO}&list=PL1&t=30s`,
+    `youtube.com/watch?v=${VIDEO}`,
+    `https://youtu.be/${VIDEO}?si=abc`,
+    `https://m.youtube.com/shorts/${VIDEO}`,
+    `https://music.youtube.com/watch?v=${VIDEO}`,
+    ` https://www.youtube.com/embed/${VIDEO} `,
+  ])("is read from %s", (link) => expect(readVideoId(link)).toBe(VIDEO));
+
+  it.each([
+    "",
+    "không phải link",
+    `https://example.com/watch?v=${VIDEO}`,
+    "https://www.youtube.com/@artist",
+    "https://youtu.be/short",
+  ])("is not found in %j", (link) => expect(readVideoId(link)).toBeNull());
 });

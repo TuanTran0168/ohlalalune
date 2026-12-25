@@ -258,7 +258,7 @@ export const listed = (showId: string, title: string, details: Partial<ShowSumma
 });
 
 /** Runs inside the page instead of YouTube's own script. */
-function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlocked?: boolean }): void {
+export function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlocked?: boolean }): void {
   interface Events {
     onReady(): void;
     onStateChange(event: { data: number }): void;
@@ -303,6 +303,12 @@ function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlocked?: bo
     }
     getCurrentTime(): number {
       return this.seconds + (this.isPlaying ? (performance.now() - this.playedAt) / 1000 : 0);
+    }
+    getDuration(): number {
+      return 226.1;
+    }
+    getVideoData() {
+      return { title: "Bài trên kênh chính thức", author: "Kênh của nghệ sĩ" };
     }
     mute(): void {
       this.calls.push("mute");

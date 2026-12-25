@@ -2,6 +2,8 @@
 package draftdocument
 
 import (
+	"time"
+
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/scene"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
@@ -20,12 +22,15 @@ type Document struct {
 type Song struct {
 	RecordingID    string `json:"recordingId,omitempty"`
 	ArrangementKey string `json:"arrangementKey,omitempty"`
-	Title          string `json:"title,omitempty"`
-	Artist         string `json:"artist,omitempty"`
-	Singer         string `json:"singer,omitempty"`
-	Mood           string `json:"mood"`
-	StagingMode    string `json:"stagingMode,omitempty"`
-	CaptionAfter   string `json:"captionAfter,omitempty"`
+	VideoID        string `json:"videoId,omitempty"`
+	// DurationMilliseconds belongs to a video.
+	DurationMilliseconds int64  `json:"durationMilliseconds,omitempty"`
+	Title                string `json:"title,omitempty"`
+	Artist               string `json:"artist,omitempty"`
+	Singer               string `json:"singer,omitempty"`
+	Mood                 string `json:"mood"`
+	StagingMode          string `json:"stagingMode,omitempty"`
+	CaptionAfter         string `json:"captionAfter,omitempty"`
 }
 
 // Room is RoomDraft of openapi.yaml.
@@ -66,6 +71,7 @@ func songsOf(drafts []programme.DraftSong) []Song {
 func songOf(song programme.DraftSong) Song {
 	return Song{
 		RecordingID: song.RecordingID, ArrangementKey: song.ArrangementKey, Title: song.Title, Artist: song.Artist,
+		VideoID: song.VideoID, DurationMilliseconds: song.Duration.Milliseconds(),
 		Singer: string(song.Singer), Mood: string(song.Mood), StagingMode: string(song.StagingMode), CaptionAfter: song.CaptionAfter,
 	}
 }
@@ -93,6 +99,7 @@ func toSongs(songs []Song) []programme.DraftSong {
 func toSong(song Song) programme.DraftSong {
 	return programme.DraftSong{
 		RecordingID: song.RecordingID, ArrangementKey: song.ArrangementKey, Title: song.Title, Artist: song.Artist,
+		VideoID: song.VideoID, Duration: time.Duration(song.DurationMilliseconds) * time.Millisecond,
 		Singer: show.Singer(song.Singer), Mood: scene.Mood(song.Mood), StagingMode: show.StagingMode(song.StagingMode), CaptionAfter: song.CaptionAfter,
 	}
 }
