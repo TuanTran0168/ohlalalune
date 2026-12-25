@@ -171,7 +171,10 @@ func (licensedVideoPolicy) Stagings() []StagingMode {
 
 type synthesizedPolicy struct{}
 
-var arrangementKeys = []string{"rain_waltz", "moon_bolero", "late_ballad"}
+var arrangementKeys = []string{"rain_waltz", "moon_bolero", "late_ballad", "pine_slow_rock", "porch_bossa", "cellar_swing"}
+
+// ArrangementKeys are the tunes that the band in the browser knows.
+func ArrangementKeys() []string { return slices.Clone(arrangementKeys) }
 
 func (synthesizedPolicy) Validate(source Source) error {
 	if !slices.Contains(arrangementKeys, source.ArrangementKey) {

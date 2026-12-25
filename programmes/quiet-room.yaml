@@ -1,0 +1,48 @@
+# The room for a late hour: only slow songs, in the hills and on the porch.
+title: Đêm nhạc chậm
+mode: loop
+sceneries: [pine_hill, lantern_porch]
+seed: 1968
+startsAt: 2026-01-01T00:02:00+07:00
+
+songs:
+  - key: pine_slow_rock
+    title: Khúc slow rock đồi thông
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 66
+    mood: melancholy
+    source: { kind: synthesized, arrangement: pine_slow_rock }
+  - key: moon_bolero
+    title: Điệu bolero dưới trăng
+    artist: Ban nhạc nhà
+    singer: man
+    duration: 1m30s
+    beatsPerMinute: 90
+    mood: dreamy
+    source: { kind: synthesized, arrangement: moon_bolero }
+  - key: rain_waltz
+    title: Điệu valse ngày mưa
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 96
+    mood: melancholy
+    source: { kind: synthesized, arrangement: rain_waltz }
+  - key: late_ballad
+    title: Khúc ballad khuya
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 68
+    mood: warm
+    source: { kind: synthesized, arrangement: late_ballad }
+
+runningOrder:
+  - { kind: walk_on }
+  - { kind: song, song: pine_slow_rock }
+  - { kind: interlude }
+  - { kind: song, song: moon_bolero }
+  - { kind: interlude }
+  - { kind: song, song: rain_waltz }
+  - { kind: interlude }
+  - { kind: song, song: late_ballad }
+  - { kind: finale }

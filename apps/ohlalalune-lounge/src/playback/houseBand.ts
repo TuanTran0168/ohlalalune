@@ -4,6 +4,7 @@ import type { SingerKey } from "@/performers/singer";
 import { type Arrangement, CHORDS, type Note } from "./arrangements";
 import type { PlaybackSource, PlayerState } from "./playbackSource";
 import type { SoundDesk } from "./soundDesk";
+import { STYLES } from "./styles";
 
 /** A man hums an octave lower, and a longer throat resonates lower as well. */
 const VOICES: Record<SingerKey, { transpose: number; resonance: number }> = {
@@ -27,6 +28,23 @@ const FORMANT_SHARPNESS = [6, 9, 11] as const;
 /** Above this note the bass moves down an octave. */
 const HIGHEST_BASS = 47;
 const OCTAVE = 12;
+const FIFTH = 7;
+const FLAT_FIFTH = 6;
+/** Up to this note the fifth is played above it. */
+const LOWEST_BASS = 40;
+
+/** A chord that has a flat fifth would clash with a bass that plays a pure one. */
+function fifthOf(root: number, upper: readonly number[]): number {
+  const intervals = upper.map((midi) => (midi - root) % OCTAVE);
+  return intervals.includes(FLAT_FIFTH) ? FLAT_FIFTH : FIFTH;
+}
+
+/** The same note where a bass plays it. */
+function toBass(midi: number): number {
+  let low = midi;
+  while (low > HIGHEST_BASS) low -= OCTAVE;
+  return low;
+}
 
 const frequencyOf = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -152,46 +170,24 @@ export class HouseBand implements PlaybackSource {
     bars.forEach((name, index) => {
       if (!name) return;
       const [root, ...upper] = CHORDS[name];
-      const low = root > HIGHEST_BASS ? root - OCTAVE : root;
       const barStart = start + index * bar;
       const fullness = index < INTRO_BARS ? 0.8 : 1;
-      const isSecondHalf = index >= INTRO_BARS + chords.length / 2;
-      const pluck = (beats: number, tone: number, seconds: number, loudness: number, brightness: number) =>
-        at(barStart + beats * beat, (time) =>
-          this.pluck(time, upper[tone] ?? root, seconds, loudness * fullness, brightness, bus),
-        );
-
-      if (style === "bolero") {
-        at(barStart, (time) => this.bass(time, low, beat * 1.6, bus));
-        at(barStart + beat * 2, (time) => this.bass(time, root > 40 ? root + 7 - OCTAVE : root + 7, beat * 1.2, bus));
-        at(barStart + beat * 3, (time) => this.bass(time, low, beat, bus));
-        const pattern = [
-          [0, 0],
-          [0.5, 1],
-          [0.75, 2],
-          [1, 1],
-          [1.5, 2],
-          [2, 0],
-          [2.5, 1],
-          [3, 2],
-          [3.5, 1],
-        ] as const;
-        for (const [beats, tone] of pattern) pluck(beats, tone, 1.1, 0.075, 2600);
-        for (const beats of [1, 1.5, 3])
-          at(barStart + beats * beat, (time) => this.brush(time, beats === 1.5 ? 0.02 : 0.04, 0.13, bus));
-      } else if (style === "waltz") {
-        at(barStart, (time) => this.bass(time, low, beat * 2.2, bus));
-        for (const beats of [1, 2]) {
-          upper.forEach((_, tone) => pluck(beats + tone * 0.02, tone, 1.3, 0.055, 2200));
-          at(barStart + beats * beat, (time) => this.brush(time, 0.028, 0.2, bus));
-        }
-        at(barStart, (time) => this.pluck(time, (upper[2] ?? root) + OCTAVE, 2, 0.04, 3200, bus));
-      } else {
-        at(barStart, (time) => this.bass(time, low, beat * 3, bus));
-        [0, 1, 2, 1, 2, 1, 2, 1].forEach((tone, step) => pluck(step / 2, tone, 1.9, 0.07 + (step % 4 ? 0 : 0.025), 2900));
-        if (isSecondHalf) for (const beats of [1, 3]) at(barStart + beats * beat, (time) => this.brush(time, 0.045, 0.3, bus));
-      }
-      if (isSecondHalf || style === "waltz") at(barStart, (time) => this.strings(time, upper, bar, bus));
+      const lowest = root - OCTAVE * (root > HIGHEST_BASS ? 1 : 0);
+      const when = (beats: number, play: Event["play"]) => at(barStart + beats * beat, play);
+      STYLES[style]({
+        low: lowest,
+        fifth: root + fifthOf(root, upper) - (root > LOWEST_BASS ? OCTAVE : 0),
+        tones: upper.length,
+        isSecondHalf: index >= INTRO_BARS + chords.length / 2,
+        bass: (beats, midi, length) => when(beats, (time) => this.bass(time, midi, length * beat, bus)),
+        pluck: (beats, tone, seconds, loudness, brightness) =>
+          when(beats, (time) => this.pluck(time, upper[tone] ?? root, seconds, loudness * fullness, brightness, bus)),
+        brush: (beats, loudness, seconds) => when(beats, (time) => this.brush(time, loudness, seconds, bus)),
+        strings: () => when(0, (time) => this.strings(time, upper, bar, bus)),
+        lowTone: (tone) => toBass(upper[tone] ?? root),
+        sparkle: (tone, seconds, loudness) =>
+          when(0, (time) => this.pluck(time, (upper[tone] ?? root) + OCTAVE, seconds, loudness, 3200, bus)),
+      });
     });
 
     // Two bars hint at the tune before the singer comes in.

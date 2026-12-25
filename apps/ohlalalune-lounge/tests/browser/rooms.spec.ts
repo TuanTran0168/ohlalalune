@@ -85,6 +85,9 @@ test("a music room is opened, changed and closed", async ({ page }, info) => {
   await expect(page.getByLabel("Thêm bài").locator("option:not([disabled])")).toHaveText([
     "Điệu valse ngày mưa",
     "Khúc ballad khuya",
+    "Khúc slow rock đồi thông",
+    "Điệu bossa dưới hiên",
+    "Điệu swing dưới hầm",
   ]);
   await page.screenshot({ path: `test-results/rooms-${info.project.name}.png`, fullPage: true });
   await page.getByRole("button", { name: "Mở phòng" }).click();

@@ -105,7 +105,10 @@
               "enum": [
                 "rain_waltz",
                 "moon_bolero",
-                "late_ballad"
+                "late_ballad",
+                "pine_slow_rock",
+                "porch_bossa",
+                "cellar_swing"
               ]
             }
           }

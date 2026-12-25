@@ -34,6 +34,7 @@ To save typing: `alias lounge='docker compose --env-file .env.production -f infr
 | To | Do |
 |---|---|
 | Make an account for `/admin` | `lounge exec director-1 stage-manager create-staff --username lan --role manager` |
+| Open the three music rooms of the house band | `lounge exec director-1 stage-manager import-programme /programmes/always-open-room.yaml /programmes/cellar-room.yaml /programmes/quiet-room.yaml` |
 | Add an evening from a file | `lounge exec director-1 stage-manager import-programme --starts-in 2h /programmes/velvet-night.yaml` |
 | See what runs | `lounge ps` |
 | Follow the logs | `lounge logs --follow --tail 50` |

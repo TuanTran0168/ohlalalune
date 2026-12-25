@@ -110,7 +110,7 @@ export interface RecordingDetails {
   sizeBytes: number;
 }
 
-export type ArrangementKey = "rain_waltz" | "moon_bolero" | "late_ballad";
+export type ArrangementKey = "rain_waltz" | "moon_bolero" | "late_ballad" | "pine_slow_rock" | "porch_bossa" | "cellar_swing";
 export type Mood = "warm" | "melancholy" | "dreamy" | "lively";
 /** How a video can be shown. A song without one is always sung on stage. */
 export type StagingMode = "big_screen" | "singer_beside_screen" | "blended_video";

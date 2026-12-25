@@ -260,12 +260,14 @@ p {
 
 .shows {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
   gap: 20px;
 }
 
 .showCard {
   display: grid;
+  /* One evening alone does not fill the whole width. */
+  max-width: 580px;
   grid-template-rows: auto 1fr;
   overflow: hidden;
   border-radius: 6px;
@@ -282,7 +284,8 @@ p {
 .poster {
   display: block;
   width: 100%;
-  height: 210px;
+  height: auto;
+  aspect-ratio: 7 / 4;
   object-fit: cover;
   object-position: top;
 }

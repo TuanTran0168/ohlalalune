@@ -22,6 +22,13 @@ songs:
     beatsPerMinute: 96
     mood: melancholy
     source: { kind: synthesized, arrangement: rain_waltz }
+  - key: porch_bossa
+    title: Điệu bossa dưới hiên
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 124
+    mood: warm
+    source: { kind: synthesized, arrangement: porch_bossa }
   - key: late_ballad
     title: Khúc ballad khuya
     artist: Ban nhạc nhà
@@ -29,6 +36,21 @@ songs:
     beatsPerMinute: 68
     mood: warm
     source: { kind: synthesized, arrangement: late_ballad }
+  - key: cellar_swing
+    title: Điệu swing dưới hầm
+    artist: Ban nhạc nhà
+    singer: man
+    duration: 1m30s
+    beatsPerMinute: 132
+    mood: lively
+    source: { kind: synthesized, arrangement: cellar_swing }
+  - key: pine_slow_rock
+    title: Khúc slow rock đồi thông
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 66
+    mood: melancholy
+    source: { kind: synthesized, arrangement: pine_slow_rock }
 
 runningOrder:
   - { kind: walk_on }
@@ -36,5 +58,11 @@ runningOrder:
   - { kind: interlude }
   - { kind: song, song: rain_waltz }
   - { kind: interlude }
+  - { kind: song, song: porch_bossa }
+  - { kind: interlude }
   - { kind: song, song: late_ballad }
+  - { kind: interlude }
+  - { kind: song, song: cellar_swing }
+  - { kind: interlude }
+  - { kind: song, song: pine_slow_rock }
   - { kind: finale }

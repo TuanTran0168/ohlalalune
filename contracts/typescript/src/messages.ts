@@ -233,7 +233,8 @@ export interface Performance {
       }
     | {
         kind: "synthesized";
-        arrangementKey: "rain_waltz" | "moon_bolero" | "late_ballad";
+        arrangementKey:
+          "rain_waltz" | "moon_bolero" | "late_ballad" | "pine_slow_rock" | "porch_bossa" | "cellar_swing";
       };
   beatsPerMinute: number;
   fallbackStagingMode: "band_interlude";
