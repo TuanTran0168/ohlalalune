@@ -156,9 +156,8 @@ impl Timeline {
     /// Whether this moment of the show is worth remembering. A room that is
     /// always open would be remembered without end.
     pub fn is_performing(&self, at: Milliseconds) -> bool {
-        self.mode == ShowMode::Once
-            && self.status == ShowStatus::Scheduled
-            && (self.starts_at..self.ends_at()).contains(&at)
+        let is_over = self.mode == ShowMode::Once && at >= self.ends_at();
+        self.status == ShowStatus::Scheduled && at >= self.starts_at && !is_over
     }
 
     /// Answers "what is happening at this moment". The Director has the same

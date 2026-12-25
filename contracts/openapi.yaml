@@ -73,7 +73,7 @@ paths:
       responses:
         "200":
           description: Every cue in order, and what the whole room did, a few seconds at a time
-          content: { application/json: { schema: { type: object, required: [content, cues, moments], properties: { content: { $ref: "./schemas/common/stage-content.schema.json" }, cues: { type: array, items: { $ref: "./schemas/common/stage-cue.schema.json" } }, moments: { type: array, items: { type: object, required: [atMilliseconds, pulse], properties: { atMilliseconds: { type: integer }, pulse: { $ref: "./schemas/common/room-pulse.schema.json" } } } } } } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/ShowMemory" } } }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/shows/{showId}/calendar.ics:
     get:
@@ -577,6 +577,67 @@ paths:
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/statistics:
+    get:
+      operationId: readStatistics
+      summary: How the lounge did in the last days, compared with the days before
+      description: Counts rooms, never single guests. Days and hours are those of Vietnam.
+      security: [{ staffSession: [] }]
+      parameters: [{ name: days, in: query, required: true, schema: { type: integer, enum: [7, 30, 90] } }]
+      responses:
+        "200":
+          description: The period up to now. The one before ends at the same hour of the day
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sinceAtMilliseconds, untilAtMilliseconds, totals, before, days, hours, songs, shows]
+                properties:
+                  sinceAtMilliseconds: { type: integer }
+                  untilAtMilliseconds: { type: integer }
+                  totals: { $ref: "#/components/schemas/HouseTotals" }
+                  before: { $ref: "#/components/schemas/HouseTotals" }
+                  days: { type: array, description: "Every day, also the empty ones", items: { allOf: [{ $ref: "#/components/schemas/Gathering" }, { type: object, required: [dayAtMilliseconds], properties: { dayAtMilliseconds: { type: integer } } }] } }
+                  hours: { type: array, items: { type: object, required: [weekday, hour, averageAudience], properties: { weekday: { type: integer, minimum: 0, maximum: 6, description: 0 is Sunday }, hour: { type: integer, minimum: 0, maximum: 23 }, averageAudience: { type: number } } } }
+                  songs: { type: array, description: Those that were listened to longest, items: { allOf: [{ $ref: "#/components/schemas/Gathering" }, { type: object, required: [songKey, title, artist, shows, likedBy], properties: { songKey: { type: string }, title: { type: string }, artist: { type: string }, shows: { type: integer }, likedBy: { type: integer } } }] } }
+                  shows: { type: array, description: "Open rooms first, then the newest evenings", items: { $ref: "#/components/schemas/ShowStatistics" } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/shows/{showId}/statistics:
+    get:
+      operationId: readShowStatistics
+      summary: What happened in one evening, or in a music room during the last 24 hours
+      security: [{ staffSession: [] }]
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200":
+          description: The course of the show
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sinceAtMilliseconds, untilAtMilliseconds, stepMilliseconds, show, curve, songs, highlights, requests, changes]
+                properties:
+                  sinceAtMilliseconds: { type: integer }
+                  untilAtMilliseconds: { type: integer }
+                  stepMilliseconds: { type: integer, description: How far apart the points of the curve are }
+                  show: { $ref: "#/components/schemas/ShowStatistics" }
+                  curve: { type: array, items: { type: object, required: [atMilliseconds, audience, applause, messages], properties: { atMilliseconds: { type: integer }, audience: { type: number }, applause: { type: number, minimum: 0, maximum: 1 }, messages: { type: integer } } } }
+                  songs: { type: array, items: { allOf: [{ $ref: "#/components/schemas/Gathering" }, { type: object, required: [performanceId, title, artist, guests], properties: { performanceId: { type: string }, title: { type: string }, artist: { type: string }, startsAtMilliseconds: { type: integer, description: Missing in a room that never closes }, guests: { type: integer, description: Who heard at least half of it. Not known in a music room } } }] } }
+                  highlights: { type: array, items: { type: object, required: [kind, atMilliseconds, value], properties: { kind: { enum: [fullest, loudest, most_flowers, chattiest] }, atMilliseconds: { type: integer }, value: { type: number }, songTitle: { type: string } } } }
+                  requests: { type: array, items: { type: object, required: [title, guests], properties: { title: { type: string }, guests: { type: integer } } } }
+                  changes: { type: array, description: The newest first, items: { type: object, required: [kind, atMilliseconds], properties: { kind: { enum: [segment_skipped, request_chosen, encore_added, room_changed, finished, cancelled] }, atMilliseconds: { type: integer } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/shows/{showId}/memory:
+    get:
+      operationId: reviewMemory
+      summary: An evening that is over, for the staff, who need not have been there
+      security: [{ staffSession: [] }]
+      parameters: [{ $ref: "#/components/parameters/showId" }]
+      responses:
+        "200":
+          description: The same as readMemory
+          content: { application/json: { schema: { $ref: "#/components/schemas/ShowMemory" } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/vouchers:
     get:
       operationId: listVouchers
@@ -690,6 +751,26 @@ components:
       type: object
       required: [endpoint, publicKey, secret, timeZone]
       properties: { endpoint: { type: string, format: uri, maxLength: 1024 }, publicKey: { type: string, description: What a browser calls p256dh }, secret: { type: string, description: What a browser calls auth }, timeZone: { type: string } }
+    ShowMemory:
+      type: object
+      required: [content, cues, moments]
+      properties: { content: { $ref: "./schemas/common/stage-content.schema.json" }, cues: { type: array, items: { $ref: "./schemas/common/stage-cue.schema.json" } }, moments: { type: array, items: { type: object, required: [atMilliseconds, pulse], properties: { atMilliseconds: { type: integer }, pulse: { $ref: "./schemas/common/room-pulse.schema.json" } } } } }
+    Gathering:
+      type: object
+      required: [listenedMilliseconds, largestAudience, applauseMilliseconds, flowers, messages]
+      properties: { listenedMilliseconds: { type: integer, description: Of all guests together }, largestAudience: { type: integer, description: The most guests at the same time in one room }, applauseMilliseconds: { type: integer, description: As if the whole room had clapped all that time }, flowers: { type: integer }, messages: { type: integer } }
+    HouseTotals:
+      allOf:
+        - $ref: "#/components/schemas/Gathering"
+        - type: object
+          required: [evenings, guests, returningGuests, ticketsSold, points, vnd]
+          properties: { evenings: { type: integer, description: Evenings that were performed }, guests: { type: integer, description: Who heard a song of an evening. Music rooms do not write down who came }, returningGuests: { type: integer, description: Who came to two evenings or more }, ticketsSold: { type: integer }, points: { type: integer }, vnd: { type: integer } }
+    ShowStatistics:
+      allOf:
+        - $ref: "#/components/schemas/Gathering"
+        - type: object
+          required: [showId, title, mode, status, startsAtMilliseconds, sceneryKey, guests, ticketsSold]
+          properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, status: { enum: [scheduled, finished, cancelled] }, startsAtMilliseconds: { type: integer }, sceneryKey: { type: string }, guests: { type: integer }, ticketsSold: { type: integer } }
     SeasonKey: { type: string, enum: [christmas, tet, mid_autumn] }
     Season:
       type: object

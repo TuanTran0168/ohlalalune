@@ -7,6 +7,10 @@ use crate::{Identifier, Milliseconds};
 /// Long enough to be few, short enough for applause to stay where it was.
 const MOMENT_LENGTH: Milliseconds = 2_000;
 
+/// Even when nobody moves, somebody listens: these moments are always kept.
+/// Whoever counts the audience relies on them being this far apart.
+const QUIET_MOMENT_EVERY: Milliseconds = 10_000;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Moment {
     /// A whole multiple of the length, so that every instance names it alike.
@@ -23,8 +27,8 @@ pub struct MomentKeeper {
 }
 
 impl MomentKeeper {
-    /// Returns a moment when the first pulse after it arrives. A silent one is
-    /// not worth keeping.
+    /// Returns a moment when the first pulse after it arrives. Of the silent ones
+    /// only a few are worth keeping.
     pub fn observe(&mut self, levels: &[(Identifier, Level)], now: Milliseconds) -> Option<Moment> {
         let at = now - now.rem_euclid(MOMENT_LENGTH);
         let finished = if at == self.at { None } else { self.conclude() };
@@ -46,11 +50,15 @@ impl MomentKeeper {
 
     fn conclude(&mut self) -> Option<Moment> {
         let pulses = f64::from(std::mem::take(&mut self.pulse_count));
+        if pulses == 0.0 {
+            return None;
+        }
         let mut levels = std::mem::take(&mut self.levels);
         for (_, level) in &mut levels {
             level.rate = level.rate.map(|sum| to_step(sum / pulses));
         }
-        (!levels.is_empty()).then_some(Moment { at: self.at, levels })
+        let is_worth_keeping = !levels.is_empty() || self.at % QUIET_MOMENT_EVERY == 0;
+        is_worth_keeping.then_some(Moment { at: self.at, levels })
     }
 }
 
@@ -103,8 +111,12 @@ mod tests {
     }
 
     #[test]
-    fn silence_is_not_kept() {
+    fn of_a_silent_room_one_moment_in_five_is_kept() {
         let mut keeper = MomentKeeper::default();
-        assert!((0..100).all(|tick| keeper.observe(&[], tick * 250).is_none()));
+        let kept: Vec<_> = (13..=100)
+            .filter_map(|tick| keeper.observe(&[], tick * 250))
+            .map(|moment| moment.at)
+            .collect();
+        assert_eq!(kept, [10_000, 20_000]);
     }
 }

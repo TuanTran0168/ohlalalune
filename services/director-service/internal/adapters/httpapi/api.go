@@ -36,6 +36,7 @@ type UseCases struct {
 	Devices       application.Devices
 	Favourites    application.Favourites
 	Seasons       application.Seasons
+	Statistics    application.Statistics
 	Backstage     application.BackstageReader
 	Eligibility   guest.ChatEligibility
 	Clock         application.Clock
@@ -149,6 +150,9 @@ var routes = []route{
 	{http.MethodPost, "/api/v1/staff/shows", groupStaff, asStaff(staff.ScheduleShows, (*API).scheduleShow)},
 	{http.MethodPut, "/api/v1/staff/shows/{showId}/ticket-sale", groupStaff, asStaff(staff.SellTickets, (*API).putTicketSale)},
 	{http.MethodPost, "/api/v1/staff/shows/{showId}/cancellation", groupStaff, asStaff(staff.CancelShows, (*API).cancelShow)},
+	{http.MethodGet, "/api/v1/staff/shows/{showId}/statistics", groupStaff, asStaff(staff.ViewHouse, (*API).readShowStatistics)},
+	{http.MethodGet, "/api/v1/staff/shows/{showId}/memory", groupStaff, asStaff(staff.ViewHouse, (*API).reviewMemory)},
+	{http.MethodGet, "/api/v1/staff/statistics", groupStaff, asStaff(staff.ViewHouse, (*API).readStatistics)},
 	{http.MethodGet, "/api/v1/staff/programmes", groupStaff, asStaff(staff.ScheduleShows, (*API).listProgrammes)},
 	{http.MethodPost, "/api/v1/staff/programmes", groupStaff, asStaff(staff.ScheduleShows, (*API).composeProgramme)},
 	{http.MethodDelete, "/api/v1/staff/programmes/{programmeKey}", groupStaff, asStaff(staff.ScheduleShows, (*API).removeProgramme)},

@@ -1,17 +1,22 @@
 import type { NoticeKind } from "@/api/director";
 import type {
   ArrangementKey,
+  Gathering,
+  HouseStatistics,
+  HouseTotals,
   Mood,
   NoticeChannel,
   Permission,
   RecordingFailure,
   SeasonSwitch,
+  ShowStatistics,
+  ShowStatisticsReport,
   StaffAction,
   StaffMember,
   StagingMode,
 } from "@/api/staff";
 
-import { formatMoney } from "./format";
+import { formatDate, formatDuration, formatMoney, formatTime } from "./format";
 
 const CHANNELS: Record<NoticeChannel, string> = { site: "Trên trang", mail: "Qua thư", push: "Trên máy" };
 
@@ -27,6 +32,101 @@ const NOTICE_KINDS: Record<NoticeKind, { title: string; explanation: string }> =
 };
 
 const count = (value: number) => value.toLocaleString("vi-VN");
+
+const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const WEEKDAY_NAMES = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+type WeekHour = HouseStatistics["hours"][number];
+type ReportOf<Key extends "highlights" | "changes"> = ShowStatisticsReport[Key][number]["kind"];
+
+const people = (value: number) => `${value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} người`;
+const percent = (share: number) => share.toLocaleString("vi-VN", { style: "percent" });
+const oClock = (hour: number) => `${hour} giờ`;
+
+const FIGURES: Record<Exclude<keyof HouseTotals, "returningGuests" | "points" | "vnd">, string> = {
+  listenedMilliseconds: "Tổng giờ nghe",
+  largestAudience: "Đông nhất cùng lúc",
+  evenings: "Đêm đã diễn",
+  guests: "Khách nghe đêm diễn",
+  ticketsSold: "Vé đã bán",
+  messages: "Tin nhắn",
+  applauseMilliseconds: "Tiếng vỗ tay",
+  flowers: "Hoa đã tặng",
+};
+const HIGHLIGHTS: Record<ReportOf<"highlights">, (value: number) => string> = {
+  fullest: (value) => `Đông nhất, ${people(value)} cùng nghe.`,
+  loudest: (value) => `Vỗ tay to nhất, ${percent(value)} phòng cùng vỗ.`,
+  most_flowers: (value) => `Nhiều hoa nhất, ${count(value)} bông trong 10 giây.`,
+  chattiest: (value) => `Trò chuyện rôm rả nhất, ${count(value)} tin trong một phút.`,
+};
+const CHANGES: Record<ReportOf<"changes">, string> = {
+  segment_skipped: "Bỏ qua một bài không phát được",
+  request_chosen: "Chọn xong bài khách yêu cầu",
+  encore_added: "Diễn thêm một bài vì khách gọi",
+  room_changed: "Danh sách bài của phòng được đổi",
+  finished: "Đêm diễn kết thúc",
+  cancelled: "Đêm diễn bị hủy",
+};
+
+const STATISTICS = {
+  period: "Khoảng thời gian",
+  lastDays: (days: number) => `${days} ngày qua`,
+  loading: "Đang đếm…",
+  empty: "Chưa có gì để đếm trong khoảng này.",
+  notYet: "Đêm diễn chưa bắt đầu.",
+  count,
+  people,
+  oClock,
+  hours: (value: number) => `${value.toLocaleString("vi-VN")} giờ`,
+  figures: FIGURES,
+  returning: (guests: number) => `${count(guests)} người nghe từ hai đêm`,
+  earned: (points: string, money: string) => `thu ${points} điểm và ${money}`,
+  compared: (now: number, before: number) => {
+    if (before === 0) return now === 0 ? "kỳ trước cũng không" : "kỳ trước chưa có";
+    if (now === before) return "bằng kỳ trước";
+    return `${now > before ? "tăng" : "giảm"} ${percent(Math.abs(now - before) / before)} so với kỳ trước`;
+  },
+  days: "Từng ngày",
+  hoursHeard: "Giờ nghe của mọi khách cộng lại",
+  today: "Hôm nay",
+  day: (day: string, { largestAudience, listenedMilliseconds, messages }: Gathering) =>
+    `${day}: nghe ${formatDuration(listenedMilliseconds)}, đông nhất ${people(largestAudience)}, ${count(messages)} tin nhắn`,
+  dayColumns: ["Ngày", "Đã nghe", "Đông nhất", "Tin nhắn", "Hoa"],
+  asTable: "Xem bằng bảng số",
+  weekHours: "Giờ nào đông khách",
+  weekdays: WEEKDAYS,
+  hour: ({ averageAudience, hour, weekday }: WeekHour) =>
+    `${WEEKDAY_NAMES[weekday]}, ${oClock(hour)}: trung bình ${people(averageAudience)}`,
+  fullestHour: ({ averageAudience, hour, weekday }: WeekHour) =>
+    `Đông nhất là ${WEEKDAY_NAMES[weekday]?.toLowerCase()} lúc ${oClock(hour)}, trung bình ${people(averageAudience)}`,
+  nobody: "Không ai",
+  songs: "Bài được nghe lâu nhất",
+  song: ({ likedBy, shows }: { likedBy: number; shows: number }) =>
+    `Ở ${count(shows)} phòng hoặc đêm diễn, ${count(likedBy)} khách yêu thích`,
+  shows: "Từng đêm và từng phòng",
+  whenOf: ({ mode, startsAtMilliseconds }: ShowStatistics) =>
+    mode === "loop" ? "Phòng mở 24/7" : `${formatTime(startsAtMilliseconds)}, ${formatDate(startsAtMilliseconds)}`,
+  gathering: ({ largestAudience, listenedMilliseconds, messages }: Gathering) =>
+    `Nghe ${formatDuration(listenedMilliseconds)}, đông nhất ${people(largestAudience)}, ${count(messages)} tin nhắn`,
+  allShows: "Về thống kê chung",
+  review: "Xem lại đêm này",
+  highlights: "Khoảnh khắc đáng nhớ",
+  highlight: HIGHLIGHTS,
+  during: (title: string) => `Lúc đó đang diễn “${title}”.`,
+  course: "Diễn biến",
+  audience: "Người trong phòng",
+  applause: "Vỗ tay",
+  wholeRoom: "cả phòng",
+  messagesEvery: (step: string) => `Tin nhắn mỗi ${step}`,
+  moment: (time: string, point: ShowStatisticsReport["curve"][number], song?: string) =>
+    `${time}: ${people(point.audience)}, ${percent(point.applause)} phòng vỗ tay, ${count(point.messages)} tin nhắn${song ? `, bài “${song}”` : ""}`,
+  playedSongs: "Các bài đã diễn",
+  playedInRoom: "Các bài đã phát trong 24 giờ qua",
+  eveningColumns: ["Bắt đầu", "Bài", "Khách ở lại nghe", "Đã nghe", "Đông nhất", "Vỗ tay", "Hoa"],
+  roomColumns: ["Bài", "Đã nghe", "Đông nhất", "Vỗ tay", "Hoa"],
+  requests: "Bài khách yêu cầu",
+  changes: "Chương trình thay đổi",
+  change: CHANGES,
+};
 
 /** The words of the staff pages. Guests never download them. */
 type SeasonKey = SeasonSwitch["seasonKey"];
@@ -46,6 +146,7 @@ export const houseText = {
   unavailable: "Chưa đọc được dữ liệu. Trang sẽ tự thử lại.",
   tabs: {
     shows: "Đêm diễn",
+    statistics: "Thống kê",
     rooms: "Phòng 24/7",
     composer: "Soạn chương trình",
     recordings: "Bản thu",
@@ -249,6 +350,7 @@ export const houseText = {
     channels: CHANNELS,
     kinds: NOTICE_KINDS,
   },
+  statistics: STATISTICS,
   seasons: {
     intro: "Tới ngày là cả phòng trà tự trang trí, hết mùa tự gỡ. Khách đang ở trang thấy thay đổi trong mười phút.",
     names: SEASON_NAMES,

@@ -183,6 +183,7 @@ const (
 type RoomMoment struct {
 	ShowID         string    `json:"showId"`
 	AtMilliseconds int64     `json:"atMilliseconds"`
+	PerformanceID  string    `json:"performanceId,omitempty"` // empty between the songs
 	Pulse          RoomPulse `json:"pulse"`
 }
 

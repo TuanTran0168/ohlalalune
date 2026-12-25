@@ -387,11 +387,13 @@ impl Journal for KafkaJournal {
         &self,
         show_id: &Identifier,
         at: Milliseconds,
+        performance_id: Option<&Identifier>,
         pulse: &Pulse,
     ) -> Result<(), JournalUnavailable> {
         let moment = RoomMoment {
             show_id: show_id.to_string(),
             at_milliseconds: at,
+            performance_id: performance_id.map(ToString::to_string),
             pulse: pulse_to_contract(pulse),
         };
         self.send(

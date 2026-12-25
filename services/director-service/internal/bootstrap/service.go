@@ -89,6 +89,10 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 	if err != nil {
 		return err
 	}
+	messages, err := kafka.NewMessageConsumer(configuration.KafkaBrokers, kafka.MessageGroup, postgres.Messages{Pool: pool}, logger)
+	if err != nil {
+		return err
+	}
 	office := application.BoxOffice{Work: work, Shows: shows, Sales: sales, Limiter: limiter, Clock: clock, AcceptsCards: configuration.AcceptsCards}
 	walletAnswers, err := kafka.NewWalletConsumer(configuration.KafkaBrokers, kafka.WalletGroup, office, logger)
 	if err != nil {
@@ -152,6 +156,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Notices:     application.Notices{Work: work, Limiter: limiter, Clock: clock},
 		Favourites:  application.Favourites{Work: work, Shows: shows, Limiter: limiter, Clock: clock},
 		Seasons:     application.Seasons{Switches: cache.NewSeasons(work.Direct().Seasons), Clock: clock},
+		Statistics:  application.Statistics{Reader: postgres.Statistics{Pool: pool}, Shows: shows, Clock: clock},
 		Mailboxes:   mailboxes,
 		Devices:     devices,
 		TicketStubs: history, Backstage: totals, Eligibility: configuration.Eligibility, Clock: clock,
@@ -161,6 +166,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		{Name: "conductor", Run: application.Conductor{Work: work, Leases: postgres.Leases{Pool: pool}, Clock: clock, Logger: logger, HolderID: configuration.InstanceID}.Run},
 		{Name: "attendance", Run: attendance.Run},
 		{Name: "moments", Run: moments.Run},
+		{Name: "message count", Run: messages.Run},
 		{Name: "wallet answers", Run: walletAnswers.Run},
 		{Name: "payment answers", Run: paymentAnswers.Run},
 		{Name: "media answers", Run: mediaAnswers.Run},

@@ -15,6 +15,7 @@ const (
 	emptyTableKeptFor   = 24 * time.Hour
 	outboxKeptFor       = 24 * time.Hour
 	noticeKeptFor       = 60 * 24 * time.Hour
+	roomDetailsKeptFor  = 48 * time.Hour
 	maintenanceLimit    = 10 * time.Minute
 )
 
@@ -59,7 +60,8 @@ func (maintenance Maintenance) Tidy(ctx context.Context) error {
 	tablesErr := maintenance.clearTables(ctx, now.Add(-emptyTableKeptFor))
 	_, guestsErr := maintenance.Work.Direct().Guests.Forget(ctx, now.Add(-guest.ForgetAfter))
 	noticesErr := maintenance.Work.Direct().Notices.Forget(ctx, now.Add(-noticeKeptFor))
-	return errors.Join(outboxErr, seatsErr, tablesErr, guestsErr, noticesErr)
+	momentsErr := maintenance.Work.Direct().Moments.ForgetRooms(ctx, now.Add(-roomDetailsKeptFor))
+	return errors.Join(outboxErr, seatsErr, tablesErr, guestsErr, noticesErr, momentsErr)
 }
 
 // clearTables is for rooms that never close: every realtime server remembers

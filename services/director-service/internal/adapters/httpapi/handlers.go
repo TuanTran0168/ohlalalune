@@ -422,6 +422,10 @@ func (api *API) readMemory(response http.ResponseWriter, request *http.Request, 
 	if err != nil {
 		return err
 	}
+	return writeMemory(response, memory)
+}
+
+func writeMemory(response http.ResponseWriter, memory application.Memory) error {
 	cues, moments := make([]contracts.StageCue, len(memory.Cues)), make([]moment, len(memory.Moments))
 	for index, cue := range memory.Cues {
 		cues[index] = contractmapping.Cue(cue)

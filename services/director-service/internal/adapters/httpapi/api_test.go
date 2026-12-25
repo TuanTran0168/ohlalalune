@@ -235,6 +235,12 @@ func (staffAccounts) FindBySession(_ context.Context, tokenHash []byte, _ time.T
 	return staff.Member{ID: "id", Username: "lan", Role: staff.RoleUsher}, nil
 }
 
+type noStatistics struct{ application.StatisticsReader }
+
+func (noStatistics) ReadShow(context.Context, show.Timeline, application.Period, time.Duration) (application.ShowReport, error) {
+	return application.ShowReport{}, nil
+}
+
 type staffWork struct{ application.UnitOfWork }
 
 func (staffWork) Direct() application.Stores { return application.Stores{Staff: staffAccounts{}} }
@@ -242,9 +248,13 @@ func (staffWork) Direct() application.Stores { return application.Stores{Staff: 
 // Walks through the route table itself, so a route added later is checked too.
 func TestStaffRoutesAreLocked(t *testing.T) {
 	clock := fixedClock{time.Now()}
-	handler := NewHandler(UseCases{Clock: clock, StaffSessions: application.StaffSessions{Work: staffWork{}, Clock: clock}},
+	handler := NewHandler(UseCases{
+		Clock: clock, StaffSessions: application.StaffSessions{Work: staffWork{}, Clock: clock},
+		Statistics: application.Statistics{Reader: noStatistics{}, Shows: showReader{}, Clock: clock},
+	},
 		Settings{StaffConcurrency: 1}, slog.New(slog.NewTextHandler(io.Discard, nil)), NewMetrics(prometheus.NewRegistry()))
-	forUshers := []string{"GET /api/v1/staff/session", "GET /api/v1/staff/shows", "GET /api/v1/staff/actions"}
+	forUshers := []string{"GET /api/v1/staff/session", "GET /api/v1/staff/shows", "GET /api/v1/staff/actions",
+		"GET /api/v1/staff/statistics", "GET /api/v1/staff/shows/{showId}/statistics", "GET /api/v1/staff/shows/{showId}/memory"}
 	checked := 0
 	for _, route := range routes {
 		name := route.method + " " + route.path

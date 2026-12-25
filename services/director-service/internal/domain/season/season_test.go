@@ -3,6 +3,8 @@ package season
 import (
 	"testing"
 	"time"
+
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/venue"
 )
 
 // The dates of the official calendar of Vietnam.
@@ -26,7 +28,7 @@ func TestTheFeastsOfTheMoonAreFound(t *testing.T) {
 			key      Key
 			expected string
 		}{{Tet, feast.tet}, {MidAutumn, feast.midAutumn}} {
-			expected, err := time.ParseInLocation(time.DateOnly, checked.expected, home)
+			expected, err := time.ParseInLocation(time.DateOnly, checked.expected, venue.Clock)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -61,6 +61,25 @@ test("a manager opens a music room and changes it while guests listen", async ({
     expect(await current()).toMatchObject({ ...before });
   });
 
+  await test.step("the office counts who listened and what they said", async () => {
+    for (const guest of guests) {
+      await guest.locator(".actions").getByRole("button", { name: "Trò chuyện" }).click();
+      await guest.getByPlaceholder("Nhắn vài lời…").fill("Bài này hay quá");
+      await guest.getByRole("button", { name: "Gửi" }).click();
+    }
+    await office.getByRole("tab", { name: "Thống kê" }).click();
+    await office.getByRole("button", { name: new RegExp(name) }).click();
+    // The page asks again on its own. Coming back to it asks at once.
+    await expect(async () => {
+      await office.getByRole("button", { name: "Về thống kê chung" }).click();
+      await office.getByRole("button", { name: new RegExp(name) }).click();
+      const figures = office.locator(".figures");
+      await expect(figures).toContainText("Đông nhất cùng lúc2 người", { timeout: 2_000 });
+      await expect(figures).toContainText("Tin nhắn2", { timeout: 100 });
+    }).toPass({ timeout: 40_000 });
+    await office.getByRole("tab", { name: "Phòng 24/7" }).click();
+  });
+
   await test.step("closing it sends everybody home", async () => {
     await slip.getByRole("button", { name: "Đóng phòng" }).click();
     await slip.getByRole("button", { name: /Bấm lần nữa/ }).click({ delay: 600 });

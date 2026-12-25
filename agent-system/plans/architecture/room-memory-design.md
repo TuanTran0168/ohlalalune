@@ -100,6 +100,8 @@ Trình duyệt chạy lại đúng căn phòng cũ, chỉ khác là đồng hồ
 | `show_encores` | Bài đã chuẩn bị của mỗi đêm. Không nằm trong timeline, vì timeline được gửi cho khách |
 | `show_moments` | `(show_id, at)` và nhịp phòng dạng `jsonb`. Một giờ diễn tối đa 1.800 dòng |
 
+Từ khi có [thống kê](statistics-design.md), phòng ngồi yên và phòng nhạc 24/7 cũng có khoảnh khắc. Của phòng nhạc chỉ giữ 2 ngày.
+
 ## 7. Kiểm thử
 
 - Domain Go: thêm bài đúng chỗ, quá muộn, đã thêm rồi, không có bài chuẩn bị.

@@ -40,10 +40,16 @@
           "minimum": 0,
           "description": "When the moment began: a whole multiple of its length, so that every instance names it alike."
         },
+        "performanceId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What was on stage. Missing between the songs."
+        },
         "pulse": {
           "$ref": "../common/room-pulse.schema.json"
         }
-      }
+      },
+      "description": "Sent when the room did something. While anybody is in the room there is also one at every whole ten seconds, so that the audience can be counted."
     }
   }
 }

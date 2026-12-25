@@ -271,6 +271,8 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `GET` | `/api/v1/push` | Khóa công khai để trình duyệt nhận tin đẩy; `PUT …/device`, `POST …/device/removal` để bật, tắt một máy |
 | `GET` | `/api/v1/backstage` | Số liệu cho trang Hậu trường |
 
+API cho người quản lý nằm ở các thiết kế riêng, trong đó có [thống kê](statistics-design.md#5-api).
+
 Lỗi trả về một dạng thống nhất: `code`, `message`. Mô tả đầy đủ nằm ở `contracts/openapi.yaml`.
 
 ### 5.2. Công cụ dòng lệnh
@@ -456,11 +458,11 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 |---|---|---|---|---|
 | `ohlalalune.show.timeline.v1` | `showId` | Compacted | Director | Mọi bản Realtime |
 | `ohlalalune.table.state.v1` | `showId:tableId` | Compacted | Director | Mọi bản Realtime |
-| `ohlalalune.chat.message.v1` | Kênh chat: khu hoặc bàn của một show | Giữ 24 giờ | Realtime | Mọi bản Realtime |
+| `ohlalalune.chat.message.v1` | Kênh chat: khu hoặc bàn của một show | Giữ 24 giờ | Realtime | Mọi bản Realtime; Director chỉ đếm số tin |
 | `ohlalalune.moderation.state.v1` (tắt tiếng, danh sách chặn) | `guestId` | Compacted | Director | Mọi bản Realtime |
 | `ohlalalune.attendance.recorded.v1` | `showId` | Giữ 7 ngày | Realtime | Director |
 | `ohlalalune.attendance.dead-letter.v1` | `showId` | Giữ 30 ngày | Director | Người vận hành |
-| `ohlalalune.room.moment.v1` (nhịp cả phòng, mỗi 2 giây) | `showId` | Giữ 7 ngày | Realtime | Director |
+| `ohlalalune.room.moment.v1` (nhịp cả phòng, mỗi 2 giây khi có người vỗ tay, 10 giây khi ngồi yên) | `showId` | Giữ 7 ngày | Realtime | Director |
 | `ohlalalune.room.moment.dead-letter.v1` | `showId` | Giữ 30 ngày | Director | Người vận hành |
 
 **Vì sao compacted:** Kafka giữ lại bản mới nhất của mỗi khóa. Bản Realtime mới bật chỉ cần đọc topic là có đủ trạng thái, và thêm bản không làm Director nặng hơn.
@@ -470,7 +472,7 @@ Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở b�
 **Hai cách đọc khác nhau:**
 
 - **Realtime:** mỗi bản tự gán mọi partition và không commit offset. Mất kết nối thì đọc tiếp từ chỗ đang dở; khởi động lại thì đọc lại từ đầu. Nếu dùng chung consumer group, mỗi bản chỉ nhận một phần và khách sẽ thiếu tin.
-- **Director:** các bản chung một group cho mỗi topic (`director-attendance`, `director-moments`) để chia việc. Ghi database xong mới commit offset.
+- **Director:** các bản chung một group cho mỗi topic (`director-attendance`, `director-moments`, `director-message-count`) để chia việc. Ghi database xong mới commit offset.
 
 **Các thiết lập chính:**
 
@@ -814,7 +816,11 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 | `song_requests` | `show_id`, `guest_id`, `performance_id`, `dedication_key` | PK `(show_id, guest_id)` |
 | `attendances` | `show_id`, `guest_id`, `segment_id` | PK `(show_id, guest_id, segment_id)` |
 | `show_encores` | `show_id`, `performance_id`, `performance` | PK `show_id`; để riêng vì timeline được gửi cho khách |
-| `show_moments` | `show_id`, `at`, `pulse` | PK `(show_id, at)`; không có khách nào trong đó |
+| `show_moments` | `show_id`, `at`, `pulse`, `performance_id` | PK `(show_id, at)`; không có khách nào trong đó |
+| `show_messages` | `show_id`, `at`, `messages` | Số tin chat mỗi 10 giây, không có nội dung |
+| `show_hours` | `show_id`, `hour`, `performance_id` và các tổng | Cộng dồn ngay khi ghi khoảnh khắc ([thiết kế](statistics-design.md)) |
+| `performed_songs` | `show_id`, `performance_id`, `song_key`, `title` | Tên các bài từng ở trong chương trình |
+| `count_progress` | `topic`, `partition`, `next_offset` | Đã đếm chat tới đâu, ghi cùng transaction với số đếm |
 | `guest_blocks` | `guest_id`, `blocked_guest_id` | PK cả hai cột |
 | `chat_reports` | `message_id`, `reporter_guest_id`, `author_guest_id`, `message_text`, `reason` | PK `(message_id, reporter_guest_id)` |
 | `guest_mutes` | `guest_id`, `muted_until`, `reason` | |

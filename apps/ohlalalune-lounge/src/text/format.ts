@@ -30,6 +30,18 @@ export function formatSpan(milliseconds: number): string {
   return `${(milliseconds / HOUR).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} giờ`;
 }
 
+const SECOND = 1_000;
+
+/** Like `formatSpan`, for lengths that may be nothing or a few seconds. */
+export const formatDuration = (milliseconds: number): string =>
+  milliseconds < MINUTE ? `${Math.round(milliseconds / SECOND)} giây` : formatSpan(milliseconds);
+
+/** A day of the house, which is where its evenings happen, not where the reader is. */
+export const formatHouseDay = (milliseconds: number): string =>
+  new Intl.DateTimeFormat(LOCALE, { timeZone: "Asia/Ho_Chi_Minh", weekday: "short", day: "numeric", month: "numeric" }).format(
+    milliseconds,
+  );
+
 /** Dong have no smaller part. */
 export const formatMoney = (dong: number) => new Intl.NumberFormat(LOCALE, { style: "currency", currency: "VND" }).format(dong);
 
