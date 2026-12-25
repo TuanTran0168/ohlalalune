@@ -6,7 +6,7 @@
 // 3. The Directors are killed while tickets are paid back: nobody loses a point.
 
 import { randomUUID } from "node:crypto";
-import { callApi, check, compose, docker, finish, sleep, stageManager, waitFor } from "./stack.mjs";
+import { callApi, check, compose, docker, finish, signIn, sleep, waitFor } from "./stack.mjs";
 
 const CROWD = 60;
 const PLACES = 40;
@@ -18,15 +18,6 @@ const SETTLED_WITHIN_MILLISECONDS = 15_000;
 const REFUNDED_WITHIN_MILLISECONDS = 60_000;
 const WALLETS = ["wallet-1", "wallet-2"];
 const DIRECTORS = ["director-1", "director-2"];
-
-/** A new account for every rehearsal. Its password is never printed. */
-async function signIn() {
-  const username = `rehearsal-${Date.now()}`;
-  const { stdout } = await stageManager("create-staff", "--username", username, "--role", "manager");
-  const password = stdout.match(/^password\s+(\S+)$/m)[1];
-  const { cookie } = await callApi("POST", "/api/v1/staff/session", { body: { username, password } });
-  return cookie;
-}
 
 async function schedule(staff, capacity) {
   const body = {

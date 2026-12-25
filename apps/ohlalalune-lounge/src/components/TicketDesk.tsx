@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 
-import type { ShowSummary, TicketOrder } from "@/api/director";
+import type { PaymentMethod, ShowSummary, TicketOrder } from "@/api/director";
 import type { TicketCounter } from "@/live/ticketCounter";
 import type { Wallet } from "@/live/wallet";
 import { nameOfScenery } from "@/sceneries";
-import { explain, formatDate, formatTime } from "@/text/format";
+import { explain, formatDate, formatMoney, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
 
+import { CardPayment, wasPaymentSent } from "./CardPayment";
 import { LONGEST_NAME, recallName, rememberName } from "./guestName";
 import { SceneryPicture } from "./SceneryPicture";
 import { useStore } from "./useStore";
@@ -25,10 +26,16 @@ interface TicketDeskProps {
 }
 
 const words = text.counter;
-const ENDINGS: Partial<Record<TicketOrder["status"], string>> = {
-  declined: words.declined,
-  expired: words.expired,
-  refunded: words.refunded,
+const ENDINGS: Record<PaymentMethod, Partial<Record<TicketOrder["status"], string>>> = {
+  points: { declined: words.declined, expired: words.expired, refunded: words.refunded },
+  card: {
+    declined: words.card.declined,
+    expired: words.card.expired,
+    refunding: words.card.refunding,
+    refunded: words.card.refunded,
+    refund_failed: words.card.refundFailed,
+    repaid: words.card.repaid,
+  },
 };
 const REFRESH_EVERY = 10_000;
 
@@ -39,6 +46,7 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
   const [name, setName] = useState(recallName);
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [isSent, setIsSent] = useState(wasPaymentSent);
 
   useEffect(() => {
     let isGone = false;
@@ -71,20 +79,31 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
       await wallet.welcome(displayName);
       await counter.refresh();
     });
-  const buy = () =>
+  const buy = (method: PaymentMethod) =>
     attempt(async () => {
-      if ((await counter.buy())?.status === "issued") onIssued();
+      setIsSent(false);
+      const order = await counter.buy(method);
+      if (order?.status === "issued") onIssued();
+      else if (order?.payUrl) location.assign(order.payUrl);
+    });
+  const giveUp = () =>
+    attempt(async () => {
+      if ((await counter.giveBack())?.status === "issued") onIssued();
     });
 
-  const status = sale?.order?.status;
+  const order = sale?.order;
+  const status = order?.status;
   const price = sale?.pricePoints ?? show?.ticketPricePoints ?? 0;
   const remaining = sale?.remaining ?? show?.ticketsRemaining ?? 0;
   const needsWelcome = isStranger || (isKnown && !hasWelcomeGift);
   const isShort = isKnown && !needsWelcome && points < price;
   const isPrinting = status === "awaiting_payment";
-  const isRefunding = status === "refunding";
+  const isCard = order?.method === "card";
+  const isRefunding = status === "refunding" && !isCard;
   const label = isPrinting
-    ? words.printing
+    ? isCard
+      ? cardLabel(order, isSent)
+      : words.printing
     : isRefunding
       ? words.refunding
       : show === undefined
@@ -98,12 +117,13 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
               : remaining === 0
                 ? words.soldOut
                 : words.buy;
-  const canPress = needsWelcome || (sale?.isOpen === true && remaining > 0 && points >= price);
+  const canOrder = sale?.isOpen === true && remaining > 0 && !needsWelcome && !isPrinting && !isRefunding;
+  const canPress = needsWelcome || (canOrder && points >= price);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void (needsWelcome ? welcome() : buy());
+    void (needsWelcome ? welcome() : buy("points"));
   };
-  const ending = status && ENDINGS[status];
+  const ending = order && ENDINGS[order.method][order.status];
 
   return (
     <>
@@ -126,6 +146,7 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
               <div>
                 <dt>{words.price}</dt>
                 <dd>{text.wallet.points(price)}</dd>
+                {sale?.priceVnd !== undefined && <dd>{words.card.or(formatMoney(sale.priceVnd))}</dd>}
               </div>
               {isKnown && (
                 <div>
@@ -134,7 +155,7 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
                 </div>
               )}
             </dl>
-            {show && <p>{text.home.remaining(remaining)}</p>}
+            {show && !isPrinting && <p>{text.home.remaining(remaining)}</p>}
             {isStranger && (
               <label>
                 {text.ticket.yourName}
@@ -155,6 +176,17 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
         <div className="ticketFoot">
           {problem && <span role="alert">{problem}</span>}
           {!problem && ending && <span role="status">{ending}</span>}
+          {show && canOrder && sale.priceVnd !== undefined && (
+            <>
+              <button className="payByCard" type="button" disabled={isBusy} onClick={() => void buy("card")}>
+                {words.card.pay(formatMoney(sale.priceVnd))}
+              </button>
+              <p>{words.card.trial}</p>
+            </>
+          )}
+          {order && isCard && isPrinting && (
+            <CardPayment order={order} isSent={isSent} isBusy={isBusy} onGiveUp={() => void giveUp()} />
+          )}
           {show && isShort && !isPrinting && !isRefunding && (
             <>
               <p>{words.short(price - points)}</p>
@@ -166,4 +198,9 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
       </div>
     </>
   );
+}
+
+function cardLabel({ payUrl }: TicketOrder, isSent: boolean): string {
+  if (isSent) return words.card.confirming;
+  return payUrl ? words.card.waiting : words.card.opening;
 }

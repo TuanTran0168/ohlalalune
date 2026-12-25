@@ -24,10 +24,11 @@ const (
 	CancelShows      Permission = "cancel_shows"
 	CreateVouchers   Permission = "create_vouchers"
 	ManageRecordings Permission = "manage_recordings"
+	RepayTickets     Permission = "repay_tickets"
 )
 
 var permissions = map[Role][]Permission{
-	RoleManager: {ViewHouse, ScheduleShows, SellTickets, CancelShows, CreateVouchers, ManageRecordings},
+	RoleManager: {ViewHouse, ScheduleShows, SellTickets, CancelShows, CreateVouchers, ManageRecordings, RepayTickets},
 	RoleUsher:   {ViewHouse},
 }
 

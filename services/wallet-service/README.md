@@ -1,8 +1,8 @@
 # Wallet
 
-Keeps the points of the guests and carries out every command exactly once. Written
-in Go. It has a database of its own and no HTTP interface for guests: it speaks only
-through Kafka.
+Keeps the points of the guests, and takes payments by card. Every command is carried
+out exactly once. Written in Go. It has a database of its own and no HTTP interface for
+guests: it speaks through Kafka, and with the payment gateway.
 
 Points are not money. They are given away, and cannot be bought or changed back.
 
@@ -43,11 +43,48 @@ Every command is stored together with its answer, and a balance only moves with 
 in the ledger. Everything that can go wrong is in the
 [box office design](../../agent-system/plans/architecture/box-office-design.md).
 
+## Paying by card
+
+Off without a key. The gateway is Stripe **in test mode only**: the service does not
+start with a live key. In the local stack a [pretended Stripe](../../tools/pretend-stripe)
+answers, so everything below runs without an account.
+
+```mermaid
+sequenceDiagram
+  participant D as Director
+  participant W as Wallet
+  participant G as Gateway
+  D->>W: open a payment for this order (Kafka)
+  W->>W: write down what is wanted
+  W->>G: open a page, with a key that makes repeating harmless
+  W->>D: open, here is the page
+  Note over G: the guest pays there
+  G-->>W: something happened
+  W->>G: what is true now?
+  W->>D: paid
+```
+
+- **What is wanted is saved before the gateway is asked,** and no transaction is open while
+  it thinks. A crash in between is finished by the other instance.
+- **A notification is only a doorbell.** The gateway is always asked, so lost, repeated and
+  forged notifications change nothing.
+- **Only the gateway can say "not paid".** An order is given up after the page is closed there.
+- **Every hour both books are compared.** `payment_differences` should be 0; to check now:
+
+```sh
+docker exec ohlalalune-local-wallet-1-1 go run ./cmd/payment-audit
+```
+
+To use Stripe's own sandbox, put your test key into `.env.stripe`, as described in the
+[payments design](../../agent-system/plans/architecture/payments-design.md#10-thử-với-stripe-thật-chế-độ-thử),
+which also lists everything that can go wrong.
+
 ## If it fails
 
 Orders wait in Kafka and are finished when it is back; nobody loses a point or a place.
 `./run.sh chaos-box-office` kills services while a crowd buys tickets and then counts every
-point. To check the ledger at any time:
+point. `./run.sh chaos-payments` does the same with cards, lost notifications and a gateway
+that is down. To check the ledger at any time:
 
 ```sh
 docker exec ohlalalune-local-wallet-1-1 go run ./cmd/ledger-audit
@@ -57,10 +94,11 @@ docker exec ohlalalune-local-wallet-1-1 go run ./cmd/ledger-audit
 
 | Folder | What is there |
 |---|---|
-| [`internal/domain/wallet`](internal/domain/wallet/wallet.go) | All rules, in one file |
-| `internal/application` | One use case: carry out a command |
-| `internal/adapters` | Kafka, and PostgreSQL with its migrations |
-| `cmd` | `service`, `migrate`, `ledger-audit` |
+| [`internal/domain/wallet`](internal/domain/wallet/wallet.go) | The rules of points, in one file |
+| [`internal/domain/payment`](internal/domain/payment/payment.go) | The rules of a card payment: its states, and what to do next |
+| `internal/application` | Carry out a command, run errands at the gateway, compare the books |
+| `internal/adapters` | Kafka, Stripe, and PostgreSQL with its migrations |
+| `cmd` | `service`, `migrate`, `ledger-audit`, `payment-audit` |
 
 `DATABASE_URL` and `KAFKA_BROKERS` are required; the rest is in
 [`service.go`](internal/bootstrap/service.go). Port 9090 has `/readyz` and `/metrics`.

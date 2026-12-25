@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohlalalune.local/contracts/kafka/payment-event.v1.schema.json",
+  "title": "PaymentEventMessage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messageId",
+    "schemaVersion",
+    "occurredAtMilliseconds",
+    "data"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paymentId",
+        "status",
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "paymentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Chosen by the sender, one for each thing that is paid for. It is what makes a repeated command harmless."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "paid",
+            "closed",
+            "refunded",
+            "refund_failed"
+          ],
+          "description": "A payment may be paid after it was closed: the reader must then ask for a refund."
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "In the smallest unit of the currency. Vietnamese dong has no smaller unit."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[a-z]{3}$",
+          "description": "ISO 4217, in small letters."
+        },
+        "payUrl": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Only with open: the page of the gateway."
+        },
+        "closeReason": {
+          "type": "string",
+          "enum": [
+            "too_late",
+            "cancelled",
+            "refused"
+          ],
+          "description": "Only with closed."
+        }
+      }
+    }
+  }
+}

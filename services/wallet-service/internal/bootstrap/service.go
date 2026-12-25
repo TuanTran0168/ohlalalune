@@ -16,6 +16,7 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/wallet-service/internal/adapters/kafka"
 	"github.com/TuanTran0168/ohlalalune/services/wallet-service/internal/adapters/postgres"
+	"github.com/TuanTran0168/ohlalalune/services/wallet-service/internal/adapters/stripe"
 	"github.com/TuanTran0168/ohlalalune/services/wallet-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/shared/go/broker"
 	"github.com/TuanTran0168/ohlalalune/shared/go/configuration"
@@ -42,6 +43,8 @@ type Configuration struct {
 	DatabaseConnections int
 	KafkaBrokers        []string
 	KafkaReplication    int
+	HTTPAddress         string
+	Stripe              stripe.Settings
 }
 
 func ReadConfiguration() (Configuration, error) {
@@ -55,9 +58,19 @@ func ReadConfiguration() (Configuration, error) {
 		DatabaseConnections: reader.Integer("DATABASE_CONNECTIONS", defaultDatabaseConnections),
 		KafkaBrokers:        reader.List("KAFKA_BROKERS"),
 		KafkaReplication:    reader.Integer("KAFKA_REPLICATION_FACTOR", 1),
+		HTTPAddress:         reader.Text("HTTP_ADDRESS", ":8080"),
+		Stripe: stripe.Settings{
+			APIURL:        reader.Text("STRIPE_API_URL", "https://api.stripe.com"),
+			SecretKey:     reader.Text("STRIPE_SECRET_KEY", ""),
+			WebhookSecret: reader.Text("STRIPE_WEBHOOK_SECRET", ""),
+			Origin:        reader.Text("PUBLIC_ORIGIN", ""),
+		},
 	}
 	if len(loaded.KafkaBrokers) == 0 {
 		reader.Reject(errors.New("KAFKA_BROKERS is required"))
+	}
+	if loaded.Stripe.SecretKey != "" && loaded.Stripe.Origin == "" {
+		reader.Reject(errors.New("PUBLIC_ORIGIN is required with STRIPE_SECRET_KEY: payers must find their way back"))
 	}
 	return loaded, reader.Err()
 }
@@ -84,6 +97,16 @@ func RunService(ctx context.Context, settings Configuration, logger *slog.Logger
 	tasks := []lifecycle.Task{
 		{Name: "commands", Run: commands.Run},
 		{Name: "tidy", Run: tidy(outbox.Cleaner{Pool: pool}, logger)},
+	}
+	if settings.Stripe.SecretKey == "" {
+		// Nobody reads the commands then: they wait until there is a key.
+		logger.Info("card payments are off: STRIPE_SECRET_KEY is not set")
+	} else {
+		cards, err := cardTasks(settings, pool, registry, logger)
+		if err != nil {
+			return err
+		}
+		tasks = append(tasks, cards...)
 	}
 	for shard := range outbox.Shards {
 		relay := outbox.Relay{Pool: pool, Publisher: broker.Publisher{Client: producer}, Logger: logger, Shard: shard}

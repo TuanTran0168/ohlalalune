@@ -18,6 +18,7 @@ type boxMemory struct {
 	sale     ticketing.Sale
 	orders   map[string]ticketing.Order
 	commands []WalletCommand
+	payments []string
 	balances map[string]int64
 	recorded []string
 }
@@ -35,6 +36,7 @@ func newBoxMemory() *boxMemory {
 func (box *boxMemory) Direct() Stores {
 	stores := box.memory.Direct()
 	stores.Tickets, stores.Points, stores.Wallet, stores.Staff = memoryTickets{boxMemory: box}, memoryPoints{boxMemory: box}, box, memoryStaff{boxMemory: box}
+	stores.Payments = box
 	return stores
 }
 
@@ -53,6 +55,11 @@ func (box *boxMemory) Run(ctx context.Context, work func(context.Context, Stores
 
 func (box *boxMemory) Command(_ context.Context, command WalletCommand) error {
 	box.commands = append(box.commands, command)
+	return nil
+}
+
+func (box *boxMemory) CommandPayment(_ context.Context, command PaymentCommand) error {
+	box.payments = append(box.payments, string(command.Kind)+":"+command.PaymentID)
 	return nil
 }
 
@@ -82,7 +89,7 @@ func (tickets memoryTickets) PutSale(_ context.Context, sale ticketing.Sale) err
 	return nil
 }
 
-func (tickets memoryTickets) HoldPlace(context.Context, ticketing.Sale) error {
+func (tickets memoryTickets) HoldPlace(context.Context, string, ticketing.Price) error {
 	if tickets.sale.Remaining() == 0 {
 		return ticketing.ErrSoldOut
 	}
@@ -145,9 +152,9 @@ func (tickets memoryTickets) list(wanted func(ticketing.Order) bool) []string {
 	return found
 }
 
-func (tickets memoryTickets) ListUnpaid(_ context.Context, since time.Time, _ int) ([]string, error) {
+func (tickets memoryTickets) ListUnpaid(_ context.Context, method ticketing.Method, since time.Time, _ int) ([]string, error) {
 	return tickets.list(func(order ticketing.Order) bool {
-		return order.Status == ticketing.StatusAwaitingPayment && !order.ChangedAt.After(since)
+		return order.Method == method && order.Status == ticketing.StatusAwaitingPayment && !order.ChangedAt.After(since)
 	}), nil
 }
 
@@ -157,9 +164,9 @@ func (tickets memoryTickets) ListOfCancelledShows(context.Context, int) ([]strin
 	}), nil
 }
 
-func (tickets memoryTickets) ListUnansweredRefunds(_ context.Context, since time.Time, _ int) ([]string, error) {
+func (tickets memoryTickets) ListUnansweredRefunds(_ context.Context, method ticketing.Method, since time.Time, _ int) ([]string, error) {
 	return tickets.list(func(order ticketing.Order) bool {
-		return order.Status == ticketing.StatusRefunding && !order.ChangedAt.After(since)
+		return order.Method == method && order.Status == ticketing.StatusRefunding && !order.ChangedAt.After(since)
 	}), nil
 }
 
@@ -184,7 +191,7 @@ func (store memoryStaff) RecordAction(_ context.Context, staffID string, action 
 }
 
 func (box *boxMemory) office() BoxOffice {
-	return BoxOffice{Work: box, Shows: box.Direct().Shows, Sales: box, Limiter: alwaysAllow{}, Clock: box}
+	return BoxOffice{Work: box, Shows: box.Direct().Shows, Sales: box, Limiter: alwaysAllow{}, Clock: box, AcceptsCards: true}
 }
 
 func (box *boxMemory) commandIDs() []string {
@@ -216,7 +223,7 @@ var (
 
 func (box *boxMemory) buy(t *testing.T, visitor guest.Guest, orderID string) error {
 	t.Helper()
-	_, err := box.office().Buy(t.Context(), visitor, orderID, "show", 50)
+	_, err := box.office().Buy(t.Context(), visitor, orderID, "show", ticketing.Price{Method: ticketing.MethodPoints, Amount: 50})
 	return err
 }
 
@@ -260,7 +267,7 @@ func TestTooFewPointsGivesThePlaceBack(t *testing.T) {
 func TestALatePaymentIsPaidBack(t *testing.T) {
 	box := newBoxMemory()
 	_ = box.buy(t, lan, "one")
-	box.now = box.now.Add(ticketing.PaymentLimit)
+	box.now = box.now.Add(ticketing.MethodPoints.PaymentLimit())
 	box.sweep(t)
 	if err := box.buy(t, huy, "two"); err != nil {
 		t.Fatalf("an expired order must free the place: %v", err)
@@ -273,7 +280,7 @@ func TestALatePaymentIsPaidBack(t *testing.T) {
 		t.Fatalf("commands %v", box.commandIDs())
 	}
 	// The refund gets lost, and is asked for again under the same name.
-	box.now = box.now.Add(ticketing.RefundPatience)
+	box.now = box.now.Add(ticketing.MethodPoints.RefundPatience())
 	box.sweep(t)
 	if last := box.commandIDs()[len(box.commands)-1]; last != "refund:one" {
 		t.Fatalf("commands %v", box.commandIDs())
@@ -348,5 +355,61 @@ func TestSellingFollowsTheRules(t *testing.T) {
 	}
 	if err := house.Sell(t.Context(), staff.Member{ID: "boss"}, "show", SaleTerms{Points: 0, Capacity: 5}); !errors.Is(err, ticketing.ErrInvalidSale) || len(box.recorded) != 1 {
 		t.Errorf("%v, recorded %v", err, box.recorded)
+	}
+}
+
+func (box *boxMemory) hear(t *testing.T, orderID string, status PaymentStatus) ticketing.Order {
+	t.Helper()
+	if err := box.office().SettlePayment(t.Context(), PaymentAnswer{PaymentID: orderID, Status: status, PayURL: "https://pay.example"}); err != nil {
+		t.Fatal(err)
+	}
+	return box.orders[orderID]
+}
+
+var byCard = ticketing.Price{Method: ticketing.MethodCard, Amount: 120_000}
+
+func TestACardWalksTheSameSteps(t *testing.T) {
+	box := newBoxMemory()
+	box.sale.VND = byCard.Amount
+	if _, err := box.office().Buy(t.Context(), lan, "one", "show", byCard); err != nil {
+		t.Fatal(err)
+	}
+	if order := box.hear(t, "one", PaymentIsOpen); order.PayURL == "" || order.Status != ticketing.StatusAwaitingPayment {
+		t.Fatalf("%+v", order)
+	}
+	// The show is cancelled while the guest pays: the money comes, and goes back.
+	house := House{Work: box, Changes: ChangeShow{Work: box, Clock: box}, Clock: box}
+	if _, err := house.Cancel(t.Context(), staff.Member{ID: "boss"}, "show"); err != nil {
+		t.Fatal(err)
+	}
+	box.sweep(t)
+	box.hear(t, "one", PaymentIsPaid)
+	if want := []string{"open:one", "cancel:one", "refund:one"}; !slices.Equal(box.payments, want) || box.sale.Held != 0 || len(box.commands) != 0 {
+		t.Fatalf("payments %v, held %d, points %v", box.payments, box.sale.Held, box.commands)
+	}
+	if order := box.hear(t, "one", PaymentRefundFailed); order.Status != ticketing.StatusRefundFailed {
+		t.Fatalf("%+v", order)
+	}
+	if err := house.Repay(t.Context(), staff.Member{ID: "boss"}, "one"); err != nil || box.orders["one"].Status != ticketing.StatusRepaid || !slices.Contains(box.recorded, "boss "+actionRepay) {
+		t.Errorf("%v, %+v, %v", err, box.orders["one"], box.recorded)
+	}
+	if err := house.Repay(t.Context(), staff.Member{ID: "boss"}, "one"); !errors.Is(err, ticketing.ErrNothingToRepay) {
+		t.Errorf("paid back twice: %v", err)
+	}
+}
+
+func TestCardsAreRefusedWithoutAGateway(t *testing.T) {
+	box := newBoxMemory()
+	box.sale.VND = byCard.Amount
+	office := box.office()
+	office.AcceptsCards = false
+	if _, err := office.Buy(t.Context(), lan, "one", "show", byCard); !errors.Is(err, ticketing.ErrCardNotAccepted) {
+		t.Errorf("bought: %v", err)
+	}
+	if offer, err := office.Offer(t.Context(), lan, "show"); err != nil || offer.Sale.VND != 0 {
+		t.Errorf("offered: %+v, %v", offer, err)
+	}
+	if err := (House{Work: box, Clock: box}).Sell(t.Context(), staff.Member{ID: "boss"}, "show", SaleTerms{Points: 5, VND: byCard.Amount, Capacity: 5}); !errors.Is(err, ticketing.ErrCardNotAccepted) {
+		t.Errorf("put on sale: %v", err)
 	}
 }

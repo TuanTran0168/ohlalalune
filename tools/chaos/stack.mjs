@@ -20,7 +20,8 @@ export const docker = (command, ...services) =>
 
 const problems = [];
 export function check(isTrue, text) {
-  console.log(`${isTrue ? "ok  " : "FAIL"} ${text}`);
+  const seconds = Math.round(performance.now() / 1_000).toString().padStart(3);
+  console.log(`${isTrue ? "ok  " : "FAIL"} ${seconds} s  ${text}`);
   if (!isTrue) problems.push(text);
 }
 
@@ -40,6 +41,15 @@ export async function callApi(method, path, { body, cookie } = {}) {
     throw problem;
   }
   return { data: text ? JSON.parse(text) : undefined, cookie: response.headers.get("set-cookie")?.split(";")[0] };
+}
+
+/** A new account for every rehearsal. Its password is never printed. */
+export async function signIn() {
+  const username = `rehearsal-${Date.now()}`;
+  const { stdout } = await stageManager("create-staff", "--username", username, "--role", "manager");
+  const password = stdout.match(/^password\s+(\S+)$/m)[1];
+  const { cookie } = await callApi("POST", "/api/v1/staff/session", { body: { username, password } });
+  return cookie;
 }
 
 export async function waitFor(condition, within) {

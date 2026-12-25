@@ -43,6 +43,21 @@ Chat and voice are off. Read the legal part of the
 [requirements](../../agent-system/plans/product/product-requirements.md) before
 changing `CHAT_ELIGIBILITY`.
 
+## Tickets by card, in test mode
+
+Off until `.env.production` has a test key of Stripe. Live keys are refused.
+
+```txt
+STRIPE_SECRET_KEY=sk_test_…
+STRIPE_WEBHOOK_SECRET=whsec_…
+```
+
+The second line is optional. With it, tell Stripe to send notifications to
+`https://lounge.example.org/api/v1/payment-notifications`; without it payments are
+found within 20 seconds. Set the key only when every service has been updated, and
+before going back to a version from before card payments make sure that no order is
+waiting for a card or a refund: the old one does not know them.
+
 ## Update
 
 ```sh

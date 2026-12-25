@@ -90,6 +90,8 @@ func TestKafkaFixturesMatchSchemasAndTypes(t *testing.T) {
 		"kafka/room-moment.v1":         assertRoundTrip[Message[RoomMoment]],
 		"kafka/wallet-command.v1":      assertRoundTrip[Message[WalletCommand]],
 		"kafka/wallet-event.v1":        assertRoundTrip[Message[WalletEvent]],
+		"kafka/payment-command.v1":     assertRoundTrip[Message[PaymentCommand]],
+		"kafka/payment-event.v1":       assertRoundTrip[Message[PaymentEvent]],
 		"kafka/media-command.v1":       assertRoundTrip[Message[MediaCommand]],
 		"kafka/media-event.v1":         assertRoundTrip[Message[MediaEvent]],
 	}

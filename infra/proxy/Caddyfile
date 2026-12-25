@@ -11,6 +11,17 @@ import /etc/caddy/sites/*.caddy
 {$LOUNGE_ADDRESS} {
 	encode gzip
 
+	# The payment gateway talks to the wallet, which checks its signature.
+	handle /api/v1/payment-notifications {
+		reverse_proxy wallet-1:8080 wallet-2:8080 {
+			header_up -Cookie
+			lb_try_duration 3s
+			fail_duration 5s
+			health_uri /readyz
+			health_port 9090
+			health_interval 3s
+		}
+	}
 	handle /api/* {
 		reverse_proxy director-1:8080 director-2:8080 {
 			header_up X-Real-IP {remote_host}
