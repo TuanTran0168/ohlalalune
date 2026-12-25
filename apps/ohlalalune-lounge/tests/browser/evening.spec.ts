@@ -174,6 +174,25 @@ for (const [width, height] of [
   });
 }
 
+/** Browsers round the edges of a box. */
+const WHOLE = 0.99;
+
+for (const width of [360, 390]) {
+  test(`every action can be reached without scrolling at ${width}`, async ({ page }, info) => {
+    test.skip(info.project.name === "desktop", "the bar has one row there");
+    await page.setViewportSize({ width, height: 780 });
+    await openEvening(page, { current: song("house", "singer_solo") });
+    await goIn(page);
+    const actions = page.locator(".action");
+    await expect(actions.filter({ hasText: "Nhấp môi" })).toBeInViewport({ ratio: WHOLE });
+    for (const action of await actions.all()) {
+      await expect(action).toBeInViewport({ ratio: WHOLE });
+      expect((await action.boundingBox())?.width).toBeGreaterThanOrEqual(44);
+    }
+    await page.screenshot({ path: `test-results/actions-${width}.png` });
+  });
+}
+
 test("a video that loads slowly is not called blocked", async ({ page }) => {
   await openEvening(page, { current: song("youtube", "big_screen"), isVideoSlow: true });
   await goIn(page);
