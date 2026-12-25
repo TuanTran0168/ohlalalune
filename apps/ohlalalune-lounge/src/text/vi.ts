@@ -335,6 +335,7 @@ export const text = {
     heard: "Bạn đã nghe",
     nothingYet: "Cuống vé hiện sau khi bạn nghe được ít nhất nửa bài.",
     collection: "Những đêm đã đi",
+    goListen: "Xem lịch diễn",
     none: "Bạn chưa giữ cuống vé nào. Đi nghe một đêm nhé.",
     unavailable: "Chưa mở được hộp cuống vé. Thử lại sau nhé.",
   },

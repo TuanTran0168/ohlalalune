@@ -98,7 +98,9 @@ export function HouseOffice() {
         <p>
           {member && houseText.signedInAs(member.username, member.role)}
           {/* A real page load, so that the browser asks before an upload is lost. */}
-          <a href="/">{text.siteName}</a>
+          <a className="wayBack" href="/">
+            {text.siteName}
+          </a>
           {member && (
             <button className="button" type="button" onClick={signOut}>
               {houseText.signOut}

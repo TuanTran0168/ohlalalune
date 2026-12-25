@@ -115,8 +115,8 @@ export class Room {
   }
 
   /** Returns the measures that the page around the canvas has to keep to. */
-  resize(width: number, height: number): Layout {
-    this.camera.resize(width, height);
+  resize(width: number, height: number, mayHaveTwoRows = false): Layout {
+    this.camera.resize(width, height, mayHaveTwoRows);
     this.arrangeStage();
     return this.camera.layout;
   }

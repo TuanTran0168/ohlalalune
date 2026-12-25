@@ -429,6 +429,41 @@ video.preview {
     grid-column: 1 / -1;
   }
 
+  /* The work begins on the first screen: one line of tabs that is pushed along. */
+  .office .tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 -20px;
+    padding: 8px 20px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--night);
+  }
+
+  .office .tabs button {
+    min-height: 44px;
+  }
+
+  .officeHeader {
+    row-gap: 0;
+  }
+
+  .officeHeader p {
+    gap: 0 14px;
+    font-size: 15px;
+  }
+
+  .sceneryChoice {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+
+  .sceneryChoice .sceneryPicture {
+    min-height: 96px;
+    height: 96px;
+  }
+
   .desk {
     grid-template-columns: minmax(0, 1fr);
   }

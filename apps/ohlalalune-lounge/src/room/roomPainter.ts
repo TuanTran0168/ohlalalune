@@ -67,11 +67,11 @@ export class RoomPainter {
     this.brush = new Brush(paint);
   }
 
-  resize(width: number, height: number): void {
+  resize(width: number, height: number, mayHaveTwoRows = false): void {
     this.pixelRatio = Math.min(devicePixelRatio || 1, MAXIMUM_PIXEL_RATIO);
     this.canvas.width = Math.round(width * this.pixelRatio);
     this.canvas.height = Math.round(height * this.pixelRatio);
-    this.layout = layOut(width, height);
+    this.layout = layOut(width, height, mayHaveTwoRows);
     this.paintLayers();
   }
 

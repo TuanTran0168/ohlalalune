@@ -11,13 +11,18 @@ export interface StageElements {
 }
 
 /** Runs a room in these elements and keeps the page around it at its measures. */
-export function openRoom({ canvas, screen, stage }: StageElements, evening: Evening): { room: Room; close(): void } {
+export function openRoom(
+  { canvas, screen, stage }: StageElements,
+  evening: Evening,
+  { mayHaveTwoRows = false } = {},
+): { room: Room; close(): void } {
   const room = new Room(canvas, screen, evening);
   room.setVolumes(recallVolumes());
   const resize = () => {
-    const { actionBarHeight, headerHeight } = room.resize(stage.clientWidth, stage.clientHeight);
+    const { actionBarHeight, hasTwoRows, headerHeight } = room.resize(stage.clientWidth, stage.clientHeight, mayHaveTwoRows);
     stage.parentElement?.style.setProperty("--bar", `${actionBarHeight}px`);
     stage.parentElement?.style.setProperty("--header", `${headerHeight}px`);
+    stage.parentElement?.toggleAttribute("data-two-rows", hasTwoRows);
   };
   const observer = new ResizeObserver(resize);
   observer.observe(stage);

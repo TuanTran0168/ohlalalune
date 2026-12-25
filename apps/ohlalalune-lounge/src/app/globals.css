@@ -485,6 +485,35 @@ p {
   gap: clamp(0px, 0.6vw, 10px);
 }
 
+.actionGroup {
+  display: contents;
+}
+
+/* Every panel has its place on the screen, and what is done to the music stays above. */
+[data-two-rows] .actions {
+  overflow: hidden;
+}
+
+[data-two-rows] .actionRow {
+  width: 100%;
+  flex-direction: column;
+}
+
+[data-two-rows] .actionGroup {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+[data-two-rows] .action {
+  flex: 1 0 auto;
+  min-width: 62px;
+  max-width: 96px;
+}
+
 .action {
   min-width: 74px;
   padding: 0 4px;
@@ -499,8 +528,11 @@ p {
   line-height: 1.15;
 }
 
-.action:hover {
-  background: #f7e3cf1f;
+/* A finger leaves its last button lit up behind it. */
+@media (hover: hover) {
+  .action:hover {
+    background: #f7e3cf1f;
+  }
 }
 
 .action[aria-pressed="true"] {
@@ -601,7 +633,7 @@ p {
 
 .sound input[type="range"] {
   width: 100%;
-  min-height: 32px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -784,6 +816,25 @@ p {
     height: min(46dvh, 380px, 100dvh - 140px - max(200px, 56.25vw));
     border-left: 0;
     border-top: 1px solid var(--line);
+  }
+
+  /* Over the lamps instead of over the singer, who is small now. */
+  .visit:has(.dock) .caption:not(.inHeader) {
+    top: 46px;
+
+    h2 {
+      font-size: 22px;
+    }
+
+    p {
+      font-size: 13px;
+      line-height: 1.3;
+    }
+  }
+
+  /* Whoever has a panel open goes to the next one more often than they clap. */
+  .visit:has(.dock) .actionGroup:last-child .action {
+    order: -1;
   }
 
   .showCard {
@@ -1003,6 +1054,12 @@ button.ticketStub:disabled {
   line-height: 1.1;
   color: var(--candle);
   font-variant-numeric: tabular-nums;
+}
+
+/* "Back" before the name of the place it leads to. */
+.wayBack::before {
+  content: "←";
+  margin-right: 8px;
 }
 
 .wayBack {

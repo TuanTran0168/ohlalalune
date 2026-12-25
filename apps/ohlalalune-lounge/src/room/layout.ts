@@ -11,6 +11,7 @@ export interface Layout {
   /** Room for the title and the mute button, which must never cover the player. */
   headerHeight: number;
   actionBarHeight: number;
+  hasTwoRows: boolean;
   /** Height above the row of actions. */
   usable: number;
   centerX: number;
@@ -26,12 +27,18 @@ const BARS = { headerHeight: 56, actionBarHeight: 76 };
 /** A phone held sideways has no room to spare. */
 const SHORT_BARS = { headerHeight: 44, actionBarHeight: 56 };
 const SHORT_BELOW = 400;
+/** A phone held upright has height to spare and no width: actions above, panels below. */
+const TWO_ROW_BARS = { headerHeight: 56, actionBarHeight: 120 };
+const TWO_ROWS_BELOW_WIDTH = 480;
+const TWO_ROWS_FROM_HEIGHT = 560;
 
-export function layOut(width: number, height: number): Layout {
-  const bars = height < SHORT_BELOW ? SHORT_BARS : BARS;
+export function layOut(width: number, height: number, mayHaveTwoRows = false): Layout {
+  const hasTwoRows = mayHaveTwoRows && width < TWO_ROWS_BELOW_WIDTH && height >= TWO_ROWS_FROM_HEIGHT;
+  const bars = hasTwoRows ? TWO_ROW_BARS : height < SHORT_BELOW ? SHORT_BARS : BARS;
   const usable = Math.max(120, height - bars.actionBarHeight);
   return {
     ...bars,
+    hasTwoRows,
     width,
     height,
     usable,

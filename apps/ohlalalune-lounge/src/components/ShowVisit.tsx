@@ -53,7 +53,9 @@ export function ShowVisit({ invitation = null, showId }: { showId: string; invit
   useEffect(() => {
     if (!canvas.current || !screen.current || !stage.current) return;
     const visit = new Visit(showId, director);
-    const { close, room } = openRoom({ canvas: canvas.current, screen: screen.current, stage: stage.current }, visit);
+    const { close, room } = openRoom({ canvas: canvas.current, screen: screen.current, stage: stage.current }, visit, {
+      mayHaveTwoRows: true,
+    });
     const call = new VoiceCall(director.openVoice);
     const wallet = new Wallet(director);
     const counter = new TicketCounter(showId, director, wallet);

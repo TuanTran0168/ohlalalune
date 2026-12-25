@@ -21,7 +21,7 @@ const WINDOWS = [
 
 describe("arrange", () => {
   it.each(WINDOWS)("keeps the player whole, large enough and clear of the bars at %i x %i", (width, height) => {
-    const layout = layOut(width, height);
+    const layout = layOut(width, height, true);
     for (const arrangement of ["screen_only", "singer_beside_screen"] as const) {
       const { band, screen, singer } = arrange(layout, arrangement);
       if (!screen) throw new Error("no screen");
