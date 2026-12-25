@@ -1,7 +1,7 @@
 import type { ClientMessage, CueSegment, Performance, Scene, ServerMessage, StageContent, StageCue } from "@ohlalalune/contracts";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
-import type { ShowMemory, ShowSummary } from "../../src/api/director";
+import type { Season, ShowMemory, ShowSummary } from "../../src/api/director";
 
 export const SHOW_ID = "show-1";
 export const GUEST_ID = "guest-1";
@@ -26,6 +26,7 @@ export interface Evening {
   /** The calendar, a page at a time, and the tickets this guest holds. */
   calendar?: ShowSummary[][];
   tickets?: ShowSummary[];
+  seasons?: Season[];
   /** Makes the pretended browser refuse to play by itself. */
   isAutoplayBlocked?: boolean;
 }
@@ -128,6 +129,7 @@ export class PretendedBackend {
       this.requests.push(`${request.method()} ${path}`);
       const json = (body: unknown) => route.fulfill({ json: body });
       if (path.endsWith("/stage")) return json({ serverTimeMilliseconds: Date.now(), cue: this.cue, content: this.content });
+      if (path === "/seasons") return json({ serverTimeMilliseconds: Date.now(), seasons: this.evening.seasons ?? [] });
       if (path === "/guest-sessions")
         return json({ guestId: GUEST_ID, displayName: "An", canChat: this.evening.canChat ?? true });
       if (path.endsWith("/admissions")) {

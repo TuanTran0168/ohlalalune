@@ -6,12 +6,14 @@ import { clamp, smooth } from "@/drawing/numbers";
 import { createRandom } from "@/drawing/random";
 import { drawBand } from "@/performers/band";
 import { drawSinger } from "@/performers/singer";
-import { findScenery, type SceneryKey } from "@/sceneries";
+import { findScenery, isOutdoor, type SceneryKey } from "@/sceneries";
 import type { Canvas, Scenery } from "@/sceneries/scenery";
 import { paintSign } from "@/sceneries/sign";
+import type { SeasonKey } from "@/seasons";
 
 import { Audience } from "./audience";
 import { BlendedVideo } from "./blendedVideo";
+import { Decorations } from "./decorations";
 import { Flowers } from "./flowers";
 import type { Frame } from "./frame";
 import { type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
@@ -27,6 +29,8 @@ const ENTRANCE_ZOOM = 3.2;
 export interface Place {
   sceneryKey: SceneryKey;
   scene: Scene;
+  /** What the lounge is decorated for at the moment. */
+  seasonKey: SeasonKey | null;
 }
 
 export interface RoomPicture {
@@ -50,6 +54,7 @@ export class RoomPainter {
   private readonly brush: Brush;
   private readonly audience = new Audience();
   private readonly blendedVideo = new BlendedVideo();
+  private readonly decorations = new Decorations();
   private readonly isMotionReduced = matchMedia("(prefers-reduced-motion: reduce)");
   private place: Place | null = null;
   private pixelRatio = 1;
@@ -77,10 +82,11 @@ export class RoomPainter {
 
   /** Returns true when the guest arrives somewhere else. */
   moveTo(place: Place): boolean {
-    if (this.place?.sceneryKey === place.sceneryKey && this.place.scene.crowdSeed === place.scene.crowdSeed) return false;
+    const isElsewhere = this.place?.sceneryKey !== place.sceneryKey || this.place.scene.crowdSeed !== place.scene.crowdSeed;
+    if (!isElsewhere && this.place?.seasonKey === place.seasonKey) return false;
     this.place = place;
     this.paintLayers();
-    return true;
+    return isElsewhere;
   }
 
   drawRoom(picture: RoomPicture): void {
@@ -100,6 +106,7 @@ export class RoomPainter {
     scenery.drawProps?.(frame);
     drawFloor(frame, scenery.floor);
     drawBeams(frame);
+    this.decorations.drawProps(frame, clamp(0.35 + mood.house * 0.4 + mood.stage * 0.5, 0, 1));
     if (places.band) drawBand(frame, places.band.size);
     if (picture.isScreenVisible && places.screen) this.drawScreen(frame, scenery, places.screen, picture.blendedVideo);
     if (places.singer && mood.singer > 0.01) {
@@ -128,11 +135,15 @@ export class RoomPainter {
     }
     this.flowers.draw(frame);
     drawWeather(frame);
+    const isDry = this.place.scene.weather.kind !== "rain";
+    if (isDry && isOutdoor(this.place.sceneryKey)) this.decorations.drawAir(frame);
+    const hangingLight = clamp(0.18 + scenery.backdropGlow + mood.house * 0.5 + mood.stage * 0.5, 0, 1);
     if (this.layers.foreground) {
-      paint.globalAlpha = clamp(0.18 + scenery.backdropGlow + mood.house * 0.5 + mood.stage * 0.5, 0, 1);
+      paint.globalAlpha = hangingLight;
       paint.drawImage(this.layers.foreground, 0, 0, width, stageY);
       paint.globalAlpha = 1;
     }
+    this.decorations.drawGarland(frame, hangingLight);
     drawLamps(frame);
     drawLip(frame, scenery.floor, scenery.ground);
     drawHouseLight(frame, scenery.houseLight);
@@ -162,6 +173,7 @@ export class RoomPainter {
     paint.scale(zoom, zoom);
     paint.translate(-width / 2, -focusY);
     paint.drawImage(this.layers.entrance, 0, 0, width, ground);
+    this.decorations.drawDoorLights(this.brush, isStill ? 0 : seconds);
     this.drawReflection(this.layers.entrance, ground, isStill ? 0 : seconds);
     paint.restore();
     this.drawVeil(veil);
@@ -235,7 +247,7 @@ export class RoomPainter {
   private paintLayers(): void {
     if (!this.place || this.layout.width <= 1) return;
     const { height, stageY, width } = this.layout;
-    const { scene, sceneryKey } = this.place;
+    const { scene, sceneryKey, seasonKey } = this.place;
     const scenery = findScenery(sceneryKey);
     const paintLayer = (layerHeight: number, draw: (canvas: Canvas) => void) => {
       const { canvas, paint } = createLayer(width, layerHeight, this.pixelRatio);
@@ -243,11 +255,13 @@ export class RoomPainter {
       return canvas;
     };
     const { paintForeground } = scenery;
+    this.decorations.putUp(seasonKey, this.layout, this.pixelRatio, scene.crowdSeed);
     this.layers = {
       backdrop: paintLayer(stageY + 4, scenery.paintBackdrop),
       foreground: paintForeground ? paintLayer(stageY, paintForeground) : null,
       entrance: paintLayer(height * scenery.entrance.ground, (canvas) => {
         scenery.entrance.paint(canvas);
+        this.decorations.paintEntrance(canvas.paint, this.layout, height * scenery.entrance.ground, scene.crowdSeed);
         paintSign(canvas, scenery.entrance.sign);
       }),
       vignette: this.paintVignette(),

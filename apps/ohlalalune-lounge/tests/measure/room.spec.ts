@@ -47,6 +47,8 @@ const meanFrame = (page: Page, frames: number) =>
     frames,
   );
 
+const A_DAY = 86_400_000;
+
 for (const sceneryKey of SCENERIES) {
   test(`${sceneryKey}: smooth, dark when it should be, bright where the singer is, and audible`, async ({ page }, info) => {
     // Listens beside the speakers of the page.
@@ -64,7 +66,9 @@ for (const sceneryKey of SCENERIES) {
         return connect.apply(this, parameters);
       } as typeof AudioNode.prototype.connect;
     });
-    const backend = await openEvening(page, { sceneryKey });
+    // Decorated, because that is the most there is to draw.
+    const season = { seasonKey: "christmas" as const, startsAtMilliseconds: 0, endsAtMilliseconds: Date.now() + A_DAY };
+    const backend = await openEvening(page, { sceneryKey, seasons: [season] });
     await goIn(page);
     await page.waitForTimeout(1_500);
     const seated = await brightness(page, AUDIENCE);

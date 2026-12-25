@@ -1,6 +1,7 @@
 import type { Scene, StageContent, StageCue } from "@ohlalalune/contracts";
 
 import type { SceneryKey } from "@/sceneries";
+import type { SeasonKey } from "@/seasons";
 
 import { RoomCamera } from "./roomCamera";
 
@@ -44,13 +45,16 @@ export function usualStage(sceneryKey: SceneryKey, accentColor: string): Stage {
 }
 
 /** Paints one moment of a place, with the code that draws the real room. */
-export function paintPoster(canvas: HTMLCanvasElement, sceneryKey: SceneryKey, accentColor: string): void {
+export function paintPoster(
+  canvas: HTMLCanvasElement,
+  { accentColor, sceneryKey, seasonKey }: { sceneryKey: SceneryKey; accentColor: string; seasonKey: SeasonKey | null },
+): void {
   const { content, cue } = usualStage(sceneryKey, accentColor);
   const scene = content.scenes[sceneryKey];
   if (!scene || !canvas.clientWidth) return;
   const camera = new RoomCamera(canvas);
   camera.resize(canvas.clientWidth, canvas.clientHeight + HIDDEN_BELOW);
-  camera.moveTo({ sceneryKey, scene });
+  camera.moveTo({ sceneryKey, scene, seasonKey });
   camera.drawRoom({
     cue,
     content,

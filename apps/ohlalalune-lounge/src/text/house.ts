@@ -5,6 +5,7 @@ import type {
   NoticeChannel,
   Permission,
   RecordingFailure,
+  SeasonSwitch,
   StaffAction,
   StaffMember,
   StagingMode,
@@ -28,6 +29,9 @@ const NOTICE_KINDS: Record<NoticeKind, { title: string; explanation: string }> =
 const count = (value: number) => value.toLocaleString("vi-VN");
 
 /** The words of the staff pages. Guests never download them. */
+type SeasonKey = SeasonSwitch["seasonKey"];
+const SEASON_NAMES: Record<SeasonKey, string> = { christmas: "Giáng sinh", tet: "Tết", mid_autumn: "Trung thu" };
+
 export const houseText = {
   title: "Quản lý phòng trà",
   signIn: {
@@ -47,6 +51,7 @@ export const houseText = {
     recordings: "Bản thu",
     vouchers: "Phiếu điểm",
     notices: "Thông báo",
+    seasons: "Theo mùa",
     actions: "Nhật ký",
   },
   shows: {
@@ -232,6 +237,8 @@ export const houseText = {
       room_changed: ({ songs, title }) => `đổi bài trong phòng “${title ?? ""}”, còn ${count(songs ?? 0)} bài`,
       notice_switched: ({ channel, isOn }, subject) =>
         `${isOn ? "bật" : "tắt"} “${NOTICE_KINDS[subject as NoticeKind]?.title ?? subject}” ${(channel ? CHANNELS[channel] : "").toLowerCase()}`,
+      season_switched: ({ isOn }, subject) =>
+        `${isOn ? "bật" : "tắt"} trang trí ${SEASON_NAMES[subject as SeasonKey] ?? subject}`,
       ticket_repaid: ({ priceVnd }) => `trả tay ${formatMoney(priceVnd ?? 0)} cho một khách`,
     } satisfies Record<StaffAction["action"], (details: StaffAction["details"], subject: string) => string>,
   },
@@ -241,6 +248,13 @@ export const houseText = {
     noPushKey: "Máy chủ chưa có khóa đẩy nên phần báo trên máy đang nghỉ.",
     channels: CHANNELS,
     kinds: NOTICE_KINDS,
+  },
+  seasons: {
+    intro: "Tới ngày là cả phòng trà tự trang trí, hết mùa tự gỡ. Khách đang ở trang thấy thay đổi trong mười phút.",
+    names: SEASON_NAMES,
+    lasts: (from: string, until: string) => `Từ ${from} đến hết ${until}`,
+    decorate: "Trang trí mùa này",
+    switchFor: (name: string) => `Trang trí ${name}`,
   },
   missingPermission: {
     schedule_shows: "Tài khoản soát vé chỉ xem được, không lên lịch được.",

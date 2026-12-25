@@ -1,4 +1,4 @@
-import type { DedicationKey, NoticeKind, ReportReason, ShowWish, TablePosition } from "@/api/director";
+import type { DedicationKey, NoticeKind, ReportReason, Season, ShowWish, TablePosition } from "@/api/director";
 import type { GestureKey } from "@/live/evening";
 
 const formatPoints = (points: number) => `${points.toLocaleString("vi-VN")} điểm`;
@@ -46,6 +46,11 @@ export const text = {
     },
   },
   home: {
+    greetings: {
+      christmas: "Giáng sinh an lành, dù bạn đang ở đâu",
+      tet: "Xa nhà vẫn có Tết ở đây",
+      mid_autumn: "Trung thu, cùng ngắm một vầng trăng",
+    } satisfies Record<Season["seasonKey"], string>,
     upcoming: "Đêm diễn sắp tới",
     alwaysOpen: "Các phòng khác đang mở",
     enter: "Vào phòng",

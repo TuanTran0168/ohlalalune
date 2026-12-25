@@ -2,7 +2,7 @@ import type { UploadPart } from "@/live/uploadDesk";
 import type { SceneryKey } from "@/sceneries";
 
 import { call } from "./call";
-import type { NoticeKind } from "./director";
+import type { NoticeKind, Season } from "./director";
 
 export type Permission =
   | "view_house"
@@ -12,7 +12,8 @@ export type Permission =
   | "create_vouchers"
   | "manage_recordings"
   | "repay_tickets"
-  | "switch_notices";
+  | "switch_notices"
+  | "decorate_house";
 
 export interface StaffMember {
   username: string;
@@ -175,6 +176,11 @@ export interface NoticeSwitches {
   switches: NoticeSwitch[];
 }
 
+/** The season that is on, or else the one that comes next. */
+export interface SeasonSwitch extends Season {
+  isOn: boolean;
+}
+
 export interface StaffAction {
   username: string;
   action:
@@ -190,7 +196,8 @@ export interface StaffAction {
     | "room_opened"
     | "room_changed"
     | "ticket_repaid"
-    | "notice_switched";
+    | "notice_switched"
+    | "season_switched";
   subject: string;
   details: {
     title?: string;
@@ -241,5 +248,7 @@ export const house = {
   removeRecording: (recordingId: string) => call<undefined>("DELETE", `/staff/recordings/${encode(recordingId)}`),
   listNoticeSwitches: () => call<NoticeSwitches>("GET", "/staff/notice-switches"),
   switchNotice: (changed: NoticeSwitch) => call<undefined>("PUT", "/staff/notice-switches", changed),
+  listSeasonSwitches: () => call<{ switches: SeasonSwitch[] }>("GET", "/staff/season-switches"),
+  switchSeason: (changed: Pick<SeasonSwitch, "seasonKey" | "isOn">) => call<undefined>("PUT", "/staff/season-switches", changed),
   listActions: () => call<{ actions: StaffAction[] }>("GET", "/staff/actions"),
 };
