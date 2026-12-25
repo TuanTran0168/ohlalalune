@@ -82,6 +82,69 @@ func TestTheSongsOfARoomChangeWhileItPlays(t *testing.T) {
 	}
 }
 
+func TestARoomFromAFileIsListedButItsSongsStay(t *testing.T) {
+	now, member := moment(), newManager(t)
+	house := rooms(now)
+	house.OffersCompany = true
+	song := newReadyRecording(t, newShelf())
+	draft := roomDraft(song.ID)
+	plan, err := draft.Plan(1, map[string]recording.Recording{song.ID: song})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan.StartsAt = now
+	opened, err := house.Importer.Execute(t.Context(), plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { closeRoom(t, opened.ShowID) })
+	if room, isOpen := findRoom(t, opened.ShowID); !isOpen || !room.IsFromFile || room.Timeline.Title != "Late jazz" {
+		t.Errorf("open %t, %+v", isOpen, room.StoredRoom)
+	}
+	if _, err := house.Change(t.Context(), member, opened.ShowID, opened.Revision, draft); !errors.Is(err, application.ErrRoomFromFile) {
+		t.Errorf("changed: %v", err)
+	}
+	if err := house.InviteCompany(t.Context(), member, opened.ShowID, 10); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestSimulatedGuestsAreInvitedPerRoom(t *testing.T) {
+	member, now := newManager(t), moment()
+	house := rooms(now)
+	house.OffersCompany = true
+	opened, err := house.Open(t.Context(), member, roomDraft(newReadyRecording(t, newShelf()).ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { closeRoom(t, opened.ShowID) })
+	wants := func(seats int) bool {
+		t.Helper()
+		wanted, err := work().Direct().Rooms.ListWithCompany(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.Contains(wanted, application.ConductedShow{ShowID: opened.ShowID, Revision: int64(seats)})
+	}
+	if room, _ := findRoom(t, opened.ShowID); room.CompanySeats != 0 || wants(0) {
+		t.Errorf("a new room has %d seats for them", room.CompanySeats)
+	}
+	if err := house.InviteCompany(t.Context(), member, opened.ShowID, 20); err != nil {
+		t.Fatal(err)
+	}
+	room, _ := findRoom(t, opened.ShowID)
+	if room.CompanySeats != 20 || !wants(20) || room.Timeline.Revision != opened.Revision {
+		t.Errorf("%d seats, revision %d", room.CompanySeats, room.Timeline.Revision)
+	}
+	closeRoom(t, opened.ShowID)
+	if wants(20) {
+		t.Error("they are wanted in a closed room")
+	}
+	if err := house.InviteCompany(t.Context(), member, opened.ShowID, 5); !errors.Is(err, application.ErrRoomNotFound) {
+		t.Errorf("a closed room: %v", err)
+	}
+}
+
 func closeRoom(t *testing.T, showID string) {
 	t.Helper()
 	if _, err := (application.ChangeShow{Work: work(), Clock: system.Clock{}}).Cancel(context.WithoutCancel(t.Context()), showID); err != nil && !errors.Is(err, show.ErrAlreadyOver) {

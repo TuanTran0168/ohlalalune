@@ -20,7 +20,7 @@ type MessageCounter interface {
 	Count(ctx context.Context, topic string, partition int32, messages []application.SentMessage) error
 }
 
-// NewMessageConsumer counts what is said and passes nothing of it on. A message
+// NewMessageConsumer counts what people say and passes nothing of it on. A message
 // that cannot be read is only skipped: a dead letter would keep a private word
 // for a month.
 func NewMessageConsumer(brokers []string, group string, counter MessageCounter, logger *slog.Logger) (broker.GroupConsumer, error) {
@@ -44,20 +44,31 @@ func (handler messageHandler) Handle(ctx context.Context, records []*kgo.Record)
 			handler.logger.Warn("a message was not counted", "partition", record.Partition, "offset", record.Offset)
 			continue
 		}
-		messages = append(messages, message)
+		if !message.isCompanion {
+			messages = append(messages, message.SentMessage)
+		}
 	}
 	ctx, cancel := context.WithTimeout(ctx, saveLimit)
 	defer cancel()
 	return handler.counter.Count(ctx, records[0].Topic, records[0].Partition, messages)
 }
 
-func decodeSentMessage(record *kgo.Record) (application.SentMessage, error) {
+type sentMessage struct {
+	application.SentMessage
+	isCompanion bool
+}
+
+func decodeSentMessage(record *kgo.Record) (sentMessage, error) {
 	message, err := contracts.DecodeMessage[contracts.ChatPosted](record.Value)
 	if err != nil {
-		return application.SentMessage{}, err
+		return sentMessage{}, err
 	}
 	if _, err := uuid.Parse(message.Data.ShowID); err != nil {
-		return application.SentMessage{}, err
+		return sentMessage{}, err
 	}
-	return application.SentMessage{Offset: record.Offset, ShowID: message.Data.ShowID, At: time.UnixMilli(message.Data.Entry.SentAtMilliseconds).UTC()}, nil
+	entry := message.Data.Entry
+	return sentMessage{
+		SentMessage: application.SentMessage{Offset: record.Offset, ShowID: message.Data.ShowID, At: time.UnixMilli(entry.SentAtMilliseconds).UTC()},
+		isCompanion: entry.IsCompanion,
+	}, nil
 }

@@ -23,8 +23,10 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/push"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/recordingfiles"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/redis"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/roomvisit"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/security"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/system"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/words"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/shared/go/broker"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
@@ -151,7 +153,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		},
 		Recordings:  recordings,
 		Composer:    application.Composer{Work: work, Identifiers: identifiers, Clock: clock},
-		Rooms:       application.Rooms{Work: work, Importer: application.ImportProgramme{Work: work, Identifiers: identifiers}, Identifiers: identifiers, Clock: clock},
+		Rooms:       application.Rooms{Work: work, Importer: application.ImportProgramme{Work: work, Identifiers: identifiers}, Identifiers: identifiers, Clock: clock, OffersCompany: len(configuration.CompanyRoomURLs) > 0},
 		Memories:    application.Memories{Shows: shows, Moments: work.Direct().Moments, Attendance: history},
 		Notices:     application.Notices{Work: work, Limiter: limiter, Clock: clock},
 		Favourites:  application.Favourites{Work: work, Shows: shows, Limiter: limiter, Clock: clock},
@@ -190,6 +192,15 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		tasks = append(tasks, lifecycle.Task{Name: "courier", Run: courier.Run})
 	} else {
 		logger.Info("pushes are off: PUSH_PRIVATE_KEY is not set")
+	}
+	if len(configuration.CompanyRoomURLs) > 0 {
+		host := application.Host{
+			Work: work, Shows: shows, Leases: postgres.Leases{Pool: pool}, Areas: areas, Signer: signer, Eligibility: configuration.Eligibility,
+			Door: roomvisit.Door{Addresses: configuration.CompanyRoomURLs}, Script: words.Company{}, Identifiers: identifiers, Clock: clock, Logger: logger, HolderID: configuration.InstanceID,
+		}
+		tasks = append(tasks, lifecycle.Task{Name: "host of simulated guests", Run: host.Run})
+	} else {
+		logger.Info("simulated guests are off: COMPANY_ROOM_URLS is not set")
 	}
 	if configuration.VoiceAPIURL != "" {
 		voice := application.Voice{

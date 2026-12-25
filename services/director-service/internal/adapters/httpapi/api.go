@@ -159,6 +159,7 @@ var routes = []route{
 	{http.MethodGet, "/api/v1/staff/rooms", groupStaff, asStaff(staff.ScheduleShows, (*API).listRooms)},
 	{http.MethodPost, "/api/v1/staff/rooms", groupStaff, asStaff(staff.ScheduleShows, (*API).openRoom)},
 	{http.MethodPut, "/api/v1/staff/rooms/{showId}", groupStaff, asStaff(staff.ScheduleShows, (*API).changeRoom)},
+	{http.MethodPut, "/api/v1/staff/rooms/{showId}/company", groupStaff, asStaff(staff.ScheduleShows, (*API).inviteCompany)},
 	{http.MethodGet, "/api/v1/staff/recordings", groupStaff, asStaff(staff.ManageRecordings, (*API).listRecordings)},
 	{http.MethodPost, "/api/v1/staff/recordings", groupStaff, asStaff(staff.ManageRecordings, (*API).beginRecording)},
 	{http.MethodDelete, "/api/v1/staff/recordings/{recordingId}", groupStaff, asStaff(staff.ManageRecordings, (*API).removeRecording)},

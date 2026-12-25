@@ -248,6 +248,8 @@ type Admission struct {
 	DisplayName string
 	AreaID      string
 	CanChat     bool
+	// IsCompanion marks a simulated guest.
+	IsCompanion bool
 	IssuedAt    time.Time
 	ExpiresAt   time.Time
 }

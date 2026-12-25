@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/company"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/staff"
@@ -13,6 +14,7 @@ import (
 const (
 	actionOpenRoom   = "room_opened"
 	actionChangeRoom = "room_changed"
+	actionHostRoom   = "room_company_changed"
 
 	maximumRooms = 20
 )
@@ -20,6 +22,8 @@ const (
 var (
 	ErrTooManyRooms = errors.New("there are too many music rooms, close one first")
 	ErrRoomNotFound = errors.New("there is no such music room")
+	ErrRoomFromFile = errors.New("the songs of this room come from a file")
+	ErrNoCompany    = errors.New("simulated guests are switched off for this house")
 )
 
 // StoredRoom is what the staff chose. The timeline is made from it.
@@ -31,7 +35,11 @@ type StoredRoom struct {
 
 type OpenRoom struct {
 	StoredRoom
-	Timeline show.Timeline
+	// IsFromFile marks a room without a draft: its songs cannot be changed here.
+	IsFromFile bool
+	Timeline   show.Timeline
+	// CompanySeats is up to how many guests simulated ones fill the room.
+	CompanySeats int
 }
 
 type RoomStore interface {
@@ -40,6 +48,9 @@ type RoomStore interface {
 	// Find returns ErrRoomNotFound also for a room that was closed.
 	Find(ctx context.Context, showID string) (OpenRoom, error)
 	List(ctx context.Context) ([]OpenRoom, error)
+	SaveCompany(ctx context.Context, showID string, seats int) error
+	// ListWithCompany returns the rooms to fill, with the seats as their version.
+	ListWithCompany(ctx context.Context) ([]ConductedShow, error)
 }
 
 // Rooms are open around the clock. Once a room is open it needs nobody: what it
@@ -49,6 +60,8 @@ type Rooms struct {
 	Importer    ImportProgramme
 	Identifiers IdentifierGenerator
 	Clock       Clock
+	// OffersCompany is false where nobody can host simulated guests.
+	OffersCompany bool
 }
 
 func (rooms Rooms) List(ctx context.Context) ([]OpenRoom, error) {
@@ -86,6 +99,9 @@ func (rooms Rooms) Change(ctx context.Context, member staff.Member, showID strin
 		if err != nil {
 			return err
 		}
+		if room.IsFromFile {
+			return ErrRoomFromFile
+		}
 		if room.Timeline.Revision != seenRevision {
 			return ErrRevisionConflict
 		}
@@ -121,6 +137,27 @@ func (rooms Rooms) Change(ctx context.Context, member staff.Member, showID strin
 		return writeDown(ctx, stores, now, member, actionChangeRoom, showID, roomDetails(draft))
 	})
 	return changed, err
+}
+
+// InviteCompany fills a room up with simulated guests. It does not touch the
+// timeline, so the music and the browsers never notice.
+func (rooms Rooms) InviteCompany(ctx context.Context, member staff.Member, showID string, seats int) error {
+	if err := company.CheckSeats(seats); err != nil {
+		return err
+	}
+	if seats > 0 && !rooms.OffersCompany {
+		return ErrNoCompany
+	}
+	return rooms.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
+		room, err := stores.Rooms.Find(ctx, showID)
+		if err != nil {
+			return err
+		}
+		if err := stores.Rooms.SaveCompany(ctx, showID, seats); err != nil {
+			return err
+		}
+		return writeDown(ctx, stores, rooms.Clock.Now(), member, actionHostRoom, showID, map[string]any{"title": room.Timeline.Title, "seats": seats})
+	})
 }
 
 func (rooms Rooms) plan(ctx context.Context, stores Stores, room StoredRoom, now time.Time) (programme.Programme, error) {

@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/company"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/moderation"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/notice"
@@ -98,6 +99,9 @@ var problems = []problem{
 	{application.ErrTooManyProgrammes, http.StatusConflict, "too_many_programmes"},
 	{application.ErrTooManyRooms, http.StatusConflict, "too_many_rooms"},
 	{application.ErrRoomNotFound, http.StatusNotFound, "room_not_found"},
+	{application.ErrRoomFromFile, http.StatusConflict, "room_from_file"},
+	{application.ErrNoCompany, http.StatusConflict, "no_company"},
+	{company.ErrInvalidSeats, http.StatusBadRequest, "invalid_seats"},
 	{application.ErrRevisionConflict, http.StatusConflict, "changed_elsewhere"},
 	{application.ErrProgrammeNotFound, http.StatusNotFound, "programme_not_found"},
 	{application.ErrInvalidStart, http.StatusBadRequest, "invalid_start"},

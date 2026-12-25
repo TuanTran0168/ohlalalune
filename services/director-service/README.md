@@ -66,6 +66,23 @@ flowchart LR
 - **Rooms are counted, not people.** Chat is never stored, only how many messages there were.
 - **One page is one snapshot,** read in one trip to the database.
 
+## Company for somebody who listens alone
+
+```mermaid
+flowchart LR
+  L[("lease: one Director per room")] --> H["Host"]
+  H -->|"one WebSocket for each simulated guest"| R["Realtime × N"]
+  R -->|"cues, audience, chat"| H
+  H --- Y["Party: who claps, who answers, when to be quiet"]
+```
+
+A manager can fill a music room up with simulated guests. They come in through the
+same door as browsers, with an admission that says what they are, so every message
+carries a mark and every count keeps them apart. They leave as people come. What they
+do is decided in `internal/domain/company` without a clock or a network, and what they
+say is in `internal/adapters/words`. Without `COMPANY_ROOM_URLS` there are none.
+Reasons: [design](../../agent-system/plans/architecture/company-design.md).
+
 ## Telling guests something
 
 ```mermaid
