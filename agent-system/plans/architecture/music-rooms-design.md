@@ -61,9 +61,10 @@ Bảng `rooms`: phòng (`show_id`), hạt giống, và danh sách đã chọn (`
 
 | API | Việc |
 |---|---|
-| `GET /api/v1/staff/rooms` | Các phòng đang mở, kèm danh sách bài và số phiên bản |
+| `GET /api/v1/staff/rooms` | Các phòng đang mở, kèm danh sách bài và số phiên bản; phòng mở từ tệp thì không có danh sách |
 | `POST /api/v1/staff/rooms` | Mở phòng mới; nhạc chạy ngay |
 | `PUT /api/v1/staff/rooms/{showId}` | Đổi tên, khung cảnh, bài |
+| `PUT /api/v1/staff/rooms/{showId}/company` | Mời [khách giả lập](company-design.md) cho phòng đỡ vắng |
 | `POST /api/v1/staff/shows/{showId}/cancellation` | Đóng phòng (đã có) |
 
 Giới hạn: 50 bài mỗi phòng, 20 phòng. Mỗi khách tải danh sách bài và ánh sáng của cả phòng khi vào; 50 bài khoảng 40 KB.
