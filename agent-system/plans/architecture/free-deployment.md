@@ -48,7 +48,7 @@ Khoảng **1,1 GB** khi rảnh, chưa kể proxy, kho file và lúc nén video. 
 | Oracle [đã giảm một nửa phần miễn phí](https://www.linuxtoday.com/blog/oracle-quietly-cuts-free-tier-ampere-a1-resources-in-half/) trong năm 2026, có thể giảm nữa | Mọi thứ nằm trong một file Compose: chuyển sang bất kỳ máy Linux nào trong một buổi |
 | Máy bị coi là bỏ không và **có thể bị thu hồi** nếu trong 7 ngày cả CPU, mạng và bộ nhớ đều dưới 20% | 20% của 12 GB là 2,4 GB. Cấp cho PostgreSQL và Kafka bộ nhớ đệm rộng rãi đúng cỡ máy này, và luôn có bản sao lưu ở nơi khác |
 | Khu vực hết máy ARM | Thử lại sau, hoặc chọn khu vực khác khi tạo tài khoản (không đổi được về sau) |
-| Đăng ký cần thẻ để xác minh | Việc của chủ dự án |
+| Đăng ký cần thẻ để xác minh | Đăng ký bằng tay, một lần |
 | Một máy chết là cả phòng trà dừng | Chấp nhận với chi phí bằng không; nói rõ với khách |
 
 ## 5. Còn phải trả gì
