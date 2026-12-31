@@ -5,6 +5,5 @@
 **/bin
 **/test-results
 **/playwright-report
-demos
 agent-system
 .env*
