@@ -16,7 +16,7 @@ export const stageManager = (...parameters) =>
   compose("exec", "-T", "director-1", "go", "run", "./cmd/stage-manager", ...parameters);
 /** Straight to Docker: Compose would also run the build and the preparation again. */
 export const docker = (command, ...services) =>
-  run("docker", [command, ...services.map((service) => `ohlalalune-local-${service}-1`)]);
+  run("docker", [command, ...services.map((service) => `ohlalalune-${service}`)]);
 
 const problems = [];
 export function check(isTrue, text) {

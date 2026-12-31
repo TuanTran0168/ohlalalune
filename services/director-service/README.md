@@ -133,7 +133,7 @@ served over HTTPS. Every other account is created on the server, and the passwor
 shown once:
 
 ```sh
-docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager create-staff --username lan --role manager
+docker exec ohlalalune-director-1 go run ./cmd/stage-manager create-staff --username lan --role manager
 ```
 
 Only programmes without YouTube videos can sell tickets, such as
@@ -142,7 +142,7 @@ evening from a file, skips a song, cancels a show and mutes a guest; without a
 command it lists what it can do:
 
 ```sh
-docker exec ohlalalune-local-director-1-1 go run ./cmd/stage-manager import-programme --starts-in 2m ../../programmes/moonlit-wharf.yaml
+docker exec ohlalalune-director-1 go run ./cmd/stage-manager import-programme --starts-in 2m ../../programmes/moonlit-wharf.yaml
 ```
 
 ## If it fails

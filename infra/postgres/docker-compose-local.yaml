@@ -1,5 +1,6 @@
 services:
   postgres:
+    container_name: ohlalalune-postgres-database
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -16,6 +17,7 @@ services:
   # The wallet has its own database and account on this server. An init script
   # would not do: Postgres runs those only on an empty volume.
   postgres-wallet-database:
+    container_name: ohlalalune-postgres-wallet-prepare
     image: postgres:17-alpine
     environment:
       PGHOST: postgres

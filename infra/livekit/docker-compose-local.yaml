@@ -1,5 +1,6 @@
 services:
   livekit:
+    container_name: ohlalalune-livekit-voice
     image: livekit/livekit-server:latest
     command: ["--config", "/etc/livekit.yaml", "--node-ip", "127.0.0.1"]
     environment:

@@ -1,5 +1,6 @@
 services:
   kafka:
+    container_name: ohlalalune-kafka-broker
     image: apache/kafka:4.1.0
     environment:
       KAFKA_NODE_ID: 1

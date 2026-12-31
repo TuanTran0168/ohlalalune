@@ -1,5 +1,6 @@
 services:
   redis:
+    container_name: ohlalalune-redis-cache
     image: redis:7.4-alpine
     # Nothing in Redis has to survive a restart, so nothing is written to disk.
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-ttl"]

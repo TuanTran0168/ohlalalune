@@ -2,6 +2,7 @@ services:
   # The same image as in production. To work on the lounge itself, run
   # `make lounge-dev`: the proxy then talks to `next dev` on this machine.
   lounge:
+    container_name: ohlalalune-lounge-frontend
     build:
       context: ../..
       dockerfile: apps/ohlalalune-lounge/Dockerfile.prod
