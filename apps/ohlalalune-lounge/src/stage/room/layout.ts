@@ -52,7 +52,7 @@ export function layOut(width: number, height: number, mayHaveTwoRows = false): L
   };
 }
 
-export type StageArrangement = "singer_only" | "screen_only" | "singer_beside_screen";
+export type StageArrangement = "singer_only" | "screen_only" | "singer_beside_screen" | "singer_first";
 
 /** Where everything on stage goes. What is absent is not on stage. */
 export interface StagePlaces {
@@ -73,6 +73,13 @@ const SCREEN_MARGIN = 14;
 const SMALLEST_PERFORMER = 60;
 /** The singer's width with room to move, in singer sizes. */
 const SINGER_WIDTH = 0.7;
+/** Half of that without room to move. */
+const SINGER_REACH = 0.22;
+/** The widest a player beside the singer gets, as a share of the window. */
+const SIDE_SCREEN_SHARE = 0.3;
+/** Who plays under that player sits, or stands no taller than this many singer sizes. */
+const SEATED_HEIGHT = 0.75;
+const HEAD_ROOM = 8;
 
 export function arrange(layout: Layout, arrangement: StageArrangement): StagePlaces {
   const { centerX, headerHeight, singerSize, stageY, width } = layout;
@@ -80,6 +87,7 @@ export function arrange(layout: Layout, arrangement: StageArrangement): StagePla
     return { screen: null, singer: { x: centerX, size: singerSize }, band: { size: singerSize } };
   }
 
+  if (arrangement === "singer_first") return arrangeSingerFirst(layout);
   const hasSinger = arrangement === "singer_beside_screen";
   if (width < STACKED_BELOW) {
     const isFullBleed = width < FULL_BLEED_BELOW;
@@ -99,6 +107,28 @@ export function arrange(layout: Layout, arrangement: StageArrangement): StagePla
   const screen = fit(centerX - singerWidth / 2, headerHeight, width * 0.94 - singerWidth, available * 0.92, false);
   return { screen, singer: { x: screen.x + screen.width + singerWidth / 2 + SCREEN_MARGIN, size: singerSize }, band: null };
 }
+
+/** The player stays whole in the corner, and the stage belongs to the singer and the band. */
+function arrangeSingerFirst({ centerX, headerHeight, singerSize, stageY, width }: Layout): StagePlaces {
+  const above = stageY - headerHeight - HEAD_ROOM - singerSize * SEATED_HEIGHT;
+  const height = Math.max(SMALLEST_SCREEN, Math.min(above, (width * SIDE_SCREEN_SHARE) / ASPECT));
+  const screen = {
+    x: SCREEN_MARGIN,
+    y: headerHeight,
+    width: Math.round(Math.max(SMALLEST_SCREEN, Math.min(height * ASPECT, width * SIDE_SCREEN_SHARE))),
+    height: Math.round(height),
+  };
+  const right = screen.x + screen.width;
+  const below = stageY - screen.y - screen.height - HEAD_ROOM;
+  const isClear = below >= singerSize || centerX - singerSize * SINGER_REACH > right;
+  const singer = { x: isClear ? centerX : (right + width) / 2, size: singerSize };
+  const room = Math.min(singerSize, below / SEATED_HEIGHT);
+  return { screen, singer, band: room < SMALLEST_PERFORMER ? null : { size: room } };
+}
+
+/** Whether a band of this size plays under the screen instead of behind it. */
+export const isBelow = (band: { size: number }, screen: Rectangle, stageY: number): boolean =>
+  stageY - band.size * SEATED_HEIGHT >= screen.y + screen.height;
 
 /** The largest 16:9 rectangle; a very narrow one becomes taller than 16:9. */
 function fit(centerX: number, top: number, maximumWidth: number, maximumHeight: number, isFullBleed: boolean): Rectangle {

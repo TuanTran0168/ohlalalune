@@ -33,7 +33,7 @@ const LINE_UPS = {
   ],
   /** What fits in the back of a car: for terraces and gardens. */
   acoustic: [
-    { draw: drawKeyboardist, share: -0.66, distance: 1.02, depth: 0.06, scale: 0.94 },
+    { draw: drawKeyboardist, share: -0.5, distance: 0.76, depth: 0.06, scale: 0.94 },
     { draw: drawCajonist, share: 0.8, distance: 1.18, depth: 0.05, scale: 0.98 },
     { draw: drawGuitarist, share: 0.4, distance: 0.6, depth: 0.03, scale: 0.98 },
   ],

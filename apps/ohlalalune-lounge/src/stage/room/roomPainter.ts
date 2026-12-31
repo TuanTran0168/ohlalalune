@@ -16,7 +16,7 @@ import { BlendedVideo } from "./blendedVideo";
 import { Decorations } from "./decorations";
 import { Flowers } from "./flowers";
 import type { Frame } from "./frame";
-import { type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
+import { isBelow, type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
 import type { Mood } from "./mood";
 import { heightAbove } from "./movingPlaces";
 import { drawOwnTable, type OwnTable } from "./ownTable";
@@ -124,8 +124,12 @@ export class RoomPainter {
     const lamplight = 1 - (scenery.daylight ?? 0);
     drawBeams(frame, lamplight);
     this.decorations.drawProps(frame, clamp(0.35 + mood.house * 0.4 + mood.stage * 0.5, 0, 1));
-    if (places.band) drawBand(frame, places.band.size, scenery.lineUp);
+    const drawBandHere = () => places.band && drawBand(frame, places.band.size, scenery.lineUp);
+    // What a small screen stands on is behind the people who play below it.
+    const isBandInFront = places.band !== null && places.screen !== null && isBelow(places.band, places.screen, stageY);
+    if (!isBandInFront) drawBandHere();
     if (mood.screen > 0 && places.screen) this.drawScreen(frame, scenery, places.screen, picture.blendedVideo);
+    if (isBandInFront) drawBandHere();
     if (places.singer && mood.singer > 0.01) {
       const { size, x } = places.singer;
       const walked = x + (1 - smooth(mood.walk)) * halfStage * 1.05;

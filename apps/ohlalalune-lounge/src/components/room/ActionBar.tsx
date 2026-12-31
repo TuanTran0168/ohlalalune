@@ -20,6 +20,8 @@ interface ActionBarProps {
   lit: { isPhoneLit: boolean; isSwaying: boolean; isAskingForEncore: boolean };
   /** Missing while nobody sings. */
   song: { isLiked: boolean; onLike(): void } | null;
+  /** Missing in a room that plays no video. */
+  singerView: { isOn: boolean; onToggle(): void } | null;
   onGesture(key: GestureKey): void;
   onSip(): void;
   onPanel(name: PanelName): void;
@@ -41,7 +43,7 @@ function gesturesDuring({ hasTable, isEncorePossible, segmentKind }: ActionBarPr
 }
 
 export function ActionBar(props: ActionBarProps) {
-  const { lit, onGesture, onPanel, onSip, openPanel, panels, song } = props;
+  const { lit, onGesture, onPanel, onSip, openPanel, panels, singerView, song } = props;
   const pressed: Partial<Record<GestureKey, boolean>> = {
     phone_light: lit.isPhoneLit,
     sway: lit.isSwaying,
@@ -68,6 +70,9 @@ export function ActionBar(props: ActionBarProps) {
           <Action icon="sip" label={text.room.sip} onPress={onSip} />
         </div>
         <div className="actionGroup">
+          {singerView && (
+            <Action icon="singer" label={text.room.singerView} isPressed={singerView.isOn} onPress={singerView.onToggle} />
+          )}
           {panels.map((name) => (
             <Action
               key={name}

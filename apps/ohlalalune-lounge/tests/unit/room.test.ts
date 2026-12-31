@@ -25,7 +25,7 @@ const WINDOWS = [
 describe("arrange", () => {
   it.each(WINDOWS)("keeps the player whole, large enough and clear of the bars at %i x %i", (width, height) => {
     const layout = layOut(width, height, true);
-    for (const arrangement of ["screen_only", "singer_beside_screen"] as const) {
+    for (const arrangement of ["screen_only", "singer_beside_screen", "singer_first"] as const) {
       const { band, screen, singer } = arrange(layout, arrangement);
       if (!screen) throw new Error("no screen");
       expect(screen.width).toBeGreaterThanOrEqual(SMALLEST_SCREEN);
@@ -35,7 +35,9 @@ describe("arrange", () => {
       expect(screen.y).toBeGreaterThanOrEqual(layout.headerHeight);
       expect(screen.y + screen.height).toBeLessThanOrEqual(layout.usable);
       const headOf = (size: number) => layout.stageY - size;
-      if (band) expect(headOf(band.size)).toBeGreaterThan(screen.y + screen.height);
+      // Beside a small player in the corner only seated musicians are below it.
+      const tallest = arrangement === "singer_first" ? 0.75 : 1;
+      if (band) expect(headOf(band.size * tallest)).toBeGreaterThan(screen.y + screen.height);
       if (singer) {
         const isBeside = singer.x - singer.size * 0.2 > screen.x + screen.width;
         const isBelow = headOf(singer.size) > screen.y + screen.height;

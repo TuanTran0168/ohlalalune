@@ -39,7 +39,8 @@ always on top; the requirements and the system design say why.
 | CI checks only what a change touches, and not again after the merge | Done, [pull request 41](https://github.com/TuanTran0168/ohlalalune/pull/41) and [43](https://github.com/TuanTran0168/ohlalalune/pull/43) | `fix/ci/fewer-minutes` |
 | The lounge is easier to find one's way in: screens lie by page in `components`, and everything that is drawn lies in `stage` | Done | `refactor/fe/folders` |
 | Every container says what it is: [the names](../../../infra/README.md#look-inside) | Done | `refactor/repo/container-names` |
-| [Eleven places](../architecture/venues-design.md): five new ones, three of them under the open sky and one in daylight. Every place has a band that suits it, and the singer has a face, hands and three cuts of clothes | Done | `feat/repo/new-venues` |
+| [Eleven places](../architecture/venues-design.md): five new ones, three of them under the open sky and one in daylight. Every place has a band that suits it, and the singer has a face, hands and three cuts of clothes | Done, [pull request 50](https://github.com/TuanTran0168/ohlalalune/pull/50) | `feat/repo/new-venues` |
+| [Watching the singer while a video plays](../architecture/venues-design.md#4-xem-ca-sĩ-khi-bài-phát-từ-youtube): the player moves to its corner, whole and uncovered. Every guest chooses for themselves | Done | `feat/fe/singer-view` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

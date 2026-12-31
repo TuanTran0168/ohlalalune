@@ -191,7 +191,7 @@ function paintDrape(paint: Paint, edge: number, wall: number, height: number): v
 
 function drawChandeliers({ brush, drift, layout: { centerX, halfStage, singerSize, stageY }, mood, places }: Frame): void {
   // The singer and a screen would stand in front of one in the middle.
-  if (places.screen) return;
+  if (places.screen && !places.band) return;
   const { paint } = brush;
   const level = 0.35 + mood.house * 0.6 + mood.stage * 0.25;
   const size = Math.min(singerSize * 0.24, halfStage * 0.2);

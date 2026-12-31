@@ -174,6 +174,46 @@ for (const [width, height] of [
   });
 }
 
+for (const [width, height] of [
+  [320, 568],
+  [390, 780],
+  [740, 360],
+  [768, 1024],
+  [1280, 720],
+] as const) {
+  test(`a guest turns from the video to the singer at ${width} x ${height}`, async ({ page }, info) => {
+    test.skip(info.project.name === "phone", "the window sizes are set here");
+    await page.setViewportSize({ width, height });
+    await openEvening(page, { current: song("youtube", "big_screen") });
+    await goIn(page);
+    const screen = page.locator(".screen");
+    await expect(screen.locator("iframe")).toBeVisible();
+    const planned = (await screen.boundingBox())?.width ?? 0;
+    const button = page.getByRole("button", { name: "Ca sĩ", exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => (await screen.boundingBox())?.width).toBeLessThan(planned);
+    // It still plays, whole and in sight.
+    expect(await coveredBy(page)).toEqual([]);
+    await page.waitForTimeout(1_200);
+    await page.screenshot({ path: `test-results/singer-${width}.png` });
+
+    // The same guest wants the same the next time, and can turn back.
+    await page.reload();
+    await goIn(page);
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await button.click();
+    await expect.poll(async () => (await screen.boundingBox())?.width).toBe(planned);
+  });
+}
+
+test("a room without videos has nothing to turn away from", async ({ page }) => {
+  await openEvening(page, { current: song("house", "singer_solo"), performances: { house: HOUSE_SONG } });
+  await goIn(page);
+  await expect(page.getByRole("button", { name: "Bàn", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ca sĩ", exact: true })).toHaveCount(0);
+});
+
 /** Browsers round the edges of a box. */
 const WHOLE = 0.99;
 

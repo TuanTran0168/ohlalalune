@@ -108,7 +108,8 @@ interface SongSlipProps {
 
 export function SongSlip({ onChange, onRemove, place, song }: SongSlipProps) {
   const isShown = song.stagings.length > 0;
-  const isSung = !isShown || song.stagingMode === "singer_beside_screen";
+  // A guest may turn from a framed video to the singer at any moment.
+  const isSung = song.stagingMode !== "blended_video";
   const fields = (
     <>
       <div className="fields">

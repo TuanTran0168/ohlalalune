@@ -141,7 +141,7 @@ function drawRing({ brush, drift, layout: { centerX, halfStage, stageY, usable }
   paint.beginPath();
   paint.arc(centerX, y, radius, 0, FULL_TURN);
   paint.stroke();
-  if (places.screen) return;
+  if (places.screen && !places.band) return;
   const angle = (drift / LAP_SECONDS) * FULL_TURN;
   brush.addLight(() => {
     for (const half of [0, Math.PI]) {
