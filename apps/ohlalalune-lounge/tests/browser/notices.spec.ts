@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import type { Mailbox, Notice, ShowWish } from "../../src/api/director";
+import type { Mailbox, Notice, ShowWish } from "@/api/director";
+
 import { goIn, listed, openEvening, PretendedBackend } from "./pretendedBackend";
 
 const HOUR = 3_600_000;

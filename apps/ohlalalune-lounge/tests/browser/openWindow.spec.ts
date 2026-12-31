@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-import type { ShowSummary } from "../../src/api/director";
+import type { ShowSummary } from "@/api/director";
+
 import { goIn, openEvening, SHOW_ID, YOUTUBE_SONG } from "./pretendedBackend";
 
 const SONG_LENGTH = 90_000;

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { MemoryVisit } from "@/components/MemoryVisit";
+import { MemoryVisit } from "@/components/room/MemoryVisit";
 import { text } from "@/text/vi";
 
 export const metadata: Metadata = { title: text.memory.title };

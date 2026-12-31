@@ -1,7 +1,7 @@
 import type { RoomPulse, StageCue } from "@ohlalalune/contracts";
 
 import type { Moment, ShowMemory } from "@/api/director";
-import { clamp } from "@/drawing/numbers";
+import { clamp } from "@/stage/drawing/numbers";
 
 import { EMPTY_PULSE, type Evening, type EveningEvents, type EveningState } from "./evening";
 import { localNow } from "./serverClock";

@@ -1,7 +1,7 @@
 "use client";
 
 import { house } from "@/api/staff";
-import { MemoryVisit } from "@/components/MemoryVisit";
+import { MemoryVisit } from "@/components/room/MemoryVisit";
 import { houseText } from "@/text/house";
 
 const WAY_BACK = { href: "/admin#statistics", label: houseText.tabs.statistics };

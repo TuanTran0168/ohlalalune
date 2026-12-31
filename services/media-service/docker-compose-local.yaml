@@ -19,6 +19,7 @@ services:
   # Runs once: buckets and topics.
   media-prepare:
     <<: *media
+    container_name: ohlalalune-media-prepare
     command: ["prepare"]
     depends_on:
       object-store: { condition: service_healthy }
@@ -26,6 +27,7 @@ services:
 
   media-1:
     <<: *media
+    container_name: ohlalalune-media-1
     hostname: media-1
     restart: unless-stopped
     stop_grace_period: 20s

@@ -3,8 +3,8 @@
 import { type ChangeEvent, type FormEvent, type ReactNode, useState } from "react";
 
 import { house, type Recording } from "@/api/staff";
-import { ConfirmButton } from "@/components/ConfirmButton";
-import { useStore } from "@/components/useStore";
+import { ConfirmButton } from "@/components/common/ConfirmButton";
+import { useStore } from "@/components/common/useStore";
 import type { UploadDesk } from "@/live/uploadDesk";
 import { formatBytes, formatLength } from "@/text/format";
 import { houseText } from "@/text/house";

@@ -2,6 +2,7 @@
 # overwritten, because a running program cannot be.
 services:
   realtime-build: &realtime
+    container_name: ohlalalune-realtime-build
     image: ohlalalune-local-realtime-toolchain
     build:
       context: .
@@ -16,6 +17,7 @@ services:
 
   realtime-1: &realtime-instance
     <<: *realtime
+    container_name: ohlalalune-realtime-1
     hostname: realtime-1
     command: ["/programs/realtime-service"]
     environment:
@@ -39,6 +41,7 @@ services:
 
   realtime-2:
     <<: *realtime-instance
+    container_name: ohlalalune-realtime-2
     hostname: realtime-2
 
 volumes:

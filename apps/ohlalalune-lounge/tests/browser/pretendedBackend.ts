@@ -10,7 +10,7 @@ import type {
 } from "@ohlalalune/contracts";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
-import type { Season, ShowMemory, ShowSummary } from "../../src/api/director";
+import type { Season, ShowMemory, ShowSummary } from "@/api/director";
 
 export const SHOW_ID = "show-1";
 export const GUEST_ID = "guest-1";

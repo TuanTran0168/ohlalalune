@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { sendPart } from "@/api/sendPart";
 import { house, type Permission, type StaffMember } from "@/api/staff";
-import { useStore } from "@/components/useStore";
+import { useStore } from "@/components/common/useStore";
 import { UploadDesk } from "@/live/uploadDesk";
 import { houseText } from "@/text/house";
 

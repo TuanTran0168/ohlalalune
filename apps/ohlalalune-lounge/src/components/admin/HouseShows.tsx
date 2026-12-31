@@ -4,8 +4,8 @@ import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
 import { house, type HouseSale, type HouseShow, type Permission, type SaleTerms } from "@/api/staff";
-import { ConfirmButton } from "@/components/ConfirmButton";
-import { nameOfScenery } from "@/sceneries";
+import { ConfirmButton } from "@/components/common/ConfirmButton";
+import { nameOfScenery } from "@/stage/sceneries";
 import { formatDate, formatTime } from "@/text/format";
 import { houseText } from "@/text/house";
 

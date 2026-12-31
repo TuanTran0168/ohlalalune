@@ -1,5 +1,6 @@
 services:
   object-store:
+    container_name: ohlalalune-seaweedfs-files
     image: chrislusf/seaweedfs:4.59
     entrypoint: ["sh", "/start.sh"]
     ports: ["127.0.0.1:${OBJECT_STORE_PORT}:8333"]

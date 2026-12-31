@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { NoticesPage } from "@/components/NoticesPage";
+import { NoticesPage } from "@/components/my/NoticesPage";
 import { text } from "@/text/vi";
 
 export const metadata: Metadata = { title: text.notices.title };

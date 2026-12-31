@@ -112,6 +112,7 @@ services:
 
   # A new volume belongs to root, and the services do not run as root.
   admission-keys-folder:
+    container_name: ohlalalune-admission-keys-folder
     image: alpine:3.22
     command: ["chown", "10001:10001", "/keys"]
     volumes: ["admission-keys:/keys"]
@@ -119,6 +120,7 @@ services:
   # Each of these runs once, before the services start, and may run again.
   director-prepare:
     <<: *director
+    container_name: ohlalalune-director-prepare
     build: { context: ../.., dockerfile: services/director-service/Dockerfile.prod }
     restart: "no"
     command: ["sh", "-ec", "stage-manager create-admission-key --directory /keys && migrate"]
@@ -129,6 +131,7 @@ services:
 
   director-1: &director-instance
     <<: *director
+    container_name: ohlalalune-director-1
     hostname: director-1
     healthcheck: *readiness
     depends_on:
@@ -137,10 +140,12 @@ services:
 
   director-2:
     <<: *director-instance
+    container_name: ohlalalune-director-2
     hostname: director-2
 
   wallet-prepare: &wallet
     <<: *instance
+    container_name: ohlalalune-wallet-prepare
     image: ohlalalune-wallet
     build: { context: ../.., dockerfile: services/wallet-service/Dockerfile.prod }
     restart: "no"
@@ -154,6 +159,7 @@ services:
 
   wallet-1: &wallet-instance
     <<: *wallet
+    container_name: ohlalalune-wallet-1
     build: !reset null
     hostname: wallet-1
     restart: unless-stopped
@@ -164,10 +170,12 @@ services:
 
   wallet-2:
     <<: *wallet-instance
+    container_name: ohlalalune-wallet-2
     hostname: wallet-2
 
   media-prepare: &media
     <<: *instance
+    container_name: ohlalalune-media-prepare
     image: ohlalalune-media
     build: { context: ../.., dockerfile: services/media-service/Dockerfile.prod }
     restart: "no"
@@ -182,6 +190,7 @@ services:
   # One is enough: converting may wait, the show may not.
   media-1:
     <<: *media
+    container_name: ohlalalune-media-1
     build: !reset null
     hostname: media-1
     restart: unless-stopped
@@ -196,6 +205,7 @@ services:
   # health; the proxy asks instead.
   realtime-1: &realtime
     <<: *instance
+    container_name: ohlalalune-realtime-1
     image: ohlalalune-realtime
     build: { context: ../.., dockerfile: services/realtime-service/Dockerfile.prod }
     hostname: realtime-1
@@ -212,11 +222,13 @@ services:
 
   realtime-2:
     <<: *realtime
+    container_name: ohlalalune-realtime-2
     build: !reset null
     hostname: realtime-2
 
   lounge:
     <<: *instance
+    container_name: ohlalalune-lounge-frontend
     image: ohlalalune-lounge
     build:
       context: ../..
@@ -228,6 +240,7 @@ services:
 
   # Both databases, every night. Copy the folder to another machine, too.
   backup:
+    container_name: ohlalalune-postgres-backup
     image: postgres:17-alpine
     restart: unless-stopped
     logging: *logging

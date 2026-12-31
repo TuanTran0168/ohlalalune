@@ -19,20 +19,20 @@ A cue also names the next segment, so the show goes on for a while without a con
 
 ## Find your way
 
-| Folder in `src`                       | What is there                                                                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `app`                                 | Pages: the street, a show, tables, ticket stubs, old evenings, `admin`                                                   |
-| `live`                                | The connection, the server's clock, the cue. `Evening` is what the room needs; a live visit and a memory both provide it |
-| `room`                                | Puts it all together: audience, weather, camera, mood                                                                    |
-| `playback`                            | One class per source: YouTube, own recordings, house band                                                                |
-| `sceneries`, `stagings`, `performers` | How a place, a stage and the people on it are drawn                                                                      |
-| `components`                          | Everything that is not the canvas                                                                                        |
-| `text`                                | All Vietnamese words on screen                                                                                           |
+| Folder in `src` | What is there                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`           | Pages: the street, a show, tables, ticket stubs, old evenings, `admin`                                                                                                          |
+| `components`    | Everything that is not the canvas, by page: `home`, `room`, `ticket`, `my` for what belongs to the guest, `admin`. What several pages use is in `common`                        |
+| `stage`         | Everything that is drawn. `room` puts it together: audience, weather, camera, mood. `sceneries`, `seasons` and `performers` are what it can show, and `drawing` has the brushes |
+| `live`          | The connection, the server's clock, the cue. `Evening` is what the room needs; a live visit and a memory both provide it                                                        |
+| `playback`      | One class per source: YouTube, own recordings, house band                                                                                                                       |
+| `api`           | Requests to the Director                                                                                                                                                        |
+| `text`          | All Vietnamese words on screen                                                                                                                                                  |
 
-A new season is one file in `seasons/`: it lies over every scenery, and the Director says when.
+A new season is one file in `stage/seasons`: it lies over every scenery, and the Director says when.
 A new style for the house band is one entry in `playback/styles.ts`, and a new tune one in
 `playback/arrangements.ts` and in the [contract](../../contracts/schemas/common/performance.schema.json).
-A new scenery is one file in `sceneries` and one entry in
+A new scenery is one file in `stage/sceneries` and one entry in
 [`sceneries.json`](../../contracts/sceneries.json).
 
 ## Work on it

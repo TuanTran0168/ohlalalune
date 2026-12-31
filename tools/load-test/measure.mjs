@@ -26,8 +26,8 @@ const WANDERERS = Number(chosen.wanderers ?? (ROOMS > 1 ? GUESTS / 10 : 0));
 const REPORT = ROOMS > 1 ? "parallel-rooms-report.md" : "latest-report.md";
 const STARTS_IN = "24s"; // the last guests arrive just before the show
 const SKIP_AFTER = 14_000;
-const REALTIME = ["ohlalalune-local-realtime-1-1", "ohlalalune-local-realtime-2-1"];
-const WATCHED = [...REALTIME, "ohlalalune-local-director-1-1", "ohlalalune-local-director-2-1", "ohlalalune-local-proxy-1", "ohlalalune-local-kafka-1", "ohlalalune-local-redis-1"];
+const REALTIME = ["ohlalalune-realtime-1", "ohlalalune-realtime-2"];
+const WATCHED = [...REALTIME, "ohlalalune-director-1", "ohlalalune-director-2", "ohlalalune-caddy-gateway", "ohlalalune-kafka-broker", "ohlalalune-redis-cache"];
 
 const TARGETS = {
   gestureP95: 600,
@@ -156,7 +156,7 @@ ${ROOMS > 1 ? "Mỗi số trên là của phòng **chậm nhất**, không phả
 
 | Tiến trình | RAM trước | RAM cao nhất | CPU cao nhất (100% = một luồng) |
 |---|---|---|---|
-${WATCHED.map((name) => `| ${name.replace("ohlalalune-local-", "").replace(/-1$/, "")} | ${megabytes(before[name].memory)} MB | ${megabytes(peak[name].memory)} MB | ${peak[name].processor.toFixed(0)}% |`).join("\n")}
+${WATCHED.map((name) => `| ${name.replace("ohlalalune-", "")} | ${megabytes(before[name].memory)} MB | ${megabytes(peak[name].memory)} MB | ${peak[name].processor.toFixed(0)}% |`).join("\n")}
 `;
 await writeFile(resolve(HERE, REPORT), report);
 console.log(report);

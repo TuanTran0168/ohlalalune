@@ -11,7 +11,7 @@ const layer = (name, forbidden, message) => ({
       {
         patterns: [
           { group: forbidden.map((folder) => `@/${folder}/**`).concat(forbidden.map((folder) => `@/${folder}`)), message },
-          ...(name === "live" || name === "components"
+          ...(name === "live" || name.startsWith("components")
             ? []
             : [{ group: ["react", "react-dom", "next/*"], message: "Only components and pages use React." }]),
         ],
@@ -26,7 +26,7 @@ export default typescript.config(
   ...typescript.configs.strict,
   reactHooks.configs.flat["recommended-latest"],
   {
-    files: ["src/{drawing,room,sceneries,seasons,stagings,performers}/**/*.ts"],
+    files: ["src/stage/**/*.ts"],
     rules: {
       "no-restricted-properties": [
         "error",
@@ -43,14 +43,23 @@ export default typescript.config(
     languageOptions: { globals: { self: "readonly", URL: "readonly" } },
   },
   layer(
-    "drawing",
-    ["room", "sceneries", "seasons", "stagings", "performers", "playback", "live", "api", "components", "text"],
+    "stage/drawing",
+    ["stage/room", "stage/sceneries", "stage/seasons", "stage/performers", "playback", "live", "api", "components", "text"],
     "Drawing knows nothing about the lounge.",
   ),
-  layer("sceneries", ["playback", "live", "api", "components"], "A scenery only draws."),
-  layer("seasons", ["playback", "live", "api", "components"], "A season only draws."),
-  layer("performers", ["playback", "live", "api", "components"], "A performer only draws."),
-  layer("playback", ["components", "sceneries", "seasons", "api"], "Playback does not depend on the page."),
-  layer("live", ["components", "room", "sceneries", "seasons", "playback"], "The connection does not know how the room looks."),
-  layer("room", ["components", "api"], "The room does not depend on the page."),
+  layer("stage/sceneries", ["playback", "live", "api", "components"], "A scenery only draws."),
+  layer("stage/seasons", ["playback", "live", "api", "components"], "A season only draws."),
+  layer("stage/performers", ["playback", "live", "api", "components"], "A performer only draws."),
+  layer("stage/room", ["components", "api"], "The room does not depend on the page."),
+  layer("playback", ["components", "stage/sceneries", "stage/seasons", "api"], "Playback does not depend on the page."),
+  layer(
+    "live",
+    ["components", "stage/room", "stage/sceneries", "stage/seasons", "playback"],
+    "The connection does not know how the room looks.",
+  ),
+  layer(
+    "components/common",
+    ["home", "room", "ticket", "my", "admin"].map((page) => `components/${page}`),
+    "What every page uses knows none of them.",
+  ),
 );

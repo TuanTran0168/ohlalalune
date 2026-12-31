@@ -1,4 +1,4 @@
-import { clamp } from "@/drawing/numbers";
+import { clamp } from "@/stage/drawing/numbers";
 
 /** What a guest who falls asleep to the music can choose from. */
 export const SLEEP_MINUTES = [15, 30, 60] as const;

@@ -1,11 +1,13 @@
 services:
   # Only with `run.sh observe`: most work does not need them.
   prometheus:
+    container_name: ohlalalune-prometheus-metrics
     image: prom/prometheus:v3.7.3
     profiles: [observability]
     volumes: [./prometheus-local.yaml:/etc/prometheus/prometheus.yml:ro]
 
   grafana:
+    container_name: ohlalalune-grafana-dashboards
     image: grafana/grafana:12.2.1
     profiles: [observability]
     environment:

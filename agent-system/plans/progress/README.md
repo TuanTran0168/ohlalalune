@@ -37,6 +37,8 @@ always on top; the requirements and the system design say why.
 | A music room of Vietnamese ballads: eleven official videos, never downloaded, never for sale. VCPMC still has to be asked before the public comes in | Done, [pull request 36](https://github.com/TuanTran0168/ohlalalune/pull/36) | `feat/repo/ballad-room` |
 | Five very old tunes from England, Scotland and America take turns with those of the house. [Why they are free](../product/music-rights.md) | Done, [pull request 38](https://github.com/TuanTran0168/ohlalalune/pull/38) | `feat/repo/old-tunes` |
 | CI checks only what a change touches, and not again after the merge | Done, [pull request 41](https://github.com/TuanTran0168/ohlalalune/pull/41) and [43](https://github.com/TuanTran0168/ohlalalune/pull/43) | `fix/ci/fewer-minutes` |
+| The lounge is easier to find one's way in: screens lie by page in `components`, and everything that is drawn lies in `stage` | Done | `refactor/fe/folders` |
+| Every container says what it is: [the names](../../../infra/README.md#look-inside) | Done | `refactor/repo/container-names` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

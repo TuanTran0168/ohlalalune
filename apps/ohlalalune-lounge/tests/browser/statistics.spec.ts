@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import type { Gathering, HouseStatistics, ShowStatistics, ShowStatisticsReport } from "../../src/api/staff";
+import type { Gathering, HouseStatistics, ShowStatistics, ShowStatisticsReport } from "@/api/staff";
+
 import { openEvening } from "./pretendedBackend";
 
 const HOUR = 3_600_000;
