@@ -964,14 +964,17 @@ ohlalalune/
 │   └── ohlalalune-lounge/             # Next.js
 │       ├── src/
 │       │   ├── app/                 # trang, gồm /admin và /wallet
-│       │   ├── components/          # bảng, nút, vé
+│       │   ├── components/          # bảng, nút, vé, chia theo trang
+│       │   │   ├── home/, room/, ticket/, my/, admin/
+│       │   │   └── common/          # thứ nhiều trang cùng dùng
+│       │   ├── stage/               # mọi thứ được vẽ
+│       │   │   ├── room/            # vòng vẽ, bố cục, ánh sáng, khán giả, kiểu sân khấu
+│       │   │   ├── sceneries/       # mỗi khung cảnh một file
+│       │   │   ├── seasons/         # mỗi mùa một file
+│       │   │   ├── performers/      # ca sĩ, ban nhạc
+│       │   │   └── drawing/         # màu, cọ, số ngẫu nhiên theo seed
 │       │   ├── api/, live/          # gọi Director; WebSocket, đồng hồ, cue, voice
 │       │   ├── playback/            # YouTube, file nhạc, ban nhạc nhà
-│       │   ├── room/                # vòng vẽ, bố cục, ánh sáng, khán giả
-│       │   ├── sceneries/           # mỗi khung cảnh một file
-│       │   ├── stagings/            # các kiểu sân khấu
-│       │   ├── performers/          # ca sĩ, ban nhạc
-│       │   ├── drawing/             # màu, cọ, số ngẫu nhiên theo seed
 │       │   └── text/                # chữ tiếng Việt
 │       └── tests/{unit,browser,stack,measure}/
 ├── services/
@@ -1007,8 +1010,7 @@ ohlalalune/
 │   └── rust/
 ├── programmes/                      # chương trình diễn, YAML
 ├── infra/{postgres,redis,kafka,object-store,livekit,proxy,observability}/
-├── tools/{chaos,load-test}/
-├── demos/tea-room-show/             # demo giao diện đầu tiên
+├── tools/{chaos,ci,load-test,pretend-push}/
 ├── agent-system/{rules,plans}/
 ├── docker-compose-local.yaml
 ├── run.sh, run.cmd, Makefile        # mọi lệnh nằm trong run.sh

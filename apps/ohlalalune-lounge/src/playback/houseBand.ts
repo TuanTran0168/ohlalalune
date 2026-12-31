@@ -1,5 +1,5 @@
-import { clamp } from "@/drawing/numbers";
-import type { SingerKey } from "@/performers/singer";
+import { clamp } from "@/stage/drawing/numbers";
+import type { SingerKey } from "@/stage/performers/singer";
 
 import { type Arrangement, CHORDS, type Note } from "./arrangements";
 import type { PlaybackSource, PlayerState } from "./playbackSource";

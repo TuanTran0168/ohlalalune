@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import type { Season, ShowSummary } from "../../src/api/director";
-import type { SeasonSwitch } from "../../src/api/staff";
+import type { Season, ShowSummary } from "@/api/director";
+import type { SeasonSwitch } from "@/api/staff";
+
 import { goIn, openEvening } from "./pretendedBackend";
 
 const DAY = 86_400_000;

@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 
-import type { Season } from "../../src/api/director";
+import type { Season } from "@/api/director";
+
 import { openOffice } from "./office";
 
 const keysOf = async (request: APIRequestContext): Promise<string[]> => {

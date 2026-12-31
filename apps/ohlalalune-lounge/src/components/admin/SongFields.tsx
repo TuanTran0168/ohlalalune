@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 import type { ArrangementKey, Mood, Recording } from "@/api/staff";
-import { SceneryPicture } from "@/components/SceneryPicture";
-import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/sceneries";
+import { SceneryPicture } from "@/components/common/SceneryPicture";
+import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/stage/sceneries";
 import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";
 

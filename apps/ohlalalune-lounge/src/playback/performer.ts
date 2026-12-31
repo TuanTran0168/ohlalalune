@@ -1,8 +1,8 @@
 import type { CueSegment, Performance } from "@ohlalalune/contracts";
 
 import type { PlaybackReport } from "@/live/evening";
-import { type SingerKey, singerOf } from "@/performers/singer";
-import type { StagingMode } from "@/stagings";
+import { type SingerKey, singerOf } from "@/stage/performers/singer";
+import type { StagingMode } from "@/stage/room/staging";
 
 import { ARRANGEMENTS, type ArrangementKey } from "./arrangements";
 import { HouseBand } from "./houseBand";

@@ -1,7 +1,7 @@
 import type { Performance } from "@ohlalalune/contracts";
 
 import type { UploadPart } from "@/live/uploadDesk";
-import type { SceneryKey } from "@/sceneries";
+import type { SceneryKey } from "@/stage/sceneries";
 
 import { call } from "./call";
 import type { NoticeKind, Season, ShowMemory } from "./director";

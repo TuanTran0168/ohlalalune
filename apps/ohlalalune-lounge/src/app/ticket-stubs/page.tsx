@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { StubCollection } from "@/components/StubCollection";
+import { StubCollection } from "@/components/my/StubCollection";
 import { text } from "@/text/vi";
 
 export const metadata: Metadata = { title: text.home.ticketStubs };

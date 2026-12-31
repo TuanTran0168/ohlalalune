@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import type { FavouriteSong } from "../../src/api/director";
+import type { FavouriteSong } from "@/api/director";
+
 import { goIn, HOUSE_SONG, openEvening, SHOW_ID } from "./pretendedBackend";
 
 const SONG_LENGTH = 90_000;

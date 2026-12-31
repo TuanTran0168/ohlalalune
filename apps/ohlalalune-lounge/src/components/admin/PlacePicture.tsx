@@ -1,8 +1,8 @@
 "use client";
 
-import { PlacePoster } from "@/components/PlacePoster";
-import { useSeason } from "@/components/useSeason";
-import type { SceneryKey } from "@/sceneries";
+import { PlacePoster } from "@/components/common/PlacePoster";
+import { useSeason } from "@/components/common/useSeason";
+import type { SceneryKey } from "@/stage/sceneries";
 
 /** The staff see every place in the same light. */
 export const HOUSE_ACCENT = "#ffb56b";
