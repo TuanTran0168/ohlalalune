@@ -31,7 +31,6 @@ Against the running stack:
   test-stack          Two guests spend a whole evening
   chaos-director      Break the stack during a show
   chaos-box-office    Break it while a crowd buys tickets, then count every point
-  chaos-payments      The same with cards: lost notifications, a gateway that is down
   load-test           5,000 guests
   measure-room        Frame time, darkness and sound in all sceneries
 USAGE
@@ -50,12 +49,9 @@ needs() {
 }
 
 # --env-file is mandatory: Compose only loads a file named `.env` by itself.
-# The second file is optional and never committed: the keys of a Stripe sandbox.
 compose() {
   needs docker
-  local environment=(--env-file .env.local)
-  [ ! -f .env.stripe ] || environment+=(--env-file .env.stripe)
-  docker compose "${environment[@]}" -f docker-compose-local.yaml "$@"
+  docker compose --env-file .env.local -f docker-compose-local.yaml "$@"
 }
 
 in_folder() {
@@ -74,7 +70,6 @@ check() {
     in_folder "$module" go test ./...
   done
   in_folder tools/load-test go vet ./...
-  in_folder tools/pretend-stripe go vet ./...
   in_folder tools/pretend-push go vet ./...
   npm --prefix contracts/typescript run check
   npm --prefix contracts/typescript run typecheck
@@ -137,10 +132,6 @@ case "${1:-$DEFAULT_COMMAND}" in
   chaos-box-office)
     needs node docker
     node tools/chaos/box-office.mjs
-    ;;
-  chaos-payments)
-    needs node docker
-    node tools/chaos/card-payments.mjs
     ;;
   load-test)
     needs node

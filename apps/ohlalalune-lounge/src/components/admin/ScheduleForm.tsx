@@ -16,12 +16,11 @@ const USUAL_NOTICE = 60 * MINUTE;
 
 interface ScheduleFormProps {
   programmes: PlannedEvening[];
-  acceptsCards: boolean;
   onChanged(): Promise<void>;
   onSignedOut(): void;
 }
 
-export function ScheduleForm({ acceptsCards, onChanged, onSignedOut, programmes }: ScheduleFormProps) {
+export function ScheduleForm({ onChanged, onSignedOut, programmes }: ScheduleFormProps) {
   const [programmeKey, setProgrammeKey] = useState("");
   const [startsAt, setStartsAt] = useState(() => toLocalInput(Date.now() + USUAL_NOTICE));
   const [isSelling, setIsSelling] = useState(true);
@@ -75,7 +74,7 @@ export function ScheduleForm({ acceptsCards, onChanged, onSignedOut, programmes 
       )}
       {isSelling && programme.canSellTickets && (
         <div className="fields">
-          <SaleFields acceptsCards={acceptsCards} terms={terms} onChange={setTerms} />
+          <SaleFields terms={terms} onChange={setTerms} />
         </div>
       )}
       {problem && <p role="alert">{problem}</p>}

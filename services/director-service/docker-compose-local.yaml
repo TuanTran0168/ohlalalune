@@ -10,7 +10,6 @@ x-director: &director
     ADMISSION_KEY_ID: local-1
     ADMISSION_PRIVATE_KEY_FILE: /keys/admission-private.pem
     CHAT_ELIGIBILITY: ${CHAT_ELIGIBILITY}
-    CARD_PAYMENTS: "true"
     LOCAL_STAFF_USERNAME: ${LOCAL_STAFF_USERNAME}
     LOCAL_STAFF_PASSWORD: ${LOCAL_STAFF_PASSWORD}
     SMTP_URL: smtp://mailbox:1025

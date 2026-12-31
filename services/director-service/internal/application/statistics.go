@@ -49,7 +49,6 @@ type HouseTotals struct {
 	ReturningGuests int // who heard two evenings or more
 	TicketsSold     int
 	Points          int64
-	VND             int64
 }
 
 type DayStatistics struct {

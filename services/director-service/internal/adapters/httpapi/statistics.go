@@ -29,11 +29,10 @@ type houseTotalsBody struct {
 	ReturningGuests int   `json:"returningGuests"`
 	TicketsSold     int   `json:"ticketsSold"`
 	Points          int64 `json:"points"`
-	VND             int64 `json:"vnd"`
 }
 
 func toHouseTotalsBody(totals application.HouseTotals) houseTotalsBody {
-	return houseTotalsBody{toGatheringBody(totals.Gathering), totals.Evenings, totals.Guests, totals.ReturningGuests, totals.TicketsSold, totals.Points, totals.VND}
+	return houseTotalsBody{toGatheringBody(totals.Gathering), totals.Evenings, totals.Guests, totals.ReturningGuests, totals.TicketsSold, totals.Points}
 }
 
 type dayBody struct {

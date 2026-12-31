@@ -70,7 +70,7 @@ func (statistics Statistics) ReadHouse(ctx context.Context, period, before appli
 	batch := &pgx.Batch{}
 	var totals []application.HouseTotals
 	collect(batch, &totals, scanHouseTotals,
-		`SELECT hours.*, evenings, guests, returning_guests, sold, points, vnd
+		`SELECT hours.*, evenings, guests, returning_guests, sold, points
 		 FROM (VALUES (1, $1::timestamptz, $2::timestamptz), (2, $3, $4)) AS period (position, since, until),
 		 LATERAL (SELECT `+gathered+` FROM show_hours WHERE hour >= since AND hour < until) AS hours,
 		 LATERAL (SELECT count(*)::int AS evenings FROM shows WHERE mode = 'once' AND status = 'finished' AND starts_at >= since AND starts_at < until) AS performed,
@@ -81,8 +81,7 @@ func (statistics Statistics) ReadHouse(ctx context.Context, period, before appli
 		     ) AS guest
 		 ) AS audience,
 		 LATERAL (
-		     SELECT count(*)::int AS sold, coalesce(sum(price_points) FILTER (WHERE method = 'points'), 0)::bigint AS points,
-		         coalesce(sum(price_vnd) FILTER (WHERE method = 'card'), 0)::bigint AS vnd
+		     SELECT count(*)::int AS sold, coalesce(sum(price_points), 0)::bigint AS points
 		     FROM ticket_orders WHERE status = 'issued' AND created_at >= since AND created_at < until
 		 ) AS tickets ORDER BY position`, period.Since, period.Until, before.Since, before.Until)
 	collect(batch, &report.Days, scanDay,
@@ -202,7 +201,7 @@ func (statistics Statistics) ReadShow(ctx context.Context, timeline show.Timelin
 
 func scanHouseTotals(row pgx.CollectableRow) (totals application.HouseTotals, err error) {
 	var columns gatheringColumns
-	err = row.Scan(append(columns.targets(), &totals.Evenings, &totals.Guests, &totals.ReturningGuests, &totals.TicketsSold, &totals.Points, &totals.VND)...)
+	err = row.Scan(append(columns.targets(), &totals.Evenings, &totals.Guests, &totals.ReturningGuests, &totals.TicketsSold, &totals.Points)...)
 	totals.Gathering = columns.gathering()
 	return totals, err
 }

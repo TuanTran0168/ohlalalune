@@ -170,8 +170,6 @@ var routes = []route{
 	{http.MethodPost, "/api/v1/staff/recordings/{recordingId}/retry", groupStaff, asStaff(staff.ManageRecordings, (*API).retryRecording)},
 	{http.MethodGet, "/api/v1/staff/vouchers", groupStaff, asStaff(staff.CreateVouchers, (*API).listVouchers)},
 	{http.MethodPost, "/api/v1/staff/vouchers", groupStaff, asStaff(staff.CreateVouchers, (*API).createVoucher)},
-	{http.MethodGet, "/api/v1/staff/failed-refunds", groupStaff, asStaff(staff.RepayTickets, (*API).listFailedRefunds)},
-	{http.MethodPost, "/api/v1/staff/failed-refunds/{orderId}/repayment", groupStaff, asStaff(staff.RepayTickets, (*API).repayTicket)},
 	{http.MethodGet, "/api/v1/staff/notice-switches", groupStaff, asStaff(staff.SwitchNotices, (*API).listNoticeSwitches)},
 	{http.MethodPut, "/api/v1/staff/notice-switches", groupStaff, asStaff(staff.SwitchNotices, (*API).putNoticeSwitch)},
 	{http.MethodGet, "/api/v1/staff/season-switches", groupStaff, asStaff(staff.DecorateHouse, (*API).listSeasonSwitches)},

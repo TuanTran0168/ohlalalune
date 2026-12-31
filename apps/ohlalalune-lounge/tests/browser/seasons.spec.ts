@@ -63,7 +63,7 @@ test("the staff turns a season off and sees what each looks like", async ({ page
     route.fulfill({ json: { username: "lan", role: "manager", permissions: ["view_house", "decorate_house"] } }),
   );
   await page.route("**/api/v1/staff/shows", (route) =>
-    route.fulfill({ json: { serverTimeMilliseconds: Date.now(), acceptsCards: false, shows: [] } }),
+    route.fulfill({ json: { serverTimeMilliseconds: Date.now(), shows: [] } }),
   );
   await page.route("**/api/v1/staff/season-switches", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { switches } });

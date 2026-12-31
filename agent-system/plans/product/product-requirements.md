@@ -38,7 +38,7 @@ ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn b�
 
 ### Không làm ở bản đầu
 
-- Thu tiền thật. Vé trả bằng **điểm**; điểm không mua được bằng tiền và không đổi ra tiền. Trả bằng thẻ đã có nhưng chỉ nhận **thẻ thử**, xem nhóm PAY.
+- Thu tiền thật. Vé trả bằng **điểm**; điểm không mua được bằng tiền và không đổi ra tiền.
 - 3D, gọi video, ứng dụng điện thoại.
 - Voice mở tự do cho cả phòng, vì sẽ át tiếng ca sĩ.
 - Người dùng tự tổ chức show công khai.
@@ -259,7 +259,7 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |
 |---|---|---|---|
 | NOT-1 | Nhắc trước giờ mở màn cho người có vé và người bấm "Nhắc tôi" | P1 | Mỗi người đúng một lời nhắc, khoảng 2 giờ trước |
-| NOT-2 | Báo khi đêm diễn bị hủy | P1 | Người có vé biết điểm hay tiền đang về |
+| NOT-2 | Báo khi đêm diễn bị hủy | P1 | Người có vé biết điểm đang về |
 | NOT-3 | Báo khi đêm hết vé có chỗ trống lại | P1 | Ai xin trước được báo trước, từng đợt nhỏ |
 | NOT-4 | Báo khi mua vé xong | P1 | Hiện trên trang; thư có sẵn nhưng **tắt** cho tới khi chủ phòng trà bật |
 | NOT-5 | Mỗi loại tin, mỗi đường báo có công tắc riêng | P1 | Đổi trong `/admin`, có hiệu lực ngay, không khởi động lại |
@@ -292,27 +292,13 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | TIX-7 | Quà chào mừng và phiếu điểm | P1 | Mỗi khách nhận mỗi nguồn một lần |
 | TIX-8 | Không bán vé cho đêm có video YouTube | P1, bắt buộc | Hệ thống từ chối mở bán |
 
-### Trả bằng thẻ, chế độ thử
-
-Làm như tiền thật để sau này chỉ còn việc pháp lý và chọn cổng. Thiết kế: [Trả tiền thẻ cho vé](../architecture/payments-design.md).
-
-| Mã | Yêu cầu | Ưu tiên | Đạt khi |
-|---|---|---|---|
-| PAY-1 | Đêm diễn có thể có thêm giá thẻ, tính bằng đồng | P1 | Khách chọn được điểm hoặc thẻ |
-| PAY-2 | Trả ở trang của cổng thanh toán, rồi quay lại đúng đêm đó | P1 | Số thẻ không bao giờ đi qua máy của dự án |
-| PAY-3 | Chỗ được giữ trong lúc khách trả, và khách nhả được | P1 | Thấy giữ tới mấy giờ; nhả xong người khác mua được ngay |
-| PAY-4 | Đã trả thì có vé hoặc được hoàn tiền, đúng một trong hai | P1 | Đúng cả khi mất tin báo, cổng sập, Ví hoặc Director bị tắt |
-| PAY-5 | Tiền không hoàn được thì có người xử lý | P1 | Hiện ở `/admin`, đánh dấu xong thì vào nhật ký |
-| PAY-6 | Sổ ở đây và sổ của cổng được so với nhau | P1 | Tự động mỗi giờ, và chạy tay được |
-| PAY-7 | Không nhận khóa thật | P1, bắt buộc | Chương trình không khởi động với `sk_live_` |
-
 ### Quản trị
 
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |
 |---|---|---|---|
 | ADM-1 | Đăng nhập riêng cho người vận hành ở `/admin` | P1 | Không có trang đăng ký; tài khoản tạo trên máy chủ |
 | ADM-2 | Lên lịch đêm diễn từ chương trình có sẵn, mở bán, đổi giá và số vé, đóng bán | P1 | Khách thấy thay đổi trong vài giây |
-| ADM-3 | Hủy đêm diễn, có hỏi lại | P1 | Hoàn điểm theo TIX-6, hoàn thẻ theo PAY-4 |
+| ADM-3 | Hủy đêm diễn, có hỏi lại | P1 | Hoàn điểm theo TIX-6 |
 | ADM-4 | Tạo phiếu điểm | P1 | Có số lượt và hạn dùng |
 | ADM-5 | Hai vai trò: quản lý và người soát vé | P1 | Người soát vé chỉ xem được |
 | ADM-6 | Nhật ký mọi thao tác quản trị | P1 | Không thao tác nào thiếu dòng nhật ký |

@@ -38,8 +38,6 @@ x-director: &director
     ADMISSION_PRIVATE_KEY_FILE: /keys/admission-private.pem
     CHAT_ELIGIBILITY: ${CHAT_ELIGIBILITY:-disabled}
     CHAT_INVITATION_CODE: ${CHAT_INVITATION_CODE:-}
-    # Cards are taken as soon as the wallet has a key for the gateway.
-    CARD_PAYMENTS: ${STRIPE_SECRET_KEY:+true}
     # Without a mail server the notices stay on the site.
     SMTP_URL: ${SMTP_URL:-}
     MAIL_FROM: ${MAIL_FROM:-}
@@ -150,9 +148,6 @@ services:
     environment:
       DATABASE_URL: postgres://${WALLET_POSTGRES_USER:?}:${WALLET_POSTGRES_PASSWORD:?}@postgres:5432/${WALLET_POSTGRES_DB:?}
       KAFKA_BROKERS: kafka:9092
-      PUBLIC_ORIGIN: ${PUBLIC_ADDRESS:?}
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     depends_on:
       postgres-wallet-database: { condition: service_completed_successfully }
       kafka: { condition: service_healthy }
