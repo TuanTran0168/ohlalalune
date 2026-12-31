@@ -4,7 +4,7 @@
 > **Ngày viết:** 24/12/2026
 > **Tài liệu đi kèm:** [System Design](../architecture/system-design.md)
 >
-> Mục đánh dấu **(đề xuất)** là con số hoặc lựa chọn tôi tạm đặt, chủ dự án chưa xác nhận.
+> Mục đánh dấu **(đề xuất)** là con số hoặc lựa chọn tạm đặt, chưa được xác nhận.
 
 ## 1. Tóm tắt
 
@@ -25,7 +25,7 @@ ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn b�
 | **Người hay đi phòng trà** | Không khí thật, bài hay, đúng giờ | Quay lại đêm sau |
 | **Nhóm bạn ở xa nhau** | Ngồi cùng bàn, nghe cùng lúc | Rủ thêm người bằng link bàn |
 | **Người ghé ngang** | Vào là có nhạc, không phải đăng ký | Ở lại hết ít nhất một bài |
-| **Nhà tuyển dụng xem portfolio** | Hiểu nhanh hệ thống và thấy nó chạy thật | Xem được trang Hậu trường và chạy được repo |
+| **Người vận hành phòng trà** | Lên lịch, đổi bài, biết hệ thống có khỏe không | Lo trọn một đêm diễn mà không cần gõ lệnh |
 
 ## 4. Mục tiêu và phạm vi
 
@@ -41,7 +41,6 @@ ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn b�
 - Thu tiền thật. Vé trả bằng **điểm**; điểm không mua được bằng tiền và không đổi ra tiền. Trả bằng thẻ đã có nhưng chỉ nhận **thẻ thử**, xem nhóm PAY.
 - 3D, gọi video, ứng dụng điện thoại.
 - Voice mở tự do cho cả phòng, vì sẽ át tiếng ca sĩ.
-- Soạn chương trình trên web. Trang quản trị lên lịch từ các chương trình có sẵn trong file.
 - Người dùng tự tổ chức show công khai.
 - Đăng ký tài khoản bằng email hoặc mạng xã hội.
 
@@ -173,7 +172,7 @@ Chat được giữ lại, người vào sau đọc được; voice không ghi �
 | STA-2 | Biết giờ nào trong tuần đông khách và bài nào được nghe lâu nhất | P2 | Ngày và giờ theo giờ Việt Nam |
 | STA-3 | Xem diễn biến một đêm, hoặc 24 giờ qua của một phòng nhạc | P2 | Đường khách, vỗ tay và chat đọc cùng một lúc; các lúc đáng nhớ; từng bài |
 | STA-4 | Nghe lại một đêm đã diễn mà không cần cuống vé | P2 | Chỉ tài khoản quản lý hoặc soát vé |
-| STA-5 | Không trang nào cho biết một khách đã làm gì | P2 | Nội dung chat không được lưu, chỉ đếm số tin |
+| STA-5 | Không trang nào cho biết một khách đã làm gì | P2 | Thống kê chỉ đếm số tin, không hiện nội dung chat |
 | STA-6 | Đọc được trên điện thoại và không cần nhìn biểu đồ | P2 | Chạm vào đâu cũng đọc được số; có bảng số và phím mũi tên |
 
 ### Ra về
@@ -185,7 +184,7 @@ Chat được giữ lại, người vào sau đọc được; voice không ghi �
 | STB-4 | Nghe lại đêm cũ từ cuống vé, có tiếng vỗ tay của đêm đó | P2 | Chỉ khách đã có mặt; nhảy tới được một lúc bất kỳ; không phát lại chat và voice |
 | STB-3 | Lưu cuống vé thành ảnh | P2 | Tải được ảnh PNG |
 
-### Vận hành và portfolio
+### Vận hành
 
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |
 |---|---|---|---|
@@ -337,7 +336,7 @@ Làm như tiền thật để sau này chỉ còn việc pháp lý và chọn c�
 
 | Nhóm | Yêu cầu |
 |---|---|
-| **Độ mượt** | 60 hình/giây trên máy của chủ dự án. Trên điện thoại tầm trung: đo ở đợt 2 rồi mới đặt mức |
+| **Độ mượt** | 60 hình/giây trên máy tính có card đồ họa rời. Trên điện thoại tầm trung: đo ở đợt 2 rồi mới đặt mức |
 | **Đồng bộ** | Độ lệch so với giờ chuẩn: trung vị ≤ 1 giây, p95 ≤ 2 giây, không tính lúc có quảng cáo **(đề xuất)** |
 | **Bền** | Tắt bất kỳ một bản service nào giữa bài thì nhạc của khách không ngắt |
 | **Backend lo phần khó** | Trình duyệt chỉ vẽ, phát và gửi thao tác. Bài đang diễn, khung cảnh, ánh sáng và việc sửa lệch nhịp do backend tính |
@@ -368,10 +367,10 @@ Các trang trên không nói gì về việc nhiều người xem đồng bộ. 
 
 ### Tại Việt Nam
 
-- **Chưa rõ:** nhúng YouTube trên trang miễn phí có cần xin phép tác quyền không. Tôi chưa tìm được nguồn trả lời trực tiếp. Cần hỏi VCPMC trước khi mở công khai.
+- **Chưa rõ:** nhúng YouTube trên trang miễn phí có cần xin phép tác quyền không. Chưa tìm được nguồn trả lời trực tiếp. Cần hỏi VCPMC trước khi mở công khai.
 - **Chat và voice:** [Nghị định 147/2024](https://vov.vn/xa-hoi/tu-hom-nay-nguoi-dung-mxh-phai-xac-thuc-moi-duoc-dang-bai-binh-luan-post1144421.vov) yêu cầu mạng xã hội xác thực số điện thoại thì người dùng mới được đăng bài, bình luận. Chưa rõ ohlalalune có thuộc diện này không; cần hỏi luật sư trước khi mở chat cho công chúng. Đêm thử chỉ mở cho khách mời.
 - Không dùng tên, hình ảnh hay nét nhận diện của ca sĩ, phòng trà thật khi chưa được phép. Ca sĩ 2D là nhân vật hư cấu.
-- **Ngoại lệ do chủ dự án chọn (25/12/2026):** video chính thức trên YouTube được ghi đúng tên bài và tên người hát, như chính YouTube ghi. Tên đó chỉ là lời ghi nguồn: phòng luôn miễn phí, không tự nhận có quan hệ với ca sĩ, ca sĩ 2D không đóng vai họ và không hát bài của họ. Không tải video hay tiếng về máy chủ.
+- **Ngoại lệ, từ 25/12/2026:** video chính thức trên YouTube được ghi đúng tên bài và tên người hát, như chính YouTube ghi. Tên đó chỉ là lời ghi nguồn: phòng luôn miễn phí, không tự nhận có quan hệ với ca sĩ, ca sĩ 2D không đóng vai họ và không hát bài của họ. Không tải video hay tiếng về máy chủ.
 - Nhạc cho kiểu Ca sĩ 2D hát phải có quyền với **cả bài hát lẫn bản thu**. Bản diễn thử có thể dùng nhạc tự tạo trong demo. Từng bài đang có và lý do được dùng: [Quyền với nhạc trong nhà](music-rights.md).
 
 ## 12. Đo thành công
@@ -391,7 +390,7 @@ Với 5–10 khách ở đêm thử, các tỉ lệ chỉ để gợi ý. Lời 
 | Đợt | Kết quả | Điều kiện qua đợt |
 |---|---|---|
 | **1. Nền backend** | Một show giả đi trọn từ Director tới hai trình duyệt | Hai trình duyệt ở hai bản Realtime cùng nhịp; tắt Director giữa bài, show vẫn chạy |
-| **2. Thử sân khấu** | Ba kiểu sân khấu P0 và hai khung cảnh, video YouTube thật | Chủ dự án thấy ra không khí, đã thử trên iPhone và Android thật |
+| **2. Thử sân khấu** | Ba kiểu sân khấu P0 và hai khung cảnh, video YouTube thật | Người xem thử thấy ra không khí, đã thử trên iPhone và Android thật |
 | **3. Căn phòng** | Trọn hành trình P0 bằng Next.js, có phòng mở suốt | Xem trọn một đêm trên máy tính và điện thoại |
 | **4. Đêm diễn thử** | Hai đêm, 5–10 khách mời, hai khung cảnh khác nhau | Trả lời được các câu ở mục 12 |
 | **5a. Cùng nhau** | Các yêu cầu TOG, STB và trang Hậu trường | Có báo cáo thử tải |
@@ -415,11 +414,9 @@ Với 5–10 khách ở đêm thử, các tỉ lệ chỉ để gợi ý. Lời 
 | Phòng vắng, mất không khí | Trung bình | Dồn khách vào ít đêm hẹn giờ; phòng mở suốt cho người ghé ngang |
 | Làm backend quá lâu trước khi biết sản phẩm có hay không | Trung bình | Đợt 1 chỉ làm một luồng xuyên suốt, tương tác để đợt 5a, chat và voice để đợt 5b |
 
-## 15. Cần chủ dự án quyết định
+## 15. Câu hỏi còn mở
 
-| # | Câu hỏi | Tôi đang tạm chọn | Cần trước |
-|---|---|---|---|
-| 1 | Khung cảnh thứ hai cho đêm thử? | Bến trăng | Đợt 2 |
-| 2 | 2–3 link YouTube đúng chất phòng trà? | Chưa có | Đợt 2 |
-| 3 | Mở chat cho công chúng ngay, hay chờ hỏi xong về Nghị định 147? | Chờ; đêm thử vẫn dùng được | Đợt 6 |
-| 4 | Thuê máy chủ luôn bật khi mở công khai? | Có | Đợt 6 |
+| Câu hỏi | Đang tạm chọn | Cần trả lời trước |
+|---|---|---|
+| Mở chat cho công chúng ngay, hay chờ hỏi xong về Nghị định 147? | Chờ; đêm thử vẫn dùng được | Đợt 6 |
+| Thuê máy chủ luôn bật khi mở công khai? | Có, xem [nơi chạy miễn phí](../architecture/free-deployment.md) | Đợt 6 |
