@@ -1263,11 +1263,6 @@ p {
   color: var(--print);
 }
 
-.tabs .quiet {
-  margin-left: auto;
-  font-size: 14px;
-}
-
 .chat form {
   display: flex;
   gap: 8px;
