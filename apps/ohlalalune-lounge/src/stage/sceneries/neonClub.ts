@@ -119,7 +119,7 @@ function drawWallOfLight({ brush, drift, isMotionReduced, layout, mood, places, 
   back.addColorStop(1, css(mix([14, 10, 40], accent, 0.36 * level)));
   paint.fillStyle = back;
   paint.fillRect(wall.x, wall.y, wall.width, wall.height);
-  if (!places.screen) {
+  if (!places.screen || places.band) {
     const jump = isMotionReduced ? 0 : (1 - (((mood.beat % 1) + 1) % 1)) ** 2 * 0.1 * mood.groove;
     const bar = wall.width / BARS;
     for (let index = 0; index < BARS; index += 1) {

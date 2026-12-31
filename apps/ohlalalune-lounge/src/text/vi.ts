@@ -220,6 +220,7 @@ export const text = {
     sip: "Nhấp môi",
     panels: { chat: "Trò chuyện", table: "Bàn", request: "Xin bài", stub: "Cuống vé", rooms: "Phòng khác", sound: "Âm thanh" },
     closePanel: "Đóng",
+    singerView: "Ca sĩ",
   },
   rooms: {
     yourTickets: "Bạn có vé",
