@@ -11,22 +11,22 @@ var evening = time.Date(2027, 1, 22, 13, 30, 0, 0, time.UTC)
 func TestTheSameInputGivesTheSameEvening(t *testing.T) {
 	looks := map[any]bool{}
 	for _, key := range Keys() {
-		first, err := Compile(key, 42, evening)
+		first, err := Compile(key, 42, evening, Look{})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if second, _ := Compile(key, 42, evening); first != second {
+		if second, _ := Compile(key, 42, evening, Look{}); first != second {
 			t.Errorf("%s is not deterministic", key)
 		}
 		for seed := range int64(20) {
-			other, _ := Compile(key, seed, evening)
+			other, _ := Compile(key, seed, evening, Look{})
 			looks[other] = true
 		}
 	}
 	if len(looks) < 100 {
 		t.Errorf("only %d different evenings out of 120", len(looks))
 	}
-	if _, err := Compile("moon_base", 1, evening); err == nil {
+	if _, err := Compile("moon_base", 1, evening, Look{}); err == nil {
 		t.Error("an unknown scenery must be refused")
 	}
 }

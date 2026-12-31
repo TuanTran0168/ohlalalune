@@ -23,6 +23,7 @@ type document struct {
 	Title           string        `yaml:"title"`
 	Mode            string        `yaml:"mode"`
 	Sceneries       []string      `yaml:"sceneries"`
+	Look            look          `yaml:"look"`
 	Seed            int64         `yaml:"seed"`
 	StartsAt        time.Time     `yaml:"startsAt"`
 	DoorsOpenBefore time.Duration `yaml:"doorsOpenBefore"`
@@ -31,6 +32,13 @@ type document struct {
 	DayParts        []dayPart     `yaml:"dayParts"`
 	Requestable     []string      `yaml:"requestable"`
 	Encore          *encore       `yaml:"encore"`
+}
+
+type look struct {
+	Band    string `yaml:"band"`
+	Costume string `yaml:"costume"`
+	Weather string `yaml:"weather"`
+	Flower  string `yaml:"flower"`
 }
 
 type encore struct {
@@ -89,7 +97,7 @@ func Read(source io.Reader) (programme.Programme, error) {
 		file.DoorsOpenBefore = defaultDoorsOpen
 	}
 	plan := programme.Programme{
-		Title: file.Title, Mode: show.Mode(file.Mode), SceneryKeys: file.Sceneries, Seed: file.Seed,
+		Title: file.Title, Mode: show.Mode(file.Mode), SceneryKeys: file.Sceneries, Look: scene.Look(file.Look), Seed: file.Seed,
 		StartsAt: file.StartsAt, DoorsOpenBefore: file.DoorsOpenBefore, RequestableSongKeys: file.Requestable,
 	}
 	if file.Encore != nil {

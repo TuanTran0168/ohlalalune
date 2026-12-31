@@ -13,6 +13,9 @@ import (
 const (
 	shortestVideo = 10 * time.Second
 	longestVideo  = 20 * time.Minute
+	// The band repeats a tune until its time is over.
+	shortestHouseSong = time.Minute
+	longestHouseSong  = 10 * time.Minute
 )
 
 // songSource is one way in which a person can choose a song.
@@ -80,8 +83,19 @@ func (fromHouseBand) perform(song DraftSong, _ map[string]recording.Recording) (
 	if !isKnown {
 		return show.Performance{}, fmt.Errorf("the band does not know %q", song.ArrangementKey)
 	}
+	beatsPerMinute, err := tune.At(song.Tempo)
+	if err != nil {
+		return show.Performance{}, err
+	}
+	duration := song.Duration
+	if duration == 0 {
+		duration = houseSongLength
+	}
+	if duration < shortestHouseSong || duration > longestHouseSong {
+		return show.Performance{}, fmt.Errorf("a tune of the band lasts from %s to %s", shortestHouseSong, longestHouseSong)
+	}
 	return show.Performance{
-		Title: song.Title, Artist: song.Artist, Singer: song.Singer, Genre: tune.GenreOr(song.Genre), Duration: houseSongLength, BeatsPerMinute: tune.BeatsPerMinute,
+		Title: song.Title, Artist: song.Artist, Singer: song.Singer, Genre: tune.GenreOr(song.Genre), Duration: duration, BeatsPerMinute: beatsPerMinute,
 		Source: show.Source{Kind: show.SourceSynthesized, ArrangementKey: song.ArrangementKey},
 	}, nil
 }

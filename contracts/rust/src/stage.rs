@@ -116,6 +116,8 @@ pub struct LightingCue {
 pub struct Scene {
     pub weather: Weather,
     pub moon: Moon,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub band_key: Option<String>,
     pub costume_key: String,
     pub flower_key: String,
     pub ambience_key: String,

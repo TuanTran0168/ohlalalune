@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/recording"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/scene"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 )
 
@@ -15,6 +16,7 @@ import (
 type RoomDraft struct {
 	Title       string
 	SceneryKeys []string
+	Look        scene.Look
 	Songs       []DraftSong // the order is decided by Plan
 	// IsByHour lets the music follow DayParts, which are kept while it is off.
 	IsByHour bool
@@ -53,7 +55,7 @@ func (draft RoomDraft) Plan(seed int64, recordings map[string]recording.Recordin
 	if err := draft.check(); err != nil {
 		return Programme{}, fmt.Errorf("%w: %w", ErrInvalidDraft, err)
 	}
-	plan := Programme{Title: draft.Title, Mode: show.ModeLoop, SceneryKeys: draft.SceneryKeys, Seed: seed, StartsAt: opening.Now, RecordingIDs: draft.RecordingIDs()}
+	plan := Programme{Title: draft.Title, Mode: show.ModeLoop, SceneryKeys: draft.SceneryKeys, Look: draft.Look, Seed: seed, StartsAt: opening.Now, RecordingIDs: draft.RecordingIDs()}
 	artists, pass := make([]string, len(draft.Songs)), time.Duration(0)
 	for index, song := range draft.Songs {
 		performance, err := song.performance(recordings)

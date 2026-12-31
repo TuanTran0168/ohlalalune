@@ -72,6 +72,8 @@ type LightingCue struct {
 }
 
 type Scene struct {
+	// BandKey is empty where the usual band of the scenery plays.
+	BandKey          string
 	WeatherKind      string
 	WeatherIntensity float64
 	MoonPhase        float64
