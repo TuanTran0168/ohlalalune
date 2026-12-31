@@ -4,9 +4,13 @@ A live music lounge (*phòng trà*) for people who are far away. You walk in fro
 the street, sit down at a table, the lights go out, and a singer comes on stage.
 Everybody in the room hears the same moment of the same song.
 
-![A guest at a table, with the singer, the band and the chat](docs/images/room.jpg)
+[![A visit: the ticket is torn, the singer sings with the band, a guest claps, raises a glass, chats, walks to another room, and the staff choose another band](docs/images/visit.webp)](docs/images/visit.mp4)
+
+Everything in the film is drawn by the browser, and the singer is fictional. Press it for a sharper version.
 
 - **Music** from YouTube, from recordings the house uploads, or from a small band played by the browser.
+- **Rooms that never close.** One of them follows the hour: folk songs in the morning, jazz at night.
+- **Eleven places,** six bands and six costumes. The staff put them together and see the stage at once.
 - **A room that reacts.** Clap, light your phone, throw flowers, raise a glass, share a table, chat and talk.
 - **Whole evenings.** Buy a ticket with points, ask for a song, call the singer back, and live through the night again later.
 - **News when you are away.** A reminder two hours before, a place that is free again, a cancelled evening: on the site and, if you ask for it, by mail.

@@ -44,7 +44,8 @@ always on top; the requirements and the system design say why.
 | [Music that follows the hour](../architecture/music-by-hour-design.md): parts of the day with a theme, kinds of music and a place. One round lasts exactly a day, so nobody has to change it | Done, [pull request 52](https://github.com/TuanTran0168/ohlalalune/pull/52) | `feat/repo/music-by-hour` |
 | [Dressing the stage](../architecture/stage-look-design.md): the band, the clothes, the weather and the flowers are chosen next to a picture of the result; length and tempo of the tunes of the house band | Done, [pull request 53](https://github.com/TuanTran0168/ohlalalune/pull/53) | `feat/repo/stage-look` |
 | Moves looked at frame by frame: a hand takes the glass, arms rise and sink, no musician is cut off by the edge of a phone | Done, [pull request 54](https://github.com/TuanTran0168/ohlalalune/pull/54) | `fix/fe/smoother-moves` |
-| The singer has gestures, one for each phrase, and the band sways. A new gesture is one entry in `singingGestures.ts` | Done | `feat/fe/singing-gestures` |
+| The singer has gestures, one for each phrase, and the band sways. A new gesture is one entry in `singingGestures.ts` | Done, [pull request 55](https://github.com/TuanTran0168/ohlalalune/pull/55) | `feat/fe/singing-gestures` |
+| A film of a visit in the README, and new pictures of all eleven places | Done | `feat/docs/visit-film` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 
