@@ -1,5 +1,5 @@
-// Which jobs of CI a change needs. A private repository pays for every minute,
-// and most changes touch one part.
+// Which jobs of CI a change needs. Most changes touch one part, and the answer
+// should come early.
 
 /** The tests of every service read the fixtures of the contracts. */
 const GO_SERVICE = ["contracts/", "shared/go/"];

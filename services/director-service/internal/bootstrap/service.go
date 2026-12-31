@@ -95,13 +95,8 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 	if err != nil {
 		return err
 	}
-	office := application.BoxOffice{Work: work, Shows: shows, Sales: sales, Limiter: limiter, Clock: clock, AcceptsCards: configuration.AcceptsCards}
+	office := application.BoxOffice{Work: work, Shows: shows, Sales: sales, Limiter: limiter, Clock: clock}
 	walletAnswers, err := kafka.NewWalletConsumer(configuration.KafkaBrokers, kafka.WalletGroup, office, logger)
-	if err != nil {
-		return err
-	}
-
-	paymentAnswers, err := kafka.NewPaymentConsumer(configuration.KafkaBrokers, kafka.PaymentGroup, office, logger)
 	if err != nil {
 		return err
 	}
@@ -160,7 +155,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 			Work: work, Reader: postgres.House{Pool: pool},
 			Library:  application.Libraries{application.ComposedLibrary{Work: work, Logger: logger}, programmefile.Library{Directory: configuration.ProgrammeDirectory}},
 			Importer: application.ImportProgramme{Work: work, Identifiers: identifiers},
-			Changes:  application.ChangeShow{Work: work, Clock: clock}, Identifiers: identifiers, Clock: clock, AcceptsCards: configuration.AcceptsCards,
+			Changes:  application.ChangeShow{Work: work, Clock: clock}, Identifiers: identifiers, Clock: clock,
 		},
 		Recordings:  recordings,
 		Composer:    application.Composer{Work: work, Identifiers: identifiers, Clock: clock},
@@ -181,7 +176,6 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		{Name: "moments", Run: moments.Run},
 		{Name: "messages", Run: messages.Run},
 		{Name: "wallet answers", Run: walletAnswers.Run},
-		{Name: "payment answers", Run: paymentAnswers.Run},
 		{Name: "media answers", Run: mediaAnswers.Run},
 		{Name: "archivist", Run: application.Archivist{Recordings: recordings, Logger: logger}.Run},
 		{Name: "ticket sweeper", Run: application.Sweeper{Office: office, Logger: logger}.Run},

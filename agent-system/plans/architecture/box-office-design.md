@@ -22,10 +22,10 @@ System Design trước đây ghi: chưa dùng saga vì chỉ một service ghi d
 | Lý do | Nghĩa là gì |
 |---|---|
 | **Sổ cái cần luật chặt hơn** | Chỉ thêm, không sửa, không xóa; số dư không bao giờ âm. Không đoạn code nào khác được chạm vào bảng này |
-| **Ví phục vụ nhiều nơi** | Hôm nay là vé và quà. Sau này có thể là tặng hoa trả điểm, hoặc cổng thanh toán thật. Người gọi đổi, sổ cái không đổi |
+| **Ví phục vụ nhiều nơi** | Hôm nay là vé và quà. Sau này có thể là tặng hoa hay đề tặng bài hát trả bằng điểm. Người gọi đổi, sổ cái không đổi |
 | **Hỏng riêng** | Ví sập thì đêm diễn vẫn chạy, khách có vé vẫn vào được; chỉ việc mua vé phải chờ |
 
-**Cái giá, nói thẳng:** nếu để ví và vé chung một database thì mua vé chỉ là một giao dịch SQL, đơn giản hơn nhiều. Tách ra thì phải chấp nhận trạng thái "đang chờ trả điểm" và viết các bước bù. Với quy mô hôm nay, để chung cũng chạy tốt; tách là lựa chọn về ranh giới và để có một cổng thanh toán thay được, không phải vì tải.
+**Cái giá, nói thẳng:** nếu để ví và vé chung một database thì mua vé chỉ là một giao dịch SQL, đơn giản hơn nhiều. Tách ra thì phải chấp nhận trạng thái "đang chờ trả điểm" và viết các bước bù. Với quy mô hôm nay, để chung cũng chạy tốt; tách là lựa chọn về ranh giới và để ví hỏng riêng, không phải vì tải.
 
 **Không tách thêm service Vé:** cửa vào phòng phải biết khách có vé không. Nếu vé ở service khác, mỗi lượt vào phòng thêm một lần gọi mạng đúng lúc đông nhất.
 
@@ -168,7 +168,7 @@ Câu trả lời mang theo số dư mới và số bản của ví. Director gi�
 | Quà chào mừng | 100, một lần mỗi khách | Giới hạn 120 khách mới mỗi phút mỗi địa chỉ mạng (đã có) |
 | Phiếu điểm | Do quản trị đặt | Số lượt dùng, hạn dùng, mỗi khách một lần, 10 lần thử mỗi phút |
 
-Khách ẩn danh xóa cookie là thành khách mới và nhận quà lại. Chấp nhận: điểm không đổi được ra tiền, và số vé có hạn vẫn được giữ đúng. **Không dùng thiết kế này cho tiền thật** khi chưa có tài khoản khách.
+Khách ẩn danh xóa cookie là thành khách mới và nhận quà lại. Chấp nhận: điểm không đổi được ra tiền, và số vé có hạn vẫn được giữ đúng.
 
 Vì khách ẩn danh, quản trị không có cách nào "cộng điểm cho anh A". Phiếu điểm giải quyết việc đó: đưa mã cho đúng người.
 
@@ -259,23 +259,3 @@ Outbox, relay và bên gửi Kafka giờ có hai người dùng thật (Director
 | Thưởng điểm khi nghe hết bài | Khi quà chào mừng không đủ |
 | Chọn chỗ ngồi khi mua vé | Khi khách hỏi; bàn vẫn chọn sau khi vào |
 | Xác thực hai bước cho quản trị | Trước khi mở công khai |
-
-## 15. Khi chuyển sang tiền thật
-
-Từ 25/12/2026 phần này đã có code: xem [Trả tiền thẻ cho vé](payments-design.md). Khách **trả thẳng cho từng vé** qua Stripe ở chế độ thử, cổng nằm sau service Ví. Bảng dưới là dự tính ban đầu, giữ lại để so.
-
-| Phần | Hôm nay | Khi dùng tiền thật |
-|---|---|---|
-| Director: giữ chỗ, saga, xuất vé, bước bù | Hỏi Ví "trừ điểm cho đơn này" | Hỏi y như vậy. Không biết tiền đi qua cổng nào |
-| Ví | Trừ trong sổ cái, trả lời ngay | Mở một giao dịch ở cổng, trả lời khi cổng báo đã nhận tiền |
-| Sổ cái, chống làm hai lần, outbox | Mã lệnh | Giữ nguyên, thêm mã giao dịch của cổng |
-
-Những chỗ **sẽ phải đổi**, để không ai nghĩ là chỉ cần cắm vào:
-
-1. **Thời gian chờ.** Hai phút đủ cho sổ cái, không đủ cho khách mở ứng dụng ngân hàng. Chỗ phải được giữ lâu hơn, và khách cần thấy đồng hồ đếm ngược.
-2. **Câu trả lời mới:** "khách cần trả ở địa chỉ này", nằm giữa lệnh và kết quả. Đây là phiên bản mới của contract.
-3. **Số tiền và loại tiền** thay cho số điểm. Tiền là số nguyên theo đơn vị nhỏ nhất.
-4. **Cổng gọi ngược lại:** kiểm chữ ký, có thể đến hai lần, đến trễ, hoặc không đến. Phải tự hỏi lại cổng và đối soát mỗi ngày.
-5. **Hoàn tiền** chậm hơn nhiều và có thể bị từ chối, nên cần chỗ cho người xử lý tay.
-
-**Không bán điểm lấy tiền.** Điểm mua bằng tiền rồi giữ trong ví dễ bị coi là ví điện tử, loại dịch vụ thường cần giấy phép riêng. Phải hỏi người am hiểu luật trước khi đi hướng đó. Điểm tặng và phiếu điểm vẫn tồn tại song song.

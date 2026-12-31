@@ -15,7 +15,6 @@ always on top; the requirements and the system design say why.
 | [Running for free](../architecture/free-deployment.md): research and decision | Done | `feat/repo/recordings` |
 | [Production on one machine](../../../infra/production/README.md) | Done, [pull request 5](https://github.com/TuanTran0168/ohlalalune/pull/5). Tried on a local machine, not on a rented one | `feat/repo/production` |
 | [Music rooms around the clock](../architecture/music-rooms-design.md): arranged by the Director, changed while guests listen | Done, [pull request 11](https://github.com/TuanTran0168/ohlalalune/pull/11) | `feat/repo/music-rooms` |
-| [Tickets paid by card](../architecture/payments-design.md), test mode: gateway behind the wallet, reconciliation, refunds by hand | Done, [pull request 13](https://github.com/TuanTran0168/ohlalalune/pull/13). Never tried with Stripe itself: that needs a key | `feat/repo/card-payments` |
 | [Many rooms at once](../architecture/parallel-rooms-design.md): walk from room to room, a calendar without end, one round of leases, load test with ten rooms | Done, [pull request 15](https://github.com/TuanTran0168/ohlalalune/pull/15) | `feat/repo/parallel-rooms` |
 | [Notices and letters](../architecture/notices-design.md): reminders, free places, cancellations, a switch for each | Done, [pull request 16](https://github.com/TuanTran0168/ohlalalune/pull/16). No real letter was ever sent: that needs an account at a mail provider | `feat/repo/notifications` |
 | Every screen at phone size: two rows of actions, a clear face for the singer, a shorter office | Done, [pull request 17](https://github.com/TuanTran0168/ohlalalune/pull/17). Never tried on a real phone | `feat/fe/phone-screens` |
@@ -37,7 +36,7 @@ always on top; the requirements and the system design say why.
 | A link from YouTube becomes a song of an evening or a music room, after the staff have seen that it plays here. The player tells the length, because oEmbed does not and the data API needs a key | Done, [pull request 34](https://github.com/TuanTran0168/ohlalalune/pull/34) | `feat/repo/youtube-links` |
 | A music room of Vietnamese ballads: eleven official videos, never downloaded, never for sale. VCPMC still has to be asked before the public comes in | Done, [pull request 36](https://github.com/TuanTran0168/ohlalalune/pull/36) | `feat/repo/ballad-room` |
 | Five very old tunes from England, Scotland and America take turns with those of the house. [Why they are free](../product/music-rights.md) | Done, [pull request 38](https://github.com/TuanTran0168/ohlalalune/pull/38) | `feat/repo/old-tunes` |
-| CI checks only what a change touches, and not again after the merge: the free minutes of a month were gone in two days | In `staging`, [pull request 41](https://github.com/TuanTran0168/ohlalalune/pull/41). GitHub has not run it yet | `fix/ci/fewer-minutes` |
+| CI checks only what a change touches, and not again after the merge | Done, [pull request 41](https://github.com/TuanTran0168/ohlalalune/pull/41) and [43](https://github.com/TuanTran0168/ohlalalune/pull/43) | `fix/ci/fewer-minutes` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 
@@ -47,7 +46,7 @@ Ideas that were looked at and left for later, with the reason:
 
 | Idea | Why later |
 |---|---|
-| Own singers and own lounges, set up by the staff | The owner wants it later. Programmes are kept as `jsonb`, so new fields need no migration |
+| Own singers and own lounges, set up by the staff | Listening comes first. Programmes are kept as `jsonb`, so new fields need no migration |
 | Song requests in a music room | A room needs nobody to run it, and that is what keeps it playing when every Director is down |
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |

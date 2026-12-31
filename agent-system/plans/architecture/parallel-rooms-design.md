@@ -78,7 +78,7 @@ Trước đây mỗi bản Director có một goroutine cho mỗi phòng, và go
 | CPU của bản Director giữ nhiều phòng nhất | 34% | 3% |
 | Lúc không có đêm nào đang diễn | 392 giao dịch mỗi giây | 88 |
 
-- **Bản nào hỏi trước thì giữ gần hết.** Lúc đo là 996 và 4. Tôi định chia đều, nhưng 1.000 phòng chỉ tốn 3% một nhân CPU nên chia thêm là code thừa. Sẽ làm khi có số đo đòi hỏi.
+- **Bản nào hỏi trước thì giữ gần hết.** Lúc đo là 996 và 4. Ý định đầu tiên là chia đều, nhưng 1.000 phòng chỉ tốn 3% một nhân CPU nên chia thêm là code thừa. Sẽ làm khi có số đo đòi hỏi.
 - **Tính đúng không đổi.** Hai bản cùng tưởng mình cầm nhịp thì `revision` vẫn chỉ cho một bản ghi được.
 - **Bỏ qua bài** vẫn được nhận ra trong vòng 2 giây ở phía cầm nhịp. Khách thì nhận cue mới ngay, vì đường đó đi qua Kafka chứ không qua người cầm nhịp.
 

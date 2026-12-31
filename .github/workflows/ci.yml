@@ -21,8 +21,8 @@ concurrency:
 # This repository uses SHA-256 commit names, which actions/checkout reads from v6.0.3 on.
 # Every job ends after a while. A mirror of Ubuntu once hung, and the default is six hours.
 jobs:
-  # A private repository has a limited number of minutes, so only what a change
-  # touches is checked. tools/ci/parts.mjs says which files belong to which job.
+  # Only what a change touches is checked, so the answer comes early.
+  # tools/ci/parts.mjs says which files belong to which job.
   changes:
     name: What to check
     runs-on: ubuntu-latest
@@ -222,8 +222,6 @@ jobs:
           docker compose --env-file .env.production -f infra/production/docker-compose.yaml config --quiet
       - run: test -z "$(gofmt -l .)" && go vet ./...
         working-directory: tools/load-test
-      - run: test -z "$(gofmt -l .)" && go vet ./...
-        working-directory: tools/pretend-stripe
       - run: test -z "$(gofmt -l .)" && go vet ./...
         working-directory: tools/pretend-push
       - run: for script in tools/*/*.mjs demos/*/*.mjs; do node --check "$script"; done

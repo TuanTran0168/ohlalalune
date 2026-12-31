@@ -17,7 +17,7 @@ Mỗi ô "Bật/Tắt" là một **công tắc**, chủ phòng trà đổi trong
 
 ## 2. Vì sao không tách thành service riêng
 
-Cổng thanh toán được tách vì nó giữ tiền và có khóa bí mật. Ở đây thì khác:
+Ví được tách vì sổ cái cần luật chặt hơn phần còn lại, và không ai khác được chạm vào nó. Ở đây thì khác:
 
 - Để biết phải báo ai, cần vé, lịch diễn, sổ xin chỗ: tất cả là dữ liệu của Director. Tách ra thì phải chép gần hết sang service mới qua Kafka.
 - Thư gửi chậm hay máy chủ thư chết không được ảnh hưởng tới phòng nhạc. Điều đó cần **một hàng đợi và hạn thời gian**, không cần một service.

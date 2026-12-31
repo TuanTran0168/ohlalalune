@@ -767,20 +767,6 @@ video.preview {
   min-width: 44px;
 }
 
-.refunds {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 14px;
-  list-style: none;
-}
-
-.refunds li {
-  display: grid;
-  gap: 8px;
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 1080px) {
   .desk {
     grid-template-columns: minmax(0, 1fr);

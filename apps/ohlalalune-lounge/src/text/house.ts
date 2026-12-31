@@ -16,7 +16,7 @@ import type {
   StagingMode,
 } from "@/api/staff";
 
-import { formatDate, formatDuration, formatMoney, formatTime } from "./format";
+import { formatDate, formatDuration, formatTime } from "./format";
 
 const CHANNELS: Record<NoticeChannel, string> = { site: "Trên trang", mail: "Qua thư", push: "Trên máy" };
 
@@ -42,7 +42,7 @@ const people = (value: number) => `${value.toLocaleString("vi-VN", { maximumFrac
 const percent = (share: number) => share.toLocaleString("vi-VN", { style: "percent" });
 const oClock = (hour: number) => `${hour} giờ`;
 
-const FIGURES: Record<Exclude<keyof HouseTotals, "returningGuests" | "points" | "vnd">, string> = {
+const FIGURES: Record<Exclude<keyof HouseTotals, "returningGuests" | "points">, string> = {
   listenedMilliseconds: "Tổng giờ nghe",
   largestAudience: "Đông nhất cùng lúc",
   evenings: "Đêm đã diễn",
@@ -79,7 +79,7 @@ const STATISTICS = {
   hours: (value: number) => `${value.toLocaleString("vi-VN")} giờ`,
   figures: FIGURES,
   returning: (guests: number) => `${count(guests)} người nghe từ hai đêm`,
-  earned: (points: string, money: string) => `thu ${points} điểm và ${money}`,
+  earned: (points: string) => `thu ${points} điểm`,
   compared: (now: number, before: number) => {
     if (before === 0) return now === 0 ? "kỳ trước cũng không" : "kỳ trước chưa có";
     if (now === before) return "bằng kỳ trước";
@@ -171,16 +171,8 @@ export const houseText = {
     open: "Đang bán",
     closed: "Ngừng bán",
     sold: (held: number, capacity: number) => `${count(held)} trên ${count(capacity)} chỗ`,
-    counts: {
-      admitted: "đã vào",
-      issued: "có vé",
-      awaiting: "đang thanh toán",
-      refunding: "đang hoàn",
-      refundFailed: "hoàn không được",
-    },
+    counts: { admitted: "đã vào", issued: "có vé", awaiting: "đang thanh toán", refunding: "đang hoàn điểm" },
     price: "Giá vé (điểm)",
-    takesCards: "Nhận cả thẻ",
-    priceVnd: "Giá vé bằng thẻ (đồng)",
     capacity: "Số chỗ",
     isOpen: "Mở bán",
     sell: "Bán vé",
@@ -188,15 +180,7 @@ export const houseText = {
     save: "Lưu",
     visit: "Xem phòng",
     cancel: "Hủy đêm diễn",
-    confirmCancel: (held: number) => (held ? `Bấm lần nữa: hủy và hoàn ${count(held)} vé` : "Bấm lần nữa để hủy"),
-  },
-  failedRefunds: {
-    unavailable: "Chưa đọc được danh sách tiền phải trả lại. Trang sẽ tự thử lại.",
-    title: "Cần trả tiền bằng tay",
-    hint: "Ngân hàng không nhận lại tiền của các vé này. Trả cho khách bằng cách khác, rồi đánh dấu ở đây.",
-    order: (orderId: string) => `đơn ${orderId}`,
-    repaid: "Đã trả cho khách",
-    confirm: "Bấm lần nữa để xác nhận",
+    confirmCancel: (held: number) => (held ? `Bấm lần nữa: hủy và hoàn điểm ${count(held)} vé` : "Bấm lần nữa để hủy"),
   },
   schedule: {
     title: "Lên lịch đêm diễn",
@@ -351,8 +335,8 @@ export const houseText = {
     none: "Chưa có việc nào được ghi lại.",
     sentences: {
       show_scheduled: ({ title }) => `lên lịch “${title ?? ""}”`,
-      ticket_sale_changed: ({ capacity, isOpen, pricePoints, priceVnd }) =>
-        `${isOpen ? "mở bán" : "ngừng bán"} ${count(capacity ?? 0)} vé, giá ${count(pricePoints ?? 0)} điểm${priceVnd ? ` hoặc ${formatMoney(priceVnd)}` : ""}`,
+      ticket_sale_changed: ({ capacity, isOpen, pricePoints }) =>
+        `${isOpen ? "mở bán" : "ngừng bán"} ${count(capacity ?? 0)} vé, giá ${count(pricePoints ?? 0)} điểm`,
       show_cancelled: ({ title }) => `hủy “${title ?? ""}”`,
       voucher_created: ({ maximumUses, points }) => `tạo phiếu ${count(points ?? 0)} điểm, ${count(maximumUses ?? 0)} lượt`,
       recording_uploaded: ({ rightsNote, title }) => `tải lên “${title ?? ""}”, xác nhận có quyền dùng: ${rightsNote ?? ""}`,
@@ -370,7 +354,6 @@ export const houseText = {
         `${isOn ? "bật" : "tắt"} “${NOTICE_KINDS[subject as NoticeKind]?.title ?? subject}” ${(channel ? CHANNELS[channel] : "").toLowerCase()}`,
       season_switched: ({ isOn }, subject) =>
         `${isOn ? "bật" : "tắt"} trang trí ${SEASON_NAMES[subject as SeasonKey] ?? subject}`,
-      ticket_repaid: ({ priceVnd }) => `trả tay ${formatMoney(priceVnd ?? 0)} cho một khách`,
     } satisfies Record<StaffAction["action"], (details: StaffAction["details"], subject: string) => string>,
   },
   notices: {
@@ -398,9 +381,7 @@ export const houseText = {
     not_permitted: "Tài khoản này không được làm việc đó.",
     rate_limited: "Thử hơi nhiều lần. Đợi một phút nhé.",
     already_over: "Đêm diễn này đã kết thúc hoặc đã hủy.",
-    invalid_sale: "Giá từ 1 đến 10.000 điểm, bằng thẻ từ 20.000 đến 10 triệu đồng, số chỗ từ 1 đến 100.000.",
-    card_not_accepted: "Máy chủ chưa nối cổng thanh toán nên chưa nhận thẻ được.",
-    nothing_to_repay: "Vé này đã được trả tiền rồi.",
+    invalid_sale: "Giá từ 1 đến 10.000 điểm, số chỗ từ 1 đến 100.000.",
     capacity_too_small: "Số chỗ không thể ít hơn số vé đã giữ.",
     sale_too_late: "Đêm này đang mở miễn phí và cửa sắp mở, nên không bán vé được nữa.",
     loop_is_free: "Phòng 24/7 không bán vé.",
