@@ -848,7 +848,7 @@ components:
       type: object
       required: [startsAtMinute, theme, genreKeys, sceneryKey]
       properties:
-        startsAtMinute: { type: integer, minimum: 0, maximum: 1439, description: Of the day in Vietnam. A part lasts until the next one begins, at least an hour }
+        startsAtMinute: { type: integer, minimum: 0, maximum: 1439, description: "Of the day in Vietnam. A part lasts until the next one begins, at least an hour" }
         theme: { type: string, minLength: 1, maxLength: 60 }
         genreKeys: { type: array, minItems: 1, items: { type: string }, description: Keys of genres.json. At least one song of the room has one of them }
         sceneryKey: { type: string }
