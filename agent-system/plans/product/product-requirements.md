@@ -298,6 +298,17 @@ Thiết kế của ROM-10 tới ROM-13: [nhạc theo giờ](../architecture/musi
 | FAV-4 | Bài hát thêm không bị lộ | P1 | Trước khi cả phòng xin được, không tin nào và không trang nào nhắc tới bài đó |
 | FAV-5 | Tim là chuyện riêng | P1 | Không ai khác thấy; khách bị quên thì tim bị xóa theo |
 
+### Danh sách bài trong phòng
+
+| Mã | Yêu cầu | Ưu tiên | Xong khi |
+|---|---|---|---|
+| SNG-1 | Xem bài đã hát, đang hát và sắp hát, kèm giờ | P1 | Mở ra là đứng ở bài đang hát; phòng đổi bài thì danh sách đổi cùng lúc |
+| SNG-2 | Thả tim được cả bài đã qua và bài sắp tới | P1 | Bài đó có trong trang Bài yêu thích |
+| SNG-3 | Danh sách không tiết lộ điều chưa tới lúc | P1 | Bài hát thêm và bài khách còn đang xin không hiện tên; đêm có bán vé thì chỉ người có vé xem được |
+| SNG-4 | Lúc nghỉ, phòng nhạc báo tên bài sắp hát | P2 | Đúng tên bài sẽ hát |
+
+Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-design.md).
+
 ### Quầy vé
 
 | Mã | Yêu cầu | Ưu tiên | Đạt khi |
