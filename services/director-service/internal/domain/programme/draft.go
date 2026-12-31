@@ -34,6 +34,7 @@ type DraftSong struct {
 	Artist         string
 	Duration       time.Duration // of a video; the others are known
 	Singer         show.Singer
+	Genre          show.Genre // a tune of the house band has its own
 	Mood           scene.Mood
 	StagingMode    show.StagingMode
 	CaptionAfter   string // is on screen until the next song

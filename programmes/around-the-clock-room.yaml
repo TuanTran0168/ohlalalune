@@ -1,0 +1,103 @@
+# A room that sounds like the hour: something light in the morning, bolero in the
+# evening, jazz when it is late. Only tunes of the house band.
+title: Phòng nhạc theo giờ
+mode: loop
+seed: 2400
+startsAt: 2026-01-01T00:04:00+07:00
+
+# The hours are those of Vietnam. A part lasts until the next one begins.
+dayParts:
+  - { from: "06:00", theme: Sáng dân ca trong mây, genres: [folk, waltz], scenery: cloud_garden }
+  - { from: "11:00", theme: Trưa bossa dưới hiên, genres: [bossa_nova, waltz, jazz], scenery: lantern_porch }
+  - { from: "16:30", theme: Chiều ballad trên đồi, genres: [ballad, slow_rock, folk], scenery: sunset_terrace }
+  - { from: "19:30", theme: Tối bolero dưới trăng, genres: [bolero, ballad, slow_rock], scenery: moon_ring_rooftop }
+  - { from: "23:00", theme: Khuya jazz, genres: [jazz, bossa_nova, ballad], scenery: jazz_cellar }
+
+songs:
+  - key: pine_slow_rock
+    title: Khúc slow rock đồi thông
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 66
+    mood: melancholy
+    source: { kind: synthesized, arrangement: pine_slow_rock }
+  - key: aura_lea
+    title: Aura Lea
+    artist: George R. Poulton, ban nhạc nhà chơi
+    singer: man
+    duration: 1m48s
+    beatsPerMinute: 80
+    mood: warm
+    rightsNote: George R. Poulton, printed in 1861
+    source: { kind: synthesized, arrangement: aura_lea }
+  - key: moon_bolero
+    title: Điệu bolero dưới trăng
+    artist: Ban nhạc nhà
+    singer: man
+    duration: 1m30s
+    beatsPerMinute: 90
+    mood: dreamy
+    source: { kind: synthesized, arrangement: moon_bolero }
+  - key: greensleeves
+    title: Greensleeves
+    artist: Dân ca Anh, ban nhạc nhà chơi
+    duration: 1m40s
+    beatsPerMinute: 126
+    mood: melancholy
+    rightsNote: Traditional, registered in London in 1580
+    source: { kind: synthesized, arrangement: greensleeves }
+  - key: rain_waltz
+    title: Điệu valse ngày mưa
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 96
+    mood: melancholy
+    source: { kind: synthesized, arrangement: rain_waltz }
+  - key: amazing_grace
+    title: Amazing Grace
+    artist: Thánh ca Mỹ, ban nhạc nhà chơi
+    duration: 2m
+    beatsPerMinute: 81
+    mood: dreamy
+    rightsNote: Traditional, melody New Britain, printed in 1829
+    source: { kind: synthesized, arrangement: amazing_grace }
+  - key: late_ballad
+    title: Khúc ballad khuya
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 68
+    mood: warm
+    source: { kind: synthesized, arrangement: late_ballad }
+  - key: auld_lang_syne
+    title: Auld Lang Syne
+    artist: Dân ca Scotland, ban nhạc nhà chơi
+    singer: man
+    duration: 1m35s
+    beatsPerMinute: 96
+    mood: warm
+    rightsNote: Traditional, this melody printed in 1799
+    source: { kind: synthesized, arrangement: auld_lang_syne }
+  - key: porch_bossa
+    title: Điệu bossa dưới hiên
+    artist: Ban nhạc nhà
+    duration: 1m30s
+    beatsPerMinute: 124
+    mood: warm
+    source: { kind: synthesized, arrangement: porch_bossa }
+  - key: saints_march
+    title: When the Saints Go Marching In
+    artist: Dân ca Mỹ, ban nhạc nhà chơi
+    singer: man
+    duration: 1m48s
+    beatsPerMinute: 160
+    mood: lively
+    rightsNote: Traditional spiritual, recorded in 1923
+    source: { kind: synthesized, arrangement: saints_march }
+  - key: cellar_swing
+    title: Điệu swing dưới hầm
+    artist: Ban nhạc nhà
+    singer: man
+    duration: 1m30s
+    beatsPerMinute: 132
+    mood: lively
+    source: { kind: synthesized, arrangement: cellar_swing }

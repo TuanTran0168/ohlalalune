@@ -33,6 +33,7 @@ type Performance struct {
 	Title          string
 	Artist         string
 	Singer         Singer
+	Genre          Genre // empty when nobody chose one
 	Source         Source
 	Duration       time.Duration
 	BeatsPerMinute int

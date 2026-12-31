@@ -66,6 +66,7 @@ type Timeline struct {
 	Status       Status
 	Mode         Mode
 	SceneryKeys  []string
+	DayParts     []DayPart // empty when the music does not follow the hour
 	Scenes       map[string]Scene
 	DoorsOpenAt  time.Time
 	StartsAt     time.Time
@@ -93,6 +94,7 @@ type Segment struct {
 type Cue struct {
 	Order      [3]int64
 	SceneryKey string
+	Theme      string // of this part of the day
 	Current    CueSegment
 	Next       *CueSegment
 }
@@ -170,10 +172,14 @@ func (timeline Timeline) Resolve(now time.Time) Cue {
 	} else if timeline.Mode == ModeLoop {
 		next = timeline.cueSegment(0, loop+1)
 	}
-	return Cue{
+	cue := Cue{
 		Order: [3]int64{timeline.Revision, loop, int64(index)}, SceneryKey: timeline.sceneryOf(loop),
 		Current: timeline.cueSegment(index, loop), Next: &next,
 	}
+	if part, hasParts := timeline.dayPartAt(position); hasParts {
+		cue.SceneryKey, cue.Theme = part.SceneryKey, part.Theme
+	}
+	return cue
 }
 
 // Cues are what a guest who stayed from the first minute to the last was told.

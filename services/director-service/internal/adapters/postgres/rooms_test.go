@@ -88,7 +88,7 @@ func TestARoomFromAFileIsListedButItsSongsStay(t *testing.T) {
 	house.OffersCompany = true
 	song := newReadyRecording(t, newShelf())
 	draft := roomDraft(song.ID)
-	plan, err := draft.Plan(1, map[string]recording.Recording{song.ID: song})
+	plan, err := draft.Plan(1, map[string]recording.Recording{song.ID: song}, programme.Opening{})
 	if err != nil {
 		t.Fatal(err)
 	}

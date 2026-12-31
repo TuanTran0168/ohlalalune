@@ -21,6 +21,7 @@ type Programme struct {
 	DoorsOpenBefore     time.Duration
 	Performances        []PlannedPerformance
 	RunningOrder        []PlannedSegment
+	DayParts            []PlannedDayPart
 	RequestableSongKeys []string
 	Encore              *PlannedEncore
 	// RecordingIDs are the uploaded recordings that must stay while this is performed.
@@ -146,6 +147,12 @@ func Compile(plan Programme, newID func() string) (Evening, error) {
 	}
 	show.LayOut(segments)
 	show.CastSingers(segments, performances)
+	parts := []show.DayPart{}
+	for _, part := range plan.DayParts {
+		if part.FirstSegment < len(segments) { // or the running order was refused above
+			parts = append(parts, show.DayPart{Offset: segments[part.FirstSegment].Offset, Theme: part.Theme, SceneryKey: part.SceneryKey})
+		}
+	}
 
 	requestable := map[string]show.Performance{}
 	for _, key := range plan.RequestableSongKeys {
@@ -163,7 +170,7 @@ func Compile(plan Programme, newID func() string) (Evening, error) {
 	timeline := show.Timeline{
 		ShowID: newID(), Revision: 1, Title: plan.Title, Status: show.StatusScheduled, Mode: plan.Mode,
 		SceneryKeys: plan.SceneryKeys, Scenes: scenes, DoorsOpenAt: startsAt.Add(-plan.DoorsOpenBefore), StartsAt: startsAt,
-		Segments: segments, Performances: performances,
+		DayParts: parts, Segments: segments, Performances: performances,
 	}
 	return Evening{Timeline: timeline, Requestable: requestable, Encore: encore}, nil
 }
@@ -199,6 +206,11 @@ func compilePerformance(planned PlannedPerformance) (show.Performance, error) {
 		return performance, err
 	}
 	performance.Singer = singer
+	if performance.Genre != "" {
+		if err := performance.Genre.Check(); err != nil {
+			return performance, err
+		}
+	}
 	lighting, err := scene.ComposeLighting(planned.Mood, performance.BeatsPerMinute, performance.Duration)
 	performance.Lighting = lighting
 	return performance, err

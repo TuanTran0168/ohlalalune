@@ -21,7 +21,7 @@ func (timeline Timeline) PlayOn(round Timeline, now time.Time) (Timeline, error)
 		return timeline, ErrAlreadyOver
 	}
 	changed := timeline.copyForChange()
-	changed.Title, changed.Scenes = round.Title, round.Scenes
+	changed.Title, changed.Scenes, changed.DayParts = round.Title, round.Scenes, round.DayParts
 	changed.StartsAt = now.UTC().Truncate(time.Millisecond)
 
 	cue := timeline.Resolve(now)
@@ -30,7 +30,14 @@ func (timeline Timeline) PlayOn(round Timeline, now time.Time) (Timeline, error)
 	playing := slices.IndexFunc(changed.Segments, func(segment Segment) bool {
 		return segment.PerformanceID != "" && segment.PerformanceID == cue.Current.PerformanceID
 	})
-	// A round is a circle: wherever it begins, the songs keep their distance.
+	if len(round.DayParts) > 0 {
+		// A day cannot be turned: it was filled from the moment when it begins.
+		changed.StartsAt = round.StartsAt
+		if playing > 0 || !round.StartsAt.Equal(cue.Current.StartsAt) {
+			playing = -1
+		}
+	}
+	// Any other round is a circle: wherever it begins, the songs keep their distance.
 	changed.Segments = startWith(changed.Segments, playing)
 	for index := range changed.Segments {
 		// A name used before would make a browser believe that nothing changed.

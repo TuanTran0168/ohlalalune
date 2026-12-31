@@ -8,24 +8,33 @@ import (
 // HouseTune is a tune that the band in the browser knows by heart.
 type HouseTune struct {
 	BeatsPerMinute int
+	Genre          Genre
+}
+
+// GenreOr lets a person choose another kind of music than the band would say.
+func (tune HouseTune) GenreOr(chosen Genre) Genre {
+	if chosen != "" {
+		return chosen
+	}
+	return tune.Genre
 }
 
 // houseTunes are all of them, by arrangement key. A new one is one entry here,
 // its key in the contracts and its notes in the lounge.
 var houseTunes = map[string]HouseTune{
 	// Written for this project.
-	"rain_waltz":     {BeatsPerMinute: 96},
-	"moon_bolero":    {BeatsPerMinute: 90},
-	"late_ballad":    {BeatsPerMinute: 68},
-	"pine_slow_rock": {BeatsPerMinute: 66},
-	"porch_bossa":    {BeatsPerMinute: 124},
-	"cellar_swing":   {BeatsPerMinute: 132},
+	"rain_waltz":     {BeatsPerMinute: 96, Genre: GenreWaltz},
+	"moon_bolero":    {BeatsPerMinute: 90, Genre: GenreBolero},
+	"late_ballad":    {BeatsPerMinute: 68, Genre: GenreBallad},
+	"pine_slow_rock": {BeatsPerMinute: 66, Genre: GenreSlowRock},
+	"porch_bossa":    {BeatsPerMinute: 124, Genre: GenreBossaNova},
+	"cellar_swing":   {BeatsPerMinute: 132, Genre: GenreJazz},
 	// So old that they belong to everybody, see music-rights.md.
-	"greensleeves":   {BeatsPerMinute: 126},
-	"auld_lang_syne": {BeatsPerMinute: 96},
-	"amazing_grace":  {BeatsPerMinute: 81},
-	"aura_lea":       {BeatsPerMinute: 80},
-	"saints_march":   {BeatsPerMinute: 160},
+	"greensleeves":   {BeatsPerMinute: 126, Genre: GenreFolk},
+	"auld_lang_syne": {BeatsPerMinute: 96, Genre: GenreFolk},
+	"amazing_grace":  {BeatsPerMinute: 81, Genre: GenreFolk},
+	"aura_lea":       {BeatsPerMinute: 80, Genre: GenreBallad},
+	"saints_march":   {BeatsPerMinute: 160, Genre: GenreJazz},
 }
 
 // FindHouseTune tells whether the band knows a tune, and how it plays it.

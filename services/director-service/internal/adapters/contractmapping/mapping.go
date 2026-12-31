@@ -29,6 +29,7 @@ func Timeline(timeline show.Timeline) contracts.Timeline {
 		ShowID: timeline.ShowID, Revision: timeline.Revision, Title: timeline.Title,
 		Status: contracts.ShowStatus(timeline.Status), Mode: contracts.ShowMode(timeline.Mode),
 		SceneryKeys: timeline.SceneryKeys, Scenes: mapValues(timeline.Scenes, scene),
+		DayParts:                dayParts(timeline.DayParts),
 		DoorsOpenAtMilliseconds: timeline.DoorsOpenAt.UnixMilli(), StartsAtMilliseconds: timeline.StartsAt.UnixMilli(),
 		TotalDurationMilliseconds: milliseconds(timeline.TotalDuration()),
 		Segments:                  segments, Performances: mapValues(timeline.Performances, Performance),
@@ -51,9 +52,26 @@ func ToTimeline(timeline contracts.Timeline) show.Timeline {
 		ShowID: timeline.ShowID, Revision: timeline.Revision, Title: timeline.Title,
 		Status: show.Status(timeline.Status), Mode: show.Mode(timeline.Mode),
 		SceneryKeys: timeline.SceneryKeys, Scenes: mapValues(timeline.Scenes, toScene),
+		DayParts:    toDayParts(timeline.DayParts),
 		DoorsOpenAt: time.UnixMilli(timeline.DoorsOpenAtMilliseconds).UTC(), StartsAt: time.UnixMilli(timeline.StartsAtMilliseconds).UTC(),
 		Segments: segments, Performances: mapValues(timeline.Performances, ToPerformance),
 	}
+}
+
+func dayParts(parts []show.DayPart) []contracts.DayPart {
+	var mapped []contracts.DayPart
+	for _, part := range parts {
+		mapped = append(mapped, contracts.DayPart{OffsetMilliseconds: milliseconds(part.Offset), Theme: part.Theme, SceneryKey: part.SceneryKey})
+	}
+	return mapped
+}
+
+func toDayParts(parts []contracts.DayPart) []show.DayPart {
+	var mapped []show.DayPart
+	for _, part := range parts {
+		mapped = append(mapped, show.DayPart{Offset: fromMilliseconds(part.OffsetMilliseconds), Theme: part.Theme, SceneryKey: part.SceneryKey})
+	}
+	return mapped
 }
 
 func Performance(performance show.Performance) contracts.Performance {
@@ -70,7 +88,7 @@ func Performance(performance show.Performance) contracts.Performance {
 		source.StartMilliseconds = &start
 	}
 	return contracts.Performance{
-		Title: performance.Title, Artist: performance.Artist, SingerKey: string(performance.Singer), Source: source, BeatsPerMinute: performance.BeatsPerMinute,
+		Title: performance.Title, Artist: performance.Artist, SingerKey: string(performance.Singer), GenreKey: string(performance.Genre), Source: source, BeatsPerMinute: performance.BeatsPerMinute,
 		FallbackStagingMode: string(show.StagingBandInterlude), Lighting: lighting,
 	}
 }
@@ -87,11 +105,11 @@ func ToPerformance(performance contracts.Performance) show.Performance {
 	if performance.Source.StartMilliseconds != nil {
 		source.StartAt = fromMilliseconds(*performance.Source.StartMilliseconds)
 	}
-	return show.Performance{Title: performance.Title, Artist: performance.Artist, Singer: show.Singer(performance.SingerKey), Source: source, BeatsPerMinute: performance.BeatsPerMinute, Lighting: lighting}
+	return show.Performance{Title: performance.Title, Artist: performance.Artist, Singer: show.Singer(performance.SingerKey), Genre: show.Genre(performance.GenreKey), Source: source, BeatsPerMinute: performance.BeatsPerMinute, Lighting: lighting}
 }
 
 func Cue(cue show.Cue) contracts.StageCue {
-	mapped := contracts.StageCue{Order: cue.Order, SceneryKey: cue.SceneryKey, Current: cueSegment(cue.Current)}
+	mapped := contracts.StageCue{Order: cue.Order, SceneryKey: cue.SceneryKey, Theme: cue.Theme, Current: cueSegment(cue.Current)}
 	if cue.Next != nil {
 		next := cueSegment(*cue.Next)
 		mapped.Next = &next

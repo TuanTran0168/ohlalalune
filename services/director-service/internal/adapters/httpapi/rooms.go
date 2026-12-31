@@ -15,6 +15,7 @@ type roomBody struct {
 	Revision          int64  `json:"revision"`
 	RoundMilliseconds int64  `json:"roundMilliseconds"`
 	CurrentSongTitle  string `json:"currentSongTitle,omitempty"`
+	CurrentTheme      string `json:"currentTheme,omitempty"`
 	CompanySeats      int    `json:"companySeats"`
 	// Room is missing when the room was opened from a file.
 	Room *draftdocument.Room `json:"room,omitempty"`
@@ -29,8 +30,9 @@ func (api *API) listRooms(response http.ResponseWriter, request *http.Request, _
 	rooms := make([]roomBody, len(open))
 	for index, room := range open {
 		timeline := room.Timeline
+		cue := timeline.Resolve(now)
 		rooms[index] = roomBody{
-			ShowID: room.ShowID, Title: timeline.Title, SceneryKey: timeline.Resolve(now).SceneryKey,
+			ShowID: room.ShowID, Title: timeline.Title, SceneryKey: cue.SceneryKey, CurrentTheme: cue.Theme,
 			SongCount: len(songTitles(timeline)),
 			Revision:  timeline.Revision, RoundMilliseconds: timeline.TotalDuration().Milliseconds(),
 			CurrentSongTitle: currentSongTitle(timeline, now), CompanySeats: room.CompanySeats,
