@@ -3,13 +3,13 @@ import type { TableView } from "@ohlalalune/contracts";
 import type { GestureKey } from "@/live/evening";
 import type { Brush } from "@/stage/drawing/brush";
 import { CANDLE, type Color, CREAM, css, mix } from "@/stage/drawing/color";
-import { approach, clamp, FULL_TURN, smooth } from "@/stage/drawing/numbers";
+import { approach, clamp, FULL_TURN, type Point, smooth } from "@/stage/drawing/numbers";
 import { createRandom } from "@/stage/drawing/random";
 import { text } from "@/text/vi";
 
 import type { Frame } from "./frame";
 import type { Layout } from "./layout";
-import { type Body, HAND_WITH_GLASS, HOLDS, isMove, type Move, type MoveKey, MOVES, type Point } from "./moves";
+import { type Body, HAND_WITH_GLASS, HOLDS, isMove, type Move, type MoveKey, MOVES } from "./moves";
 import { type Glass, tableTop } from "./ownTable";
 import { PERSON_SHAPES, personShape } from "./person";
 

@@ -1,7 +1,8 @@
 import type { Scene } from "@ohlalalune/contracts";
 
-import { approach, clamp } from "@/stage/drawing/numbers";
+import { approach, clamp, FULL_TURN } from "@/stage/drawing/numbers";
 import type { Frame } from "@/stage/room/frame";
+import { SWAY_BEATS } from "@/stage/room/mood";
 
 import { drawBassist } from "./bassist";
 import { drawCajonist } from "./cajonist";
@@ -47,7 +48,7 @@ const LINE_UPS = {
     { draw: drawDrummer, share: 0.5, distance: 0.72, depth: 0.1, scale: 0.88 },
     { draw: drawPianist, share: -0.66, distance: 1.2, depth: 0.04, scale: 1 },
     { draw: drawBassist, share: 0.85, distance: 1.42, depth: 0.05, scale: 0.98, needs: 1.5 },
-    { draw: drawSaxophonist, share: -0.3, distance: 0.44, depth: 0.05, scale: 0.96, needs: 1.5 },
+    { draw: drawSaxophonist, share: -0.36, distance: 0.52, depth: 0.05, scale: 0.96, needs: 1.5 },
     { draw: drawGuitarist, share: 1.1, distance: 1.85, depth: 0.02, scale: 0.94, needs: 2.1 },
   ],
   /** Nobody but a grand piano, close to the singer. */
@@ -80,6 +81,9 @@ const SMALLEST = 0.74;
 
 /** Nobody sits with an arm outside the window. */
 const EDGE_PIXELS = 4;
+/** People who play standing move from one foot to the other. */
+const LEAN_SIZE = 0.024;
+const STANDING = new Set<DrawMusician>([drawBassist, drawKeyboardist, drawSaxophonist]);
 /** Somebody for whom there is room again walks into the light, and does not pop up. */
 const ARRIVAL_SPEED = 5;
 const UNSEEN = 0.01;
@@ -110,6 +114,9 @@ export class Band {
       paint.globalAlpha = presence * mood.band;
       paint.translate(centerX + x, stageY - size * depth);
       paint.scale(size * scale, size * scale);
+      // Not all of them to the same side at the same time.
+      if (STANDING.has(draw))
+        paint.rotate(Math.sin((playing.beat / SWAY_BEATS + share) * FULL_TURN) * LEAN_SIZE * playing.groove);
       draw(playing);
       paint.restore();
     }

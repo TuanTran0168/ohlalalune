@@ -1,9 +1,8 @@
 import type { GestureKey } from "@/live/evening";
 import type { Brush } from "@/stage/drawing/brush";
+import type { Point } from "@/stage/drawing/numbers";
 
 import { SIP_SECONDS } from "./ownTable";
-
-export type Point = readonly [x: number, y: number];
 
 /** What a move can do with somebody's arms. One unit is about half a head, and up is negative. */
 export interface Body {

@@ -59,7 +59,7 @@ export function drawGuitarist(playing: Playing): void {
   shoe(paint, -0.155, -0.012, -1, colors);
   drawHead(playing, 0.012, -0.735, -1, "short");
 
-  const strum = strokeAt(beat, 0.5) * 0.04 * groove;
+  const strum = strokeAt(beat, 0.5) * 0.055 * groove;
   limb(
     paint,
     [

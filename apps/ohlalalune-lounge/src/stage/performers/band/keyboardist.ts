@@ -26,8 +26,8 @@ export function drawKeyboardist(playing: Playing): void {
   drawTorso(playing, { hips: [0, -0.38], shoulders: [0, -0.725], half: 0.092 }, "waistcoat");
   drawHead(playing, 0, -0.83, 0, "long");
   const arms = sleeve(colors, "waistcoat");
-  const left = strokeAt(beat, 1) * 0.02 * groove;
-  const right = strokeAt(beat, 0.5, 0.25) * 0.02 * groove;
+  const left = strokeAt(beat, 1) * 0.032 * groove;
+  const right = strokeAt(beat, 0.5, 0.25) * 0.032 * groove;
   limb(
     paint,
     [
