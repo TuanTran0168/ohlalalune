@@ -197,6 +197,50 @@ test("the music of a room follows the hour", async ({ page }, info) => {
   expect([saved.isByHour, saved.dayParts.length]).toEqual([undefined, 2]);
 });
 
+test("the stage of a room is dressed while looking at it", async ({ page }, info) => {
+  const backend = new PretendedRooms(page);
+  await backend.open();
+  await page.getByLabel("Tên phòng").fill("Phòng mưa");
+  const stage = page.getByRole("region", { name: "Dàn dựng sân khấu" });
+  const picture = () => stage.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  // It cannot rain in a cellar.
+  await expect(stage.getByLabel("Thời tiết").locator("option")).toHaveText(["Để nhà chọn", "Quang đãng", "Khói sân khấu"]);
+  await page.getByRole("checkbox", { name: "Sân thượng vầng trăng" }).check();
+  await stage.scrollIntoViewIfNeeded();
+  const usual = await picture();
+  await stage.getByLabel("Ban nhạc").selectOption("piano_solo");
+  await expect.poll(picture).not.toBe(usual);
+  await stage.getByLabel("Trang phục ca sĩ nữ").selectOption("emerald_gown");
+  await stage.getByLabel("Hoa khách tặng").selectOption("lavender");
+  await stage.getByLabel("Hoa khách tặng").selectOption("");
+  await stage.getByLabel("Thời tiết").selectOption("rain");
+  await expect(stage).toContainText("Chỗ này không có bầu trời");
+  await stage.getByLabel("Xem ở khung cảnh").selectOption("moon_ring_rooftop");
+  await expect(stage).not.toContainText("Chỗ này không có bầu trời");
+
+  await page.getByLabel("Thêm bài").selectOption("late_ballad");
+  await page.getByRole("button", { name: "Thêm", exact: true }).click();
+  await page.getByText("Dòng nhạc, ánh sáng, ca sĩ, lời dẫn").click();
+  await page.getByLabel("Nhịp").selectOption("slower");
+  await page.getByLabel("Độ dài").selectOption("180000");
+  await expect(page.getByRole("heading", { name: "1 bài, 3:00" })).toBeVisible();
+  await page.screenshot({ path: `test-results/stage-look-${info.project.name}.png`, fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await page.getByRole("button", { name: "Mở phòng" }).click();
+  await expect(page.getByRole("article", { name: "Phòng mưa" })).toBeVisible();
+  const look = { bandKey: "piano_solo", costumeKey: "emerald_gown", weatherKind: "rain" };
+  expect(backend.bodies[0]).toMatchObject({ look, songs: [{ tempo: "slower", durationMilliseconds: 180_000 }] });
+
+  // It comes back when the room is changed.
+  await page.getByRole("article", { name: "Phòng mưa" }).getByRole("button", { name: "Đổi bài" }).click();
+  await expect(stage.getByLabel("Ban nhạc")).toHaveValue("piano_solo");
+  await expect(page.getByRole("heading", { name: "1 bài, 3:00" })).toBeVisible();
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await expect.poll(() => backend.bodies.length).toBe(2);
+  expect(backend.bodies[1]).toMatchObject({ room: { look, songs: [{ tempo: "slower", durationMilliseconds: 180_000 }] } });
+});
+
 test("simulated guests are invited into a room and sent home", async ({ page }, info) => {
   const backend = new PretendedRooms(page);
   const fromFile = { title: "Hầm nhạc jazz", songCount: 4 };

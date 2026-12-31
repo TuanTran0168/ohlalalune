@@ -39,7 +39,7 @@ export interface Scenery {
   backdropGlow: number;
   /** How far the sun outshines the lamps, from 0 to 1. Missing after dark. */
   daylight?: number;
-  /** Who plays here. */
+  /** Who plays here when nobody chose another band. */
   lineUp: LineUpKey;
   /** What hangs in front of the stage, painted once. */
   paintForeground?(canvas: Canvas): void;

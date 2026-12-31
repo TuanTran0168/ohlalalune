@@ -9,7 +9,7 @@ import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/stage/sceneries"
 import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";
 
-import { ARRANGEMENT_KEYS, type ChosenSong, chosenSong } from "./chosenSong";
+import { ARRANGEMENT_KEYS, type ChosenSong, chosenSong, HOUSE_SONG_LENGTHS } from "./chosenSong";
 import { HOUSE_ACCENT } from "./PlacePicture";
 
 const words = houseText.composer;
@@ -129,6 +129,30 @@ export function SongSlip({ onChange, onRemove, place, song }: SongSlipProps) {
             ))}
           </select>
         </label>
+        {song.arrangementKey && (
+          <>
+            <Choice
+              label={words.tempo}
+              options={words.tempos}
+              keys={["slower", "asWritten", "faster"]}
+              value={song.tempo ?? "asWritten"}
+              onChange={(tempo) => onChange({ tempo: tempo === "asWritten" ? undefined : tempo })}
+            />
+            <label className="field">
+              {words.length}
+              <select
+                value={song.durationMilliseconds}
+                onChange={(event) => onChange({ durationMilliseconds: Number(event.target.value) })}
+              >
+                {[...new Set([...HOUSE_SONG_LENGTHS, song.durationMilliseconds])].map((length) => (
+                  <option key={length} value={length}>
+                    {formatLength(length)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
         {isShown && (
           <Choice
             label={words.staging}

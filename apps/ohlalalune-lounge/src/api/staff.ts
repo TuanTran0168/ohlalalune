@@ -2,6 +2,7 @@ import type { Performance } from "@ohlalalune/contracts";
 
 import type { UploadPart } from "@/live/uploadDesk";
 import type { SceneryKey } from "@/stage/sceneries";
+import type { StageLook } from "@/stage/stageLook";
 
 import { call } from "./call";
 import type { NoticeKind, Season, ShowMemory } from "./director";
@@ -99,6 +100,7 @@ export type Mood = "warm" | "melancholy" | "dreamy" | "lively";
 /** How a video can be shown. A song without one is always sung on stage. */
 export type StagingMode = "big_screen" | "singer_beside_screen" | "blended_video";
 
+export type Tempo = "slower" | "faster";
 export type GenreKey = NonNullable<Performance["genreKey"]>;
 
 export interface DraftSong {
@@ -111,6 +113,8 @@ export interface DraftSong {
   artist?: string;
   singer?: "woman" | "man";
   genreKey?: GenreKey;
+  /** Of a tune of the house band. Missing for the tempo in which it was written. */
+  tempo?: Tempo;
   mood: Mood;
   stagingMode?: StagingMode;
   captionAfter?: string;
@@ -119,6 +123,7 @@ export interface DraftSong {
 export interface ProgrammeDraft {
   title: string;
   sceneryKeys: SceneryKey[];
+  look?: StageLook;
   openingCaption: string;
   closingCaption: string;
   songs: DraftSong[];
@@ -129,6 +134,7 @@ export interface ProgrammeDraft {
 export interface RoomDraft {
   title: string;
   sceneryKeys: SceneryKey[];
+  look?: StageLook;
   /** Every song once. The Director decides the order. */
   songs: DraftSong[];
   /** Whether the music follows `dayParts`. They are kept while this is off. */

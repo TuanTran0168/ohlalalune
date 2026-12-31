@@ -5,6 +5,7 @@ import { type FormEvent, useRef } from "react";
 import { type DayPart, house, type MusicRoom, type Permission, type Recording } from "@/api/staff";
 import { ConfirmButton } from "@/components/common/ConfirmButton";
 import type { SceneryKey } from "@/stage/sceneries";
+import type { StageLook } from "@/stage/stageLook";
 import { formatLength, formatSpan } from "@/text/format";
 import { houseText } from "@/text/house";
 
@@ -13,6 +14,7 @@ import { type ChosenSong, chosenSong, recallSong, sourceKeyOf, toDraftSong } fro
 import { LONGEST_TITLE } from "./Composer";
 import { PlacePicture } from "./PlacePicture";
 import { SceneryChoice, SongPicker, SongSlip } from "./SongFields";
+import { lookIn, StageLookFields } from "./StageLookFields";
 import { useChange, useFresh } from "./useHouse";
 import { VideoLink } from "./VideoLink";
 
@@ -28,12 +30,20 @@ export interface RoomInHand {
   changes?: Pick<MusicRoom, "showId" | "revision">;
   title: string;
   sceneryKeys: SceneryKey[];
+  look: StageLook;
   songs: ChosenSong[];
   isByHour: boolean;
   dayParts: DayPart[];
 }
 
-export const NEW_ROOM: RoomInHand = { title: "", sceneryKeys: ["jazz_cellar"], songs: [], isByHour: false, dayParts: [] };
+export const NEW_ROOM: RoomInHand = {
+  title: "",
+  sceneryKeys: ["jazz_cellar"],
+  look: {},
+  songs: [],
+  isByHour: false,
+  dayParts: [],
+};
 
 interface RoomsProps {
   room: RoomInHand;
@@ -49,9 +59,9 @@ export function Rooms({ may, onRoom, onSignedOut, room }: RoomsProps) {
   const recordings = archive.answer?.recordings.filter(({ status }) => status === "ready") ?? [];
   const takeInHand = ({ revision, room, showId }: MusicRoom) => {
     if (!room) return; // a room from a file has no such button
-    const { dayParts = [], isByHour = false, sceneryKeys, songs, title } = room;
+    const { dayParts = [], isByHour = false, look = {}, sceneryKeys, songs, title } = room;
     const known = songs.map((song) => recallSong(song, recordings)).filter((song) => song !== null);
-    onRoom({ changes: { showId, revision }, title, sceneryKeys, songs: known, isByHour, dayParts });
+    onRoom({ changes: { showId, revision }, title, sceneryKeys, look, songs: known, isByHour, dayParts });
     form.current?.scrollIntoView();
   };
   return (
@@ -158,7 +168,7 @@ interface RoomFormProps {
 }
 
 function RoomForm({ onChanged, onRoom, onSignedOut, recordings, ref, room }: RoomFormProps) {
-  const { changes, dayParts, isByHour, sceneryKeys, songs, title } = room;
+  const { changes, dayParts, isByHour, look, sceneryKeys, songs, title } = room;
   const { change, isBusy, problem } = useChange(onSignedOut);
   const edit = (edited: Partial<RoomInHand>) => onRoom({ ...room, ...edited });
   const isChosen = (key: string) => songs.some((song) => key === sourceKeyOf(song));
@@ -172,7 +182,7 @@ function RoomForm({ onChanged, onRoom, onSignedOut, recordings, ref, room }: Roo
     event.preventDefault();
     void change(async () => {
       const byHour = { ...(isByHour && { isByHour }), ...(dayParts.length > 0 && { dayParts }) };
-      const draft = { title, sceneryKeys, songs: songs.map(toDraftSong), ...byHour };
+      const draft = { title, sceneryKeys, songs: songs.map(toDraftSong), ...byHour, ...lookIn(look) };
       await (changes ? house.changeRoom(changes, draft) : house.openRoom(draft));
       onRoom(NEW_ROOM);
       await onChanged();
@@ -192,6 +202,12 @@ function RoomForm({ onChanged, onRoom, onSignedOut, recordings, ref, room }: Roo
       {!isByHour && (
         <SceneryChoice legend={words.sceneries} chosen={sceneryKeys} onChange={(keys) => edit({ sceneryKeys: keys })} />
       )}
+
+      <StageLookFields
+        look={look}
+        sceneryKeys={isByHour ? [...new Set(dayParts.map(({ sceneryKey }) => sceneryKey))] : sceneryKeys}
+        onChange={(chosen) => edit({ look: chosen })}
+      />
 
       <h3>{words.songs(songs.length, formatLength(total))}</h3>
       <ul className="runningOrder loose">
