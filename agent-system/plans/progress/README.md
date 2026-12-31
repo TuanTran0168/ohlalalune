@@ -12,7 +12,7 @@ always on top; the requirements and the system design say why.
 | A male singer | Done, [pull request 2](https://github.com/TuanTran0168/ohlalalune/pull/2) | `feat/repo/male-singer` |
 | Tickets paid with points: wallet service, saga, ticket desk, `/admin` | Done, [pull request 3](https://github.com/TuanTran0168/ohlalalune/pull/3) | `feat/repo/box-office` |
 | Uploaded recordings: [design](../architecture/recordings-design.md), media service, object store, programme composer | Done, [pull request 4](https://github.com/TuanTran0168/ohlalalune/pull/4) | `feat/repo/recordings` |
-| [Running for free](../architecture/free-deployment.md): research and decision | Done | `feat/repo/recordings` |
+| [Running for free and without a card](../architecture/free-deployment.md): a plan. At home behind a tunnel first; what has to change before hosted services are enough | Planned, nothing is on the internet | `feat/docs/deploy-plan` |
 | [Production on one machine](../../../infra/production/README.md) | Done, [pull request 5](https://github.com/TuanTran0168/ohlalalune/pull/5). Tried on a local machine, not on a rented one | `feat/repo/production` |
 | [Music rooms around the clock](../architecture/music-rooms-design.md): arranged by the Director, changed while guests listen | Done, [pull request 11](https://github.com/TuanTran0168/ohlalalune/pull/11) | `feat/repo/music-rooms` |
 | [Many rooms at once](../architecture/parallel-rooms-design.md): walk from room to room, a calendar without end, one round of leases, load test with ten rooms | Done, [pull request 15](https://github.com/TuanTran0168/ohlalalune/pull/15) | `feat/repo/parallel-rooms` |

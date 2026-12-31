@@ -1,58 +1,90 @@
-# Chạy ohlalalune mà không tốn tiền
+# Kế hoạch triển khai: miễn phí và không cần thẻ
 
-> **Ngày tra cứu:** 25/12/2026. Hạn mức miễn phí hay đổi; xem lại trang gốc trước khi làm theo.
+> **Ngày tra cứu:** 31/12/2026. Hạn mức miễn phí hay đổi: mở lại trang gốc trước khi đăng ký.
+> **Trạng thái:** kế hoạch. Hiện tại phát triển trên máy cá nhân, chưa có gì chạy trên mạng.
 
-## 1. Kết luận
+## 1. Cần gì
 
-**Một máy ảo Oracle Cloud Always Free, chạy cả hệ thống bằng Docker Compose.** Đây là nơi miễn phí duy nhất trong các nơi đã xem vừa luôn bật vừa đủ chỗ cho Kafka.
+Ràng buộc: không tốn tiền, **không có thẻ để xác minh** (nên không dùng được Oracle Cloud, Koyeb, Northflank, Google Cloud Run, Cloudflare R2).
 
-Khi kho bản thu vượt ổ đĩa, hoặc muốn khách tải nhanh hơn: chuyển kho sang Cloudflare R2, chỉ đổi cấu hình.
-
-## 2. Hệ thống cần gì
-
-Đo trên máy cá nhân, không có khách, hai bản mỗi service:
-
-| Phần | Bộ nhớ |
+| Việc phải làm được | Vì vậy nơi chạy phải |
 |---|---|
-| Kafka | 490 MB |
-| PostgreSQL | 245 MB |
-| LiveKit | 70 MB |
-| Director × 2 | 140 MB |
-| Ví × 2, Realtime × 2 | 90 MB |
-| Lounge | 45 MB |
-| Redis | 17 MB |
+| Đêm nhạc bắt đầu đúng giờ, có phòng mở suốt ngày | Không ngủ khi vắng khách |
+| Mọi người trong phòng nghe cùng một nhịp | Giữ được WebSocket hàng tiếng |
+| Vé và điểm không bao giờ lệch nhau | Có PostgreSQL và Kafka bền |
+| Bạn cùng bàn nói chuyện | Có đường cho voice (UDP hoặc dịch vụ riêng) |
+| Nén video, âm thanh tải lên | Có CPU và ổ đĩa trong vài phút |
 
-Khoảng **1,1 GB** khi rảnh, chưa kể proxy, kho file và lúc nén video. Ba điều kiện loại phần lớn gói miễn phí:
+Bộ nhớ lúc vắng khách, hai bản mỗi service: khoảng **1,1 GB** (Kafka 490 MB, PostgreSQL 245 MB, còn lại dưới 400 MB).
 
-1. **Không được ngủ.** Đêm diễn theo giờ, và WebSocket phải giữ hàng tiếng.
-2. **Phải có Kafka**, hoặc đủ bộ nhớ để tự chạy.
-3. **Phải mở được cổng UDP** cho voice.
+## 2. Ba cách
 
-## 3. So sánh
+| | A. Máy cá nhân và đường hầm | B. Giao diện trên Vercel, còn lại như A | C. Hoàn toàn trên dịch vụ miễn phí |
+|---|---|---|---|
+| Chạy được hôm nay | **Có** | Chưa: cookie đăng nhập cần cùng một tên miền | Chưa: xem mục 4 |
+| Phải sửa mã | Không | Ít | Nhiều |
+| Khi tắt máy | Phòng trà đóng cửa | Vẫn mở được trang, không vào được phòng | Vẫn chạy |
+| Hợp với | Cho xem thử, mời bạn bè | Có trang giới thiệu luôn bật | Mở lâu dài |
 
-| Nơi | Miễn phí được gì | Hợp không |
+**Chọn A trước.** Nó dùng đúng những gì đã chạy và đã kiểm tra, không phụ thuộc hạn mức của ai, và không khóa đường đi tiếp. C chỉ đáng làm khi có người dùng thật.
+
+## 3. Cách A, từng bước
+
+1. Chạy cả hệ thống bằng cấu hình trong [infra/production](../../../infra/production/README.md). Caddy vẫn là cửa vào duy nhất.
+2. Mở đường hầm tới Caddy, chọn một:
+
+   | Đường hầm | Được | Giới hạn |
+   |---|---|---|
+   | [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) | Tên cố định, có HTTPS | Cần tài khoản; băng thông có hạn, không công bố con số |
+   | [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | Không cần tài khoản | Tên đổi mỗi lần chạy; tối đa 200 yêu cầu cùng lúc, nên chỉ để thử nhanh |
+
+3. Voice không đi qua đường hầm HTTP. Dùng [LiveKit Cloud](https://docs.livekit.io/deploy/admin/quotas-and-limits/): 5.000 phút người dùng mỗi tháng, khoảng 21 giờ cho một bàn bốn người. Chỉ đổi địa chỉ và khóa trong cấu hình, hoặc tắt voice bằng công tắc có sẵn.
+4. Đặt máy không tự ngủ trong giờ diễn.
+5. Sao lưu PostgreSQL mỗi đêm ra một ổ khác.
+
+**Rủi ro:** mạng nhà chậm hoặc mất điện là phòng trà dừng. Mở máy ra Internet: chỉ mở Caddy, không mở cổng của database, Kafka hay Redis, và đổi mọi mật khẩu mặc định trước khi mở.
+
+**Dừng lại và làm cách khác khi:** có khách vào mỗi ngày, hoặc máy phải bật cả đêm chỉ vì phòng trà.
+
+## 4. Cách C cần gì trước
+
+Từng phần có thể ở đâu mà không cần thẻ:
+
+| Phần | Nơi có thể dùng | Vướng gì |
 |---|---|---|
-| [Oracle Cloud Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) | Máy ARM 2 nhân, 12 GB RAM; ổ 200 GB; tải ra 10 TB mỗi tháng | **Chọn.** Đủ cho tất cả, còn dư để nén video |
-| [Render](https://render.com/articles/platforms-with-a-real-free-tier-for-developers-in-2026) | Web service ngủ sau 15 phút không có ai | Không: ngủ, không Kafka, không UDP |
-| Koyeb, Fly.io, Railway | Nguồn tin trái nhau; gói miễn phí hoặc đã bỏ, hoặc cũng ngủ | Không |
-| [Neon](https://neon.com/pricing) | PostgreSQL 1 GB mỗi project, 100 giờ tính toán mỗi tháng, luôn ngủ sau 5 phút | Không: Director hỏi database liên tục nên không bao giờ ngủ; ở cỡ nhỏ nhất 100 giờ chỉ đủ khoảng 17 ngày |
-| [Upstash Redis](https://upstash.com/pricing/redis) | 500.000 lệnh mỗi tháng | Không: thao tác trong phòng dùng hết rất nhanh |
-| [LiveKit Cloud](https://livekit.com/pricing) | 5.000 phút mỗi tháng, tối đa 100 người cùng lúc | Dự phòng, nếu không mở được cổng UDP |
-| [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) | Kho 10 GB, không tính tiền tải ra | Khi cần thêm chỗ, và để cất bản sao lưu |
-| Máy ở nhà và Cloudflare Tunnel | Đường hầm miễn phí | Được cho bản thử. [Điều khoản CDN](https://www.cloudflare.com/service-specific-terms-application-services/) hạn chế phát video không nằm trên dịch vụ của Cloudflare, và voice không đi qua đường hầm |
+| Giao diện | [Vercel Hobby](https://vercel.com/docs/plans/hobby) | Chỉ cho mục đích phi thương mại |
+| PostgreSQL | [Aiven](https://aiven.io/docs/products/postgresql/concepts/pg-free-tier): 1 GB, 20 kết nối | Hai service hai bản phải chia nhau 20 kết nối |
+| | [Neon](https://neon.com/pricing) | 5 GB truyền ra mỗi tháng |
+| Redis | [Aiven Valkey](https://aiven.io/docs/products/valkey/concepts/valkey-free-tier) | Chưa thử Lua và Pub/Sub |
+| | [Upstash](https://upstash.com/docs/redis/overall/billing) | 500.000 lệnh mỗi tháng |
+| Kafka | [ntail](https://ntail.io/free/) | Ít tên tuổi, chưa thử. Kafka miễn phí của Aiven đóng ngày 16/01/2027; Redpanda và Confluent chỉ cho dùng thử |
+| Các service | [Railway Free](https://docs.railway.com/pricing/free-plan) | 3 service, 0,5 GB bộ nhớ. Render thì ngủ sau 15 phút |
+| Kho file | [Tigris](https://www.tigrisdata.com/pricing/): 5 GB | |
+| Voice | LiveKit Cloud | Như cách A |
+| Nén video | Không nơi nào | Nén ở nhà rồi tải lên |
 
-## 4. Rủi ro của lựa chọn này
+Hệ thống lúc **không có khách** đang dùng, đo trên máy cá nhân:
 
-| Rủi ro | Làm gì |
+| | Mỗi giây | Mỗi tháng | So với gói miễn phí |
+|---|---|---|---|
+| Redis | 8,1 lệnh | 21 triệu lệnh | Upstash hết sau khoảng 17 giờ |
+| PostgreSQL | 59 KB truyền ra | 152 GB | Neon hết sau khoảng 1 ngày |
+
+Nguyên nhân chính: Director và Ví hỏi outbox 5 lần mỗi giây trên 8 phần, cả khi không có gì mới.
+
+Việc phải làm, theo thứ tự:
+
+1. **Outbox thôi hỏi liên tục.** Dùng `LISTEN/NOTIFY` của PostgreSQL để báo có tin mới, và chỉ hỏi thưa để phòng khi lỡ. Việc này có lợi cả khi chạy ở nhà.
+2. Kết nối Kafka và Redis có TLS và mật khẩu, ở cả Go và Rust.
+3. Số phần của mỗi topic thành cấu hình; hiện cố định 12, còn gói nhỏ cho ít hơn.
+4. Chỉ đếm khách trong phòng khi phòng có người.
+5. Đăng nhập chạy được khi giao diện và API khác tên miền, hoặc để Vercel chuyển tiếp API.
+
+## 5. Không chọn
+
+| Nơi | Lý do |
 |---|---|
-| Oracle [đã giảm một nửa phần miễn phí](https://www.linuxtoday.com/blog/oracle-quietly-cuts-free-tier-ampere-a1-resources-in-half/) trong năm 2026, có thể giảm nữa | Mọi thứ nằm trong một file Compose: chuyển sang bất kỳ máy Linux nào trong một buổi |
-| Máy bị coi là bỏ không và **có thể bị thu hồi** nếu trong 7 ngày cả CPU, mạng và bộ nhớ đều dưới 20% | 20% của 12 GB là 2,4 GB. Cấp cho PostgreSQL và Kafka bộ nhớ đệm rộng rãi đúng cỡ máy này, và luôn có bản sao lưu ở nơi khác |
-| Khu vực hết máy ARM | Thử lại sau, hoặc chọn khu vực khác khi tạo tài khoản (không đổi được về sau) |
-| Đăng ký cần thẻ để xác minh | Đăng ký bằng tay, một lần |
-| Một máy chết là cả phòng trà dừng | Chấp nhận với chi phí bằng không; nói rõ với khách |
-
-## 5. Còn phải trả gì
-
-Tên miền là thứ duy nhất nên mua. Chưa mua thì dùng tên miễn phí trỏ theo địa chỉ IP như `sslip.io`; Caddy tự xin chứng chỉ HTTPS.
-
-Cách làm từng bước đi cùng cấu hình chạy thật, ở [infra/production](../../../infra/production/README.md).
+| Oracle Cloud Always Free | Đủ mạnh cho tất cả, nhưng đăng ký cần thẻ. Có thẻ thì đây lại là lựa chọn tốt nhất |
+| Render | Ngủ sau 15 phút không có ai: đêm nhạc sẽ không bắt đầu |
+| Koyeb, Northflank, Cloud Run, Cloudflare R2 | Cần thẻ |
+| Bỏ Kafka để dễ tìm chỗ chạy | Vé, điểm và nhật ký đêm nhạc đang dựa vào nó. Không đổi kiến trúc vì một bản chạy thử |
