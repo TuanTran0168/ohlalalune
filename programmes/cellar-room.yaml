@@ -1,7 +1,7 @@
 # The livelier room: swing and bossa between brick walls.
 title: Hầm nhạc jazz
 mode: loop
-sceneries: [jazz_cellar]
+sceneries: [jazz_cellar, neon_club]
 seed: 1959
 startsAt: 2026-01-01T00:01:00+07:00
 
