@@ -46,8 +46,10 @@ button {
   background: none;
 }
 
-/* Every press is answered at once, before anything else happens. */
+/* Every press is answered at once, before anything else happens. A second quick tap is a press too, and no zoom. */
 :is(button, .button, .status a) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color 0.18s,
     color 0.18s,
@@ -120,9 +122,11 @@ p {
   text-decoration: none;
 }
 
-.button:hover,
-.choices button:hover {
-  background: #f7e3cf1f;
+@media (hover: hover) {
+  .button:hover,
+  .choices button:hover {
+    background: #f7e3cf1f;
+  }
 }
 
 .primary,
@@ -132,9 +136,11 @@ p {
   font-weight: 600;
 }
 
-.primary:hover,
-.choices .primary:hover {
-  background: #fff3e4;
+@media (hover: hover) {
+  .primary:hover,
+  .choices .primary:hover {
+    background: #fff3e4;
+  }
 }
 
 .choices {
@@ -789,6 +795,7 @@ p {
   flex-direction: column;
   gap: 12px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: #1b0a10;
   border-left: 1px solid var(--line);
   transition: color 1.2s;
@@ -977,6 +984,7 @@ p {
   flex: 1;
   min-height: 60px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .chat li {
@@ -1262,8 +1270,10 @@ p {
   text-align: center;
 }
 
-button.ticketStub:hover {
-  background: #ffe0d2;
+@media (hover: hover) {
+  button.ticketStub:hover {
+    background: #ffe0d2;
+  }
 }
 
 /* Paper stays paper: a disabled button would let the street shine through. */
