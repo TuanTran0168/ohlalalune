@@ -5,7 +5,7 @@
 # Every video was opened inside the lounge on 2026-12-25.
 title: Phòng ballad Việt
 mode: loop
-sceneries: [rainy_rooftop, velvet_room, lantern_porch]
+sceneries: [moon_ring_rooftop, velvet_room, rainy_rooftop, golden_hall]
 seed: 2612
 startsAt: 2026-01-01T00:03:00+07:00
 
@@ -19,18 +19,21 @@ songs:
   - key: dau_mua
     title: Dấu mưa
     artist: Trung Quân
+    singer: man
     duration: 5m3s
     mood: melancholy
     source: { kind: youtube, videoId: pDYM_JBAnp4 }
   - key: noi_tinh_yeu_ket_thuc
     title: Nơi tình yêu kết thúc
     artist: Bùi Anh Tuấn
+    singer: man
     duration: 5m2s
     mood: melancholy
     source: { kind: youtube, videoId: N1ADg9fMyQo }
   - key: goi_mua
     title: Gọi mưa
     artist: Trung Quân
+    singer: man
     duration: 7m30s
     mood: melancholy
     source: { kind: youtube, videoId: C2AiNyYiPDI }
@@ -43,12 +46,14 @@ songs:
   - key: phia_sau_mot_co_gai
     title: Phía sau một cô gái
     artist: Soobin
+    singer: man
     duration: 5m29s
     mood: dreamy
     source: { kind: youtube, videoId: vCIc1g_4JWM }
   - key: chua_bao_gio
     title: Chưa bao giờ
     artist: Trung Quân
+    singer: man
     duration: 5m37s
     mood: melancholy
     source: { kind: youtube, videoId: OIi2ZEUEMe8 }
@@ -67,6 +72,7 @@ songs:
   - key: tinh_nao_khong_nhu_tinh_dau
     title: Tình nào không như tình đầu
     artist: Trung Quân
+    singer: man
     duration: 6m58s
     mood: melancholy
     source: { kind: youtube, videoId: wLRe4rJzdgY }

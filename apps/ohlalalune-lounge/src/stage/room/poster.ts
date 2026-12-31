@@ -2,6 +2,7 @@ import type { Scene, StageContent, StageCue } from "@ohlalalune/contracts";
 
 import type { SceneryKey } from "@/stage/sceneries";
 import type { SeasonKey } from "@/stage/seasons";
+import { picture, type StageLook } from "@/stage/stageLook";
 
 import { NOBODY_MOVES } from "./otherGuests";
 import { RoomCamera } from "./roomCamera";
@@ -16,6 +17,11 @@ const USUAL: Record<SceneryKey, Dress> = {
   rainy_rooftop: { costumeKey: "midnight_gown", weather: { kind: "rain", intensity: 0.6 } },
   lantern_porch: { costumeKey: "crimson_ao_dai", weather: { kind: "petals", intensity: 0.5 } },
   jazz_cellar: { costumeKey: "midnight_gown", weather: { kind: "smoke", intensity: 0.5 } },
+  sunset_terrace: { costumeKey: "linen_casual", weather: { kind: "clear", intensity: 0 } },
+  cloud_garden: { costumeKey: "linen_casual", weather: { kind: "clear", intensity: 0 } },
+  moon_ring_rooftop: { costumeKey: "champagne_gown", weather: { kind: "smoke", intensity: 0.2 } },
+  neon_club: { costumeKey: "midnight_gown", weather: { kind: "smoke", intensity: 0.4 } },
+  golden_hall: { costumeKey: "champagne_gown", weather: { kind: "clear", intensity: 0 } },
 };
 const SEED = 7;
 /** Nobody presses anything on a picture, so the row for the actions lies below its edge. */
@@ -30,8 +36,8 @@ interface Stage {
 }
 
 /** A place as it looks while somebody sings there. */
-export function usualStage(sceneryKey: SceneryKey, accentColor: string): Stage {
-  const scene: Scene = {
+export function usualStage(sceneryKey: SceneryKey, accentColor: string, look: StageLook = {}): Stage {
+  const usual: Scene = {
     ...USUAL[sceneryKey],
     moon: { phase: 0.4, altitude: 0.7 },
     flowerKey: "white_lotus",
@@ -39,18 +45,23 @@ export function usualStage(sceneryKey: SceneryKey, accentColor: string): Stage {
     crowdSeed: SEED,
     accentColor,
   };
+  const scene = picture(look, usual, sceneryKey);
   return {
     cue: { order: [0, 0, 0], sceneryKey, current: { segmentId: "poster", kind: "song", startsAtMilliseconds: POSTER_TIME } },
     content: { showId: "", title: "", mode: "once", scenes: { [sceneryKey]: scene }, performances: {} },
   };
 }
 
+interface Poster {
+  sceneryKey: SceneryKey;
+  accentColor: string;
+  seasonKey: SeasonKey | null;
+  look?: StageLook | undefined;
+}
+
 /** Paints one moment of a place, with the code that draws the real room. */
-export function paintPoster(
-  canvas: HTMLCanvasElement,
-  { accentColor, sceneryKey, seasonKey }: { sceneryKey: SceneryKey; accentColor: string; seasonKey: SeasonKey | null },
-): void {
-  const { content, cue } = usualStage(sceneryKey, accentColor);
+export function paintPoster(canvas: HTMLCanvasElement, { accentColor, look, sceneryKey, seasonKey }: Poster): void {
+  const { content, cue } = usualStage(sceneryKey, accentColor, look);
   const scene = content.scenes[sceneryKey];
   if (!scene || !canvas.clientWidth) return;
   const camera = new RoomCamera(canvas);

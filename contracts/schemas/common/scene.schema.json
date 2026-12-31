@@ -60,13 +60,27 @@
         }
       }
     },
+    "bandKey": {
+      "description": "Who plays. Missing where the usual band of the scenery does.",
+      "type": "string",
+      "enum": [
+        "lounge",
+        "acoustic",
+        "full",
+        "piano_solo",
+        "jazz_trio",
+        "guitar_duo"
+      ]
+    },
     "costumeKey": {
       "type": "string",
       "enum": [
         "ivory_ao_dai",
         "crimson_ao_dai",
         "midnight_gown",
-        "emerald_gown"
+        "emerald_gown",
+        "champagne_gown",
+        "linen_casual"
       ]
     },
     "flowerKey": {

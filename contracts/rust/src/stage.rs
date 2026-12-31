@@ -27,11 +27,23 @@ pub struct Timeline {
     pub mode: ShowMode,
     pub scenery_keys: Vec<String>,
     pub scenes: BTreeMap<String, Scene>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub day_parts: Vec<DayPart>,
     pub doors_open_at_milliseconds: i64,
     pub starts_at_milliseconds: i64,
     pub total_duration_milliseconds: i64,
     pub segments: Vec<Segment>,
     pub performances: BTreeMap<String, Performance>,
+}
+
+/// A stretch of a round that lasts one day. The last one that began decides the
+/// theme and the scenery, instead of `scenery_keys`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DayPart {
+    pub offset_milliseconds: i64,
+    pub theme: String,
+    pub scenery_key: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -62,6 +74,8 @@ pub struct Performance {
     pub artist: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub singer_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub genre_key: Option<String>,
     pub source: Source,
     pub beats_per_minute: u32,
     pub fallback_staging_mode: String,
@@ -102,6 +116,8 @@ pub struct LightingCue {
 pub struct Scene {
     pub weather: Weather,
     pub moon: Moon,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub band_key: Option<String>,
     pub costume_key: String,
     pub flower_key: String,
     pub ambience_key: String,
@@ -127,6 +143,8 @@ pub struct Moon {
 pub struct StageCue {
     pub order: [i64; 3],
     pub scenery_key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<String>,
     pub current: CueSegment,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next: Option<CueSegment>,

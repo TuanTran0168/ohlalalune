@@ -33,6 +33,7 @@ type Performance struct {
 	Title          string
 	Artist         string
 	Singer         Singer
+	Genre          Genre // empty when nobody chose one
 	Source         Source
 	Duration       time.Duration
 	BeatsPerMinute int
@@ -71,6 +72,8 @@ type LightingCue struct {
 }
 
 type Scene struct {
+	// BandKey is empty where the usual band of the scenery plays.
+	BandKey          string
 	WeatherKind      string
 	WeatherIntensity float64
 	MoonPhase        float64

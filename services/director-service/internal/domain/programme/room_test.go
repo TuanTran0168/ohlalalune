@@ -71,11 +71,11 @@ func TestAnArtistRestsBetweenTwoSongs(t *testing.T) {
 func TestARoomGoesOnForHours(t *testing.T) {
 	for _, songs := range []int{1, 2, 7, maximumRoomSongs} {
 		draft, shelf := roomOf(songs)
-		plan, err := draft.Plan(7, shelf)
+		plan, err := draft.Plan(7, shelf, Opening{})
 		if err != nil {
 			t.Fatal(err)
 		}
-		again, _ := draft.Plan(7, shelf)
+		again, _ := draft.Plan(7, shelf, Opening{})
 		if !slices.Equal(plan.RunningOrder, again.RunningOrder) {
 			t.Error("the same seed must give the same order")
 		}
@@ -98,20 +98,20 @@ func TestARoomGoesOnForHours(t *testing.T) {
 
 func TestARoomThatCannotBeOpened(t *testing.T) {
 	full, shelf := roomOf(maximumRoomSongs + 1)
-	if _, err := full.Plan(1, shelf); !errors.Is(err, ErrInvalidDraft) {
+	if _, err := full.Plan(1, shelf, Opening{}); !errors.Is(err, ErrInvalidDraft) {
 		t.Errorf("too many songs: %v", err)
 	}
 	draft, shelf := roomOf(2)
 	draft.Songs = append(draft.Songs, draft.Songs[0])
-	if _, err := draft.Plan(1, shelf); !errors.Is(err, ErrSongTwice) {
+	if _, err := draft.Plan(1, shelf, Opening{}); !errors.Is(err, ErrSongTwice) {
 		t.Errorf("a song twice: %v", err)
 	}
 	empty := RoomDraft{Title: "Nothing", SceneryKeys: []string{"velvet_room"}}
-	if _, err := empty.Plan(1, nil); !errors.Is(err, ErrInvalidDraft) {
+	if _, err := empty.Plan(1, nil, Opening{}); !errors.Is(err, ErrInvalidDraft) {
 		t.Errorf("no song: %v", err)
 	}
 	unknown, _ := roomOf(1)
-	if _, err := unknown.Plan(1, nil); !errors.Is(err, recording.ErrNotReady) {
+	if _, err := unknown.Plan(1, nil, Opening{}); !errors.Is(err, recording.ErrNotReady) {
 		t.Errorf("an unknown recording: %v", err)
 	}
 	short := passesFor(3, 30*time.Second)

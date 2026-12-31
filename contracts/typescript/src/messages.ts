@@ -168,7 +168,22 @@ export interface StageCue {
    * @maxItems 3
    */
   order: [number, number, number];
-  sceneryKey: "velvet_room" | "moonlit_wharf" | "pine_hill" | "rainy_rooftop" | "lantern_porch" | "jazz_cellar";
+  sceneryKey:
+    | "velvet_room"
+    | "moonlit_wharf"
+    | "pine_hill"
+    | "rainy_rooftop"
+    | "lantern_porch"
+    | "jazz_cellar"
+    | "sunset_terrace"
+    | "cloud_garden"
+    | "moon_ring_rooftop"
+    | "neon_club"
+    | "golden_hall";
+  /**
+   * What this part of the day is called. Missing in a room whose music does not follow the hour.
+   */
+  theme?: string;
   current: CueSegment;
   next?: CueSegment;
 }
@@ -206,7 +221,11 @@ export interface Scene {
     phase: number;
     altitude: number;
   };
-  costumeKey: "ivory_ao_dai" | "crimson_ao_dai" | "midnight_gown" | "emerald_gown";
+  /**
+   * Who plays. Missing where the usual band of the scenery does.
+   */
+  bandKey?: "lounge" | "acoustic" | "full" | "piano_solo" | "jazz_trio" | "guitar_duo";
+  costumeKey: "ivory_ao_dai" | "crimson_ao_dai" | "midnight_gown" | "emerald_gown" | "champagne_gown" | "linen_casual";
   flowerKey: "white_lotus" | "red_rose" | "yellow_daisy" | "lavender";
   ambienceKey: "murmuring_guests" | "river_night" | "pine_wind" | "city_rain" | "night_street" | "bar_counter";
   accentColor: string;
@@ -216,6 +235,7 @@ export interface Performance {
   title: string;
   artist: string;
   singerKey?: "woman" | "man";
+  genreKey?: "ballad" | "bolero" | "jazz" | "bossa_nova" | "waltz" | "slow_rock" | "acoustic" | "folk";
   source:
     | {
         kind: "youtube";

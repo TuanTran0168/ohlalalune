@@ -4,9 +4,10 @@ import { Brush, createLayer, type Paint } from "@/stage/drawing/brush";
 import { mix, WHITE } from "@/stage/drawing/color";
 import { clamp, smooth } from "@/stage/drawing/numbers";
 import { createRandom } from "@/stage/drawing/random";
-import { drawBand } from "@/stage/performers/band";
-import { drawSinger } from "@/stage/performers/singer";
+import { Band } from "@/stage/performers/band";
+import { Singer } from "@/stage/performers/singer";
 import { findScenery, isOutdoor, type SceneryKey } from "@/stage/sceneries";
+import { isDressedAlike } from "@/stage/stageLook";
 import type { Canvas, Scenery } from "@/stage/sceneries/scenery";
 import { paintSign } from "@/stage/sceneries/sign";
 import type { SeasonKey } from "@/stage/seasons";
@@ -16,10 +17,10 @@ import { BlendedVideo } from "./blendedVideo";
 import { Decorations } from "./decorations";
 import { Flowers } from "./flowers";
 import type { Frame } from "./frame";
-import { type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
+import { isBelow, type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
 import type { Mood } from "./mood";
 import { heightAbove } from "./movingPlaces";
-import { drawOwnTable, type OwnTable } from "./ownTable";
+import { drawGlass, drawOwnTable, glassAt, type OwnTable } from "./ownTable";
 import { drawBeams, drawFloor, drawHouseLight, drawLamps, drawLip } from "./stageFloor";
 import type { Tablemates } from "./tablemates";
 import { drawWeather } from "./weather";
@@ -29,6 +30,8 @@ const MAXIMUM_PIXEL_RATIO = 2;
 const REST_MILLISECONDS = 140;
 const REFLECTION_STRIP = 3;
 const ENTRANCE_ZOOM = 3.2;
+/** Some of the dark edge stays in daylight, so that the eye still goes to the stage. */
+const SHADE_AT_NOON = 0.35;
 
 export interface Place {
   sceneryKey: SceneryKey;
@@ -57,6 +60,8 @@ export class RoomPainter {
   private readonly paint: Paint;
   private readonly brush: Brush;
   private readonly audience = new Audience();
+  private readonly band = new Band();
+  private readonly singer = new Singer();
   private readonly blendedVideo = new BlendedVideo();
   private readonly decorations = new Decorations();
   private readonly isMotionReduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -94,9 +99,9 @@ export class RoomPainter {
     clearTimeout(this.restTimer);
   }
 
-  /** Returns true when the guest arrives somewhere else. */
+  /** Returns true when the guest arrives somewhere else, or finds the stage set anew. */
   moveTo(place: Place): boolean {
-    const isElsewhere = this.place?.sceneryKey !== place.sceneryKey || this.place.scene.crowdSeed !== place.scene.crowdSeed;
+    const isElsewhere = this.place?.sceneryKey !== place.sceneryKey || !isDressedAlike(this.place.scene, place.scene);
     if (!isElsewhere && this.place?.seasonKey === place.seasonKey) return false;
     this.place = place;
     this.paintLayers();
@@ -119,14 +124,20 @@ export class RoomPainter {
     paint.globalAlpha = 1;
     scenery.drawProps?.(frame);
     drawFloor(frame, scenery.floor);
-    drawBeams(frame);
+    const lamplight = 1 - (scenery.daylight ?? 0);
+    drawBeams(frame, lamplight);
     this.decorations.drawProps(frame, clamp(0.35 + mood.house * 0.4 + mood.stage * 0.5, 0, 1));
-    if (places.band) drawBand(frame, places.band.size);
+    const drawBandHere = () =>
+      places.band && this.band.draw(frame, places.band.size, frame.scene.bandKey ?? scenery.lineUp, picture.deltaSeconds);
+    // What a small screen stands on is behind the people who play below it.
+    const isBandInFront = places.band !== null && places.screen !== null && isBelow(places.band, places.screen, stageY);
+    if (!isBandInFront) drawBandHere();
     if (mood.screen > 0 && places.screen) this.drawScreen(frame, scenery, places.screen, picture.blendedVideo);
+    if (isBandInFront) drawBandHere();
     if (places.singer && mood.singer > 0.01) {
       const { size, x } = places.singer;
       const walked = x + (1 - smooth(mood.walk)) * halfStage * 1.05;
-      drawSinger(frame, walked - size * 0.05, stageY + usable * 0.012, size);
+      this.singer.draw(frame, walked - size * 0.05, stageY + usable * 0.012, size, picture.deltaSeconds);
       brush.addLight(() => {
         brush.beam(
           centerX + halfStage * 0.2,
@@ -165,8 +176,13 @@ export class RoomPainter {
     tablemates.advance(picture.deltaSeconds, frame.isMotionReduced);
     this.audience.draw(frame, tablemates.rowsAhead, tablemates.clearing(this.layout));
     tablemates.draw(frame);
-    drawOwnTable(frame, picture.ownTable, scenery.ground, tablemates.ownMouth(this.layout));
+    drawOwnTable(frame, scenery.ground);
+    const glass = glassAt(this.layout, picture.ownTable, tablemates.ownMouth(this.layout), frame.seconds);
+    tablemates.drawReach(frame, glass);
+    drawGlass(frame, picture.ownTable, glass);
+    paint.globalAlpha = clamp(lamplight + SHADE_AT_NOON, 0, 1);
     paint.drawImage(this.layers.vignette, 0, 0, width, height);
+    paint.globalAlpha = 1;
     this.drawVeil(picture.veil);
   }
 

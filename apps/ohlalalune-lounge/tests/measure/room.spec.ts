@@ -1,8 +1,9 @@
+import { SCENERIES as SCENERY_CATALOGUE } from "@ohlalalune/contracts";
 import { expect, type Page, test } from "@playwright/test";
 
 import { goIn, openEvening, type SceneryKey } from "../browser/pretendedBackend";
 
-const SCENERIES: SceneryKey[] = ["velvet_room", "moonlit_wharf", "pine_hill", "rainy_rooftop", "lantern_porch", "jazz_cellar"];
+const SCENERIES = SCENERY_CATALOGUE.map(({ key }) => key as SceneryKey);
 const STAGE = [0.2, 0.62] as const;
 const AUDIENCE = [0.7, 0.85] as const;
 const SLOWEST_MEAN_FRAME = 17.5;

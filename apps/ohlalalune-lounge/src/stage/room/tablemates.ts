@@ -3,14 +3,14 @@ import type { TableView } from "@ohlalalune/contracts";
 import type { GestureKey } from "@/live/evening";
 import type { Brush } from "@/stage/drawing/brush";
 import { CANDLE, type Color, CREAM, css, mix } from "@/stage/drawing/color";
-import { approach, clamp, FULL_TURN } from "@/stage/drawing/numbers";
+import { approach, clamp, FULL_TURN, type Point, smooth } from "@/stage/drawing/numbers";
 import { createRandom } from "@/stage/drawing/random";
 import { text } from "@/text/vi";
 
 import type { Frame } from "./frame";
 import type { Layout } from "./layout";
 import { type Body, HAND_WITH_GLASS, HOLDS, isMove, type Move, type MoveKey, MOVES } from "./moves";
-import { tableTop } from "./ownTable";
+import { type Glass, tableTop } from "./ownTable";
 import { PERSON_SHAPES, personShape } from "./person";
 
 const CHAIRS = 4;
@@ -36,6 +36,19 @@ const NAME_RESTING = 0.62;
 const LONGEST_NAME = 12;
 const WALK_SPEED = 3.5;
 const EASE_SPEED = 4;
+/** Arms take a moment to go up, and a little longer to come down. */
+const RAISE_SECONDS = 0.13;
+const LOWER_SECONDS = 0.26;
+const ARM_SPEED = 11;
+const UNSEEN = 0.01;
+/** Arms at rest are hidden by the shoulders and the table. */
+const RESTING_ELBOW: Point = [2, 3];
+const RESTING_HAND: Point = [1.5, 3.4];
+/** The hand holds the glass at its side, so that what is in it can be seen. */
+const HAND_BESIDE_GLASS = 0.5;
+const HAND_ON_GLASS = 0.95;
+const ELBOW_OUT = 0.5;
+const ELBOW_DOWN = 0.5;
 
 /** Easy to find, and still darker than the stage. */
 const OWN_CLOTHES: Color = [146, 76, 50];
@@ -67,9 +80,11 @@ export class Tablemates {
   private chairs = ONLY_CHAIR;
   private seatedAt: { table: TableView | null; guestId: string | null } | null = null;
   /** Only the last move of each person can still be seen. */
-  private readonly moves = new Map<string, { key: MoveKey; startedAt: number }>();
+  private readonly moves = new Map<string, MoveInProgress>();
   /** What this guest holds up or keeps doing. */
   private readonly held = new Set<GestureKey>();
+  /** How far the arm is up for each of these, from 0 to 1. */
+  private readonly raised = new Map<GestureKey, number>();
   private newsAt = Number.NEGATIVE_INFINITY;
   private swaying = 0;
 
@@ -101,7 +116,7 @@ export class Tablemates {
   /** What this guest does. */
   move(key: MoveKey, seconds: number): void {
     const you = this.mates.find((mate) => mate.isYou);
-    if (you) this.moves.set(you.guestId, { key, startedAt: seconds });
+    if (you) this.begin(you.guestId, key, seconds);
     this.newsAt = seconds;
   }
 
@@ -115,7 +130,13 @@ export class Tablemates {
     const mate = this.mates.find((candidate) => candidate.guestId === guestId);
     // A glass that clinks was raised first.
     const seen = key === "clink_glass" ? "raise_glass" : key;
-    if (mate && !mate.isYou && isMove(seen)) this.moves.set(guestId, { key: seen, startedAt: seconds });
+    if (mate && !mate.isYou && isMove(seen)) this.begin(guestId, seen, seconds);
+  }
+
+  private begin(guestId: string, key: MoveKey, seconds: number): void {
+    const last = this.moves.get(guestId);
+    // Hands that are up already stay there: clapping fast must not drop the arms each time.
+    this.moves.set(guestId, { key, startedAt: seconds, raisedBefore: last ? raisedAt(last, seconds) : 0 });
   }
 
   /** The part of the last row that would hide the people at this table. */
@@ -139,6 +160,10 @@ export class Tablemates {
   /** Goes on with everything that takes a moment. */
   advance(deltaSeconds: number, isMotionReduced: boolean): void {
     this.swaying = approach(this.swaying, Number(this.held.has("sway")), EASE_SPEED, deltaSeconds);
+    for (const key of Object.keys(HOLDS) as GestureKey[]) {
+      const isHeld = Number(this.held.has(key));
+      this.raised.set(key, isMotionReduced ? isHeld : approach(this.raised.get(key) ?? 0, isHeld, ARM_SPEED, deltaSeconds));
+    }
     this.rowsAhead = approach(this.rowsAhead, this.rowsAheadSoon, WALK_SPEED, deltaSeconds);
     for (const mate of this.mates) {
       mate.chair = isMotionReduced ? mate.chairNumber : approach(mate.chair, mate.chairNumber, WALK_SPEED, deltaSeconds);
@@ -165,7 +190,8 @@ export class Tablemates {
     const y = heightOf(layout, size);
     const last = this.moves.get(mate.guestId);
     const passed = last ? seconds - last.startedAt : 0;
-    const move: Move | null = last && passed >= 0 && passed < MOVES[last.key].seconds ? MOVES[last.key] : null;
+    const raised = last ? (isMotionReduced ? Math.ceil(raisedAt(last, seconds)) : raisedAt(last, seconds)) : 0;
+    const move: Move | null = last && raised > 0 ? MOVES[last.key] : null;
     const swing = isMotionReduced ? 0 : 0.02 * mood.groove + (mate.isYou ? 0.15 * this.swaying : 0);
     const sway = Math.sin((mood.beat * Math.PI) / 2 + (mate.isYou ? 0 : mate.offset)) * swing;
     const jump = isMotionReduced ? 0 : (move?.jump?.(passed) ?? 0) * size;
@@ -179,14 +205,17 @@ export class Tablemates {
     const lit = mix(clothes, mood.light, 0.14 * mood.stage);
     paint.save();
     paint.scale(freeSide(x, size, layout), 1);
-    const body: Body = {
+    const bodyWith = (up: number): Body => ({
       brush,
       isMotionReduced,
       isOwn: mate.isYou,
-      reach: (side, elbow, hand) => drawArm(brush, lit, side, elbow, hand),
-    };
-    if (move) move.draw(body, passed);
-    else if (mate.isYou) for (const key of this.held) HOLDS[key]?.(body);
+      reach: (side, elbow, hand) =>
+        drawArm(brush, lit, side, onTheWay(RESTING_ELBOW, elbow, up), onTheWay(RESTING_HAND, hand, up)),
+    });
+    if (move) move.draw(bodyWith(raised), passed);
+    else if (mate.isYou) {
+      for (const [key, up] of this.raised) if (up > UNSEEN) HOLDS[key]?.(bodyWith(up), up);
+    }
     paint.restore();
     const shape = personShape(mate.hair);
     // The light of the stage draws an edge around everybody; the guest's own is the brightest.
@@ -199,6 +228,32 @@ export class Tablemates {
     paint.fillStyle = css(mix(HAIR, mood.light, 0.08 * mood.stage));
     paint.fill(shape.hair);
     paint.restore();
+  }
+
+  /** The arm that takes the glass passes in front of the table, unlike everything else a guest does. */
+  drawReach(frame: Frame, glass: Glass): void {
+    const you = this.mates.find((mate) => mate.isYou);
+    if (!you || glass.held <= UNSEEN) return;
+    const { brush, layout, mood } = frame;
+    const size = sizeOf(layout, this.chairs);
+    const [x, y] = [this.placeOf(you, layout, size), heightOf(layout, size)];
+    const side = freeSide(x, size, layout);
+    const glassSize = 1 - glass.raised / 2;
+    const target: Point = [
+      ((glass.x - x) * side) / size + HAND_BESIDE_GLASS * glassSize,
+      (glass.y - y) / size - HAND_ON_GLASS * glassSize,
+    ];
+    const hand = onTheWay(RESTING_HAND, target, glass.held);
+    const elbow: Point = [
+      Math.max(hand[0], RESTING_ELBOW[0]) + ELBOW_OUT * glass.raised,
+      (RESTING_ELBOW[1] + hand[1]) / 2 + ELBOW_DOWN,
+    ];
+    brush.paint.save();
+    brush.paint.translate(x, y);
+    brush.paint.scale(size, size);
+    brush.paint.globalAlpha = Math.min(1, glass.held * 3);
+    drawArm(brush, mix(OWN_CLOTHES, mood.light, 0.14 * mood.stage), side, elbow, hand);
+    brush.paint.restore();
   }
 
   private drawName({ brush: { paint }, layout, seconds }: Frame, mate: Mate, x: number, size: number): void {
@@ -229,7 +284,27 @@ export class Tablemates {
   }
 }
 
-function drawArm(brush: Brush, sleeve: Color, side: 1 | -1, elbow: readonly [number, number], hand: readonly [number, number]) {
+interface MoveInProgress {
+  key: MoveKey;
+  startedAt: number;
+  /** How far the arms were up when it began. */
+  raisedBefore: number;
+}
+
+/** How far the arms are up, from 0 to 1. */
+function raisedAt({ key, raisedBefore, startedAt }: MoveInProgress, seconds: number): number {
+  const passed = seconds - startedAt;
+  const left = MOVES[key].seconds - passed;
+  if (passed < 0 || left <= 0) return 0;
+  return Math.min(raisedBefore + (1 - raisedBefore) * smooth(passed / RAISE_SECONDS), smooth(left / LOWER_SECONDS));
+}
+
+const onTheWay = (from: Point, to: Point, part: number): Point => [
+  from[0] + (to[0] - from[0]) * part,
+  from[1] + (to[1] - from[1]) * part,
+];
+
+function drawArm(brush: Brush, sleeve: Color, side: 1 | -1, elbow: Point, hand: Point) {
   const { paint } = brush;
   paint.lineCap = "round";
   paint.lineJoin = "round";

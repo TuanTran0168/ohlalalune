@@ -1,0 +1,124 @@
+import type { Scene } from "@ohlalalune/contracts";
+
+import { approach, clamp, FULL_TURN } from "@/stage/drawing/numbers";
+import type { Frame } from "@/stage/room/frame";
+import { SWAY_BEATS } from "@/stage/room/mood";
+
+import { drawBassist } from "./bassist";
+import { drawCajonist } from "./cajonist";
+import { drawDrummer } from "./drummer";
+import { drawGuitarist } from "./guitarist";
+import { drawKeyboardist } from "./keyboardist";
+import { type DrawMusician, playingOf } from "./musician";
+import { drawPianist } from "./pianist";
+import { drawSaxophonist } from "./saxophonist";
+
+/** Where one musician stands, from the middle of the stage. */
+interface Stand {
+  draw: DrawMusician;
+  /** The largest share of half the stage, and the largest number of singer sizes. */
+  share: number;
+  distance: number;
+  /** How far behind the front of the stage, in singer sizes. People further back are smaller. */
+  depth: number;
+  scale: number;
+  /** Leaves the stage where half of it is narrower than this many singer sizes. */
+  needs?: number;
+}
+
+/** Adding a band to the contracts without placing it does not compile. */
+export type LineUpKey = NonNullable<Scene["bandKey"]>;
+
+/** Whoever stands behind comes first. */
+const LINE_UPS = {
+  /** A grand piano, a guitar and a double bass: the classic lounge. */
+  lounge: [
+    { draw: drawPianist, share: -0.62, distance: 1.08, depth: 0.035, scale: 1 },
+    { draw: drawBassist, share: 0.72, distance: 1.2, depth: 0.05, scale: 1 },
+    { draw: drawGuitarist, share: 0.38, distance: 0.62, depth: 0.03, scale: 0.96 },
+  ],
+  /** What fits in the back of a car: for terraces and gardens. */
+  acoustic: [
+    { draw: drawKeyboardist, share: -0.5, distance: 0.76, depth: 0.06, scale: 0.94 },
+    { draw: drawCajonist, share: 0.8, distance: 1.18, depth: 0.05, scale: 0.98 },
+    { draw: drawGuitarist, share: 0.4, distance: 0.6, depth: 0.03, scale: 0.98 },
+  ],
+  /** Drums on a riser and a saxophone, for the bigger stages. */
+  full: [
+    { draw: drawDrummer, share: 0.5, distance: 0.72, depth: 0.1, scale: 0.88 },
+    { draw: drawPianist, share: -0.66, distance: 1.2, depth: 0.04, scale: 1 },
+    { draw: drawBassist, share: 0.85, distance: 1.42, depth: 0.05, scale: 0.98, needs: 1.5 },
+    { draw: drawSaxophonist, share: -0.36, distance: 0.52, depth: 0.05, scale: 0.96, needs: 1.5 },
+    { draw: drawGuitarist, share: 1.1, distance: 1.85, depth: 0.02, scale: 0.94, needs: 2.1 },
+  ],
+  /** Nobody but a grand piano, close to the singer. */
+  piano_solo: [{ draw: drawPianist, share: -0.5, distance: 0.8, depth: 0.03, scale: 1.04 }],
+  jazz_trio: [
+    { draw: drawDrummer, share: 0.46, distance: 0.66, depth: 0.09, scale: 0.88 },
+    { draw: drawPianist, share: -0.62, distance: 1.06, depth: 0.035, scale: 1 },
+    { draw: drawBassist, share: 0.88, distance: 1.36, depth: 0.04, scale: 1 },
+  ],
+  guitar_duo: [
+    { draw: drawCajonist, share: -0.5, distance: 0.7, depth: 0.04, scale: 1 },
+    { draw: drawGuitarist, share: 0.46, distance: 0.66, depth: 0.03, scale: 1 },
+  ],
+} satisfies Record<LineUpKey, readonly Stand[]>;
+
+/** How far each of them reaches away from the singer, in their own size. */
+const OUTWARD = new Map<DrawMusician, number>([
+  [drawPianist, 0.42],
+  [drawBassist, 0.2],
+  [drawGuitarist, 0.32],
+  [drawKeyboardist, 0.24],
+  [drawCajonist, 0.18],
+  [drawDrummer, 0.43],
+  [drawSaxophonist, 0.18],
+]);
+
+/** A stage narrower than this many singer sizes, from the middle to its edge, is a tight fit. */
+const COMFORTABLE = 1.2;
+const SMALLEST = 0.74;
+
+/** Nobody sits with an arm outside the window. */
+const EDGE_PIXELS = 4;
+/** People who play standing move from one foot to the other. */
+const LEAN_SIZE = 0.024;
+const STANDING = new Set<DrawMusician>([drawBassist, drawKeyboardist, drawSaxophonist]);
+/** Somebody for whom there is room again walks into the light, and does not pop up. */
+const ARRIVAL_SPEED = 5;
+const UNSEEN = 0.01;
+
+/** The house band, behind the singer. */
+export class Band {
+  private readonly presence = new Map<DrawMusician, number>();
+  private lineUp: LineUpKey | null = null;
+
+  draw(frame: Frame, singerSize: number, lineUp: LineUpKey, deltaSeconds: number): void {
+    const { layout, mood } = frame;
+    const { centerX, halfStage, stageY, width } = layout;
+    // Another band comes on while the eyes of the guests are closed.
+    if (lineUp !== this.lineUp) this.presence.clear();
+    this.lineUp = lineUp;
+    const size = singerSize * clamp(halfStage / (singerSize * COMFORTABLE), SMALLEST, 1);
+    const playing = playingOf(frame);
+    const { paint } = playing;
+    const stands: readonly Stand[] = LINE_UPS[lineUp];
+    for (const { depth, distance, draw, needs = 0, scale, share } of stands) {
+      const target = Number(halfStage >= singerSize * needs);
+      const presence = approach(this.presence.get(draw) ?? target, target, ARRIVAL_SPEED, deltaSeconds);
+      this.presence.set(draw, presence);
+      if (presence * mood.band < UNSEEN) continue;
+      const edge = width / 2 - EDGE_PIXELS - size * scale * (OUTWARD.get(draw) ?? 0);
+      const x = Math.sign(share) * Math.min(halfStage * Math.abs(share), size * distance, edge);
+      paint.save();
+      paint.globalAlpha = presence * mood.band;
+      paint.translate(centerX + x, stageY - size * depth);
+      paint.scale(size * scale, size * scale);
+      // Not all of them to the same side at the same time.
+      if (STANDING.has(draw))
+        paint.rotate(Math.sin((playing.beat / SWAY_BEATS + share) * FULL_TURN) * LEAN_SIZE * playing.groove);
+      draw(playing);
+      paint.restore();
+    }
+  }
+}

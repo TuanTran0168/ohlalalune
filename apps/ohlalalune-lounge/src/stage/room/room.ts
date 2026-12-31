@@ -17,7 +17,7 @@ import { isMove } from "./moves";
 import { type OthersPart, Pace, withoutOwnPart } from "./otherGuests";
 import { REFILL_AFTER_SECONDS, SIP_SECONDS } from "./ownTable";
 import { RoomCamera } from "./roomCamera";
-import type { StagingMode } from "./staging";
+import { findStaging, hangsInFrame, type StagingMode } from "./staging";
 
 export type RoomPhase = "outside" | "walking_in" | "inside";
 
@@ -27,6 +27,10 @@ export interface RoomView {
   segment: CueSegment | null;
   performance: Performance | null;
   stagingMode: StagingMode | undefined;
+  /** What this part of the day is called, in a room whose music follows the hour. */
+  theme: string | undefined;
+  /** Chosen by this guest: the singer and the band take the stage, and a video only its corner. */
+  isSingerFirst: boolean;
   /** Where the player is, relative to the canvas. */
   screen: Rectangle | null;
   isWaitingForGuest: boolean;
@@ -99,6 +103,8 @@ export class Room {
     segment: null,
     performance: null,
     stagingMode: undefined,
+    theme: undefined,
+    isSingerFirst: false,
     screen: null,
     isWaitingForGuest: false,
     isFollowingShow: true,
@@ -229,6 +235,12 @@ export class Room {
     this.applyVolumes();
   }
 
+  /** Only this guest looks at the stage differently; the show stays as it was planned. */
+  setSingerFirst(isSingerFirst: boolean): void {
+    this.view.change({ isSingerFirst });
+    this.arrangeStage();
+  }
+
   returnToShow(): void {
     this.performer?.returnToShow();
   }
@@ -310,6 +322,7 @@ export class Room {
       this.desk?.enterRoom(isOutdoor(cue.sceneryKey));
     }
     const segment = segmentAt(cue, this.evening.serverNow());
+    if (this.view.read().theme !== cue.theme) this.view.change({ theme: cue.theme });
     const view = this.view.read();
     const performance = segment.performanceId ? (content.performances[segment.performanceId] ?? null) : null;
     const isSameSegment = view.segment?.segmentId === segment.segmentId && view.segment.kind === segment.kind;
@@ -355,8 +368,8 @@ export class Room {
 
   /** Moves the player to where the scenery left room for it. */
   private arrangeStage(): void {
-    const { phase, segment, stagingMode } = this.view.read();
-    const { screen } = this.camera.places(stagingMode);
+    const { isSingerFirst, phase, segment, stagingMode } = this.view.read();
+    const { screen } = this.camera.places(stagingMode, isSingerFirst);
     const isShown = phase === "inside" && segment?.kind === "song" && screen && stagingMode !== "blended_video";
     this.screen.hidden = !isShown;
     if (screen) {
@@ -371,7 +384,7 @@ export class Room {
   }
 
   private draw(now: number, deltaSeconds: number): void {
-    const { performance: song, phase, segment, stagingMode } = this.view.read();
+    const { isSingerFirst, performance: song, phase, segment, stagingMode } = this.view.read();
     if (phase !== "inside") {
       this.camera.drawEntrance(now, phase === "outside" ? null : this.walked(now));
       return;
@@ -385,10 +398,11 @@ export class Room {
       segment,
       performance: song,
       stagingMode,
+      isSingerFirst,
       serverNow: this.evening.serverNow(),
       deltaSeconds,
       others: this.others(),
-      energy: stagingMode === "singer_beside_screen" ? null : (this.performer?.energy ?? 0),
+      energy: hangsInFrame(findStaging(stagingMode)) ? null : (this.performer?.energy ?? 0),
       blendedVideo: this.performer?.blendedVideo ?? null,
     });
   }

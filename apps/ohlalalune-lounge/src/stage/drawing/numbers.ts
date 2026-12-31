@@ -1,3 +1,5 @@
+export type Point = readonly [x: number, y: number];
+
 export const FULL_TURN = Math.PI * 2;
 
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));

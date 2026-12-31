@@ -71,7 +71,7 @@ func (rooms Rooms) List(ctx context.Context) ([]OpenRoom, error) {
 func (rooms Rooms) Open(ctx context.Context, member staff.Member, draft programme.RoomDraft) (show.Timeline, error) {
 	now := rooms.Clock.Now()
 	room := StoredRoom{Seed: now.UnixMilli(), Draft: draft}
-	plan, err := rooms.plan(ctx, rooms.Work.Direct(), room, now)
+	plan, err := rooms.plan(ctx, rooms.Work.Direct(), room, programme.Opening{Now: now})
 	if err != nil {
 		return show.Timeline{}, err
 	}
@@ -110,7 +110,7 @@ func (rooms Rooms) Change(ctx context.Context, member staff.Member, showID strin
 		}
 		now := rooms.Clock.Now()
 		room.Draft = draft
-		plan, err := rooms.plan(ctx, stores, room.StoredRoom, now)
+		plan, err := rooms.plan(ctx, stores, room.StoredRoom, openingOf(room.Timeline, now))
 		if err != nil {
 			return err
 		}
@@ -160,14 +160,22 @@ func (rooms Rooms) InviteCompany(ctx context.Context, member staff.Member, showI
 	})
 }
 
-func (rooms Rooms) plan(ctx context.Context, stores Stores, room StoredRoom, now time.Time) (programme.Programme, error) {
+func (rooms Rooms) plan(ctx context.Context, stores Stores, room StoredRoom, opening programme.Opening) (programme.Programme, error) {
 	archive, err := archiveOf(ctx, stores, room.Draft.RecordingIDs())
 	if err != nil {
 		return programme.Programme{}, err
 	}
-	plan, err := room.Draft.Plan(room.Seed, archive)
-	plan.StartsAt = now
-	return plan, err
+	return room.Draft.Plan(room.Seed, archive, opening)
+}
+
+// openingOf lets the song of this moment go on, if there is one.
+func openingOf(timeline show.Timeline, now time.Time) programme.Opening {
+	current := timeline.Resolve(now).Current
+	playing, isPlaying := timeline.Performances[current.PerformanceID]
+	if !isPlaying {
+		return programme.Opening{Now: now}
+	}
+	return programme.Opening{Now: now, Song: &playing.Source, SongStartedAt: current.StartsAt}
 }
 
 func roomDetails(draft programme.RoomDraft) map[string]any {

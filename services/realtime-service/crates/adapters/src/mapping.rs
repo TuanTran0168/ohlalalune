@@ -13,7 +13,7 @@ use realtime_domain::gestures::{Aggregation, GestureDefinition, RateLimit, Tally
 use realtime_domain::playback::{PlaybackReport, PlayerState};
 use realtime_domain::room::{Moderation, Seat, Table};
 use realtime_domain::timeline::{
-    Cue, CueSegment, InvalidTimeline, Segment, SegmentKind, ShowMode, ShowStatus, Timeline,
+    Cue, CueSegment, DayPart, InvalidTimeline, Segment, SegmentKind, ShowMode, ShowStatus, Timeline,
 };
 use realtime_domain::Identifier;
 
@@ -66,6 +66,15 @@ pub fn timeline_to_domain(timeline: &stage::Timeline) -> Result<Timeline, Mappin
             .iter()
             .map(|key| key.as_str().into())
             .collect(),
+        day_parts: timeline
+            .day_parts
+            .iter()
+            .map(|part| DayPart {
+                offset: part.offset_milliseconds,
+                theme: part.theme.as_str().into(),
+                scenery_key: part.scenery_key.as_str().into(),
+            })
+            .collect(),
         doors_open_at: timeline.doors_open_at_milliseconds,
         starts_at: timeline.starts_at_milliseconds,
         segments: segments.collect::<Result<_, MappingError>>()?,
@@ -95,6 +104,7 @@ pub fn cue_to_contract(cue: &Cue) -> stage::StageCue {
     stage::StageCue {
         order: cue.order,
         scenery_key: cue.scenery_key.to_string(),
+        theme: cue.theme.as_ref().map(ToString::to_string),
         current: segment_to_contract(&cue.current),
         next: cue.next.as_ref().map(segment_to_contract),
     }
@@ -367,7 +377,16 @@ mod tests {
     /// The Director runs the same cases against its own implementation.
     #[test]
     fn cues_equal_the_shared_timeline_cases() {
-        for name in ["encore", "once", "cancelled", "loop", "two-singers"] {
+        // The whole folder, so a new case cannot be forgotten here.
+        let folder =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../contracts/fixtures/timeline");
+        let files: Vec<_> = std::fs::read_dir(folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect();
+        assert!(files.len() >= 6);
+        for path in files {
+            let name = path.file_stem().unwrap().to_str().unwrap();
             let document = fixture(&format!("timeline/{name}"));
             let timeline =
                 timeline_to_domain(&serde_json::from_value(document["timeline"].clone()).unwrap()).unwrap();

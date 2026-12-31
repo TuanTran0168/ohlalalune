@@ -119,9 +119,11 @@
   white-space: nowrap;
 }
 
-.officeTabs button:hover {
-  background: #f7e3cf12;
-  color: var(--cream);
+@media (hover: hover) {
+  .officeTabs button:hover {
+    background: #f7e3cf12;
+    color: var(--cream);
+  }
 }
 
 .officeTabs [aria-selected="true"] {
@@ -660,6 +662,107 @@ video.preview {
 
 .composer .sceneryChoice {
   grid-template-columns: repeat(auto-fit, minmax(max(140px, 30%), 1fr));
+}
+
+.stageLookBody {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 18px;
+}
+
+.stageLook h3 {
+  margin: 0 0 10px;
+}
+
+.stageLook figure {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.stageLook .poster {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  margin: 0;
+  border-radius: 12px;
+}
+
+/* The names of bands and dresses are long. */
+.stageLook .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  align-content: start;
+}
+
+.runningOrder .fields + .field {
+  margin-top: 12px;
+}
+
+.stageLook .fields p {
+  grid-column: 1 / -1;
+}
+
+.byHour {
+  display: grid;
+  gap: 12px;
+}
+
+.dayParts {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  list-style: none;
+}
+
+.dayParts li {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.genres {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+}
+
+.genres legend {
+  margin-bottom: 8px;
+}
+
+.genres label {
+  min-height: 40px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.genres input {
+  position: absolute;
+  opacity: 0;
+}
+
+.genres label:has(:checked) {
+  background: var(--cream);
+  color: var(--print);
+}
+
+.genres label:has(:focus-visible) {
+  outline: 3px solid var(--candle);
+  outline-offset: 2px;
+}
+
+.dayParts [data-problem="true"] {
+  color: var(--candle);
 }
 
 .videoLink {
@@ -1233,8 +1336,10 @@ video.preview {
   grid-column: 1 / -1;
 }
 
-.showList button:hover strong {
-  color: var(--candle);
+@media (hover: hover) {
+  .showList button:hover strong {
+    color: var(--candle);
+  }
 }
 
 .reportHeader {

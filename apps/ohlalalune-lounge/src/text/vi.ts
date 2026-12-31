@@ -59,6 +59,7 @@ export const text = {
     listen: "Vào nghe ngay",
     listenTo: (title: string) => `Vào nghe ngay: ${title}`,
     playing: (title: string) => `Đang phát: ${title}`,
+    comes: (time: string, theme: string) => `Từ ${time}: ${theme}`,
     moreSongs: (count: number) => `và ${count.toLocaleString("vi-VN")} bài khác`,
     addToCalendar: "Thêm vào lịch",
     loading: "Đang xem lịch diễn…",
@@ -220,6 +221,7 @@ export const text = {
     sip: "Nhấp môi",
     panels: { chat: "Trò chuyện", table: "Bàn", request: "Xin bài", stub: "Cuống vé", rooms: "Phòng khác", sound: "Âm thanh" },
     closePanel: "Đóng",
+    singerView: "Ca sĩ",
   },
   rooms: {
     yourTickets: "Bạn có vé",
@@ -230,6 +232,8 @@ export const text = {
     loading: "Đang xem các phòng…",
     unavailable: "Chưa xem được các phòng khác. Thử lại sau nhé.",
     none: "Lúc này không có phòng nào khác đang mở.",
+    today: "Hôm nay ở phòng này",
+    now: "Bây giờ",
   },
   sound: {
     music: "Tiếng nhạc",
@@ -331,7 +335,7 @@ export const text = {
     table: "Trong bàn",
     placeholder: "Nhắn vài lời…",
     send: "Gửi",
-    empty: "Chưa ai nói gì.",
+    empty: "Chưa ai nói gì. Bạn chào cả phòng một câu nhé.",
     kept: "Tin nhắn được giữ lại cho người vào sau.",
     earlier: "Xem tin cũ hơn",
     forgotten: "Khách cũ",

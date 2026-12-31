@@ -108,6 +108,11 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-7 | Khách tự dừng hoặc tua thì hệ thống không ép tua lại | P0 | Hiện nút **Quay lại đêm diễn** |
 | STG-8 | Video không phát được thì ban nhạc 2D lấp chỗ tới bài sau | P0 | Khách không gặp màn hình lỗi, các bài sau vẫn đúng giờ |
 | STG-10 | Ca sĩ nữ hoặc nam, chọn theo từng bài | P1 | Người hát bài sau đã đứng trên sân khấu từ lúc giao lưu; giọng ngân nga của ban nhạc đổi theo người hát |
+| STG-11 | Bài phát từ video thì khách đổi được sang xem ca sĩ hát cùng ban nhạc | P1 | Khung video vẫn phát, đủ lớn và không bị che ở mọi cỡ màn hình; chỉ đổi trên máy của khách đó và được nhớ cho lần sau |
+| STG-12 | Người soạn chọn ban nhạc, trang phục, thời tiết và hoa cho đêm diễn hoặc phòng | P1 | Mục không chọn thì nhà tự chọn như trước; mưa chỉ rơi ở nơi có bầu trời |
+| STG-13 | Xem trước sân khấu ngay khi chọn | P1 | Hình do chính mã vẽ phòng thật vẽ ra |
+| STG-14 | Chọn độ dài và nhịp cho bài của ban nhạc nhà | P2 | Từ 1 tới 10 phút; nhanh hoặc chậm hơn bản gốc |
+| STG-15 | Ca sĩ đổi cử chỉ theo từng câu nhạc, ban nhạc đung đưa theo nhịp | P2 | Cả phòng thấy cùng một cử chỉ ở cùng một lúc; đổi bài không giật; người chọn giảm chuyển động thì đứng yên |
 | STG-9 | Khách mở file trên máy mình, xem một mình | P2 | File không rời khỏi máy khách |
 
 ### Nghe thoải mái
@@ -130,6 +135,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | SCN-3 | Biến tấu theo show: thời tiết, hoa, màu rèm, trang phục | P1 | Mọi khách trong cùng show thấy giống nhau |
 | SCN-4 | Bên ngoài, tấm vé và cách tắt đèn đổi theo khung cảnh | P1 | Có đủ ở mọi khung cảnh |
 | SCN-6 | Chuyển cảnh không giật | P1 | Ca sĩ đi tới chỗ mới, màn hình hạ từ trên xuống, bảng trượt ra; không lần nào hình đứng quá 50 ms (`make measure-room`), trừ lúc trình duyệt mở loa lần đầu |
+| SCN-7 | Mỗi khung cảnh có ban nhạc hợp với nó | P1 | Trống và saxophone ở sân khấu lớn, bộ mộc ở ngoài trời; sân khấu hẹp thì bớt người chứ không chồng lên nhau |
 | SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu; tự vào mùa theo giờ Việt Nam, mỗi mùa có công tắc và xem trước được ở `/admin` |
 
 ### Cùng nhau
@@ -195,7 +201,7 @@ Chat được giữ lại, người vào sau đọc được; voice không ghi �
 
 ## 9. Khung cảnh và kiểu sân khấu
 
-### Sáu khung cảnh
+### Mười một khung cảnh
 
 | Khung cảnh | Không khí | Khung video nằm ở | Đợt |
 |---|---|---|---|
@@ -205,6 +211,13 @@ Chat được giữ lại, người vào sau đọc được; voice không ghi �
 | **Sân thượng mưa** | Mái hiên, đèn thành phố nhòe xa | Biển quảng cáo cũ | Mở công khai |
 | **Hiên phố đèn lồng** | Tường vàng, đèn lồng, giàn hoa | Khung cửa gỗ mở | Sau đó |
 | **Hầm jazz** | Tường gạch, khói mỏng, đèn xanh | Tivi cổ cỡ lớn | Sau đó |
+| **Đồi hoàng hôn** | Ngoài trời: sàn gỗ trên đồi, thung lũng đầy đèn, trời cam tím | Vải trắng trong khung gỗ thô | Đã có |
+| **Vườn mây** | Ngoài trời, ban ngày: biển mây, dù trắng, bụi cẩm tú cầu | Vải trắng trên khung tre | Đã có |
+| **Sân thượng vầng trăng** | Ngoài trời: vòng sáng lớn, cây quấn đèn, thành phố đêm | Màn treo cáp giữa vòng sáng | Đã có |
+| **Phòng đèn màu** | Tường LED xanh tím, giàn đèn, sàn bóng | Màn LED viền sáng | Đã có |
+| **Nhà hát xưa** | Phông tia nắng, vòm vàng, đèn chùm, màn đỏ | Khung chạm như tranh | Đã có |
+
+Năm cảnh sau cùng, ban nhạc theo từng cảnh và lý do nằm ở [thiết kế khung cảnh](../architecture/venues-design.md).
 
 Tất cả vẽ 2D bằng code như demo, không phụ thuộc asset bên ngoài.
 
@@ -229,6 +242,12 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | ROM-4 | Tắt mọi bản Director, phòng vẫn hát tiếp | P1 | Khách đang ngồi không nhận ra |
 | ROM-5 | Phòng mở nhiều tháng không phình bộ nhớ | P1 | Bàn trống quá 24 giờ được dọn khỏi mọi nơi |
 | ROM-6 | Trang đầu cho biết phòng nào đang hát bài gì | P1 | Tên bài đúng với bài đang phát |
+| ROM-10 | Chia ngày thành các buổi, mỗi buổi có chủ đề, dòng nhạc và khung cảnh | P1 | Tới giờ thì nhạc và cảnh cùng đổi cho mọi người, ngày nào cũng đúng giờ, kể cả khi tắt hết Director |
+| ROM-11 | Mỗi bài có dòng nhạc | P2 | Bài của ban nhạc nhà biết sẵn; khách thấy dòng nhạc cạnh tên người hát |
+| ROM-12 | Bật tắt nhạc theo giờ cho từng phòng | P1 | Tắt thì hát mọi bài như trước, các buổi đã soạn còn nguyên |
+| ROM-13 | Khách biết buổi nào đang diễn ra và buổi nào sắp tới | P2 | Hiện theo giờ trên máy của khách, ở trang chủ và trong phòng |
+
+Thiết kế của ROM-10 tới ROM-13: [nhạc theo giờ](../architecture/music-by-hour-design.md).
 
 ### Khách giả lập trong phòng nhạc
 

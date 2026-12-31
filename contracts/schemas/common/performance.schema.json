@@ -27,6 +27,19 @@
         "man"
       ]
     },
+    "genreKey": {
+      "type": "string",
+      "enum": [
+        "ballad",
+        "bolero",
+        "jazz",
+        "bossa_nova",
+        "waltz",
+        "slow_rock",
+        "acoustic",
+        "folk"
+      ]
+    },
     "source": {
       "oneOf": [
         {

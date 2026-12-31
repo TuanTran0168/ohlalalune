@@ -1,0 +1,32 @@
+{
+  "bands": [
+    { "key": "lounge", "name": "Piano, ghi-ta, contrabass" },
+    { "key": "acoustic", "name": "Keyboard, ghi-ta, cajon" },
+    { "key": "full", "name": "Đủ ban, có trống và saxophone" },
+    { "key": "piano_solo", "name": "Một cây piano" },
+    { "key": "jazz_trio", "name": "Tam tấu piano, bass, trống" },
+    { "key": "guitar_duo", "name": "Ghi-ta và cajon" }
+  ],
+  "costumes": [
+    { "key": "ivory_ao_dai", "name": "Áo dài ngà" },
+    { "key": "crimson_ao_dai", "name": "Áo dài đỏ" },
+    { "key": "midnight_gown", "name": "Dạ phục xanh đêm" },
+    { "key": "emerald_gown", "name": "Dạ phục lục bảo" },
+    { "key": "champagne_gown", "name": "Dạ phục sâm-panh" },
+    { "key": "linen_casual", "name": "Đồ vải lanh" }
+  ],
+  "weathers": [
+    { "key": "clear", "name": "Quang đãng", "needsSky": false },
+    { "key": "smoke", "name": "Khói sân khấu", "needsSky": false },
+    { "key": "mist", "name": "Sương", "needsSky": true },
+    { "key": "rain", "name": "Mưa", "needsSky": true },
+    { "key": "fireflies", "name": "Đom đóm", "needsSky": true },
+    { "key": "petals", "name": "Cánh hoa bay", "needsSky": true }
+  ],
+  "flowers": [
+    { "key": "white_lotus", "name": "Sen trắng" },
+    { "key": "red_rose", "name": "Hồng đỏ" },
+    { "key": "yellow_daisy", "name": "Cúc vàng" },
+    { "key": "lavender", "name": "Oải hương" }
+  ]
+}

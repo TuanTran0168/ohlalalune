@@ -3,6 +3,7 @@ import type { Scene } from "@ohlalalune/contracts";
 import type { Paint } from "@/stage/drawing/brush";
 import type { Color } from "@/stage/drawing/color";
 import type { Random } from "@/stage/drawing/random";
+import type { LineUpKey } from "@/stage/performers/band";
 import type { Frame } from "@/stage/room/frame";
 import type { Layout, Rectangle } from "@/stage/room/layout";
 import type { FloorColors } from "@/stage/room/stageFloor";
@@ -36,6 +37,10 @@ export interface Scenery {
   paintBackdrop(canvas: Canvas): void;
   /** How bright the backdrop is while the house and the stage are dark. */
   backdropGlow: number;
+  /** How far the sun outshines the lamps, from 0 to 1. Missing after dark. */
+  daylight?: number;
+  /** Who plays here when nobody chose another band. */
+  lineUp: LineUpKey;
   /** What hangs in front of the stage, painted once. */
   paintForeground?(canvas: Canvas): void;
   /** Things that move, between the backdrop and the band. */

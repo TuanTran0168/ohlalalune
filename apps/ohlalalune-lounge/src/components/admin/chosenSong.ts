@@ -1,9 +1,13 @@
-import type { ArrangementKey, DraftSong, Recording, StagingMode } from "@/api/staff";
+import { GENRES_OF_HOUSE_TUNES } from "@ohlalalune/contracts";
+
+import type { ArrangementKey, DraftSong, GenreKey, Recording, StagingMode } from "@/api/staff";
 import type { VideoFacts } from "@/playback/youtubeVideo";
 import { houseText } from "@/text/house";
 
 const words = houseText.composer;
 const HOUSE_SONG_MILLISECONDS = 90_000;
+/** The band repeats a tune until its time is over. */
+export const HOUSE_SONG_LENGTHS = [HOUSE_SONG_MILLISECONDS, 180_000, 270_000, 360_000];
 export const ARRANGEMENT_KEYS = Object.keys(words.arrangements) as ArrangementKey[];
 
 /** YouTube allows nothing to be drawn into its picture, so its videos cannot melt into the room. */
@@ -23,16 +27,23 @@ export interface ChosenSong extends DraftSong {
 export const sourceKeyOf = ({ arrangementKey, recordingId, videoId }: DraftSong) => recordingId ?? videoId ?? arrangementKey;
 
 function namedSource(song: ChosenSong): Partial<DraftSong> {
-  const { arrangementKey, artist, durationMilliseconds, recordingId, title, videoId } = song;
+  const { arrangementKey, artist, durationMilliseconds, recordingId, tempo, title, videoId } = song;
   if (recordingId) return { recordingId };
   if (videoId) return { videoId, durationMilliseconds, title, artist };
-  return { arrangementKey, title, artist };
+  return {
+    arrangementKey,
+    title,
+    artist,
+    ...(tempo && { tempo }),
+    ...(durationMilliseconds !== HOUSE_SONG_MILLISECONDS && { durationMilliseconds }),
+  };
 }
 
 export const toDraftSong = (song: ChosenSong): DraftSong => ({
   mood: song.mood,
   ...namedSource(song),
   ...(song.singer && { singer: song.singer }),
+  ...(song.genreKey && { genreKey: song.genreKey }),
   ...(song.stagingMode && { stagingMode: song.stagingMode }),
   ...(song.captionAfter && { captionAfter: song.captionAfter }),
 });
@@ -43,7 +54,7 @@ export function recallSong(song: DraftSong, recordings: Recording[]): ChosenSong
   const chosen = videoId
     ? chosenVideo(videoId, { title, channel: artist, durationMilliseconds })
     : chosenSong(sourceKeyOf(song) ?? "", recordings);
-  return chosen && { ...chosen, ...song, durationMilliseconds: chosen.durationMilliseconds };
+  return chosen && { ...chosen, ...song, durationMilliseconds: durationMilliseconds || chosen.durationMilliseconds };
 }
 
 export const chosenVideo = (videoId: string, { channel, durationMilliseconds, title }: VideoFacts): ChosenSong => ({
@@ -81,6 +92,7 @@ export function chosenSong(choice: string, recordings: Recording[]): ChosenSong 
     arrangementKey,
     title,
     artist: words.houseBand,
+    genreKey: GENRES_OF_HOUSE_TUNES[arrangementKey] as GenreKey,
     shownTitle: title,
     durationMilliseconds: HOUSE_SONG_MILLISECONDS,
     stagings: [],

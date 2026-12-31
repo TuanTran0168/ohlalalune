@@ -29,6 +29,8 @@ export interface Scene {
   segment: CueSegment;
   performance: Performance | null;
   stagingMode: StagingMode | undefined;
+  /** The guest would rather see the singer than a large video. */
+  isSingerFirst?: boolean;
   serverNow: number;
   deltaSeconds: number;
   others: OthersPart;
@@ -102,8 +104,8 @@ export class RoomCamera {
     this.painter.flowers.receive(count, thrownAt);
   }
 
-  places(stagingMode: StagingMode | undefined): StagePlaces {
-    return arrange(this.layout, findStaging(stagingMode).arrangement);
+  places(stagingMode: StagingMode | undefined, isSingerFirst = false): StagePlaces {
+    return arrange(this.layout, findStaging(stagingMode, isSingerFirst).arrangement);
   }
 
   /** `walked` goes from 0 to 1, or is `null` for a guest who still stands outside. */
@@ -114,12 +116,12 @@ export class RoomCamera {
   }
 
   drawRoom(scene: Scene): void {
-    const { content, cue, deltaSeconds, others, segment, serverNow, stagingMode } = scene;
-    const places = this.places(stagingMode);
+    const { content, cue, deltaSeconds, isSingerFirst, others, segment, serverNow, stagingMode } = scene;
+    const places = this.places(stagingMode, isSingerFirst);
     const input: MoodInput = {
       segment,
       performance: scene.performance,
-      hasSinger: findStaging(stagingMode).hasSinger,
+      hasSinger: findStaging(stagingMode, isSingerFirst).hasSinger,
       hasBand: places.band !== null,
       hasScreen: segment.kind === "song" && places.screen !== null,
       houseLight: findScenery(cue.sceneryKey).houseLight,

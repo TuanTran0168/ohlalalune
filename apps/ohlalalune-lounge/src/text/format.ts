@@ -1,3 +1,5 @@
+import { GENRES } from "@ohlalalune/contracts";
+
 import { RefusedError } from "@/api/director";
 
 import { text } from "./vi";
@@ -27,6 +29,9 @@ export function formatLength(milliseconds: number): string {
   const seconds = Math.round(milliseconds / 1_000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
+
+/** The kinds of music are named in the contracts, like the places. */
+export const nameOfGenre = (key?: string): string => GENRES.find((genre) => genre.key === key)?.name ?? "";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

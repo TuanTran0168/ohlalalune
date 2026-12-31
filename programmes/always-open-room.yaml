@@ -3,7 +3,18 @@
 # starts again. Why the old tunes are free: agent-system/plans/product/music-rights.md
 title: Phòng trà mở suốt đêm
 mode: loop
-sceneries: [velvet_room, moonlit_wharf, pine_hill, rainy_rooftop, lantern_porch, jazz_cellar]
+sceneries:
+  - velvet_room
+  - sunset_terrace
+  - moonlit_wharf
+  - neon_club
+  - pine_hill
+  - moon_ring_rooftop
+  - lantern_porch
+  - golden_hall
+  - rainy_rooftop
+  - cloud_garden
+  - jazz_cellar
 seed: 7
 startsAt: 2026-01-01T00:00:00+07:00
 

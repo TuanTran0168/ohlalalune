@@ -2,6 +2,7 @@ import type { Performance } from "@ohlalalune/contracts";
 
 import type { UploadPart } from "@/live/uploadDesk";
 import type { SceneryKey } from "@/stage/sceneries";
+import type { StageLook } from "@/stage/stageLook";
 
 import { call } from "./call";
 import type { NoticeKind, Season, ShowMemory } from "./director";
@@ -99,6 +100,9 @@ export type Mood = "warm" | "melancholy" | "dreamy" | "lively";
 /** How a video can be shown. A song without one is always sung on stage. */
 export type StagingMode = "big_screen" | "singer_beside_screen" | "blended_video";
 
+export type Tempo = "slower" | "faster";
+export type GenreKey = NonNullable<Performance["genreKey"]>;
+
 export interface DraftSong {
   recordingId?: string;
   arrangementKey?: ArrangementKey;
@@ -108,6 +112,9 @@ export interface DraftSong {
   title?: string;
   artist?: string;
   singer?: "woman" | "man";
+  genreKey?: GenreKey;
+  /** Of a tune of the house band. Missing for the tempo in which it was written. */
+  tempo?: Tempo;
   mood: Mood;
   stagingMode?: StagingMode;
   captionAfter?: string;
@@ -116,6 +123,7 @@ export interface DraftSong {
 export interface ProgrammeDraft {
   title: string;
   sceneryKeys: SceneryKey[];
+  look?: StageLook;
   openingCaption: string;
   closingCaption: string;
   songs: DraftSong[];
@@ -126,8 +134,21 @@ export interface ProgrammeDraft {
 export interface RoomDraft {
   title: string;
   sceneryKeys: SceneryKey[];
+  look?: StageLook;
   /** Every song once. The Director decides the order. */
   songs: DraftSong[];
+  /** Whether the music follows `dayParts`. They are kept while this is off. */
+  isByHour?: boolean;
+  dayParts?: DayPart[];
+}
+
+/** Lasts until the next one begins. */
+export interface DayPart {
+  /** Of the day in Vietnam, where the house is. */
+  startsAtMinute: number;
+  theme: string;
+  genreKeys: GenreKey[];
+  sceneryKey: SceneryKey;
 }
 
 /** A room that is open around the clock. */
@@ -140,6 +161,8 @@ export interface MusicRoom {
   revision: number;
   roundMilliseconds: number;
   currentSongTitle?: string;
+  /** Of a room whose music follows the hour. */
+  currentTheme?: string;
   /** Up to how many guests simulated ones fill the room. */
   companySeats: number;
   /** Missing for a room that was opened from a file. */

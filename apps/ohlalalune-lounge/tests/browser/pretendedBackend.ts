@@ -24,6 +24,8 @@ export interface Evening {
   current?: Partial<CueSegment>;
   next?: CueSegment;
   performances?: Record<string, Performance>;
+  /** Of a room whose music follows the hour. */
+  theme?: string;
   canChat?: boolean;
   /** What was said before the guest came. The identifiers grow. */
   saidBefore?: ChatEntry[];
@@ -65,6 +67,20 @@ const SCENES: Record<SceneryKey, Partial<Scene>> = {
     accentColor: "#7fb2ff",
     ambienceKey: "bar_counter",
   },
+  sunset_terrace: { weather: { kind: "fireflies", intensity: 0.4 }, costumeKey: "linen_casual", ambienceKey: "pine_wind" },
+  cloud_garden: { weather: { kind: "mist", intensity: 0.4 }, costumeKey: "linen_casual", ambienceKey: "pine_wind" },
+  moon_ring_rooftop: {
+    weather: { kind: "smoke", intensity: 0.3 },
+    costumeKey: "champagne_gown",
+    ambienceKey: "night_street",
+  },
+  neon_club: {
+    weather: { kind: "smoke", intensity: 0.5 },
+    costumeKey: "midnight_gown",
+    accentColor: "#b18cff",
+    ambienceKey: "bar_counter",
+  },
+  golden_hall: { weather: { kind: "smoke", intensity: 0.2 }, costumeKey: "champagne_gown", ambienceKey: "murmuring_guests" },
 };
 
 const LIGHTING: Performance["lighting"] = [
@@ -124,6 +140,7 @@ export class PretendedBackend {
     this.cue = {
       order: [1, 0, 0],
       sceneryKey,
+      ...(evening.theme && { theme: evening.theme }),
       current: {
         segmentId: "segment-1",
         kind: "waiting",

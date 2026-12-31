@@ -1,0 +1,343 @@
+{
+  "timeline": {
+    "showId": "0194a1f0-0000-7000-8000-000000000005",
+    "revision": 2,
+    "title": "Phòng theo giờ",
+    "status": "scheduled",
+    "mode": "loop",
+    "sceneryKeys": [
+      "velvet_room",
+      "moonlit_wharf"
+    ],
+    "scenes": {
+      "velvet_room": {
+        "weather": {
+          "kind": "clear",
+          "intensity": 0.0
+        },
+        "moon": {
+          "phase": 0.27,
+          "altitude": 0.62
+        },
+        "costumeKey": "crimson_ao_dai",
+        "flowerKey": "white_lotus",
+        "ambienceKey": "murmuring_guests",
+        "accentColor": "#ffd9a0",
+        "crowdSeed": 482113
+      },
+      "moonlit_wharf": {
+        "weather": {
+          "kind": "mist",
+          "intensity": 0.35
+        },
+        "moon": {
+          "phase": 0.27,
+          "altitude": 0.62
+        },
+        "costumeKey": "ivory_ao_dai",
+        "flowerKey": "white_lotus",
+        "ambienceKey": "river_night",
+        "accentColor": "#ffd9a0",
+        "crowdSeed": 482113
+      }
+    },
+    "dayParts": [
+      {
+        "offsetMilliseconds": 0,
+        "theme": "Chiều bolero",
+        "sceneryKey": "velvet_room"
+      },
+      {
+        "offsetMilliseconds": 70000,
+        "theme": "Khuya jazz",
+        "sceneryKey": "moonlit_wharf"
+      },
+      {
+        "offsetMilliseconds": 140000,
+        "theme": "Chiều bolero",
+        "sceneryKey": "velvet_room"
+      }
+    ],
+    "doorsOpenAtMilliseconds": 1800105000000,
+    "startsAtMilliseconds": 1800106200000,
+    "totalDurationMilliseconds": 210000,
+    "segments": [
+      {
+        "id": "d1",
+        "kind": "interlude",
+        "offsetMilliseconds": 0,
+        "durationMilliseconds": 10000
+      },
+      {
+        "id": "d2",
+        "kind": "song",
+        "offsetMilliseconds": 10000,
+        "durationMilliseconds": 60000,
+        "performanceId": "p2",
+        "stagingMode": "singer_solo"
+      },
+      {
+        "id": "d3",
+        "kind": "interlude",
+        "offsetMilliseconds": 70000,
+        "durationMilliseconds": 10000
+      },
+      {
+        "id": "d4",
+        "kind": "song",
+        "offsetMilliseconds": 80000,
+        "durationMilliseconds": 60000,
+        "performanceId": "p3",
+        "stagingMode": "singer_solo"
+      },
+      {
+        "id": "d5",
+        "kind": "interlude",
+        "offsetMilliseconds": 140000,
+        "durationMilliseconds": 10000
+      },
+      {
+        "id": "d6",
+        "kind": "song",
+        "offsetMilliseconds": 150000,
+        "durationMilliseconds": 60000,
+        "performanceId": "p2",
+        "stagingMode": "singer_solo"
+      }
+    ],
+    "performances": {
+      "p2": {
+        "title": "Điệu bolero dưới trăng",
+        "artist": "Ban nhạc nhà",
+        "source": {
+          "kind": "synthesized",
+          "arrangementKey": "moon_bolero"
+        },
+        "beatsPerMinute": 90,
+        "fallbackStagingMode": "band_interlude",
+        "lighting": [
+          {
+            "atMilliseconds": 0,
+            "colors": [
+              "#7fa6ff",
+              "#2b3f8f"
+            ],
+            "intensity": 0.5,
+            "pulseMilliseconds": 667
+          }
+        ],
+        "genreKey": "bolero"
+      },
+      "p3": {
+        "title": "Điệu swing dưới hầm",
+        "artist": "Ban nhạc nhà",
+        "source": {
+          "kind": "synthesized",
+          "arrangementKey": "cellar_swing"
+        },
+        "beatsPerMinute": 132,
+        "fallbackStagingMode": "band_interlude",
+        "lighting": [
+          {
+            "atMilliseconds": 0,
+            "colors": [
+              "#7fa6ff",
+              "#2b3f8f"
+            ],
+            "intensity": 0.5,
+            "pulseMilliseconds": 667
+          }
+        ],
+        "genreKey": "jazz"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "before the first day there is no theme yet",
+      "nowMilliseconds": 1800106199000,
+      "expected": {
+        "order": [
+          2,
+          0,
+          -1
+        ],
+        "sceneryKey": "velvet_room",
+        "current": {
+          "segmentId": "waiting",
+          "kind": "waiting",
+          "startsAtMilliseconds": 1800105000000,
+          "endsAtMilliseconds": 1800106200000
+        },
+        "next": {
+          "segmentId": "d1",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106200000,
+          "endsAtMilliseconds": 1800106210000
+        }
+      }
+    },
+    {
+      "name": "the first part",
+      "nowMilliseconds": 1800106220000,
+      "expected": {
+        "order": [
+          2,
+          0,
+          1
+        ],
+        "sceneryKey": "velvet_room",
+        "theme": "Chiều bolero",
+        "current": {
+          "segmentId": "d2",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106210000,
+          "endsAtMilliseconds": 1800106270000,
+          "performanceId": "p2",
+          "stagingMode": "singer_solo"
+        },
+        "next": {
+          "segmentId": "d3",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106270000,
+          "endsAtMilliseconds": 1800106280000
+        }
+      }
+    },
+    {
+      "name": "the next part begins with its pause",
+      "nowMilliseconds": 1800106270000,
+      "expected": {
+        "order": [
+          2,
+          0,
+          2
+        ],
+        "sceneryKey": "moonlit_wharf",
+        "theme": "Khuya jazz",
+        "current": {
+          "segmentId": "d3",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106270000,
+          "endsAtMilliseconds": 1800106280000
+        },
+        "next": {
+          "segmentId": "d4",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106280000,
+          "endsAtMilliseconds": 1800106340000,
+          "performanceId": "p3",
+          "stagingMode": "singer_solo"
+        }
+      }
+    },
+    {
+      "name": "the part goes on",
+      "nowMilliseconds": 1800106300000,
+      "expected": {
+        "order": [
+          2,
+          0,
+          3
+        ],
+        "sceneryKey": "moonlit_wharf",
+        "theme": "Khuya jazz",
+        "current": {
+          "segmentId": "d4",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106280000,
+          "endsAtMilliseconds": 1800106340000,
+          "performanceId": "p3",
+          "stagingMode": "singer_solo"
+        },
+        "next": {
+          "segmentId": "d5",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106340000,
+          "endsAtMilliseconds": 1800106350000
+        }
+      }
+    },
+    {
+      "name": "the last millisecond of a part",
+      "nowMilliseconds": 1800106339999,
+      "expected": {
+        "order": [
+          2,
+          0,
+          3
+        ],
+        "sceneryKey": "moonlit_wharf",
+        "theme": "Khuya jazz",
+        "current": {
+          "segmentId": "d4",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106280000,
+          "endsAtMilliseconds": 1800106340000,
+          "performanceId": "p3",
+          "stagingMode": "singer_solo"
+        },
+        "next": {
+          "segmentId": "d5",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106340000,
+          "endsAtMilliseconds": 1800106350000
+        }
+      }
+    },
+    {
+      "name": "the first part again, before the day is over",
+      "nowMilliseconds": 1800106340000,
+      "expected": {
+        "order": [
+          2,
+          0,
+          4
+        ],
+        "sceneryKey": "velvet_room",
+        "theme": "Chiều bolero",
+        "current": {
+          "segmentId": "d5",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106340000,
+          "endsAtMilliseconds": 1800106350000
+        },
+        "next": {
+          "segmentId": "d6",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106350000,
+          "endsAtMilliseconds": 1800106410000,
+          "performanceId": "p2",
+          "stagingMode": "singer_solo"
+        }
+      }
+    },
+    {
+      "name": "the next day",
+      "nowMilliseconds": 1800106485000,
+      "expected": {
+        "order": [
+          2,
+          1,
+          2
+        ],
+        "sceneryKey": "moonlit_wharf",
+        "theme": "Khuya jazz",
+        "current": {
+          "segmentId": "d3",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106480000,
+          "endsAtMilliseconds": 1800106490000
+        },
+        "next": {
+          "segmentId": "d4",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106490000,
+          "endsAtMilliseconds": 1800106550000,
+          "performanceId": "p3",
+          "stagingMode": "singer_solo"
+        }
+      }
+    }
+  ]
+}

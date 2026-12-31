@@ -1,0 +1,25 @@
+{
+  "genres": [
+    { "key": "ballad", "name": "Ballad" },
+    { "key": "bolero", "name": "Bolero" },
+    { "key": "jazz", "name": "Jazz" },
+    { "key": "bossa_nova", "name": "Bossa nova" },
+    { "key": "waltz", "name": "Valse" },
+    { "key": "slow_rock", "name": "Slow rock" },
+    { "key": "acoustic", "name": "Acoustic" },
+    { "key": "folk", "name": "Dân ca" }
+  ],
+  "houseTunes": {
+    "rain_waltz": "waltz",
+    "moon_bolero": "bolero",
+    "late_ballad": "ballad",
+    "pine_slow_rock": "slow_rock",
+    "porch_bossa": "bossa_nova",
+    "cellar_swing": "jazz",
+    "greensleeves": "folk",
+    "auld_lang_syne": "folk",
+    "amazing_grace": "folk",
+    "aura_lea": "ballad",
+    "saints_march": "jazz"
+  }
+}

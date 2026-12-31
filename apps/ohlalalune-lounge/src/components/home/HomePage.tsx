@@ -14,6 +14,7 @@ import { formatDate, formatTime, formatTimeZone } from "@/text/format";
 import { text } from "@/text/vi";
 
 import { OpenWindow } from "./OpenWindow";
+import { ThemesToday } from "./ThemesToday";
 
 const REFRESH_EVERY = 60_000;
 const SHOWN_SONGS = 6;
@@ -188,6 +189,7 @@ function ShowCard({ hasTicket = false, isWished = false, onWish, show }: ShowCar
             </>
           )}
         </p>
+        <ThemesToday parts={show.dayParts} />
         {show.currentSongTitle && <p className="tag">{text.home.playing(show.currentSongTitle)}</p>}
         <p className="songTitles">
           {show.songTitles.slice(0, SHOWN_SONGS).join(" · ")}

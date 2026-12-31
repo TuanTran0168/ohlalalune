@@ -3,6 +3,8 @@ import type { ShowSummary } from "@/api/director";
 export interface OtherRooms {
   tickets: ShowSummary[];
   open: ShowSummary[];
+  /** Where the guest is now. Missing when the calendar does not list it. */
+  here?: ShowSummary;
 }
 
 interface Calendar {
@@ -19,6 +21,7 @@ export async function findOtherRooms(calendar: Calendar, showId: string, now: nu
   const isElsewhere = (show: ShowSummary) => show.showId !== showId;
   const heldIds = new Set(held.shows.map((show) => show.showId));
   return {
+    here: calendarPage.shows.find((show) => !isElsewhere(show)),
     tickets: held.shows.filter(isElsewhere),
     open: calendarPage.shows.filter(
       (show) => isElsewhere(show) && !heldIds.has(show.showId) && isFree(show) && isOpen(show, now),

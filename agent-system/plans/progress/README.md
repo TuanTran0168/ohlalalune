@@ -12,7 +12,7 @@ always on top; the requirements and the system design say why.
 | A male singer | Done, [pull request 2](https://github.com/TuanTran0168/ohlalalune/pull/2) | `feat/repo/male-singer` |
 | Tickets paid with points: wallet service, saga, ticket desk, `/admin` | Done, [pull request 3](https://github.com/TuanTran0168/ohlalalune/pull/3) | `feat/repo/box-office` |
 | Uploaded recordings: [design](../architecture/recordings-design.md), media service, object store, programme composer | Done, [pull request 4](https://github.com/TuanTran0168/ohlalalune/pull/4) | `feat/repo/recordings` |
-| [Running for free](../architecture/free-deployment.md): research and decision | Done | `feat/repo/recordings` |
+| [Running for free and without a card](../architecture/free-deployment.md): a plan. At home behind a tunnel first; what has to change before hosted services are enough | Planned, nothing is on the internet | `feat/docs/deploy-plan` |
 | [Production on one machine](../../../infra/production/README.md) | Done, [pull request 5](https://github.com/TuanTran0168/ohlalalune/pull/5). Tried on a local machine, not on a rented one | `feat/repo/production` |
 | [Music rooms around the clock](../architecture/music-rooms-design.md): arranged by the Director, changed while guests listen | Done, [pull request 11](https://github.com/TuanTran0168/ohlalalune/pull/11) | `feat/repo/music-rooms` |
 | [Many rooms at once](../architecture/parallel-rooms-design.md): walk from room to room, a calendar without end, one round of leases, load test with ten rooms | Done, [pull request 15](https://github.com/TuanTran0168/ohlalalune/pull/15) | `feat/repo/parallel-rooms` |
@@ -39,6 +39,13 @@ always on top; the requirements and the system design say why.
 | CI checks only what a change touches, and not again after the merge | Done, [pull request 41](https://github.com/TuanTran0168/ohlalalune/pull/41) and [43](https://github.com/TuanTran0168/ohlalalune/pull/43) | `fix/ci/fewer-minutes` |
 | The lounge is easier to find one's way in: screens lie by page in `components`, and everything that is drawn lies in `stage` | Done | `refactor/fe/folders` |
 | Every container says what it is: [the names](../../../infra/README.md#look-inside) | Done | `refactor/repo/container-names` |
+| [Eleven places](../architecture/venues-design.md): five new ones, three of them under the open sky and one in daylight. Every place has a band that suits it, and the singer has a face, hands and three cuts of clothes | Done, [pull request 50](https://github.com/TuanTran0168/ohlalalune/pull/50) | `feat/repo/new-venues` |
+| [Watching the singer while a video plays](../architecture/venues-design.md#4-xem-ca-sĩ-khi-bài-phát-từ-youtube): the player moves to its corner, whole and uncovered. Every guest chooses for themselves | Done, [pull request 51](https://github.com/TuanTran0168/ohlalalune/pull/51) | `feat/fe/singer-view` |
+| [Music that follows the hour](../architecture/music-by-hour-design.md): parts of the day with a theme, kinds of music and a place. One round lasts exactly a day, so nobody has to change it | Done, [pull request 52](https://github.com/TuanTran0168/ohlalalune/pull/52) | `feat/repo/music-by-hour` |
+| [Dressing the stage](../architecture/stage-look-design.md): the band, the clothes, the weather and the flowers are chosen next to a picture of the result; length and tempo of the tunes of the house band | Done, [pull request 53](https://github.com/TuanTran0168/ohlalalune/pull/53) | `feat/repo/stage-look` |
+| Moves looked at frame by frame: a hand takes the glass, arms rise and sink, no musician is cut off by the edge of a phone | Done, [pull request 54](https://github.com/TuanTran0168/ohlalalune/pull/54) | `fix/fe/smoother-moves` |
+| The singer has gestures, one for each phrase, and the band sways. A new gesture is one entry in `singingGestures.ts` | Done, [pull request 55](https://github.com/TuanTran0168/ohlalalune/pull/55) | `feat/fe/singing-gestures` |
+| A film of a visit in the README, and new pictures of all eleven places | Done | `feat/docs/visit-film` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

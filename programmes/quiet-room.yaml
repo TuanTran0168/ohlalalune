@@ -1,7 +1,7 @@
 # The room for a late hour: only slow songs, in the hills and on the porch.
 title: Đêm nhạc chậm
 mode: loop
-sceneries: [pine_hill, lantern_porch]
+sceneries: [pine_hill, sunset_terrace, lantern_porch]
 seed: 1968
 startsAt: 2026-01-01T00:02:00+07:00
 

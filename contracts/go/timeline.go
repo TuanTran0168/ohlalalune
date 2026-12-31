@@ -26,11 +26,20 @@ type Timeline struct {
 	Mode                      ShowMode               `json:"mode"`
 	SceneryKeys               []string               `json:"sceneryKeys"`
 	Scenes                    map[string]Scene       `json:"scenes"`
+	DayParts                  []DayPart              `json:"dayParts,omitempty"`
 	DoorsOpenAtMilliseconds   int64                  `json:"doorsOpenAtMilliseconds"`
 	StartsAtMilliseconds      int64                  `json:"startsAtMilliseconds"`
 	TotalDurationMilliseconds int64                  `json:"totalDurationMilliseconds"`
 	Segments                  []Segment              `json:"segments"`
 	Performances              map[string]Performance `json:"performances"`
+}
+
+// DayPart is a stretch of a round that lasts one day. The last one that began
+// decides the theme and the scenery, instead of SceneryKeys.
+type DayPart struct {
+	OffsetMilliseconds int64  `json:"offsetMilliseconds"`
+	Theme              string `json:"theme"`
+	SceneryKey         string `json:"sceneryKey"`
 }
 
 type Segment struct {
@@ -51,6 +60,7 @@ type Performance struct {
 	Title               string        `json:"title"`
 	Artist              string        `json:"artist"`
 	SingerKey           string        `json:"singerKey,omitempty"`
+	GenreKey            string        `json:"genreKey,omitempty"`
 	Source              Source        `json:"source"`
 	BeatsPerMinute      int           `json:"beatsPerMinute"`
 	FallbackStagingMode string        `json:"fallbackStagingMode"`
@@ -84,6 +94,7 @@ type LightingCue struct {
 type Scene struct {
 	Weather     Weather `json:"weather"`
 	Moon        Moon    `json:"moon"`
+	BandKey     string  `json:"bandKey,omitempty"`
 	CostumeKey  string  `json:"costumeKey"`
 	FlowerKey   string  `json:"flowerKey"`
 	AmbienceKey string  `json:"ambienceKey"`
@@ -106,6 +117,7 @@ type Moon struct {
 type StageCue struct {
 	Order      [3]int64    `json:"order"`
 	SceneryKey string      `json:"sceneryKey"`
+	Theme      string      `json:"theme,omitempty"`
 	Current    CueSegment  `json:"current"`
 	Next       *CueSegment `json:"next,omitempty"`
 }

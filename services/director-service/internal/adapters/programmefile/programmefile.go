@@ -14,19 +14,31 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 )
 
-const defaultDoorsOpen = 20 * time.Minute
+const (
+	defaultDoorsOpen = 20 * time.Minute
+	hourOfDay        = "15:04"
+)
 
 type document struct {
 	Title           string        `yaml:"title"`
 	Mode            string        `yaml:"mode"`
 	Sceneries       []string      `yaml:"sceneries"`
+	Look            look          `yaml:"look"`
 	Seed            int64         `yaml:"seed"`
 	StartsAt        time.Time     `yaml:"startsAt"`
 	DoorsOpenBefore time.Duration `yaml:"doorsOpenBefore"`
 	Songs           []song        `yaml:"songs"`
 	RunningOrder    []segment     `yaml:"runningOrder"`
+	DayParts        []dayPart     `yaml:"dayParts"`
 	Requestable     []string      `yaml:"requestable"`
 	Encore          *encore       `yaml:"encore"`
+}
+
+type look struct {
+	Band    string `yaml:"band"`
+	Costume string `yaml:"costume"`
+	Weather string `yaml:"weather"`
+	Flower  string `yaml:"flower"`
 }
 
 type encore struct {
@@ -34,11 +46,20 @@ type encore struct {
 	Staging string `yaml:"staging"`
 }
 
+// dayPart replaces the running order in a room whose music follows the hour.
+type dayPart struct {
+	From    string   `yaml:"from"`
+	Theme   string   `yaml:"theme"`
+	Genres  []string `yaml:"genres"`
+	Scenery string   `yaml:"scenery"`
+}
+
 type song struct {
 	Key            string        `yaml:"key"`
 	Title          string        `yaml:"title"`
 	Artist         string        `yaml:"artist"`
 	Singer         string        `yaml:"singer"`
+	Genre          string        `yaml:"genre"`
 	Duration       time.Duration `yaml:"duration"`
 	BeatsPerMinute int           `yaml:"beatsPerMinute"`
 	Mood           string        `yaml:"mood"`
@@ -76,7 +97,7 @@ func Read(source io.Reader) (programme.Programme, error) {
 		file.DoorsOpenBefore = defaultDoorsOpen
 	}
 	plan := programme.Programme{
-		Title: file.Title, Mode: show.Mode(file.Mode), SceneryKeys: file.Sceneries, Seed: file.Seed,
+		Title: file.Title, Mode: show.Mode(file.Mode), SceneryKeys: file.Sceneries, Look: scene.Look(file.Look), Seed: file.Seed,
 		StartsAt: file.StartsAt, DoorsOpenBefore: file.DoorsOpenBefore, RequestableSongKeys: file.Requestable,
 	}
 	if file.Encore != nil {
@@ -84,7 +105,7 @@ func Read(source io.Reader) (programme.Programme, error) {
 	}
 	for _, item := range file.Songs {
 		planned := programme.PlannedPerformance{Key: item.Key, Mood: scene.Mood(item.Mood), Performance: show.Performance{
-			Title: item.Title, Artist: item.Artist, Singer: show.Singer(item.Singer), Duration: item.Duration, BeatsPerMinute: item.BeatsPerMinute, RightsNote: item.RightsNote,
+			Title: item.Title, Artist: item.Artist, Singer: show.Singer(item.Singer), Genre: genreOf(item), Duration: item.Duration, BeatsPerMinute: item.BeatsPerMinute, RightsNote: item.RightsNote,
 			Source: show.Source{
 				Kind: show.SourceKind(item.Source.Kind), VideoID: item.Source.VideoID, StartAt: item.Source.StartAt,
 				URL: item.Source.URL, ArrangementKey: item.Source.Arrangement,
@@ -98,5 +119,36 @@ func Read(source io.Reader) (programme.Programme, error) {
 			Duration: item.Duration, IsRequestSlot: item.RequestSlot, Caption: item.Caption,
 		})
 	}
+	if len(file.DayParts) > 0 {
+		return byHour(plan, file)
+	}
 	return plan, nil
+}
+
+// genreOf is what the file says, or else how the band plays the tune.
+func genreOf(item song) show.Genre {
+	tune, _ := show.FindHouseTune(item.Source.Arrangement)
+	return tune.GenreOr(show.Genre(item.Genre))
+}
+
+func byHour(plan programme.Programme, file document) (programme.Programme, error) {
+	if len(file.RunningOrder) > 0 || len(file.Sceneries) > 0 || plan.Mode != show.ModeLoop {
+		return plan, errors.New("programme file: the parts of a day replace the running order and the sceneries of a loop")
+	}
+	parts, songs := make([]programme.DayPart, len(file.DayParts)), make([]programme.DaySong, len(file.Songs))
+	for index, part := range file.DayParts {
+		from, err := time.Parse(hourOfDay, part.From)
+		if err != nil {
+			return plan, fmt.Errorf("programme file: %w", err)
+		}
+		startsAt := time.Duration(from.Hour())*time.Hour + time.Duration(from.Minute())*time.Minute
+		parts[index] = programme.DayPart{StartsAt: startsAt, Theme: part.Theme, SceneryKey: part.Scenery}
+		for _, genre := range part.Genres {
+			parts[index].Genres = append(parts[index].Genres, show.Genre(genre))
+		}
+	}
+	for index, item := range file.Songs {
+		songs[index] = programme.DaySong{Key: item.Key}
+	}
+	return plan.ByHour(parts, songs, "")
 }

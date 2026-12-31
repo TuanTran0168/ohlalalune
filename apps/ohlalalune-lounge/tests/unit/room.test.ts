@@ -6,7 +6,16 @@ import { arrange, layOut, SMALLEST_SCREEN } from "@/stage/room/layout";
 import { advanceMood, createMood, lightingAt, type MoodInput } from "@/stage/room/mood";
 import { heightAbove, MovingPlaces } from "@/stage/room/movingPlaces";
 import { type OwnPart, Pace, withoutOwnPart } from "@/stage/room/otherGuests";
-import { createOwnTable, drinkAt, isEmpty, POUR_SECONDS, REFILL_AFTER_SECONDS, sip, SIP_SECONDS } from "@/stage/room/ownTable";
+import {
+  createOwnTable,
+  drinkAt,
+  glassAt,
+  isEmpty,
+  POUR_SECONDS,
+  REFILL_AFTER_SECONDS,
+  sip,
+  SIP_SECONDS,
+} from "@/stage/room/ownTable";
 import { Tablemates } from "@/stage/room/tablemates";
 
 const WINDOWS = [
@@ -25,7 +34,7 @@ const WINDOWS = [
 describe("arrange", () => {
   it.each(WINDOWS)("keeps the player whole, large enough and clear of the bars at %i x %i", (width, height) => {
     const layout = layOut(width, height, true);
-    for (const arrangement of ["screen_only", "singer_beside_screen"] as const) {
+    for (const arrangement of ["screen_only", "singer_beside_screen", "singer_first"] as const) {
       const { band, screen, singer } = arrange(layout, arrangement);
       if (!screen) throw new Error("no screen");
       expect(screen.width).toBeGreaterThanOrEqual(SMALLEST_SCREEN);
@@ -35,7 +44,9 @@ describe("arrange", () => {
       expect(screen.y).toBeGreaterThanOrEqual(layout.headerHeight);
       expect(screen.y + screen.height).toBeLessThanOrEqual(layout.usable);
       const headOf = (size: number) => layout.stageY - size;
-      if (band) expect(headOf(band.size)).toBeGreaterThan(screen.y + screen.height);
+      // Beside a small player in the corner only seated musicians are below it.
+      const tallest = arrangement === "singer_first" ? 0.75 : 1;
+      if (band) expect(headOf(band.size * tallest)).toBeGreaterThan(screen.y + screen.height);
       if (singer) {
         const isBeside = singer.x - singer.size * 0.2 > screen.x + screen.width;
         const isBelow = headOf(singer.size) > screen.y + screen.height;
@@ -196,6 +207,28 @@ describe("own table", () => {
     expect(sip(table, emptyAt + 1)).toBe(false); // there is nothing to drink
     expect(drinkAt(table, emptyAt + REFILL_AFTER_SECONDS + POUR_SECONDS / 2)).toBeCloseTo(full / 2);
     expect(drinkAt(table, emptyAt + REFILL_AFTER_SECONDS + POUR_SECONDS)).toBeCloseTo(full);
+  });
+});
+
+describe("the glass", () => {
+  const layout = layOut(390, 780, true);
+  const mouth = { x: 200, y: 100 };
+  const table = createOwnTable();
+  sip(table, 10);
+  const glassAfter = (part: number) => glassAt(layout, table, mouth, 10 + part * SIP_SECONDS);
+
+  it("does not leave the table before a hand holds it", () => {
+    for (let part = 0; part <= 1; part += 0.01) {
+      const { held, raised } = glassAfter(part);
+      if (raised > 0) expect(held).toBeCloseTo(1);
+    }
+  });
+
+  it("is at the mouth while the guest drinks, and ends where it stood", () => {
+    expect(glassAfter(0.5)).toMatchObject({ ...mouth, raised: 1, held: 1 });
+    const { x, y } = glassAfter(0);
+    expect(glassAfter(0.999).x).toBeCloseTo(x);
+    expect(glassAfter(2)).toEqual({ x, y, raised: 0, held: 0 });
   });
 });
 

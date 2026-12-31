@@ -1,9 +1,8 @@
 import type { GestureKey } from "@/live/evening";
 import type { Brush } from "@/stage/drawing/brush";
+import type { Point } from "@/stage/drawing/numbers";
 
 import { SIP_SECONDS } from "./ownTable";
-
-type Point = readonly [x: number, y: number];
 
 /** What a move can do with somebody's arms. One unit is about half a head, and up is negative. */
 export interface Body {
@@ -11,12 +10,12 @@ export interface Body {
   /** One arm: 1 is the right one. On that side of the body `x` is positive. */
   reach(side: 1 | -1, elbow: Point, hand: Point): void;
   isMotionReduced: boolean;
-  /** The glass of the guest comes from their own table, and is drawn there. */
+  /** The guest reaches for the glass on their own table, in front of it. */
   isOwn: boolean;
 }
 
 export interface Move {
-  /** How long the arms stay up. */
+  /** How long it takes, with raising and lowering the arms. */
   seconds: number;
   draw(body: Body, passed: number): void;
   /** How far the feet leave the floor. */
@@ -61,12 +60,11 @@ export const MOVES = {
   raise_glass: {
     seconds: SIP_SECONDS,
     draw(body, passed) {
+      if (body.isOwn) return;
       const lifted = Math.sin((passed / SIP_SECONDS) * Math.PI);
       const y = HAND_AT_TABLE + (HAND_WITH_GLASS.y - HAND_AT_TABLE) * lifted;
-      if (!body.isOwn) {
-        body.brush.paint.fillStyle = "#f09a4fdd";
-        body.brush.paint.fillRect(HAND_WITH_GLASS.x - 0.42, y - 1.3, 0.85, 1.1);
-      }
+      body.brush.paint.fillStyle = "#f09a4fdd";
+      body.brush.paint.fillRect(HAND_WITH_GLASS.x - 0.42, y - 1.3, 0.85, 1.1);
       body.reach(1, [2.7, 1.4], [HAND_WITH_GLASS.x, y]);
     },
   },
@@ -77,12 +75,14 @@ export type MoveKey = keyof typeof MOVES;
 export const isMove = (key: GestureKey): key is MoveKey => key in MOVES;
 
 /** What is held up for as long as the guest wants. */
-export const HOLDS: Partial<Record<GestureKey, (body: Body) => void>> = {
-  phone_light({ brush, reach }) {
+export const HOLDS: Partial<Record<GestureKey, (body: Body, raised: number) => void>> = {
+  phone_light({ brush, reach }, raised) {
     reach(1, [2.6, 0.7], [2.2, -1.6]);
+    brush.paint.globalAlpha = raised;
     brush.paint.fillStyle = "#1c1014";
     brush.paint.fillRect(1.8, -3.1, 0.85, 1.5);
     brush.dot(2.22, -2.7, 0.24, "#fffaf0");
-    brush.addLight(() => brush.glow(2.22, -2.7, 3, 3, [255, 240, 214], 0.75));
+    brush.paint.globalAlpha = 1;
+    brush.addLight(() => brush.glow(2.22, -2.7, 3, 3, [255, 240, 214], 0.75 * raised));
   },
 };

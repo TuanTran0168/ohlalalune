@@ -1,14 +1,15 @@
 "use client";
 
+import { GENRES } from "@ohlalalune/contracts";
 import { useState } from "react";
 
-import type { ArrangementKey, Mood, Recording } from "@/api/staff";
+import type { ArrangementKey, GenreKey, Mood, Recording } from "@/api/staff";
 import { SceneryPicture } from "@/components/common/SceneryPicture";
 import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/stage/sceneries";
 import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";
 
-import { ARRANGEMENT_KEYS, type ChosenSong, chosenSong } from "./chosenSong";
+import { ARRANGEMENT_KEYS, type ChosenSong, chosenSong, HOUSE_SONG_LENGTHS } from "./chosenSong";
 import { HOUSE_ACCENT } from "./PlacePicture";
 
 const words = houseText.composer;
@@ -108,11 +109,50 @@ interface SongSlipProps {
 
 export function SongSlip({ onChange, onRemove, place, song }: SongSlipProps) {
   const isShown = song.stagings.length > 0;
-  const isSung = !isShown || song.stagingMode === "singer_beside_screen";
+  // A guest may turn from a framed video to the singer at any moment.
+  const isSung = song.stagingMode !== "blended_video";
   const fields = (
     <>
       <div className="fields">
         <Choice label={words.mood} options={words.moods} keys={MOODS} value={song.mood} onChange={(mood) => onChange({ mood })} />
+        <label className="field">
+          {words.genre}
+          <select
+            value={song.genreKey ?? ""}
+            onChange={(event) => onChange({ genreKey: (event.target.value || undefined) as GenreKey | undefined })}
+          >
+            <option value="">{words.noGenre}</option>
+            {GENRES.map(({ key, name }) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {song.arrangementKey && (
+          <>
+            <Choice
+              label={words.tempo}
+              options={words.tempos}
+              keys={["slower", "asWritten", "faster"]}
+              value={song.tempo ?? "asWritten"}
+              onChange={(tempo) => onChange({ tempo: tempo === "asWritten" ? undefined : tempo })}
+            />
+            <label className="field">
+              {words.length}
+              <select
+                value={song.durationMilliseconds}
+                onChange={(event) => onChange({ durationMilliseconds: Number(event.target.value) })}
+              >
+                {[...new Set([...HOUSE_SONG_LENGTHS, song.durationMilliseconds])].map((length) => (
+                  <option key={length} value={length}>
+                    {formatLength(length)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
         {isShown && (
           <Choice
             label={words.staging}

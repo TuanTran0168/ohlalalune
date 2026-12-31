@@ -56,7 +56,12 @@
           "pine_hill",
           "rainy_rooftop",
           "lantern_porch",
-          "jazz_cellar"
+          "jazz_cellar",
+          "sunset_terrace",
+          "cloud_garden",
+          "moon_ring_rooftop",
+          "neon_club",
+          "golden_hall"
         ]
       },
       "minItems": 1
@@ -72,7 +77,12 @@
           "pine_hill",
           "rainy_rooftop",
           "lantern_porch",
-          "jazz_cellar"
+          "jazz_cellar",
+          "sunset_terrace",
+          "cloud_garden",
+          "moon_ring_rooftop",
+          "neon_club",
+          "golden_hall"
         ]
       },
       "additionalProperties": {
@@ -168,6 +178,46 @@
       "additionalProperties": {
         "$ref": "performance.schema.json"
       }
+    },
+    "dayParts": {
+      "type": "array",
+      "description": "Stretches of a round that lasts one day. The last one that began decides the theme and the scenery, instead of sceneryKeys.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "offsetMilliseconds",
+          "theme",
+          "sceneryKey"
+        ],
+        "properties": {
+          "offsetMilliseconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "theme": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sceneryKey": {
+            "type": "string",
+            "enum": [
+              "velvet_room",
+              "moonlit_wharf",
+              "pine_hill",
+              "rainy_rooftop",
+              "lantern_porch",
+              "jazz_cellar",
+              "sunset_terrace",
+              "cloud_garden",
+              "moon_ring_rooftop",
+              "neon_club",
+              "golden_hall"
+            ]
+          }
+        }
+      },
+      "minItems": 1
     }
   }
 }

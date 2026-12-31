@@ -27,7 +27,12 @@ import { useAwakeScreen } from "./useAwakeScreen";
 import { useFavouriteSongs } from "./useFavouriteSongs";
 import { VoicePanel } from "./VoicePanel";
 
+/** The room is counted every few seconds, and whoever has just come in is not nobody. */
+const YOURSELF = 1;
 const CHAT_OFF_KEY = "isChatOff";
+const SINGER_FIRST_KEY = "isSingerFirst";
+/** These hang in a frame, unless the show blends them into the room. */
+const VIDEO_SOURCES = new Set(["youtube", "licensed_video"]);
 const BLOCKED_KEY = "blockedGuests";
 const TOAST_MILLISECONDS = 3_500;
 const READING_MILLISECONDS_PER_LETTER = 70;
@@ -74,6 +79,15 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
       stop();
     };
   }, [say, visit]);
+
+  useEffect(() => room.setSingerFirst(recall(SINGER_FIRST_KEY) === "yes"), [room]);
+  const turnToSinger = () => {
+    const isSingerFirst = !view.isSingerFirst;
+    remember(SINGER_FIRST_KEY, isSingerFirst ? "yes" : "no");
+    room.setSingerFirst(isSingerFirst);
+  };
+  // The button stays for the whole evening: one that came and went with the songs would move its neighbours.
+  const hasFramedVideo = Object.values(content?.performances ?? {}).some(({ source }) => VIDEO_SOURCES.has(source.kind));
 
   // A place that is free again, or another evening that begins soon.
   useEffect(() => {
@@ -146,7 +160,9 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
         <div className="status">
           {state.connection === "lost" && <span role="status">{text.room.reconnecting}</span>}
           {state.connection === "open" && audienceCount !== undefined && (
-            <span className="count">{text.room.audience(Math.max(0, audienceCount - companionCount), companionCount)}</span>
+            <span className="count">
+              {text.room.audience(Math.max(YOURSELF, audienceCount - companionCount), companionCount)}
+            </span>
           )}
           <button type="button" aria-pressed={view.isMuted} onClick={() => room.toggleMute()}>
             {view.isMuted ? text.room.unmute : text.room.mute}
@@ -169,6 +185,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
         openPanel={shownPanel}
         lit={view}
         song={performanceId ? { isLiked: favourites.liked.has(performanceId), onLike: () => void likeSong(performanceId) } : null}
+        singerView={hasFramedVideo ? { isOn: view.isSingerFirst, onToggle: turnToSinger } : null}
         onGesture={(key) => room.gesture(key)}
         onSip={() => room.sip()}
         onPanel={(name) => setPanel(panel === name ? null : name)}
