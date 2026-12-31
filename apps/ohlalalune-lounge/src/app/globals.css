@@ -746,6 +746,7 @@ p {
 
 [data-two-rows] .actionRow {
   width: 100%;
+  padding-inline: 2px;
   flex-direction: column;
 }
 
