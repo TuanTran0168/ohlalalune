@@ -65,9 +65,19 @@ pub struct Timeline {
     pub status: ShowStatus,
     pub mode: ShowMode,
     pub scenery_keys: Vec<Identifier>,
+    /// Empty in a show whose music does not follow the hour.
+    pub day_parts: Vec<DayPart>,
     pub doors_open_at: Milliseconds,
     pub starts_at: Milliseconds,
     pub segments: Vec<Segment>,
+}
+
+/// A stretch of a round that lasts one day.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DayPart {
+    pub offset: Milliseconds,
+    pub theme: Identifier,
+    pub scenery_key: Identifier,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -98,6 +108,7 @@ pub enum InvalidTimeline {
 pub struct Cue {
     pub order: [i64; 3],
     pub scenery_key: Identifier,
+    pub theme: Option<Identifier>,
     pub current: CueSegment,
     pub next: Option<CueSegment>,
 }
@@ -167,6 +178,7 @@ impl Timeline {
         let cue = |loop_index, segment, current, next| Cue {
             order: [self.revision, loop_index, segment],
             scenery_key: self.scenery_of(loop_index),
+            theme: None,
             current,
             next,
         };
@@ -204,12 +216,21 @@ impl Timeline {
             ShowMode::Loop => self.cue_segment(0, loop_index + 1),
             ShowMode::Once => finished,
         };
-        cue(
+        let mut playing = cue(
             loop_index,
             index as i64,
             self.cue_segment(index, loop_index),
             Some(next),
-        )
+        );
+        if let Some(part) = self.day_part_at(position) {
+            playing.scenery_key = part.scenery_key.clone();
+            playing.theme = Some(part.theme.clone());
+        }
+        playing
+    }
+
+    fn day_part_at(&self, position: Milliseconds) -> Option<&DayPart> {
+        self.day_parts.iter().rfind(|part| part.offset <= position)
     }
 
     fn scenery_of(&self, loop_index: i64) -> Identifier {

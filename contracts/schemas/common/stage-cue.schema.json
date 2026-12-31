@@ -34,6 +34,11 @@
         "golden_hall"
       ]
     },
+    "theme": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What this part of the day is called. Missing in a room whose music does not follow the hour."
+    },
     "current": {
       "$ref": "#/$defs/segment"
     },
