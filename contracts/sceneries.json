@@ -5,6 +5,11 @@
     { "key": "pine_hill", "name": "Đồi thông đêm sương", "isOutdoor": true },
     { "key": "rainy_rooftop", "name": "Sân thượng mưa", "isOutdoor": true },
     { "key": "lantern_porch", "name": "Hiên phố đèn lồng", "isOutdoor": true },
-    { "key": "jazz_cellar", "name": "Hầm jazz", "isOutdoor": false }
+    { "key": "jazz_cellar", "name": "Hầm jazz", "isOutdoor": false },
+    { "key": "sunset_terrace", "name": "Đồi hoàng hôn", "isOutdoor": true },
+    { "key": "cloud_garden", "name": "Vườn mây", "isOutdoor": true },
+    { "key": "moon_ring_rooftop", "name": "Sân thượng vầng trăng", "isOutdoor": true },
+    { "key": "neon_club", "name": "Phòng đèn màu", "isOutdoor": false },
+    { "key": "golden_hall", "name": "Nhà hát xưa", "isOutdoor": false }
   ]
 }
