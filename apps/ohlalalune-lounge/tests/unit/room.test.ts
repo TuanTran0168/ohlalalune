@@ -1,13 +1,13 @@
 import type { Performance, TableView } from "@ohlalalune/contracts";
 import { describe, expect, it } from "vitest";
 
-import { createRandom } from "@/drawing/random";
-import { arrange, layOut, SMALLEST_SCREEN } from "@/room/layout";
-import { advanceMood, createMood, lightingAt, type MoodInput } from "@/room/mood";
-import { heightAbove, MovingPlaces } from "@/room/movingPlaces";
-import { type OwnPart, Pace, withoutOwnPart } from "@/room/otherGuests";
-import { createOwnTable, drinkAt, isEmpty, POUR_SECONDS, REFILL_AFTER_SECONDS, sip, SIP_SECONDS } from "@/room/ownTable";
-import { Tablemates } from "@/room/tablemates";
+import { createRandom } from "@/stage/drawing/random";
+import { arrange, layOut, SMALLEST_SCREEN } from "@/stage/room/layout";
+import { advanceMood, createMood, lightingAt, type MoodInput } from "@/stage/room/mood";
+import { heightAbove, MovingPlaces } from "@/stage/room/movingPlaces";
+import { type OwnPart, Pace, withoutOwnPart } from "@/stage/room/otherGuests";
+import { createOwnTable, drinkAt, isEmpty, POUR_SECONDS, REFILL_AFTER_SECONDS, sip, SIP_SECONDS } from "@/stage/room/ownTable";
+import { Tablemates } from "@/stage/room/tablemates";
 
 const WINDOWS = [
   [320, 568],

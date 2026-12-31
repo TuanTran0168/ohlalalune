@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { WalletPage } from "@/components/WalletPage";
+import { WalletPage } from "@/components/my/WalletPage";
 import { text } from "@/text/vi";
 
 export const metadata: Metadata = { title: text.wallet.title };

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import type { PushDevice } from "../../src/api/director";
+import type { PushDevice } from "@/api/director";
+
 import { PretendedBackend } from "./pretendedBackend";
 import { pretendPushService } from "./pretendedPhone";
 

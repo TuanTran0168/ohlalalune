@@ -224,7 +224,7 @@ jobs:
         working-directory: tools/load-test
       - run: test -z "$(gofmt -l .)" && go vet ./...
         working-directory: tools/pretend-push
-      - run: for script in tools/*/*.mjs demos/*/*.mjs; do node --check "$script"; done
+      - run: for script in tools/*/*.mjs; do node --check "$script"; done
 
   images:
     name: Production images

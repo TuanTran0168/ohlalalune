@@ -1,7 +1,7 @@
 import type { Scene } from "@ohlalalune/contracts";
 
-import { clamp } from "@/drawing/numbers";
-import { createRandom } from "@/drawing/random";
+import { clamp } from "@/stage/drawing/numbers";
+import { createRandom } from "@/stage/drawing/random";
 
 import { GUEST_SOUNDS, type GuestSound, writeClap } from "./guestSounds";
 import { inPieces } from "./inPieces";

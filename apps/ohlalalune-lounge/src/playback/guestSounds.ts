@@ -1,5 +1,5 @@
-import { FULL_TURN } from "@/drawing/numbers";
-import type { Random } from "@/drawing/random";
+import { FULL_TURN } from "@/stage/drawing/numbers";
+import type { Random } from "@/stage/drawing/random";
 
 /** What a sound of one guest is made with. `out` goes to the room, `echo` to its walls. */
 export interface Booth {

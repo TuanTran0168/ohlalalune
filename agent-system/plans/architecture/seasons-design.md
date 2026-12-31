@@ -39,7 +39,7 @@ mở trang thấy thay đổi trong mười phút.
 
 ## Vẽ
 
-Thêm một mùa là thêm một file trong `apps/ohlalalune-lounge/src/seasons`: vật đặt hai bên
+Thêm một mùa là thêm một file trong `apps/ohlalalune-lounge/src/stage/seasons`: vật đặt hai bên
 sân khấu, dây treo phía trên, và thứ bay trong không khí nếu có. Phần đứng yên vẽ một
 lần; mỗi file trả về vị trí các bóng đèn để phòng tự cho lấp lánh.
 
