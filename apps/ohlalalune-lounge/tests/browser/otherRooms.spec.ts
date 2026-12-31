@@ -39,6 +39,30 @@ test("a guest walks from one room into the next without tearing a ticket again",
   await expect(page.getByRole("button", { name: "Xé vé vào cửa" })).toBeVisible();
 });
 
+test("a room whose music follows the hour tells what comes next", async ({ page }, info) => {
+  const now = Date.now();
+  const dayParts = [
+    { theme: "Khuya jazz", sceneryKey: "jazz_cellar", startsAtMilliseconds: now - 600_000 },
+    { theme: "Sáng dân ca", sceneryKey: "cloud_garden", startsAtMilliseconds: now + 7_200_000 },
+  ] as const;
+  const here = listed(SHOW_ID, "Phòng theo giờ", { ...ALWAYS_OPEN, currentSongTitle: "Đèn khuya", dayParts: [...dayParts] });
+  await openEvening(page, {
+    calendar: [[here]],
+    mode: "loop",
+    theme: "Khuya jazz",
+    current: { segmentId: "pause", kind: "interlude", startsAtMilliseconds: now, endsAtMilliseconds: now + 60_000 },
+  });
+  await goIn(page);
+  await expect(page.getByRole("heading", { name: "Khuya jazz" })).toBeVisible();
+  await page.getByRole("button", { name: "Phòng khác" }).click();
+  const panel = page.getByRole("complementary", { name: "Phòng khác" });
+  await expect(panel.getByRole("listitem")).toHaveText(["Bây giờKhuya jazz", /^\d\d:\d\dSáng dân ca$/]);
+  await page.screenshot({ path: `test-results/today-${info.project.name}.png` });
+
+  await page.goto("/");
+  await expect(page.getByText("Sáng dân ca")).toBeVisible();
+});
+
 test("the home page starts with the tickets a guest holds and shows the whole calendar", async ({ page }, info) => {
   const later = Array.from({ length: 3 }, (_, number) => listed(`later-${number}`, `Đêm xa ${number}`));
   await openEvening(page, { calendar: [[JAZZ, TICKETED, SOMEONE_ELSES], later], tickets: [TICKETED] });

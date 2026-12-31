@@ -662,6 +662,69 @@ video.preview {
   grid-template-columns: repeat(auto-fit, minmax(max(140px, 30%), 1fr));
 }
 
+.byHour {
+  display: grid;
+  gap: 12px;
+}
+
+.dayParts {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  list-style: none;
+}
+
+.dayParts li {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.genres {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+}
+
+.genres legend {
+  margin-bottom: 8px;
+}
+
+.genres label {
+  min-height: 40px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.genres input {
+  position: absolute;
+  opacity: 0;
+}
+
+.genres label:has(:checked) {
+  background: var(--cream);
+  color: var(--print);
+}
+
+.genres label:has(:focus-visible) {
+  outline: 3px solid var(--candle);
+  outline-offset: 2px;
+}
+
+.dayParts [data-problem="true"] {
+  color: var(--candle);
+}
+
 .videoLink {
   display: grid;
   gap: 10px;

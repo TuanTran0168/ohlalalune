@@ -27,6 +27,8 @@ export interface RoomView {
   segment: CueSegment | null;
   performance: Performance | null;
   stagingMode: StagingMode | undefined;
+  /** What this part of the day is called, in a room whose music follows the hour. */
+  theme: string | undefined;
   /** Chosen by this guest: the singer and the band take the stage, and a video only its corner. */
   isSingerFirst: boolean;
   /** Where the player is, relative to the canvas. */
@@ -101,6 +103,7 @@ export class Room {
     segment: null,
     performance: null,
     stagingMode: undefined,
+    theme: undefined,
     isSingerFirst: false,
     screen: null,
     isWaitingForGuest: false,
@@ -319,6 +322,7 @@ export class Room {
       this.desk?.enterRoom(isOutdoor(cue.sceneryKey));
     }
     const segment = segmentAt(cue, this.evening.serverNow());
+    if (this.view.read().theme !== cue.theme) this.view.change({ theme: cue.theme });
     const view = this.view.read();
     const performance = segment.performanceId ? (content.performances[segment.performanceId] ?? null) : null;
     const isSameSegment = view.segment?.segmentId === segment.segmentId && view.segment.kind === segment.kind;

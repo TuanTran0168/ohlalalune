@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { director, type ShowSummary } from "@/api/director";
+import { director, type PartOfToday, type ShowSummary } from "@/api/director";
 import { findOtherRooms, isOpen, type OtherRooms } from "@/live/otherRooms";
 import { walkOverTo } from "@/live/walkOver";
 import { formatDate, formatTime } from "@/text/format";
@@ -36,7 +36,6 @@ export function RoomsPanel({ serverNow, showId }: RoomsPanelProps) {
   }, [serverNow, showId]);
 
   if (!rooms) return <p role="status">{isUnavailable ? text.rooms.unavailable : text.rooms.loading}</p>;
-  if (rooms.tickets.length + rooms.open.length === 0) return <p>{text.rooms.none}</p>;
   const go = (show: ShowSummary) => {
     walkOverTo(show.showId);
     router.push(`/shows/${show.showId}`);
@@ -47,7 +46,8 @@ export function RoomsPanel({ serverNow, showId }: RoomsPanelProps) {
   ] as const;
   return (
     <>
-      <p>{text.rooms.keepsSeat}</p>
+      <Today parts={rooms.here?.dayParts ?? []} />
+      <p>{rooms.tickets.length + rooms.open.length === 0 ? text.rooms.none : text.rooms.keepsSeat}</p>
       {lists.map(
         ([title, shows]) =>
           shows.length > 0 && (
@@ -75,8 +75,28 @@ export function RoomsPanel({ serverNow, showId }: RoomsPanelProps) {
   );
 }
 
+/** What this room plays until the same hour tomorrow, by the clock of the guest. */
+function Today({ parts }: { parts: PartOfToday[] }) {
+  if (parts.length === 0) return null;
+  return (
+    <section>
+      <h3>{text.rooms.today}</h3>
+      <ol className="today">
+        {parts.map(({ startsAtMilliseconds, theme }, index) => (
+          <li key={startsAtMilliseconds} aria-current={index === 0 ? "time" : undefined}>
+            <span>{index === 0 ? text.rooms.now : formatTime(startsAtMilliseconds)}</span>
+            {theme}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function describe(show: ShowSummary, now: number): string {
-  if (show.currentSongTitle) return text.home.playing(show.currentSongTitle);
+  if (show.currentSongTitle) {
+    return [show.dayParts?.[0]?.theme, text.home.playing(show.currentSongTitle)].filter(Boolean).join(". ");
+  }
   if (show.mode === "loop") return text.ticket.alwaysOpen;
   if (!isOpen(show, now)) {
     return `${formatDate(show.doorsOpenAtMilliseconds)}. ${text.ticket.doorsOpenAt(formatTime(show.doorsOpenAtMilliseconds))}`;

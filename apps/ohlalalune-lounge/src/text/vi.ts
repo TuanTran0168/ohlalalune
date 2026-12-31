@@ -59,6 +59,7 @@ export const text = {
     listen: "Vào nghe ngay",
     listenTo: (title: string) => `Vào nghe ngay: ${title}`,
     playing: (title: string) => `Đang phát: ${title}`,
+    comes: (time: string, theme: string) => `${time}: ${theme}`,
     moreSongs: (count: number) => `và ${count.toLocaleString("vi-VN")} bài khác`,
     addToCalendar: "Thêm vào lịch",
     loading: "Đang xem lịch diễn…",
@@ -231,6 +232,8 @@ export const text = {
     loading: "Đang xem các phòng…",
     unavailable: "Chưa xem được các phòng khác. Thử lại sau nhé.",
     none: "Lúc này không có phòng nào khác đang mở.",
+    today: "Hôm nay ở phòng này",
+    now: "Bây giờ",
   },
   sound: {
     music: "Tiếng nhạc",

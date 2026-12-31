@@ -99,6 +99,8 @@ export type Mood = "warm" | "melancholy" | "dreamy" | "lively";
 /** How a video can be shown. A song without one is always sung on stage. */
 export type StagingMode = "big_screen" | "singer_beside_screen" | "blended_video";
 
+export type GenreKey = NonNullable<Performance["genreKey"]>;
+
 export interface DraftSong {
   recordingId?: string;
   arrangementKey?: ArrangementKey;
@@ -108,6 +110,7 @@ export interface DraftSong {
   title?: string;
   artist?: string;
   singer?: "woman" | "man";
+  genreKey?: GenreKey;
   mood: Mood;
   stagingMode?: StagingMode;
   captionAfter?: string;
@@ -128,6 +131,18 @@ export interface RoomDraft {
   sceneryKeys: SceneryKey[];
   /** Every song once. The Director decides the order. */
   songs: DraftSong[];
+  /** Whether the music follows `dayParts`. They are kept while this is off. */
+  isByHour?: boolean;
+  dayParts?: DayPart[];
+}
+
+/** Lasts until the next one begins. */
+export interface DayPart {
+  /** Of the day in Vietnam, where the house is. */
+  startsAtMinute: number;
+  theme: string;
+  genreKeys: GenreKey[];
+  sceneryKey: SceneryKey;
 }
 
 /** A room that is open around the clock. */
@@ -140,6 +155,8 @@ export interface MusicRoom {
   revision: number;
   roundMilliseconds: number;
   currentSongTitle?: string;
+  /** Of a room whose music follows the hour. */
+  currentTheme?: string;
   /** Up to how many guests simulated ones fill the room. */
   companySeats: number;
   /** Missing for a room that was opened from a file. */

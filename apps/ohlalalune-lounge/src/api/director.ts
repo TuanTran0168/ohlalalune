@@ -10,6 +10,12 @@ export interface Guest {
   canChat: boolean;
 }
 
+export interface PartOfToday {
+  theme: string;
+  sceneryKey: StageCue["sceneryKey"];
+  startsAtMilliseconds: number;
+}
+
 export interface ShowSummary {
   showId: string;
   title: string;
@@ -22,6 +28,8 @@ export interface ShowSummary {
   songTitles: string[];
   /** What an always-open room plays now. */
   currentSongTitle?: string;
+  /** Of a room whose music follows the hour. The part of this moment comes first. */
+  dayParts?: PartOfToday[];
   /** Missing when the show is free. */
   ticketPricePoints?: number;
   ticketsRemaining?: number;

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { SongProgress } from "@/components/common/SongProgress";
 import type { RoomView } from "@/stage/room/room";
-import { formatTime } from "@/text/format";
+import { formatTime, nameOfGenre } from "@/text/format";
 import { text } from "@/text/vi";
 
 const SHOWN_FOR = 7_000;
@@ -16,12 +16,13 @@ interface Words {
   line: string;
 }
 
-function wordsFor({ performance, segment, stagingMode }: RoomView, { isEvening = true, startsAt }: CaptionProps): Words {
-  const title = performance?.title ?? "";
+function wordsFor({ performance, segment, stagingMode, theme }: RoomView, { isEvening = true, startsAt }: CaptionProps): Words {
+  // Between two songs the room says what this part of the day is called.
+  const title = performance?.title ?? (segment?.kind === "interlude" ? theme : undefined) ?? "";
   if (!segment) return { title, line: "" };
   if (stagingMode === "band_interlude" && segment.stagingMode !== "band_interlude") return { title, line: text.room.bandFills };
   if (segment.caption) return { title, line: segment.caption };
-  if (performance) return { title, line: performance.artist };
+  if (performance) return { title, line: [performance.artist, nameOfGenre(performance.genreKey)].filter(Boolean).join(" · ") };
   if (segment.kind === "waiting")
     return { title, line: startsAt ? text.room.waitingUntil(formatTime(startsAt)) : text.room.waiting };
   if (segment.kind === "cancelled" && !isEvening) return { title, line: text.room.roomClosed };
