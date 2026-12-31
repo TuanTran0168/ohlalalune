@@ -63,7 +63,7 @@ test("a phone hears of a cancelled evening with the lounge closed, until notices
     await expect
       .poll(async () => {
         await guest.reload();
-        return guest.getByRole("listitem").count();
+        return guest.getByRole("main").getByRole("listitem").count();
       }, NEWS)
       .toBe(2);
     expect(await messages()).toHaveLength(2);

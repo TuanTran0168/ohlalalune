@@ -109,7 +109,7 @@ test("the list says where each song can be heard first", async ({ page }, info) 
   await item("Điệu valse ngày mưa").getByRole("button", { name: "Bỏ" }).click();
   await item("Điệu valse ngày mưa").getByRole("button", { name: "Bấm lần nữa để bỏ" }).click({ delay: 600 });
   await expect(item("Điệu valse ngày mưa")).toHaveCount(0);
-  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
 
   favourites.songs = [];
   await page.reload();
