@@ -101,6 +101,14 @@ type dayPartBody struct {
 	StartsAtMilliseconds int64  `json:"startsAtMilliseconds"`
 }
 
+func dayPartBodies(parts []show.PartOfToday) []dayPartBody {
+	bodies := make([]dayPartBody, len(parts))
+	for index, part := range parts {
+		bodies[index] = dayPartBody{part.Theme, part.SceneryKey, part.StartsAt.UnixMilli()}
+	}
+	return bodies
+}
+
 func summarise(listed application.ListedShow, now time.Time) showSummary {
 	timeline := listed.Timeline
 	sceneryKey := timeline.Resolve(now).SceneryKey
@@ -112,9 +120,7 @@ func summarise(listed application.ListedShow, now time.Time) showSummary {
 	}
 	if timeline.Mode == show.ModeLoop {
 		summary.CurrentSongTitle = currentSongTitle(timeline, now)
-		for _, part := range timeline.Today(now) {
-			summary.DayParts = append(summary.DayParts, dayPartBody{part.Theme, part.SceneryKey, part.StartsAt.UnixMilli()})
-		}
+		summary.DayParts = dayPartBodies(timeline.Today(now))
 	}
 	if sale := listed.Sale; sale != nil {
 		remaining := 0
@@ -198,11 +204,16 @@ func (api *API) readShow(response http.ResponseWriter, request *http.Request) er
 	return writeJSON(response, http.StatusOK, summarise(listed, api.useCases.Clock.Now()))
 }
 
-func (api *API) readStage(response http.ResponseWriter, request *http.Request) error {
-	timeline, cue, err := api.useCases.Shows.Stage(request.Context(), request.PathValue("showId"), func(ctx context.Context) (string, error) {
+// identify is for pages that ask who is there only when the show has tickets.
+func (api *API) identify(request *http.Request) application.Identify {
+	return func(ctx context.Context) (string, error) {
 		visitor, err := api.useCases.Sessions.Authenticate(ctx, api.sessionSecret(request))
 		return visitor.ID, err
-	})
+	}
+}
+
+func (api *API) readStage(response http.ResponseWriter, request *http.Request) error {
+	timeline, cue, err := api.useCases.Shows.Stage(request.Context(), request.PathValue("showId"), api.identify(request))
 	if err != nil {
 		return err
 	}

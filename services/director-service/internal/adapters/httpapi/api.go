@@ -105,6 +105,7 @@ var routes = []route{
 	{http.MethodGet, "/api/v1/shows/{showId}", groupRead, (*API).readShow},
 	{http.MethodGet, "/api/v1/seasons", groupRead, (*API).listSeasons},
 	{http.MethodGet, "/api/v1/shows/{showId}/stage", groupRead, (*API).readStage},
+	{http.MethodGet, "/api/v1/shows/{showId}/set-list", groupRead, (*API).readSetList},
 	{http.MethodGet, "/api/v1/shows/{showId}/calendar.ics", groupRead, (*API).downloadCalendar},
 	{http.MethodPost, "/api/v1/shows/{showId}/admissions", groupEntrance, asGuest((*API).admitGuest)},
 	{http.MethodPost, "/api/v1/shows/{showId}/tables", groupWrite, asGuest((*API).openTable)},
