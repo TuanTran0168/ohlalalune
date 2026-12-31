@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 
 import { house, type HouseStatistics, STATISTICS_DAYS, type StatisticsDays } from "@/api/staff";
-import { formatDuration, formatHouseDay, formatMoney } from "@/text/format";
+import { formatDuration, formatHouseDay } from "@/text/format";
 import { houseText } from "@/text/house";
 
 import { Columns, niceMaximum, Plot } from "./charts";
@@ -73,7 +73,7 @@ function Totals({ statistics: { before, totals } }: { statistics: HouseStatistic
         figure("largestAudience", words.people),
         figure("evenings"),
         figure("guests", words.people, words.returning(totals.returningGuests)),
-        figure("ticketsSold", words.count, words.earned(words.count(totals.points), formatMoney(totals.vnd))),
+        figure("ticketsSold", words.count, words.earned(words.count(totals.points))),
         figure("messages"),
         figure("applauseMilliseconds", formatDuration),
         figure("flowers"),

@@ -99,13 +99,12 @@ func (api *API) closeStaffSession(response http.ResponseWriter, request *http.Re
 
 type saleTermsBody struct {
 	PricePoints int64 `json:"pricePoints"`
-	PriceVND    int64 `json:"priceVnd,omitempty"`
 	Capacity    int   `json:"capacity"`
 	IsOpen      bool  `json:"isOpen"`
 }
 
 func (body saleTermsBody) terms() application.SaleTerms {
-	return application.SaleTerms{Points: body.PricePoints, VND: body.PriceVND, Capacity: body.Capacity, IsOpen: body.IsOpen}
+	return application.SaleTerms{Points: body.PricePoints, Capacity: body.Capacity, IsOpen: body.IsOpen}
 }
 
 type houseSale struct {
@@ -115,8 +114,6 @@ type houseSale struct {
 	Issued    int `json:"issued"`
 	Admitted  int `json:"admitted"`
 	Refunding int `json:"refunding"`
-	// RefundFailed tickets have to be paid back by hand.
-	RefundFailed int `json:"refundFailed"`
 }
 
 type houseShow struct {
@@ -149,15 +146,14 @@ func (api *API) listHouse(response http.ResponseWriter, request *http.Request, _
 		}
 		if sale := item.Sale; sale != nil {
 			shows[index].TicketSale = &houseSale{
-				saleTermsBody{sale.Points, sale.VND, sale.Capacity, sale.IsOpen}, sale.Held, item.Awaiting, item.Issued, item.Admitted, item.Refunding, item.RefundFailed,
+				saleTermsBody{sale.Points, sale.Capacity, sale.IsOpen}, sale.Held, item.Awaiting, item.Issued, item.Admitted, item.Refunding,
 			}
 		}
 	}
 	return writeJSON(response, http.StatusOK, struct {
 		ServerTimeMilliseconds int64       `json:"serverTimeMilliseconds"`
-		AcceptsCards           bool        `json:"acceptsCards"`
 		Shows                  []houseShow `json:"shows"`
-	}{now.UnixMilli(), api.useCases.House.AcceptsCards, shows})
+	}{now.UnixMilli(), shows})
 }
 
 func (api *API) scheduleShow(response http.ResponseWriter, request *http.Request, member staff.Member) error {
@@ -197,39 +193,6 @@ func (api *API) putTicketSale(response http.ResponseWriter, request *http.Reques
 
 func (api *API) cancelShow(response http.ResponseWriter, request *http.Request, member staff.Member) error {
 	if _, err := api.useCases.House.Cancel(request.Context(), member, request.PathValue("showId")); err != nil {
-		return err
-	}
-	writeNothing(response)
-	return nil
-}
-
-type failedRefundBody struct {
-	OrderID              string `json:"orderId"`
-	ShowTitle            string `json:"showTitle"`
-	PriceVND             int64  `json:"priceVnd"`
-	FailedAtMilliseconds int64  `json:"failedAtMilliseconds"`
-}
-
-func (api *API) listFailedRefunds(response http.ResponseWriter, request *http.Request, _ staff.Member) error {
-	found, err := api.useCases.House.FailedRefunds(request.Context())
-	if err != nil {
-		return err
-	}
-	refunds := make([]failedRefundBody, len(found))
-	for index, failed := range found {
-		refunds[index] = failedRefundBody{failed.Order.ID, failed.ShowTitle, failed.Order.VND, failed.Order.ChangedAt.UnixMilli()}
-	}
-	return writeJSON(response, http.StatusOK, struct {
-		FailedRefunds []failedRefundBody `json:"failedRefunds"`
-	}{refunds})
-}
-
-func (api *API) repayTicket(response http.ResponseWriter, request *http.Request, member staff.Member) error {
-	id, err := orderID(request)
-	if err != nil {
-		return err
-	}
-	if err := api.useCases.House.Repay(request.Context(), member, id); err != nil {
 		return err
 	}
 	writeNothing(response)

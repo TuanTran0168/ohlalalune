@@ -15,18 +15,15 @@ var (
 	limitTicketReturns = RateLimit{Action: "ticket-return", Count: 10, Per: time.Minute}
 )
 
-// BoxOffice sells tickets. Places live here and points or money somewhere else,
+// BoxOffice sells tickets. Places live here and points in the wallet service,
 // so a purchase is a saga with this side in charge: a place is held and a charge
-// is sent, and the answer decides how the order ends. How a guest pays is the
-// business of a Cashier.
+// is sent, and the answer decides how the order ends.
 type BoxOffice struct {
 	Work    UnitOfWork
 	Shows   ShowReader
 	Sales   SaleReader
 	Limiter RateLimiter
 	Clock   Clock
-	// AcceptsCards is off where no payment gateway is connected.
-	AcceptsCards bool
 }
 
 type TicketOffer struct {
@@ -38,9 +35,6 @@ func (office BoxOffice) Offer(ctx context.Context, visitor guest.Guest, showID s
 	sale, err := office.Sales.FindSale(ctx, showID)
 	if err != nil {
 		return TicketOffer{}, err
-	}
-	if !office.AcceptsCards {
-		sale.VND = 0
 	}
 	order, exists, err := office.Work.Direct().Tickets.FindCurrentOrder(ctx, showID, visitor.ID)
 	if err != nil || !exists {
@@ -59,7 +53,7 @@ func (office BoxOffice) FindOrder(ctx context.Context, visitor guest.Guest, orde
 
 // Buy may be called again with the same order: the guest's browser chooses the
 // identifier, so a request that was sent twice still buys one ticket.
-func (office BoxOffice) Buy(ctx context.Context, visitor guest.Guest, orderID, showID string, agreed ticketing.Price) (ticketing.Order, error) {
+func (office BoxOffice) Buy(ctx context.Context, visitor guest.Guest, orderID, showID string, agreedPoints int64) (ticketing.Order, error) {
 	if !office.Limiter.Allow(ctx, limitTicketOrders, visitor.ID) {
 		return ticketing.Order{}, ErrRateLimited
 	}
@@ -70,16 +64,13 @@ func (office BoxOffice) Buy(ctx context.Context, visitor guest.Guest, orderID, s
 	if err != nil && !errors.Is(err, ticketing.ErrOrderNotFound) {
 		return ticketing.Order{}, err
 	}
-	if agreed.Method == ticketing.MethodCard && !office.AcceptsCards {
-		return ticketing.Order{}, ticketing.ErrCardNotAccepted
-	}
 	timeline, err := office.Shows.Find(ctx, showID)
 	if err != nil {
 		return ticketing.Order{}, err
 	}
 	now := office.Clock.Now()
-	// Nobody may pay for an evening that has ended by the time the money arrives.
-	if timeline.IsOver(now.Add(agreed.Method.SilenceLimit())) {
+	// Nobody may pay for an evening that has ended by the time the wallet answers.
+	if timeline.IsOver(now.Add(ticketing.PaymentLimit)) {
 		return ticketing.Order{}, ErrShowOver
 	}
 	sale, err := office.Sales.FindSale(ctx, showID)
@@ -88,20 +79,20 @@ func (office BoxOffice) Buy(ctx context.Context, visitor guest.Guest, orderID, s
 	}
 	// When the house is full, most people are turned away here, without queueing
 	// for the one row that counts the places.
-	if err := sale.Offer(agreed); err != nil {
+	if err := sale.Offer(agreedPoints); err != nil {
 		return ticketing.Order{}, err
 	}
-	order := ticketing.NewOrder(orderID, visitor.ID, sale, agreed.Method, now)
+	order := ticketing.NewOrder(orderID, visitor.ID, sale, now)
 	err = office.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
 		// The order comes before the place, like everywhere else: two
 		// transactions that lock in different orders would wait for each other.
 		if err := stores.Tickets.InsertOrder(ctx, order); err != nil {
 			return err
 		}
-		if err := cashierOf(stores, order).Charge(ctx, order, timeline); err != nil {
+		if err := stores.Wallet.Command(ctx, chargeFor(order)); err != nil {
 			return err
 		}
-		return stores.Tickets.HoldPlace(ctx, showID, agreed)
+		return stores.Tickets.HoldPlace(ctx, sale)
 	})
 	return order, err
 }
@@ -156,37 +147,7 @@ func (office BoxOffice) Settle(ctx context.Context, answer WalletAnswer) error {
 		// the staff can see it.
 		return nil
 	}
-	return office.settle(ctx, answer.ReferenceID, next)
-}
-
-// SettlePayment does the same with news about money from a card.
-func (office BoxOffice) SettlePayment(ctx context.Context, answer PaymentAnswer) error {
-	now := office.Clock.Now()
-	var next func(ticketing.Order) ticketing.Step
-	switch answer.Status {
-	case PaymentIsOpen:
-		next = func(order ticketing.Order) ticketing.Step { return order.PayableAt(answer.PayURL) }
-	case PaymentIsPaid:
-		next = func(order ticketing.Order) ticketing.Step { return order.Paid(now) }
-	case PaymentIsClosed:
-		next = func(order ticketing.Order) ticketing.Step {
-			if answer.IsTooLate {
-				return order.PaymentLapsed(now)
-			}
-			return order.PaymentDeclined(now)
-		}
-	case PaymentIsRefunded:
-		next = func(order ticketing.Order) ticketing.Step { return order.Refunded(now) }
-	case PaymentRefundFailed:
-		next = func(order ticketing.Order) ticketing.Step { return order.RefundFailed(now) }
-	default:
-		return nil
-	}
-	return office.settle(ctx, answer.PaymentID, next)
-}
-
-func (office BoxOffice) settle(ctx context.Context, orderID string, next func(ticketing.Order) ticketing.Step) error {
-	_, err := office.take(ctx, orderID, next)
+	_, err := office.take(ctx, answer.ReferenceID, next)
 	if errors.Is(err, ticketing.ErrOrderNotFound) {
 		return nil // the guest was forgotten, and the order with them
 	}
@@ -222,13 +183,8 @@ func (office BoxOffice) move(ctx context.Context, orderID string, next func(tick
 		if err := tellOfTicket(ctx, stores, order, step.Order); err != nil {
 			return err
 		}
-		if step.PaysBack {
-			if err := cashierOf(stores, order).PayBack(ctx, step.Order); err != nil {
-				return err
-			}
-		}
-		if step.StopsCharge {
-			if err := cashierOf(stores, order).StopCharge(ctx, step.Order); err != nil {
+		if step.RefundsPoints {
+			if err := stores.Wallet.Command(ctx, refundOf(step.Order)); err != nil {
 				return err
 			}
 		}
@@ -244,6 +200,14 @@ func (office BoxOffice) move(ctx context.Context, orderID string, next func(tick
 		return nil
 	})
 	return moved, err
+}
+
+func chargeFor(order ticketing.Order) WalletCommand {
+	return WalletCommand{ID: "charge:" + order.ID, GuestID: order.GuestID, Kind: WalletCharge, Points: order.Points, ReferenceID: order.ID, ExpiresAt: order.PayableUntil()}
+}
+
+func refundOf(order ticketing.Order) WalletCommand {
+	return WalletCommand{ID: "refund:" + order.ID, GuestID: order.GuestID, Kind: WalletRefund, Points: order.Points, ReferenceID: order.ID}
 }
 
 const (
@@ -284,20 +248,19 @@ func (sweeper Sweeper) Sweep(ctx context.Context) (isMore bool, err error) {
 	ctx, cancel := context.WithTimeout(ctx, sweepLimit)
 	defer cancel()
 	tickets, now := sweeper.Office.Work.Direct().Tickets, sweeper.Office.Clock.Now()
-	type work struct {
+	unpaid, unpaidErr := tickets.ListUnpaid(ctx, now.Add(-ticketing.PaymentLimit), sweepBatch)
+	cancelled, cancelledErr := tickets.ListOfCancelledShows(ctx, sweepBatch)
+	unanswered, unansweredErr := tickets.ListUnansweredRefunds(ctx, now.Add(-ticketing.RefundPatience), sweepBatch)
+	problems := []error{unpaidErr, cancelledErr, unansweredErr}
+	for _, work := range []struct {
 		orderIDs []string
 		next     func(ticketing.Order, time.Time) ticketing.Step
 		alsoDo   []orderAddition
-	}
-	cancelled, cancelledErr := tickets.ListOfCancelledShows(ctx, sweepBatch)
-	works, problems := []work{{cancelled, ticketing.Order.Withdraw, []orderAddition{tellOfCancellation}}}, []error{cancelledErr}
-	for _, method := range ticketing.EveryMethod {
-		unpaid, unpaidErr := tickets.ListUnpaid(ctx, method, now.Add(-method.SilenceLimit()), sweepBatch)
-		unanswered, unansweredErr := tickets.ListUnansweredRefunds(ctx, method, now.Add(-method.RefundPatience()), sweepBatch)
-		works = append(works, work{unpaid, ticketing.Order.Expire, nil}, work{unanswered, ticketing.Order.AskAgain, nil})
-		problems = append(problems, unpaidErr, unansweredErr)
-	}
-	for _, work := range works {
+	}{
+		{unpaid, ticketing.Order.Expire, nil},
+		{cancelled, ticketing.Order.Withdraw, []orderAddition{tellOfCancellation}},
+		{unanswered, ticketing.Order.AskAgain, nil},
+	} {
 		// One short transaction each. The row that counts the places of a show is
 		// needed by everybody who buys, so it must never be held for a whole batch.
 		isMore = isMore || len(work.orderIDs) == sweepBatch

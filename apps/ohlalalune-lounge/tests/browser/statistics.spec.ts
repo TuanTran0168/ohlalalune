@@ -49,9 +49,8 @@ const house = (days: number): HouseStatistics => ({
     returningGuests: 61,
     ticketsSold: 180,
     points: 21_600,
-    vnd: 3_450_000,
   },
-  before: { ...gathering(330, 46), evenings: 11, guests: 0, returningGuests: 0, ticketsSold: 90, points: 0, vnd: 0 },
+  before: { ...gathering(330, 46), evenings: 11, guests: 0, returningGuests: 0, ticketsSold: 90, points: 0 },
   days: Array.from({ length: days }, (_, day) => ({
     ...gathering(day % 7 === 5 ? 38 : 3 + (day % 5), 4 + (day % 9)),
     dayAtMilliseconds: EVENING - 20 * HOUR - (days - 1 - day) * DAY,

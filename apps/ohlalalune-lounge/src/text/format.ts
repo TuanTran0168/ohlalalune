@@ -49,9 +49,6 @@ export const formatHouseDay = (milliseconds: number): string =>
     milliseconds,
   );
 
-/** Dong have no smaller part. */
-export const formatMoney = (dong: number) => new Intl.NumberFormat(LOCALE, { style: "currency", currency: "VND" }).format(dong);
-
 const MEGABYTE = 1_000_000;
 const GIGABYTE = 1_000_000_000;
 

@@ -55,7 +55,6 @@ type Stores struct {
 	Tickets      TicketStore
 	Points       PointStore
 	Wallet       WalletCommander
-	Payments     PaymentCommander
 	Staff        StaffStore
 	Recordings   RecordingStore
 	Drafts       DraftStore

@@ -3,7 +3,6 @@
 import { house, type Permission } from "@/api/staff";
 import { houseText } from "@/text/house";
 
-import { FailedRefunds } from "./FailedRefunds";
 import { HouseShows } from "./HouseShows";
 import { ScheduleForm } from "./ScheduleForm";
 import { useFresh } from "./useHouse";
@@ -20,25 +19,11 @@ export function Calendar({ may, onSignedOut }: { may(permission: Permission): bo
     <div className="desk">
       <div className="pile">
         {isUnavailable && <p role="alert">{houseText.unavailable}</p>}
-        {may("repay_tickets") && <FailedRefunds onSignedOut={onSignedOut} />}
-        {answer && (
-          <HouseShows
-            shows={answer.shows}
-            acceptsCards={answer.acceptsCards}
-            may={may}
-            onChanged={refresh}
-            onSignedOut={onSignedOut}
-          />
-        )}
+        {answer && <HouseShows shows={answer.shows} may={may} onChanged={refresh} onSignedOut={onSignedOut} />}
       </div>
       {!may("schedule_shows") && <p className="quietWords">{houseText.missingPermission.schedule_shows}</p>}
       {may("schedule_shows") && answer && programmes.answer && (
-        <ScheduleForm
-          programmes={programmes.answer.programmes}
-          acceptsCards={answer.acceptsCards}
-          onChanged={refresh}
-          onSignedOut={onSignedOut}
-        />
+        <ScheduleForm programmes={programmes.answer.programmes} onChanged={refresh} onSignedOut={onSignedOut} />
       )}
     </div>
   );
