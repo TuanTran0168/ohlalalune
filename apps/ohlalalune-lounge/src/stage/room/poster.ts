@@ -16,6 +16,11 @@ const USUAL: Record<SceneryKey, Dress> = {
   rainy_rooftop: { costumeKey: "midnight_gown", weather: { kind: "rain", intensity: 0.6 } },
   lantern_porch: { costumeKey: "crimson_ao_dai", weather: { kind: "petals", intensity: 0.5 } },
   jazz_cellar: { costumeKey: "midnight_gown", weather: { kind: "smoke", intensity: 0.5 } },
+  sunset_terrace: { costumeKey: "linen_casual", weather: { kind: "clear", intensity: 0 } },
+  cloud_garden: { costumeKey: "linen_casual", weather: { kind: "clear", intensity: 0 } },
+  moon_ring_rooftop: { costumeKey: "champagne_gown", weather: { kind: "smoke", intensity: 0.2 } },
+  neon_club: { costumeKey: "midnight_gown", weather: { kind: "smoke", intensity: 0.4 } },
+  golden_hall: { costumeKey: "champagne_gown", weather: { kind: "clear", intensity: 0 } },
 };
 const SEED = 7;
 /** Nobody presses anything on a picture, so the row for the actions lies below its edge. */

@@ -1,217 +1,77 @@
-import { CREAM, css, mix } from "@/stage/drawing/color";
-import { clamp, FULL_TURN } from "@/stage/drawing/numbers";
+import { clamp } from "@/stage/drawing/numbers";
 import type { Frame } from "@/stage/room/frame";
 
-/** A pianist, a double bass player and a guitarist behind the singer. */
-export function drawBand(frame: Frame, size: number): void {
-  const { isMotionReduced, layout, mood } = frame;
+import { drawBassist } from "./bassist";
+import { drawCajonist } from "./cajonist";
+import { drawDrummer } from "./drummer";
+import { drawGuitarist } from "./guitarist";
+import { drawKeyboardist } from "./keyboardist";
+import { type DrawMusician, playingOf } from "./musician";
+import { drawPianist } from "./pianist";
+import { drawSaxophonist } from "./saxophonist";
+
+/** Where one musician stands, from the middle of the stage. */
+interface Stand {
+  draw: DrawMusician;
+  /** The largest share of half the stage, and the largest number of singer sizes. */
+  share: number;
+  distance: number;
+  /** How far behind the front of the stage, in singer sizes. People further back are smaller. */
+  depth: number;
+  scale: number;
+  /** Leaves the stage where half of it is narrower than this many singer sizes. */
+  needs?: number;
+}
+
+/** Whoever stands behind comes first. */
+const LINE_UPS = {
+  /** A grand piano, a guitar and a double bass: the classic lounge. */
+  lounge: [
+    { draw: drawPianist, share: -0.62, distance: 1.08, depth: 0.035, scale: 1 },
+    { draw: drawBassist, share: 0.72, distance: 1.2, depth: 0.05, scale: 1 },
+    { draw: drawGuitarist, share: 0.38, distance: 0.62, depth: 0.03, scale: 0.96 },
+  ],
+  /** What fits in the back of a car: for terraces and gardens. */
+  acoustic: [
+    { draw: drawKeyboardist, share: -0.66, distance: 1.02, depth: 0.06, scale: 0.94 },
+    { draw: drawCajonist, share: 0.8, distance: 1.18, depth: 0.05, scale: 0.98 },
+    { draw: drawGuitarist, share: 0.4, distance: 0.6, depth: 0.03, scale: 0.98 },
+  ],
+  /** Drums on a riser and a saxophone, for the bigger stages. */
+  full: [
+    { draw: drawDrummer, share: 0.5, distance: 0.72, depth: 0.1, scale: 0.88 },
+    { draw: drawPianist, share: -0.66, distance: 1.2, depth: 0.04, scale: 1 },
+    { draw: drawBassist, share: 0.85, distance: 1.42, depth: 0.05, scale: 0.98, needs: 1.5 },
+    { draw: drawSaxophonist, share: -0.3, distance: 0.44, depth: 0.05, scale: 0.96, needs: 1.5 },
+    { draw: drawGuitarist, share: 1.1, distance: 1.85, depth: 0.02, scale: 0.94, needs: 2.1 },
+  ],
+} satisfies Record<string, readonly Stand[]>;
+
+export type LineUpKey = keyof typeof LINE_UPS;
+
+/** A stage narrower than this many singer sizes, from the middle to its edge, is a tight fit. */
+const COMFORTABLE = 1.2;
+const SMALLEST = 0.74;
+
+/** The house band, behind the singer. */
+export function drawBand(frame: Frame, singerSize: number, lineUp: LineUpKey): void {
+  const { layout, mood } = frame;
+  if (mood.band <= 0.01) return;
   const { centerX, halfStage, stageY } = layout;
-  const { paint } = frame.brush;
-  const level = mood.band;
-  const brightness = clamp(mood.stage * 0.9 + mood.house * 0.3, 0, 1);
-  if (level <= 0.01) return;
-  const light = mix([30, 12, 16], mood.light, brightness);
-  const body = css(mix([20, 8, 12], light, 0.07), 1),
-    edge = css(light, 0.75),
-    wood = css(mix(mix([38, 15, 14], [88, 34, 24], brightness), light, 0.18), 1),
-    skin = css(mix(mix([58, 32, 30], [150, 98, 78], brightness), light, 0.3), 1);
-  const nod = isMotionReduced ? 0 : Math.sin(mood.beat * Math.PI) * 0.01 * mood.groove;
+  const size = singerSize * clamp(halfStage / (singerSize * COMFORTABLE), SMALLEST, 1);
+  const playing = playingOf(frame);
+  const { paint } = playing;
   paint.save();
-  paint.globalAlpha = level;
-  paint.lineCap = "round";
-  paint.lineJoin = "round";
-  // Pianist and grand piano.
-  paint.save();
-  paint.translate(centerX - Math.min(halfStage * 0.62, size * 1.08), stageY - size * 0.035);
-  paint.scale(size, size);
-  paint.fillStyle = body;
-  paint.strokeStyle = edge;
-  paint.lineWidth = 0.009;
-  paint.beginPath();
-  paint.moveTo(-0.06, -0.4);
-  paint.lineTo(0.42, -0.76);
-  paint.quadraticCurveTo(0.56, -0.62, 0.5, -0.4);
-  paint.closePath();
-  paint.fill();
-  paint.stroke();
-  paint.beginPath();
-  paint.moveTo(-0.12, -0.42);
-  paint.lineTo(0.52, -0.42);
-  paint.lineTo(0.52, -0.3);
-  paint.lineTo(-0.12, -0.3);
-  paint.closePath();
-  paint.fill();
-  paint.stroke();
-  for (const legX of [-0.05, 0.22, 0.47]) paint.fillRect(legX - 0.014, -0.3, 0.028, 0.3);
-  paint.fillStyle = css(CREAM, 0.85);
-  paint.fillRect(-0.2, -0.352, 0.1, 0.022);
-  paint.fillStyle = body;
-  paint.fillRect(-0.21, -0.33, 0.12, 0.04);
-  paint.beginPath();
-  paint.moveTo(-0.4, -0.2);
-  paint.lineTo(-0.24, -0.2);
-  paint.lineTo(-0.24, -0.17);
-  paint.lineTo(-0.4, -0.17);
-  paint.closePath();
-  paint.fill();
-  paint.fillRect(-0.38, -0.17, 0.02, 0.17);
-  paint.fillRect(-0.28, -0.17, 0.02, 0.17);
-  paint.beginPath();
-  paint.moveTo(-0.4, -0.2);
-  paint.bezierCurveTo(-0.43, -0.42, -0.4, -0.53, -0.32 + nod, -0.55);
-  paint.bezierCurveTo(-0.25 + nod, -0.52, -0.24, -0.36, -0.25, -0.2);
-  paint.closePath();
-  paint.fill();
-  paint.stroke();
-  paint.lineWidth = 0.045;
-  paint.strokeStyle = body;
-  paint.beginPath();
-  paint.moveTo(-0.31 + nod, -0.49);
-  paint.lineTo(-0.25, -0.37);
-  paint.lineTo(-0.15, -0.375 + nod);
-  paint.moveTo(-0.27, -0.19);
-  paint.lineTo(-0.14, -0.2);
-  paint.lineTo(-0.14, -0.01);
-  paint.stroke();
-  paint.fillStyle = skin;
-  paint.beginPath();
-  paint.ellipse(-0.3 + nod * 2, -0.62 + nod, 0.045, 0.055, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.fillStyle = "#14080b";
-  paint.beginPath();
-  paint.ellipse(-0.314 + nod * 2, -0.637 + nod, 0.05, 0.047, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.restore();
-  // Double bass player.
-  paint.save();
-  paint.translate(centerX + Math.min(halfStage * 0.72, size * 1.2), stageY - size * 0.05);
-  paint.scale(size, size);
-  paint.fillStyle = body;
-  paint.strokeStyle = edge;
-  paint.lineWidth = 0.009;
-  paint.beginPath();
-  paint.moveTo(0.02, 0);
-  paint.lineTo(0.04, -0.42);
-  paint.bezierCurveTo(0.02, -0.66, 0.06, -0.75, 0.14, -0.76);
-  paint.bezierCurveTo(0.23, -0.75, 0.26, -0.64, 0.24, -0.42);
-  paint.lineTo(0.25, 0);
-  paint.lineTo(0.16, 0);
-  paint.lineTo(0.14, -0.34);
-  paint.lineTo(0.11, 0);
-  paint.closePath();
-  paint.fill();
-  paint.stroke();
-  paint.fillStyle = skin;
-  paint.beginPath();
-  paint.ellipse(0.13 + nod, -0.84, 0.046, 0.057, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.fillStyle = "#14080b";
-  paint.beginPath();
-  paint.ellipse(0.135 + nod, -0.86, 0.05, 0.046, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.save();
-  paint.rotate(-0.07);
-  paint.fillStyle = wood;
-  paint.strokeStyle = edge;
-  paint.beginPath();
-  paint.moveTo(0, -0.58);
-  paint.bezierCurveTo(-0.12, -0.58, -0.11, -0.45, -0.075, -0.41);
-  paint.bezierCurveTo(-0.07, -0.36, -0.16, -0.33, -0.155, -0.2);
-  paint.bezierCurveTo(-0.15, -0.06, 0.15, -0.06, 0.155, -0.2);
-  paint.bezierCurveTo(0.16, -0.33, 0.07, -0.36, 0.075, -0.41);
-  paint.bezierCurveTo(0.11, -0.45, 0.12, -0.58, 0, -0.58);
-  paint.fill();
-  paint.stroke();
-  paint.fillStyle = "#1a090c";
-  paint.fillRect(-0.014, -0.95, 0.028, 0.62);
-  paint.fillRect(-0.04, -0.27, 0.08, 0.012);
-  paint.beginPath();
-  paint.arc(0, -0.97, 0.026, 0, FULL_TURN);
-  paint.fill();
-  paint.fillRect(-0.006, -0.1, 0.012, 0.11);
-  paint.restore();
-  paint.strokeStyle = body;
-  paint.lineWidth = 0.045;
-  paint.beginPath();
-  paint.moveTo(0.08, -0.7);
-  paint.lineTo(-0.02, -0.62);
-  paint.lineTo(-0.06, -0.78 + nod);
-  paint.moveTo(0.2, -0.68);
-  paint.lineTo(0.2, -0.46);
-  paint.lineTo(0.03 + nod * 2, -0.36);
-  paint.stroke();
-  paint.fillStyle = skin;
-  paint.beginPath();
-  paint.arc(-0.06, -0.785 + nod, 0.02, 0, FULL_TURN);
-  paint.arc(0.03 + nod * 2, -0.36, 0.02, 0, FULL_TURN);
-  paint.fill();
-  paint.restore();
-  // Seated guitarist.
-  paint.save();
-  paint.translate(centerX + Math.min(halfStage * 0.38, size * 0.62), stageY - size * 0.07);
-  paint.scale(size * 0.94, size * 0.94);
-  paint.fillStyle = body;
-  paint.strokeStyle = edge;
-  paint.lineWidth = 0.009;
-  paint.fillRect(-0.05, -0.27, 0.15, 0.03);
-  paint.fillRect(-0.03, -0.25, 0.02, 0.25);
-  paint.fillRect(0.07, -0.25, 0.02, 0.25);
-  paint.beginPath();
-  paint.moveTo(-0.06, -0.26);
-  paint.bezierCurveTo(-0.09, -0.5, -0.05, -0.59, 0.03, -0.6);
-  paint.bezierCurveTo(0.11, -0.59, 0.14, -0.48, 0.11, -0.26);
-  paint.closePath();
-  paint.fill();
-  paint.stroke();
-  paint.lineWidth = 0.06;
-  paint.strokeStyle = body;
-  paint.beginPath();
-  paint.moveTo(-0.02, -0.26);
-  paint.lineTo(-0.15, -0.27);
-  paint.lineTo(-0.14, -0.02);
-  paint.moveTo(0.08, -0.26);
-  paint.lineTo(-0.02, -0.22);
-  paint.lineTo(0.02, -0.02);
-  paint.stroke();
-  paint.fillStyle = skin;
-  paint.beginPath();
-  paint.ellipse(0.02 - nod, -0.67 + nod, 0.044, 0.055, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.fillStyle = "#14080b";
-  paint.beginPath();
-  paint.ellipse(0.025 - nod, -0.69 + nod, 0.05, 0.044, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.save();
-  paint.translate(0.01, -0.36);
-  paint.rotate(-0.35);
-  paint.fillStyle = wood;
-  paint.strokeStyle = edge;
-  paint.lineWidth = 0.008;
-  paint.beginPath();
-  paint.ellipse(0.06, 0, 0.09, 0.08, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.stroke();
-  paint.beginPath();
-  paint.ellipse(-0.04, 0, 0.065, 0.062, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.stroke();
-  paint.fillStyle = "#1a090c";
-  paint.beginPath();
-  paint.arc(-0.01, 0, 0.023, 0, FULL_TURN);
-  paint.fill();
-  paint.fillRect(-0.34, -0.012, 0.32, 0.024);
-  paint.fillRect(-0.38, -0.02, 0.05, 0.04);
-  paint.restore();
-  paint.lineWidth = 0.04;
-  paint.strokeStyle = body;
-  paint.beginPath();
-  paint.moveTo(0.09, -0.53);
-  paint.lineTo(0.15, -0.4);
-  paint.lineTo(0.03, -0.36 + nod * 2);
-  paint.moveTo(-0.04, -0.53);
-  paint.lineTo(-0.16, -0.42);
-  paint.lineTo(-0.22, -0.28);
-  paint.stroke();
-  paint.restore();
+  paint.globalAlpha = mood.band;
+  const stands: readonly Stand[] = LINE_UPS[lineUp];
+  for (const { depth, distance, draw, needs = 0, scale, share } of stands) {
+    if (halfStage < singerSize * needs) continue;
+    paint.save();
+    const x = Math.sign(share) * Math.min(halfStage * Math.abs(share), size * distance);
+    paint.translate(centerX + x, stageY - size * depth);
+    paint.scale(size * scale, size * scale);
+    draw(playing);
+    paint.restore();
+  }
   paint.restore();
 }

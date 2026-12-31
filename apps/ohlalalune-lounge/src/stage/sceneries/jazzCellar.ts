@@ -11,6 +11,7 @@ export const jazzCellar: Scenery = {
   floor: { back: [18, 16, 26], front: [40, 32, 40], lip: [32, 24, 32] },
   ground: "#0c0a12",
   backdropGlow: 0.14,
+  lineUp: "full",
   paintBackdrop({ layout: { centerX, halfStage, stageY, width }, paint, random }) {
     paintBricks(paint, random, width, stageY + 4);
     for (const side of [-1, 0, 1])

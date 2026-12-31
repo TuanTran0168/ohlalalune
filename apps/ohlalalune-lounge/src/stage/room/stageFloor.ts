@@ -43,12 +43,14 @@ export function drawFloor({ brush, layout, mood, places }: Frame, colors: FloorC
 const lampCount = (width: number) => (width < 620 ? 5 : 8);
 const trussHeight = (height: number) => Math.max(30, height * 0.06);
 
-export function drawBeams({ brush, layout, mood, drift }: Frame): void {
+/** `lamplight` is what the sun leaves of the lamps, from 0 to 1. */
+export function drawBeams({ brush, layout, mood, drift }: Frame, lamplight: number): void {
+  const stage = mood.stage * lamplight;
   const { centerX, halfStage, height, stageY, usable, width } = layout;
   const count = lampCount(width);
   brush.addLight(() => {
-    brush.glow(centerX - halfStage * 0.55, stageY * 0.55, halfStage * 0.8, stageY * 0.75, mood.light, 0.3 * mood.stage);
-    brush.glow(centerX + halfStage * 0.55, stageY * 0.55, halfStage * 0.8, stageY * 0.75, mood.secondLight, 0.28 * mood.stage);
+    brush.glow(centerX - halfStage * 0.55, stageY * 0.55, halfStage * 0.8, stageY * 0.75, mood.light, 0.3 * stage);
+    brush.glow(centerX + halfStage * 0.55, stageY * 0.55, halfStage * 0.8, stageY * 0.75, mood.secondLight, 0.28 * stage);
     for (let index = 0; index < count; index += 1) {
       const share = (index / (count - 1)) * 2 - 1;
       const target = centerX + share * halfStage * 0.35 + Math.sin(drift * 0.23 + index * 1.7) * halfStage * 0.3;
@@ -60,13 +62,13 @@ export function drawBeams({ brush, layout, mood, drift }: Frame): void {
         stageY,
         halfStage * 0.13,
         color,
-        0.3 * mood.stage * (1 - mood.house * 0.5),
+        0.3 * stage * (1 - mood.house * 0.5),
       );
     }
     for (let index = 0; index < 7; index += 1) {
       const x = (((index * 0.37 + drift * 0.006 * (1 + (index % 3))) % 1.3) - 0.15) * width;
       const y = stageY * (0.4 + (index % 4) * 0.13) + Math.sin(drift * 0.15 + index) * 14;
-      brush.glow(x, y, width * 0.26 + 90, usable * 0.13, mix(mood.light, CREAM, 0.4), 0.075 * mood.stage);
+      brush.glow(x, y, width * 0.26 + 90, usable * 0.13, mix(mood.light, CREAM, 0.4), 0.075 * stage);
     }
   });
 }

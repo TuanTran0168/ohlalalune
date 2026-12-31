@@ -29,6 +29,8 @@ const MAXIMUM_PIXEL_RATIO = 2;
 const REST_MILLISECONDS = 140;
 const REFLECTION_STRIP = 3;
 const ENTRANCE_ZOOM = 3.2;
+/** Some of the dark edge stays in daylight, so that the eye still goes to the stage. */
+const SHADE_AT_NOON = 0.35;
 
 export interface Place {
   sceneryKey: SceneryKey;
@@ -119,9 +121,10 @@ export class RoomPainter {
     paint.globalAlpha = 1;
     scenery.drawProps?.(frame);
     drawFloor(frame, scenery.floor);
-    drawBeams(frame);
+    const lamplight = 1 - (scenery.daylight ?? 0);
+    drawBeams(frame, lamplight);
     this.decorations.drawProps(frame, clamp(0.35 + mood.house * 0.4 + mood.stage * 0.5, 0, 1));
-    if (places.band) drawBand(frame, places.band.size);
+    if (places.band) drawBand(frame, places.band.size, scenery.lineUp);
     if (mood.screen > 0 && places.screen) this.drawScreen(frame, scenery, places.screen, picture.blendedVideo);
     if (places.singer && mood.singer > 0.01) {
       const { size, x } = places.singer;
@@ -166,7 +169,9 @@ export class RoomPainter {
     this.audience.draw(frame, tablemates.rowsAhead, tablemates.clearing(this.layout));
     tablemates.draw(frame);
     drawOwnTable(frame, picture.ownTable, scenery.ground, tablemates.ownMouth(this.layout));
+    paint.globalAlpha = clamp(lamplight + SHADE_AT_NOON, 0, 1);
     paint.drawImage(this.layers.vignette, 0, 0, width, height);
+    paint.globalAlpha = 1;
     this.drawVeil(picture.veil);
   }
 

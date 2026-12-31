@@ -1,38 +1,78 @@
-import { type Color, css, mix } from "@/stage/drawing/color";
+import type { Paint } from "@/stage/drawing/brush";
+import { type Color, css, mix, WHITE } from "@/stage/drawing/color";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 
-import type { Costume } from "./costumes";
-import { type Cloth, drape, drawArms, drawFace, HAIR, NECK_HEIGHT, type Posture, underLight } from "./singerParts";
+import type { Costume, Cut } from "./costumes";
+import {
+  type Arms,
+  type Cloth,
+  drape,
+  drawArms,
+  drawFace,
+  drawHairShine,
+  HAIR,
+  type Look,
+  NECK_HEIGHT,
+  type Posture,
+  underLight,
+} from "./singerParts";
 
 const SHIRT: Color = [244, 238, 230];
 const BOW_TIE = "#1d1418";
 const SHOE = "#160e12";
 const HIP = -0.46;
 
-/** Short hair, and a men's ao dai with a turban or a suit with a bow tie. */
-export function drawMan(paint: CanvasRenderingContext2D, posture: Posture, costume: Costume): void {
+const LOOK: Look = { jaw: 0.032, neck: 0.025, lips: "#b5705f", brow: 0.0085, lashes: 0.0038, hasMakeUp: false };
+const DENIM: Color = [66, 82, 118];
+
+/** Short hair, and a men's ao dai with a turban, a suit with a bow tie, or an open shirt. */
+export function drawMan(paint: Paint, posture: Posture, costume: Costume): void {
   const { headTilt, light, step, sway } = posture;
   const cloth = underLight(costume, light);
-  const shirt = mix(SHIRT, light, 0.3);
-  drawLegs(paint, step, costume.isFormal ? mix(cloth.shadow, cloth.middle, 0.45) : mix(shirt, cloth.shadow, 0.25));
+  const { arms, drawBody, drawHead, trousers } = OUTFITS[costume.cut];
+  drawLegs(paint, step, trousers(cloth, light));
   paint.save();
   paint.translate(sway * 0.5, 0);
-  if (costume.isFormal) drawSuit(paint, cloth, shirt, posture.flower);
-  else drawLongTunic(paint, cloth, sway * 1.4 + step * 0.01);
-
+  drawBody(paint, posture, cloth);
   paint.save();
   paint.translate(0, NECK_HEIGHT);
   paint.rotate(headTilt);
-  drawFace(paint, posture, cloth.shadow, { jaw: 0.034, lips: "#8f4640", neck: 0.026 });
-  drawBrows(paint);
-  if (costume.isFormal) drawShortHair(paint);
-  else drawTurban(paint, cloth);
+  drawFace(paint, posture, LOOK);
+  drawHead(paint, cloth, light);
   paint.restore();
-  drawArms(paint, posture, cloth, { shoulder: 0.112, width: 0.048 });
+  drawArms(paint, posture, cloth, arms);
   paint.restore();
 }
 
-function drawLegs(paint: CanvasRenderingContext2D, step: number, color: Color): void {
+interface Outfit {
+  trousers(cloth: Cloth, light: Color): Color;
+  drawBody(paint: Paint, posture: Posture, cloth: Cloth): void;
+  drawHead(paint: Paint, cloth: Cloth, light: Color): void;
+  arms: Arms;
+}
+
+const OUTFITS: Record<Cut, Outfit> = {
+  ao_dai: {
+    trousers: ({ shadow }, light) => mix(mix(SHIRT, light, 0.3), shadow, 0.25),
+    drawBody: (paint, { step, sway }, cloth) => drawLongTunic(paint, cloth, sway * 1.4 + step * 0.01),
+    drawHead: drawTurban,
+    arms: { shoulder: 0.112, width: 0.048, sleeve: 1 },
+  },
+  formal: {
+    trousers: ({ middle, shadow }) => mix(shadow, middle, 0.45),
+    drawBody: (paint, { flower, light }, cloth) => drawSuit(paint, cloth, mix(SHIRT, light, 0.3), flower),
+    drawHead: drawShortHair,
+    arms: { shoulder: 0.112, width: 0.05, sleeve: 0.95 },
+  },
+  casual: {
+    trousers: (_, light) => mix(DENIM, light, 0.12),
+    drawBody: drawOpenShirt,
+    drawHead: drawShortHair,
+    arms: { shoulder: 0.112, width: 0.052, sleeve: 0.58 },
+  },
+};
+
+function drawLegs(paint: Paint, step: number, color: Color): void {
   paint.fillStyle = css(color, 1);
   for (const side of [-1, 1]) {
     const foot = side * 0.062 - step * side * 0.028;
@@ -53,7 +93,7 @@ function drawLegs(paint: CanvasRenderingContext2D, step: number, color: Color): 
 }
 
 /** Broad shoulders and straight sides down to `bottom`. */
-function outlineBody(paint: CanvasRenderingContext2D, bottom: number, flare: number, hem: number): void {
+function outlineBody(paint: Paint, bottom: number, flare: number, hem: number): void {
   paint.beginPath();
   paint.moveTo(-0.034, -0.838);
   paint.bezierCurveTo(-0.06, -0.815, -0.112, -0.815, -0.13, -0.775);
@@ -66,7 +106,7 @@ function outlineBody(paint: CanvasRenderingContext2D, bottom: number, flare: num
   paint.closePath();
 }
 
-function drawLongTunic(paint: CanvasRenderingContext2D, cloth: Cloth, hem: number): void {
+function drawLongTunic(paint: Paint, cloth: Cloth, hem: number): void {
   outlineBody(paint, -0.21, 0.014, hem);
   paint.fillStyle = drape(paint, cloth);
   paint.fill();
@@ -95,7 +135,7 @@ function drawLongTunic(paint: CanvasRenderingContext2D, cloth: Cloth, hem: numbe
   }
 }
 
-function drawSuit(paint: CanvasRenderingContext2D, cloth: Cloth, shirt: Color, flower: Color): void {
+function drawSuit(paint: Paint, cloth: Cloth, shirt: Color, flower: Color): void {
   outlineBody(paint, HIP + 0.03, 0.006, 0);
   paint.fillStyle = drape(paint, cloth);
   paint.fill();
@@ -141,18 +181,46 @@ function drawSuit(paint: CanvasRenderingContext2D, cloth: Cloth, shirt: Color, f
   paint.fill();
 }
 
-function drawBrows(paint: CanvasRenderingContext2D): void {
-  paint.strokeStyle = HAIR;
-  paint.lineWidth = 0.007;
+/** Two buttons open, and tucked into the trousers. */
+function drawOpenShirt(paint: Paint, { skin, skinShade }: Posture, cloth: Cloth): void {
+  outlineBody(paint, HIP - 0.01, -0.006, 0);
+  paint.fillStyle = drape(paint, cloth);
+  paint.fill();
+  paint.fillStyle = css(mix(skin, skinShade, 0.25), 1);
   paint.beginPath();
-  paint.moveTo(-0.034, -0.078);
-  paint.quadraticCurveTo(-0.021, -0.084, -0.009, -0.078);
-  paint.moveTo(0.009, -0.078);
-  paint.quadraticCurveTo(0.021, -0.084, 0.034, -0.078);
+  paint.moveTo(-0.03, -0.842);
+  paint.lineTo(0.03, -0.842);
+  paint.lineTo(0, -0.735);
+  paint.closePath();
+  paint.fill();
+  // The collar lies open on both sides.
+  paint.fillStyle = css(mix(cloth.bright, WHITE, 0.2), 1);
+  for (const side of [-1, 1]) {
+    paint.beginPath();
+    paint.moveTo(side * 0.032, -0.846);
+    paint.lineTo(side * 0.066, -0.79);
+    paint.lineTo(side * 0.036, -0.772);
+    paint.lineTo(side * 0.006, -0.745);
+    paint.closePath();
+    paint.fill();
+  }
+  paint.strokeStyle = css(cloth.shadow, 0.5);
+  paint.lineWidth = 0.004;
+  paint.beginPath();
+  paint.moveTo(0.001, -0.735);
+  paint.lineTo(0.003, HIP - 0.01);
+  paint.moveTo(-0.07, -0.66);
+  paint.quadraticCurveTo(-0.055, -0.58, -0.062, -0.49);
+  paint.moveTo(0.07, -0.66);
+  paint.quadraticCurveTo(0.055, -0.58, 0.062, -0.49);
   paint.stroke();
+  paint.fillStyle = "#6b4028";
+  paint.fillRect(-0.088, HIP - 0.012, 0.176, 0.02);
+  paint.fillStyle = "#e3c07a";
+  paint.fillRect(-0.013, HIP - 0.012, 0.026, 0.02);
 }
 
-function drawShortHair(paint: CanvasRenderingContext2D): void {
+function drawShortHair(paint: Paint, _: Cloth, light: Color): void {
   paint.fillStyle = HAIR;
   paint.beginPath();
   paint.moveTo(-0.049, -0.066);
@@ -162,9 +230,10 @@ function drawShortHair(paint: CanvasRenderingContext2D): void {
   paint.bezierCurveTo(0.008, -0.098, -0.016, -0.1, -0.034, -0.114);
   paint.bezierCurveTo(-0.042, -0.1, -0.046, -0.086, -0.049, -0.066);
   paint.fill();
+  drawHairShine(paint, light, -0.138, 0.03);
 }
 
-function drawTurban(paint: CanvasRenderingContext2D, cloth: Cloth): void {
+function drawTurban(paint: Paint, cloth: Cloth): void {
   paint.fillStyle = HAIR;
   paint.beginPath();
   paint.ellipse(0, -0.112, 0.046, 0.04, 0, Math.PI, FULL_TURN);

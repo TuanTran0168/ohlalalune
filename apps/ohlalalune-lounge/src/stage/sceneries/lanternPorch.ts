@@ -17,6 +17,7 @@ export const lanternPorch: Scenery = {
   floor: { back: [34, 20, 14], front: [70, 40, 24], lip: [54, 28, 18] },
   ground: "#160c0a",
   backdropGlow: 0.24,
+  lineUp: "acoustic",
   paintBackdrop({ layout: { stageY, width }, paint, random }) {
     paintWall(paint, random, width, stageY + 4);
     const shutterWidth = Math.min(width * 0.12, 110);
