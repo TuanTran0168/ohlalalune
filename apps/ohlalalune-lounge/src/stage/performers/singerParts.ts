@@ -2,8 +2,11 @@ import type { Scene } from "@ohlalalune/contracts";
 
 import type { Paint } from "@/stage/drawing/brush";
 import { type Color, css, mix, WHITE } from "@/stage/drawing/color";
-import { FULL_TURN } from "@/stage/drawing/numbers";
+import { FULL_TURN, type Point } from "@/stage/drawing/numbers";
 import type { Frame } from "@/stage/room/frame";
+import { SWAY_BEATS } from "@/stage/room/mood";
+
+import type { FreeArm } from "./singingGestures";
 
 export interface Cloth {
   bright: Color;
@@ -33,8 +36,11 @@ export interface Posture {
   /** Swings from -1 to 1 while walking, and is 0 otherwise. */
   step: number;
   headTilt: number;
-  /** How high the free arm is, from 0 to 1. */
-  lift: number;
+  /** How far the whole body leans, in radians. */
+  lean: number;
+  /** How far the knees give on the beat, as a share of the height. */
+  dip: number;
+  freeArm: FreeArm;
   /** How far the mouth is open. */
   energy: number;
   light: Color;
@@ -44,14 +50,22 @@ export interface Posture {
   flower: Color;
 }
 
-export function postureOf({ isMotionReduced, mood, scene, seconds }: Frame): Posture {
+const SWAY_SIZE = 0.03;
+const LEAN_SIZE = 0.022;
+const DIP_SIZE = 0.006;
+
+export function postureOf({ isMotionReduced, mood, scene, seconds }: Frame, freeArm: FreeArm): Posture {
   const { beat, energy, groove, light, walk } = mood;
-  const sway = isMotionReduced ? 0 : Math.sin((beat * Math.PI) / 4) * 0.022 * groove;
+  const music = isMotionReduced ? 0 : groove;
+  const side = Math.sin((beat / SWAY_BEATS) * FULL_TURN);
+  const sway = side * SWAY_SIZE * music;
   return {
     sway,
     step: walk < 1 && !isMotionReduced ? Math.sin(seconds * 6) : 0,
     headTilt: sway * 2 + (isMotionReduced ? 0 : Math.sin(seconds * 0.7) * 0.05),
-    lift: groove * (isMotionReduced ? 0.4 : 0.5 + 0.5 * Math.sin((beat * Math.PI) / 8)),
+    lean: side * LEAN_SIZE * music,
+    dip: (0.5 - 0.5 * Math.cos(beat * FULL_TURN)) * DIP_SIZE * music,
+    freeArm,
     energy,
     light,
     skin: mix(SKIN, light, 0.18),
@@ -192,8 +206,7 @@ export interface Arms {
 
 /** One arm follows the music, the other holds the microphone. */
 export function drawArms(paint: Paint, posture: Posture, { bright, middle }: Cloth, { shoulder, sleeve, width }: Arms): void {
-  const { lift, skin, skinShade } = posture;
-  type Point = readonly [number, number];
+  const { freeArm, skin, skinShade } = posture;
   const arm = (from: Point, elbow: Point, wrist: Point, cloth: Color, bare: Color) => {
     paint.lineCap = "round";
     paint.lineJoin = "round";
@@ -217,8 +230,8 @@ export function drawArms(paint: Paint, posture: Posture, { bright, middle }: Clo
     paint.quadraticCurveTo(...bend, ...between(bend, between(elbow, wrist)));
     paint.stroke();
   };
-  const freeHand: Point = [-0.15 - lift * 0.11, -0.52 - lift * 0.17];
-  const freeElbow: Point = [-shoulder - 0.065 - lift * 0.03, -0.63 - lift * 0.05];
+  const freeHand = freeArm.hand;
+  const freeElbow: Point = [-shoulder - freeArm.elbow[0], freeArm.elbow[1]];
   arm([-shoulder, SHOULDER_HEIGHT], freeElbow, freeHand, bright, skin);
   drawOpenHand(paint, freeHand, Math.atan2(freeHand[1] - freeElbow[1], freeHand[0] - freeElbow[0]), skin);
 

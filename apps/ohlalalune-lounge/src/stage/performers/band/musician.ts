@@ -40,7 +40,7 @@ export type DrawMusician = (playing: Playing) => void;
 type Hair = "short" | "long" | "bun" | "cap";
 
 const DARKEST_LIGHT: Color = [30, 12, 16];
-const NOD_SIZE = 0.01;
+const NOD_SIZE = 0.014;
 
 export function bandColors({ mood }: Frame): BandColors {
   const brightness = clamp(mood.stage * 0.9 + mood.house * 0.3, 0, 1);

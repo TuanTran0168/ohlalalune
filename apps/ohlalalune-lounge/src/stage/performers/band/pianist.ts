@@ -85,8 +85,8 @@ export function drawPianist(playing: Playing): void {
   shoe(paint, -0.15, -0.012, 1, colors);
   drawTorso(playing, { hips: [-0.335, -0.19], shoulders: [-0.315, -0.53], half: 0.082 }, "jacket");
   drawHead(playing, -0.295, -0.635, 1, "short");
-  const left = strokeAt(beat, 1) * 0.02 * groove;
-  const right = strokeAt(beat, 0.5, 0.25) * 0.018 * groove;
+  const left = strokeAt(beat, 1) * 0.034 * groove;
+  const right = strokeAt(beat, 0.5, 0.25) * 0.03 * groove;
   const arms = sleeve(colors, "jacket");
   limb(
     paint,

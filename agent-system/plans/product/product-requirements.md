@@ -112,6 +112,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-12 | Người soạn chọn ban nhạc, trang phục, thời tiết và hoa cho đêm diễn hoặc phòng | P1 | Mục không chọn thì nhà tự chọn như trước; mưa chỉ rơi ở nơi có bầu trời |
 | STG-13 | Xem trước sân khấu ngay khi chọn | P1 | Hình do chính mã vẽ phòng thật vẽ ra |
 | STG-14 | Chọn độ dài và nhịp cho bài của ban nhạc nhà | P2 | Từ 1 tới 10 phút; nhanh hoặc chậm hơn bản gốc |
+| STG-15 | Ca sĩ đổi cử chỉ theo từng câu nhạc, ban nhạc đung đưa theo nhịp | P2 | Cả phòng thấy cùng một cử chỉ ở cùng một lúc; đổi bài không giật; người chọn giảm chuyển động thì đứng yên |
 | STG-9 | Khách mở file trên máy mình, xem một mình | P2 | File không rời khỏi máy khách |
 
 ### Nghe thoải mái

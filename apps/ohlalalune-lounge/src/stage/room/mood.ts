@@ -57,8 +57,8 @@ const SINGER_GONE = 0.04;
 const REST_BEATS_PER_SECOND = 1.1;
 /** Faster than any song: a beat that is further ahead belongs to another one. */
 const FASTEST_BEATS_PER_SECOND = 8;
-/** One sway from side to side and back takes this many beats. */
-const SWAY_BEATS = 4;
+/** One sway from side to side and back takes this many beats, for everybody: a new song may then start counting again. */
+export const SWAY_BEATS = 4;
 const BEAT_SPEED = 1.8;
 const SCREEN_SECONDS = 0.9;
 /** Part of the intensity that follows the beat; the rest is steady. */

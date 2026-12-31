@@ -5,7 +5,7 @@ import { mix, WHITE } from "@/stage/drawing/color";
 import { clamp, smooth } from "@/stage/drawing/numbers";
 import { createRandom } from "@/stage/drawing/random";
 import { Band } from "@/stage/performers/band";
-import { drawSinger } from "@/stage/performers/singer";
+import { Singer } from "@/stage/performers/singer";
 import { findScenery, isOutdoor, type SceneryKey } from "@/stage/sceneries";
 import { isDressedAlike } from "@/stage/stageLook";
 import type { Canvas, Scenery } from "@/stage/sceneries/scenery";
@@ -61,6 +61,7 @@ export class RoomPainter {
   private readonly brush: Brush;
   private readonly audience = new Audience();
   private readonly band = new Band();
+  private readonly singer = new Singer();
   private readonly blendedVideo = new BlendedVideo();
   private readonly decorations = new Decorations();
   private readonly isMotionReduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -136,7 +137,7 @@ export class RoomPainter {
     if (places.singer && mood.singer > 0.01) {
       const { size, x } = places.singer;
       const walked = x + (1 - smooth(mood.walk)) * halfStage * 1.05;
-      drawSinger(frame, walked - size * 0.05, stageY + usable * 0.012, size);
+      this.singer.draw(frame, walked - size * 0.05, stageY + usable * 0.012, size, picture.deltaSeconds);
       brush.addLight(() => {
         brush.beam(
           centerX + halfStage * 0.2,
