@@ -4,7 +4,7 @@ import { Brush, createLayer, type Paint } from "@/stage/drawing/brush";
 import { mix, WHITE } from "@/stage/drawing/color";
 import { clamp, smooth } from "@/stage/drawing/numbers";
 import { createRandom } from "@/stage/drawing/random";
-import { drawBand } from "@/stage/performers/band";
+import { Band } from "@/stage/performers/band";
 import { drawSinger } from "@/stage/performers/singer";
 import { findScenery, isOutdoor, type SceneryKey } from "@/stage/sceneries";
 import { isDressedAlike } from "@/stage/stageLook";
@@ -20,7 +20,7 @@ import type { Frame } from "./frame";
 import { isBelow, type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
 import type { Mood } from "./mood";
 import { heightAbove } from "./movingPlaces";
-import { drawOwnTable, type OwnTable } from "./ownTable";
+import { drawGlass, drawOwnTable, glassAt, type OwnTable } from "./ownTable";
 import { drawBeams, drawFloor, drawHouseLight, drawLamps, drawLip } from "./stageFloor";
 import type { Tablemates } from "./tablemates";
 import { drawWeather } from "./weather";
@@ -60,6 +60,7 @@ export class RoomPainter {
   private readonly paint: Paint;
   private readonly brush: Brush;
   private readonly audience = new Audience();
+  private readonly band = new Band();
   private readonly blendedVideo = new BlendedVideo();
   private readonly decorations = new Decorations();
   private readonly isMotionReduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -125,7 +126,8 @@ export class RoomPainter {
     const lamplight = 1 - (scenery.daylight ?? 0);
     drawBeams(frame, lamplight);
     this.decorations.drawProps(frame, clamp(0.35 + mood.house * 0.4 + mood.stage * 0.5, 0, 1));
-    const drawBandHere = () => places.band && drawBand(frame, places.band.size, frame.scene.bandKey ?? scenery.lineUp);
+    const drawBandHere = () =>
+      places.band && this.band.draw(frame, places.band.size, frame.scene.bandKey ?? scenery.lineUp, picture.deltaSeconds);
     // What a small screen stands on is behind the people who play below it.
     const isBandInFront = places.band !== null && places.screen !== null && isBelow(places.band, places.screen, stageY);
     if (!isBandInFront) drawBandHere();
@@ -173,7 +175,10 @@ export class RoomPainter {
     tablemates.advance(picture.deltaSeconds, frame.isMotionReduced);
     this.audience.draw(frame, tablemates.rowsAhead, tablemates.clearing(this.layout));
     tablemates.draw(frame);
-    drawOwnTable(frame, picture.ownTable, scenery.ground, tablemates.ownMouth(this.layout));
+    drawOwnTable(frame, scenery.ground);
+    const glass = glassAt(this.layout, picture.ownTable, tablemates.ownMouth(this.layout), frame.seconds);
+    tablemates.drawReach(frame, glass);
+    drawGlass(frame, picture.ownTable, glass);
     paint.globalAlpha = clamp(lamplight + SHADE_AT_NOON, 0, 1);
     paint.drawImage(this.layers.vignette, 0, 0, width, height);
     paint.globalAlpha = 1;
