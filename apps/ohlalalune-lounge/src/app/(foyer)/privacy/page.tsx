@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { text } from "@/text/vi";
 
@@ -12,11 +11,6 @@ export default function Page() {
     <main className="page">
       <header className="pageHeader">
         <h1>{privacy.title}</h1>
-        <p>
-          <Link className="wayBack" href="/">
-            {text.siteName}
-          </Link>
-        </p>
       </header>
       {privacy.sections.map(({ paragraphs, title }) => (
         <section key={title}>

@@ -45,7 +45,19 @@ export const text = {
       policy: "Chính sách quyền riêng tư của Google",
     },
   },
+  navigation: {
+    label: "Đi tới",
+    home: "Trang chủ",
+    stubs: "Cuống vé",
+    favourites: "Yêu thích",
+    wallet: "Ví",
+    notices: "Thông báo",
+    unseen: (count: number) => `${count} tin mới`,
+  },
   home: {
+    genres: "Lọc theo dòng nhạc",
+    everyGenre: "Tất cả",
+    noneOfGenre: "Chưa có đêm diễn nào có dòng nhạc này.",
     greetings: {
       christmas: "Giáng sinh an lành, dù bạn đang ở đâu",
       tet: "Xa nhà vẫn có Tết ở đây",
@@ -60,7 +72,6 @@ export const text = {
     listenTo: (title: string) => `Vào nghe ngay: ${title}`,
     playing: (title: string) => `Đang phát: ${title}`,
     comes: (time: string, theme: string) => `Từ ${time}: ${theme}`,
-    moreSongs: (count: number) => `và ${count.toLocaleString("vi-VN")} bài khác`,
     addToCalendar: "Thêm vào lịch",
     loading: "Đang xem lịch diễn…",
     unavailable: "Chưa xem được lịch diễn. Tải lại trang sau ít phút nhé.",
@@ -77,7 +88,6 @@ export const text = {
   },
   notices: {
     title: "Thông báo",
-    link: (count: number) => (count ? `Thông báo (${count.toLocaleString("vi-VN")})` : "Thông báo"),
     loading: "Đang xem có tin gì…",
     unavailable: "Chưa xem được thông báo. Tải lại trang sau ít phút nhé.",
     none: "Chưa có tin nào. Mua vé hoặc bấm “Nhắc tôi” ở một đêm diễn, tới giờ sẽ có tin ở đây.",

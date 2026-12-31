@@ -22,6 +22,7 @@ const evening = (title: string, inDays: number): ShowSummary => ({
   startsAtMilliseconds: Date.now() + inDays * DAY,
   durationMilliseconds: 600_000,
   songTitles: [],
+  genreKeys: [],
 });
 
 test("the front page greets the season, and each evening shows its own", async ({ page }) => {

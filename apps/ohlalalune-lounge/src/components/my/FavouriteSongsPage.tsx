@@ -51,11 +51,6 @@ export function FavouriteSongsPage() {
     <main className="page">
       <header className="pageHeader">
         <h1>{words.title}</h1>
-        <p>
-          <Link className="wayBack" href="/">
-            {text.siteName}
-          </Link>
-        </p>
       </header>
       <section>
         {!songs && <p role="status">{isUnavailable ? words.unavailable : words.loading}</p>}

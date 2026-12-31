@@ -9,7 +9,7 @@ import type { Visit } from "@/live/visit";
 import { formatTime, nameOfGenre } from "@/text/format";
 import { text } from "@/text/vi";
 
-import { Icon } from "./Icon";
+import { Icon } from "@/components/common/Icon";
 import { useSetList } from "./useSetList";
 
 const words = text.setList;

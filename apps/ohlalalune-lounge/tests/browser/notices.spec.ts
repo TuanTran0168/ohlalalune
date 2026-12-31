@@ -106,8 +106,9 @@ test("a guest asks for a reminder and for a place from the calendar", async ({ p
   await cardOf(FREE.title).getByRole("button", { name: "Đã hẹn nhắc" }).click();
   await expect(cardOf(FREE.title).getByRole("button", { name: "Nhắc tôi" })).toBeVisible();
   expect(director.wishes.has("free")).toBe(false);
-  await page.getByRole("link", { name: "Thông báo (1)" }).click();
+  await page.getByRole("link", { name: "Thông báo, 1 tin mới" }).click();
   await expect(page).toHaveURL(/\/notices$/);
+  await expect(page.locator(".news")).toHaveCount(0);
 });
 
 test("letters only go to an address whose code came back", async ({ page }, info) => {
@@ -119,7 +120,7 @@ test("letters only go to an address whose code came back", async ({ page }, info
   ]);
   await director.open(page);
   await page.goto("/notices");
-  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(page.locator(".notices > li")).toHaveCount(3);
   await expect(page.getByText("Mới", { exact: true })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Mua vé" })).toHaveAttribute("href", "/shows/sold-out");
   await expectComfortable(page);

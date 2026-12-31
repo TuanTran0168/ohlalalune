@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { type Backstage, director } from "@/api/director";
@@ -33,11 +32,6 @@ export function BackstageBoard() {
       <header className="pageHeader">
         <h1>{text.home.backstage}</h1>
         <p>{words.intro}</p>
-        <p>
-          <Link className="wayBack" href="/">
-            {text.siteName}
-          </Link>
-        </p>
       </header>
       {isUnavailable && <p role="alert">{words.unavailable}</p>}
       {board && (
