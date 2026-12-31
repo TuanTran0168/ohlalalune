@@ -3,7 +3,7 @@
 What guests see and hear, and the office of the staff. Next.js and TypeScript; the room
 is drawn on a Canvas 2D and the house band is played with Web Audio.
 
-![Six sceneries](../../docs/images/sceneries.jpg)
+![Eleven places, and the last one again with only a piano](../../docs/images/sceneries.jpg)
 
 ![The front page looks into the room that plays now](../../docs/images/front-page.jpg)
 
