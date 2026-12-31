@@ -141,6 +141,23 @@ export interface Notice {
   isSeen: boolean;
 }
 
+/** One line of a set list. While guests still choose the song it has only its hour. */
+export interface ListedSong {
+  performanceId?: string;
+  title?: string;
+  artist?: string;
+  genreKey?: string;
+  startsAtMilliseconds: number;
+  endsAtMilliseconds: number;
+  isOpenToRequests?: boolean;
+}
+
+export interface SetList {
+  songs: ListedSong[];
+  /** Empty in a room whose music does not follow the hour. */
+  dayParts: PartOfToday[];
+}
+
 /** Where a song can be heard first. */
 export interface SongHearing {
   showId: string;
@@ -258,6 +275,8 @@ export const director = {
       "GET",
       `/shows/${encode(showId)}/favourite-songs?revision=${revision}`,
     ),
+  readSetList: (showId: string, revision: number) =>
+    call<SetList>("GET", `/shows/${encode(showId)}/set-list?revision=${revision}`),
   likeSong: (showId: string, performanceId: string) =>
     call<{ favouriteSongId: string }>("PUT", `/shows/${encode(showId)}/favourite-songs/${encode(performanceId)}`),
   dropFavouriteSong: (favouriteSongId: string) => call<undefined>("DELETE", `/favourite-songs/${encode(favouriteSongId)}`),

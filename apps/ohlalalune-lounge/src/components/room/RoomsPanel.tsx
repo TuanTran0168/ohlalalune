@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { director, type PartOfToday, type ShowSummary } from "@/api/director";
+import { director, type ShowSummary } from "@/api/director";
 import { findOtherRooms, isOpen, type OtherRooms } from "@/live/otherRooms";
 import { walkOverTo } from "@/live/walkOver";
 import { formatDate, formatTime } from "@/text/format";
@@ -46,7 +46,6 @@ export function RoomsPanel({ serverNow, showId }: RoomsPanelProps) {
   ] as const;
   return (
     <>
-      <Today parts={rooms.here?.dayParts ?? []} />
       <p>{rooms.tickets.length + rooms.open.length === 0 ? text.rooms.none : text.rooms.keepsSeat}</p>
       {lists.map(
         ([title, shows]) =>
@@ -72,24 +71,6 @@ export function RoomsPanel({ serverNow, showId }: RoomsPanelProps) {
           ),
       )}
     </>
-  );
-}
-
-/** What this room plays until the same hour tomorrow, by the clock of the guest. */
-function Today({ parts }: { parts: PartOfToday[] }) {
-  if (parts.length === 0) return null;
-  return (
-    <section>
-      <h3>{text.rooms.today}</h3>
-      <ol className="today">
-        {parts.map(({ startsAtMilliseconds, theme }, index) => (
-          <li key={startsAtMilliseconds} aria-current={index === 0 ? "time" : undefined}>
-            <span>{index === 0 ? text.rooms.now : formatTime(startsAtMilliseconds)}</span>
-            {theme}
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
 
