@@ -1,5 +1,5 @@
 import { CANDLE } from "@/stage/drawing/color";
-import { clamp, FULL_TURN } from "@/stage/drawing/numbers";
+import { clamp, FULL_TURN, smooth } from "@/stage/drawing/numbers";
 
 import type { Frame } from "./frame";
 import type { Layout } from "./layout";
@@ -18,9 +18,11 @@ const FULLEST_DRINK = 0.9;
 const SIP_SIZE = FULLEST_DRINK / 6;
 /** Less than this is an empty glass, whatever the sums say. */
 const EMPTY_BELOW = 0.01;
-/** The glass is at the mouth between these parts of a sip. */
+/** The parts of a sip: the hand takes the glass, lifts it, puts it back and lets go. */
+const TAKEN = 0.12;
 const DRINKS_FROM = 0.3;
 const DRINKS_UNTIL = 0.7;
+const PUT_BACK = 0.88;
 /** Then somebody of the house notices the empty glass and pours. */
 export const REFILL_AFTER_SECONDS = 5;
 export const POUR_SECONDS = 2;
@@ -59,8 +61,32 @@ export function drinkAt({ drink, sipStartedAt }: OwnTable, seconds: number): num
 /** The far edge of the table, in the middle of the window. */
 export const tableTop = ({ tableY, usable }: Layout): number => tableY + usable * (0.03 - TABLE_DEPTH);
 
+/** Where the glass is, and how much of the guest's arm is on its way to it. */
+export interface Glass {
+  x: number;
+  y: number;
+  /** From 0 on the table to 1 at the mouth. */
+  raised: number;
+  /** From 0 for a glass that nobody touches to 1 for one that is held. */
+  held: number;
+}
+
+const unitOf = ({ usable }: Layout) => Math.min(usable * 0.1, 82);
+/** 0 before `from`, 1 after `until`. */
+const between = (part: number, from: number, until: number) => smooth((part - from) / (until - from));
+
 /** `mouth` is where the glass goes when the guest drinks. */
-export function drawOwnTable(frame: Frame, table: OwnTable, ground: string, mouth: { x: number; y: number }): void {
+export function glassAt(layout: Layout, table: OwnTable, mouth: { x: number; y: number }, seconds: number): Glass {
+  const { centerX, tableRadius, tableY, usable } = layout;
+  const part = (seconds - table.sipStartedAt) / SIP_SECONDS;
+  const isSipping = part >= 0 && part < 1;
+  const raised = isSipping ? between(part, TAKEN, DRINKS_FROM) - between(part, DRINKS_UNTIL, PUT_BACK) : 0;
+  const held = isSipping ? between(part, 0, TAKEN) - between(part, PUT_BACK, 1) : 0;
+  const [x, y] = [centerX + tableRadius * 0.46, tableY + usable * 0.018];
+  return { x: x + (mouth.x - x) * raised, y: y + (mouth.y - y) * raised, raised, held };
+}
+
+export function drawOwnTable(frame: Frame, ground: string): void {
   const { brush, isMotionReduced, layout, seconds } = frame;
   const { paint } = brush;
   const { actionBarHeight, centerX, height, tableRadius, tableY, usable, width } = layout;
@@ -81,10 +107,9 @@ export function drawOwnTable(frame: Frame, table: OwnTable, ground: string, mout
   paint.fillStyle = "#1e0b0ed9";
   paint.fillRect(0, height - actionBarHeight, width, actionBarHeight);
 
-  const unit = Math.min(usable * 0.1, 82);
+  const unit = unitOf(layout);
   drawSlip(frame, unit);
   drawCandle(frame, unit, flicker);
-  drawDrink(frame, unit, table, mouth);
 }
 
 function drawSlip({ brush: { paint }, layout: { centerX, tableY, usable } }: Frame, unit: number): void {
@@ -135,14 +160,12 @@ const ICE = [
   [0.12, -0.12, -0.4],
 ] as const;
 
-function drawDrink(
-  { brush: { paint }, layout: { centerX, tableRadius, tableY, usable }, seconds }: Frame,
-  unit: number,
+export function drawGlass(
+  { brush: { paint }, layout, seconds }: Frame,
   table: OwnTable,
-  mouth: { x: number; y: number },
+  { raised, x: left, y: bottom }: Glass,
 ): void {
-  const since = seconds - table.sipStartedAt;
-  const raise = since >= 0 && since < SIP_SECONDS ? Math.sin(clamp(since / SIP_SECONDS, 0, 1) * Math.PI) : 0;
+  const unit = unitOf(layout);
   const height = unit * 1.05;
   const half = unit * 0.3;
   const drink = drinkAt(table, seconds);
@@ -150,12 +173,11 @@ function drawDrink(
   const surface = half * (0.82 + 0.16 * drink);
 
   paint.save();
-  const [x, y] = [centerX + tableRadius * 0.46, tableY + usable * 0.018];
   // The person is further away than the table, so the glass gets smaller.
-  const far = 1 - raise * (1 - GLASS_AT_MOUTH);
-  paint.translate(x + (mouth.x - x) * raise, y + (mouth.y - y) * raise);
+  const far = 1 - raised * (1 - GLASS_AT_MOUTH);
+  paint.translate(left, bottom);
   paint.scale(far, far);
-  paint.rotate(-raise * 0.3);
+  paint.rotate(-raised * 0.3);
   const tea = paint.createLinearGradient(-half, 0, half, 0);
   tea.addColorStop(0, "#f09a4f");
   tea.addColorStop(0.5, "#b3482c");

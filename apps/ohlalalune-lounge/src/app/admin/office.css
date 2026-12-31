@@ -119,9 +119,11 @@
   white-space: nowrap;
 }
 
-.officeTabs button:hover {
-  background: #f7e3cf12;
-  color: var(--cream);
+@media (hover: hover) {
+  .officeTabs button:hover {
+    background: #f7e3cf12;
+    color: var(--cream);
+  }
 }
 
 .officeTabs [aria-selected="true"] {
@@ -1334,8 +1336,10 @@ video.preview {
   grid-column: 1 / -1;
 }
 
-.showList button:hover strong {
-  color: var(--candle);
+@media (hover: hover) {
+  .showList button:hover strong {
+    color: var(--candle);
+  }
 }
 
 .reportHeader {

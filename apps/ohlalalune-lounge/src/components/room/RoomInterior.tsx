@@ -27,6 +27,8 @@ import { useAwakeScreen } from "./useAwakeScreen";
 import { useFavouriteSongs } from "./useFavouriteSongs";
 import { VoicePanel } from "./VoicePanel";
 
+/** The room is counted every few seconds, and whoever has just come in is not nobody. */
+const YOURSELF = 1;
 const CHAT_OFF_KEY = "isChatOff";
 const SINGER_FIRST_KEY = "isSingerFirst";
 /** These hang in a frame, unless the show blends them into the room. */
@@ -158,7 +160,9 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
         <div className="status">
           {state.connection === "lost" && <span role="status">{text.room.reconnecting}</span>}
           {state.connection === "open" && audienceCount !== undefined && (
-            <span className="count">{text.room.audience(Math.max(0, audienceCount - companionCount), companionCount)}</span>
+            <span className="count">
+              {text.room.audience(Math.max(YOURSELF, audienceCount - companionCount), companionCount)}
+            </span>
           )}
           <button type="button" aria-pressed={view.isMuted} onClick={() => room.toggleMute()}>
             {view.isMuted ? text.room.unmute : text.room.mute}

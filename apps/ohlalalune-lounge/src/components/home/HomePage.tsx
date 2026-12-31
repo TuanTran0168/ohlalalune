@@ -189,8 +189,8 @@ function ShowCard({ hasTicket = false, isWished = false, onWish, show }: ShowCar
             </>
           )}
         </p>
-        {show.currentSongTitle && <p className="tag">{text.home.playing(show.currentSongTitle)}</p>}
         <ThemesToday parts={show.dayParts} />
+        {show.currentSongTitle && <p className="tag">{text.home.playing(show.currentSongTitle)}</p>}
         <p className="songTitles">
           {show.songTitles.slice(0, SHOWN_SONGS).join(" · ")}
           {hiddenSongs > 0 && ` ${text.home.moreSongs(hiddenSongs)}`}

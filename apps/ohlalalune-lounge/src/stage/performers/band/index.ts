@@ -1,6 +1,6 @@
 import type { Scene } from "@ohlalalune/contracts";
 
-import { clamp } from "@/stage/drawing/numbers";
+import { approach, clamp } from "@/stage/drawing/numbers";
 import type { Frame } from "@/stage/room/frame";
 
 import { drawBassist } from "./bassist";
@@ -63,29 +63,55 @@ const LINE_UPS = {
   ],
 } satisfies Record<LineUpKey, readonly Stand[]>;
 
+/** How far each of them reaches away from the singer, in their own size. */
+const OUTWARD = new Map<DrawMusician, number>([
+  [drawPianist, 0.42],
+  [drawBassist, 0.2],
+  [drawGuitarist, 0.32],
+  [drawKeyboardist, 0.24],
+  [drawCajonist, 0.18],
+  [drawDrummer, 0.43],
+  [drawSaxophonist, 0.18],
+]);
+
 /** A stage narrower than this many singer sizes, from the middle to its edge, is a tight fit. */
 const COMFORTABLE = 1.2;
 const SMALLEST = 0.74;
 
+/** Nobody sits with an arm outside the window. */
+const EDGE_PIXELS = 4;
+/** Somebody for whom there is room again walks into the light, and does not pop up. */
+const ARRIVAL_SPEED = 5;
+const UNSEEN = 0.01;
+
 /** The house band, behind the singer. */
-export function drawBand(frame: Frame, singerSize: number, lineUp: LineUpKey): void {
-  const { layout, mood } = frame;
-  if (mood.band <= 0.01) return;
-  const { centerX, halfStage, stageY } = layout;
-  const size = singerSize * clamp(halfStage / (singerSize * COMFORTABLE), SMALLEST, 1);
-  const playing = playingOf(frame);
-  const { paint } = playing;
-  paint.save();
-  paint.globalAlpha = mood.band;
-  const stands: readonly Stand[] = LINE_UPS[lineUp];
-  for (const { depth, distance, draw, needs = 0, scale, share } of stands) {
-    if (halfStage < singerSize * needs) continue;
-    paint.save();
-    const x = Math.sign(share) * Math.min(halfStage * Math.abs(share), size * distance);
-    paint.translate(centerX + x, stageY - size * depth);
-    paint.scale(size * scale, size * scale);
-    draw(playing);
-    paint.restore();
+export class Band {
+  private readonly presence = new Map<DrawMusician, number>();
+  private lineUp: LineUpKey | null = null;
+
+  draw(frame: Frame, singerSize: number, lineUp: LineUpKey, deltaSeconds: number): void {
+    const { layout, mood } = frame;
+    const { centerX, halfStage, stageY, width } = layout;
+    // Another band comes on while the eyes of the guests are closed.
+    if (lineUp !== this.lineUp) this.presence.clear();
+    this.lineUp = lineUp;
+    const size = singerSize * clamp(halfStage / (singerSize * COMFORTABLE), SMALLEST, 1);
+    const playing = playingOf(frame);
+    const { paint } = playing;
+    const stands: readonly Stand[] = LINE_UPS[lineUp];
+    for (const { depth, distance, draw, needs = 0, scale, share } of stands) {
+      const target = Number(halfStage >= singerSize * needs);
+      const presence = approach(this.presence.get(draw) ?? target, target, ARRIVAL_SPEED, deltaSeconds);
+      this.presence.set(draw, presence);
+      if (presence * mood.band < UNSEEN) continue;
+      const edge = width / 2 - EDGE_PIXELS - size * scale * (OUTWARD.get(draw) ?? 0);
+      const x = Math.sign(share) * Math.min(halfStage * Math.abs(share), size * distance, edge);
+      paint.save();
+      paint.globalAlpha = presence * mood.band;
+      paint.translate(centerX + x, stageY - size * depth);
+      paint.scale(size * scale, size * scale);
+      draw(playing);
+      paint.restore();
+    }
   }
-  paint.restore();
 }
