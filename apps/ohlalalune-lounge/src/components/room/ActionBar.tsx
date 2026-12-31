@@ -77,7 +77,7 @@ export function ActionBar(props: ActionBarProps) {
             <Action
               key={name}
               icon={name}
-              label={text.room.panels[name]}
+              label={text.room.shortPanels[name] ?? text.room.panels[name]}
               isPressed={openPanel === name}
               onPress={() => onPanel(name)}
             />

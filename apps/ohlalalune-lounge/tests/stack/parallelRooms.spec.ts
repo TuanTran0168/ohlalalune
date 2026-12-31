@@ -40,7 +40,7 @@ test("a guest with two tickets walks between two evenings", async ({ browser }, 
 
   for (const next of [two, one]) {
     await expect(page.getByText("1 khách", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Phòng khác" }).click();
+    await page.getByRole("button", { name: "Phòng", exact: true }).click();
     // The room the guest is in is not on the list, so the other ticket is the only one.
     const tickets = page.locator(".dock section", { has: page.getByRole("heading", { name: "Bạn có vé" }) });
     await tickets.getByRole("button", { name: `Sang phòng ${TITLE}` }).click();

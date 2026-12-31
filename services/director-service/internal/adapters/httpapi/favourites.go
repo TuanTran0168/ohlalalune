@@ -47,10 +47,14 @@ func (api *API) listFavourites(response http.ResponseWriter, request *http.Reque
 	return writeJSON(response, http.StatusOK, songsBody[favouriteBody]{bodies})
 }
 
-func (api *API) listFavouritesOfShow(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
-	// A browser that knows no revision takes any.
+// knownRevision is 0 for a browser that knows none: it takes any.
+func knownRevision(request *http.Request) int64 {
 	revision, _ := strconv.ParseInt(request.URL.Query().Get("revision"), 10, 64)
-	liked, err := api.useCases.Favourites.InShow(request.Context(), visitor, request.PathValue("showId"), revision)
+	return revision
+}
+
+func (api *API) listFavouritesOfShow(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
+	liked, err := api.useCases.Favourites.InShow(request.Context(), visitor, request.PathValue("showId"), knownRevision(request))
 	if err != nil {
 		return err
 	}

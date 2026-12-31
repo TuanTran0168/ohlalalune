@@ -16,7 +16,10 @@ interface Words {
   line: string;
 }
 
-function wordsFor({ performance, segment, stagingMode, theme }: RoomView, { isEvening = true, startsAt }: CaptionProps): Words {
+function wordsFor(
+  { comingUp, performance, segment, stagingMode, theme }: RoomView,
+  { isEvening = true, startsAt }: CaptionProps,
+): Words {
   // Between two songs the room says what this part of the day is called.
   const title = performance?.title ?? (segment?.kind === "interlude" ? theme : undefined) ?? "";
   if (!segment) return { title, line: "" };
@@ -28,7 +31,7 @@ function wordsFor({ performance, segment, stagingMode, theme }: RoomView, { isEv
   if (segment.kind === "cancelled" && !isEvening) return { title, line: text.room.roomClosed };
   if (segment.kind === "closed" || segment.kind === "finished" || segment.kind === "cancelled")
     return { title, line: text.room[segment.kind] };
-  return { title, line: "" };
+  return { title, line: comingUp ? text.room.comingUp(comingUp.title) : "" };
 }
 
 interface CaptionProps {

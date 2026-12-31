@@ -84,6 +84,9 @@ func (reader showReader) Find(_ context.Context, showID string) (show.Timeline, 
 	}
 	return reader.timeline, nil
 }
+func (reader showReader) FindSince(ctx context.Context, showID string, _ int64) (show.Timeline, error) {
+	return reader.Find(ctx, showID)
+}
 func (reader showReader) ListScheduled(context.Context, string) (application.ShowPage, error) {
 	return application.ShowPage{Shows: []show.Timeline{reader.timeline}}, nil
 }
@@ -95,6 +98,12 @@ func (noSales) FindSale(context.Context, string) (ticketing.Sale, error) {
 }
 func (noSales) ListSales(context.Context) (map[string]ticketing.Sale, error) {
 	return map[string]ticketing.Sale{}, nil
+}
+
+type everythingOnSale struct{ noSales }
+
+func (everythingOnSale) FindSale(context.Context, string) (ticketing.Sale, error) {
+	return ticketing.Sale{}, nil
 }
 
 type noGuests struct{ application.GuestStore }
@@ -130,16 +139,19 @@ type allowAll struct{}
 
 func (allowAll) Allow(context.Context, application.RateLimit, string) bool { return true }
 
-func newTestHandler(isSecure bool) http.Handler {
+func newTestHandler(isSecure bool) http.Handler { return newTestHandlerWith(isSecure, noSales{}) }
+
+func newTestHandlerWith(isSecure bool, sales application.SaleReader) http.Handler {
 	startsAt := time.Date(2027, 1, 16, 13, 30, 0, 0, time.UTC)
 	segments := []show.Segment{{ID: "s1", Kind: show.SegmentSong, Duration: time.Minute, PerformanceID: "p"}}
 	reader := showReader{show.Timeline{
 		ShowID: "show", Revision: 1, Title: "Đêm trên bến trăng, cùng những người bạn ở xa và một ly trà nóng", Status: show.StatusScheduled, Mode: show.ModeOnce,
 		SceneryKeys: []string{"velvet_room"}, DoorsOpenAt: startsAt, StartsAt: startsAt, Segments: segments,
+		Performances: map[string]show.Performance{"p": {Title: "Bến trăng", Artist: "Ban nhạc nhà"}},
 	}}
 	clock := fixedClock{startsAt}
 	return NewHandler(UseCases{
-		Shows:       application.ShowQueries{Shows: reader, Sales: noSales{}, Door: application.Door{Sales: noSales{}}, Clock: clock},
+		Shows:       application.ShowQueries{Shows: reader, Sales: sales, Door: application.Door{Sales: sales}, Clock: clock},
 		Sessions:    application.GuestSessions{Work: fakeWork{}, Identifiers: fakeIdentifiers{}, Clock: clock, Limiter: allowAll{}},
 		Tables:      application.Tables{Work: fakeWork{}, Limiter: allowAll{}},
 		Eligibility: guest.NobodyTalks{}, Clock: clock,
@@ -173,6 +185,7 @@ func TestAnswers(t *testing.T) {
 		"one show":             {"GET", "/api/v1/shows/show", "", nil, 200, ""},
 		"one unknown show":     {"GET", "/api/v1/shows/other", "", nil, 404, "show_not_found"},
 		"stage":                {"GET", "/api/v1/shows/show/stage", "", nil, 200, ""},
+		"set list":             {"GET", "/api/v1/shows/show/set-list?revision=1", "", nil, 200, ""},
 		"unknown show":         {"GET", "/api/v1/shows/other/stage", "", nil, 404, "show_not_found"},
 		"invited friend":       {"GET", "/api/v1/table-invitations/code", "", nil, 200, ""},
 		"wrong invitation":     {"GET", "/api/v1/table-invitations/other", "", nil, 404, "table_not_found"},
@@ -193,6 +206,23 @@ func TestAnswers(t *testing.T) {
 				t.Error("an internal message reached the guest")
 			}
 		})
+	}
+}
+
+func TestTheSetListTellsWhatIsSungAndWhen(t *testing.T) {
+	response, _ := call(t, newTestHandler(false), "GET", "/api/v1/shows/show/set-list", "", nil)
+	expected := `{"songs":[{"performanceId":"p","title":"Bến trăng","artist":"Ban nhạc nhà","startsAtMilliseconds":1800106200000,"endsAtMilliseconds":1800106260000}],"dayParts":[]}`
+	if answer := strings.TrimSpace(response.Body.String()); answer != expected {
+		t.Errorf("%s", answer)
+	}
+}
+
+func TestWhatIsSungIsShownToTicketHoldersOnly(t *testing.T) {
+	handler := newTestHandlerWith(false, everythingOnSale{})
+	for _, page := range []string{"stage", "set-list"} {
+		if response, code := call(t, handler, "GET", "/api/v1/shows/show/"+page, "", nil); code != "ticket_required" {
+			t.Errorf("%s: %d %s", page, response.Code, response.Body)
+		}
 	}
 }
 

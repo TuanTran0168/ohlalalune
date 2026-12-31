@@ -27,6 +27,8 @@ export interface RoomView {
   segment: CueSegment | null;
   performance: Performance | null;
   stagingMode: StagingMode | undefined;
+  /** The song after this pause. Missing while a song is sung, and where guests may still choose it. */
+  comingUp: Performance | null;
   /** What this part of the day is called, in a room whose music follows the hour. */
   theme: string | undefined;
   /** Chosen by this guest: the singer and the band take the stage, and a video only its corner. */
@@ -102,6 +104,7 @@ export class Room {
     phase: "outside",
     segment: null,
     performance: null,
+    comingUp: null,
     stagingMode: undefined,
     theme: undefined,
     isSingerFirst: false,
@@ -331,7 +334,10 @@ export class Room {
     const isNew = !isSameSegment || isContentLate;
     if (isNew) {
       const held = Object.fromEntries(heldGestures.map(([key, lit]) => [lit, view[lit] && isAvailable(key, segment)]));
-      this.view.change({ segment, performance, stagingMode: segment.stagingMode, ...held });
+      // An evening may still choose its next song, a music room has chosen long ago.
+      const nextId = content.mode === "loop" && performance === null ? cue.next?.performanceId : undefined;
+      const comingUp = (nextId && content.performances[nextId]) || null;
+      this.view.change({ segment, performance, comingUp, stagingMode: segment.stagingMode, ...held });
       for (const [key, lit] of heldGestures) this.camera.hold(key, held[lit] ?? false);
     }
     if (view.phase === "walking_in" && this.walked(globalThis.performance.now()) >= 1) {

@@ -13,7 +13,7 @@ import (
 
 type ShowQueries struct {
 	Work  UnitOfWork
-	Shows ShowReader
+	Shows RevisionReader
 	Sales SaleReader
 	Door  Door
 	Clock Clock
@@ -105,6 +105,20 @@ func (queries ShowQueries) Stage(ctx context.Context, showID string, identify Id
 		return show.Timeline{}, show.Cue{}, err
 	}
 	return timeline, timeline.Resolve(queries.Clock.Now()), nil
+}
+
+// SetList is as new as the revision the browser knows of. Its songs are shown to
+// the same people as the stage.
+func (queries ShowQueries) SetList(ctx context.Context, showID string, revision int64, identify Identify) (songs []show.ListedSong, today []show.PartOfToday, err error) {
+	timeline, err := queries.Shows.FindSince(ctx, showID, revision)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := queries.Door.CheckVisitor(ctx, showID, identify); err != nil {
+		return nil, nil, err
+	}
+	now := queries.Clock.Now()
+	return timeline.SetList(now), timeline.Today(now), nil
 }
 
 // Addition is more work for the transaction of a change, with the timeline as it

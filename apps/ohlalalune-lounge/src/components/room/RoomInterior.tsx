@@ -20,6 +20,7 @@ import { EncoreMeter } from "./EncoreMeter";
 import { PlaybackHint } from "./PlaybackHint";
 import { RequestPanel } from "./RequestPanel";
 import { RoomsPanel } from "./RoomsPanel";
+import { SetListPanel } from "./SetListPanel";
 import { SoundPanel } from "./SoundPanel";
 import { StubPanel } from "./StubPanel";
 import { TablePanel } from "./TablePanel";
@@ -127,8 +128,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
     }
   };
   const performanceId = kind === "song" ? view.segment?.performanceId : undefined;
-  const likeSong = async (id: string) => {
-    const title = content?.performances[id]?.title ?? "";
+  const likeSong = async (id: string, title = content?.performances[id]?.title ?? "") => {
     try {
       say((await favourites.toggle(id)) ? text.favourites.kept(title) : text.favourites.dropped(title));
     } catch (error) {
@@ -141,7 +141,9 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
     if (isOff) call.leave();
   };
 
-  const panels: PanelName[] = isOnce ? ["request", "table", "chat", "rooms", "sound"] : ["table", "chat", "rooms", "sound"];
+  const panels: PanelName[] = isOnce
+    ? ["songs", "request", "table", "chat", "rooms", "sound"]
+    : ["songs", "table", "chat", "rooms", "sound"];
   if (kind === "finished" && isOnce) panels.unshift("stub");
   // In the dark nothing asks for attention.
   const shownPanel = kind === "blackout" ? null : panel;
@@ -204,6 +206,16 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
               isOff={isChatOff}
               onOff={turnChatOff}
               onBlock={(guestId, name) => void block(guestId, name)}
+            />
+          )}
+          {shownPanel === "songs" && view.segment && (
+            <SetListPanel
+              visit={visit}
+              segment={view.segment}
+              isEndless={!isOnce}
+              liked={favourites.liked}
+              onLike={(id, title) => void likeSong(id, title)}
+              onRequest={isOnce ? () => setPanel("request") : undefined}
             />
           )}
           {shownPanel === "request" && <RequestPanel showId={visit.showId} serverNow={visit.serverNow} />}
