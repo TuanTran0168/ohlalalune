@@ -43,6 +43,7 @@ services:
   # example programmes.
   director-prepare:
     <<: *director
+    container_name: ohlalalune-director-prepare
     entrypoint:
       - sh
       - -ec
@@ -58,6 +59,7 @@ services:
 
   director-1: &director-instance
     <<: *director
+    container_name: ohlalalune-director-1
     hostname: director-1
     restart: unless-stopped
     stop_grace_period: 20s
@@ -72,10 +74,12 @@ services:
 
   director-2:
     <<: *director-instance
+    container_name: ohlalalune-director-2
     hostname: director-2
 
   # Stands in for a push service and the phones behind it, for the tests.
   pretend-push:
+    container_name: ohlalalune-pretend-push
     image: ohlalalune-local-director-toolchain
     working_dir: /workspace/tools/pretend-push
     entrypoint: ["sh", "-c", "go build -o /tmp/program . && exec /tmp/program"]

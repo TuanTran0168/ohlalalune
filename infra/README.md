@@ -46,11 +46,29 @@ for Windows; `make <command>` does the same.
 
 ## Look inside
 
+Every container says what it is, in the local stack and on a server alike:
+
+| Container | What runs in it |
+|---|---|
+| `ohlalalune-lounge-frontend` | The pages guests see |
+| `ohlalalune-caddy-gateway` | The door in front of everything, at <http://localhost:42300> |
+| `ohlalalune-director-1`, `-2` | Shows, tickets, tables, staff |
+| `ohlalalune-realtime-1`, `-2` | The connection of every guest in a room |
+| `ohlalalune-wallet-1`, `-2` | Points |
+| `ohlalalune-media-1` | Converts uploaded recordings |
+| `ohlalalune-postgres-database`, `ohlalalune-redis-cache`, `ohlalalune-kafka-broker`, `ohlalalune-seaweedfs-files` | Where things are kept and passed on |
+| `ohlalalune-livekit-voice`, `ohlalalune-mailpit-mailbox` | Voice at a table, letters on a developer's machine |
+| `ohlalalune-…-prepare`, `ohlalalune-realtime-build` | Run once before the others and stop: `Exited (0)` is right |
+
+Inside the stack they are called by the short name of their service, for example
+`postgres:5432`. The names are fixed, so one machine runs one stack: the local one or
+the one of `production`.
+
 Addresses for a database client are `localhost` with the ports, name and password
 of [`.env.local`](../.env.local). Or without installing anything:
 
 ```sh
-docker exec -it ohlalalune-local-postgres-1 psql -U ohlalalune -d ohlalalune
-docker exec -it ohlalalune-local-redis-1 redis-cli
-docker exec -it ohlalalune-local-kafka-1 bash -c "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"
+docker exec -it ohlalalune-postgres-database psql -U ohlalalune -d ohlalalune
+docker exec -it ohlalalune-redis-cache redis-cli
+docker exec -it ohlalalune-kafka-broker bash -c "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"
 ```

@@ -50,7 +50,7 @@ Orders wait in Kafka and are finished when it is back; nobody loses a point or a
 point. To check the ledger at any time:
 
 ```sh
-docker exec ohlalalune-local-wallet-1-1 go run ./cmd/ledger-audit
+docker exec ohlalalune-wallet-1 go run ./cmd/ledger-audit
 ```
 
 ## Find your way
