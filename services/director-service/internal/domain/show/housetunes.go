@@ -1,7 +1,9 @@
 package show
 
 import (
+	"fmt"
 	"maps"
+	"math"
 	"slices"
 )
 
@@ -9,6 +11,27 @@ import (
 type HouseTune struct {
 	BeatsPerMinute int
 	Genre          Genre
+}
+
+// Tempo is how fast a person wants a tune, next to how it was written.
+type Tempo string
+
+const (
+	TempoAsWritten Tempo = ""
+	TempoSlower    Tempo = "slower"
+	TempoFaster    Tempo = "faster"
+)
+
+// tempoShares stay close enough to 1 that every tune is still itself.
+var tempoShares = map[Tempo]float64{TempoAsWritten: 1, TempoSlower: 0.86, TempoFaster: 1.14}
+
+// At is how many beats a minute has at this tempo.
+func (tune HouseTune) At(tempo Tempo) (int, error) {
+	share, isKnown := tempoShares[tempo]
+	if !isKnown {
+		return 0, fmt.Errorf("the band does not know the tempo %q", tempo)
+	}
+	return int(math.Round(float64(tune.BeatsPerMinute) * share)), nil
 }
 
 // GenreOr lets a person choose another kind of music than the band would say.

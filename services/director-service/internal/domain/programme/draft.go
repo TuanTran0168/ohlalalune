@@ -18,6 +18,7 @@ import (
 type Draft struct {
 	Title          string
 	SceneryKeys    []string
+	Look           scene.Look
 	OpeningCaption string
 	ClosingCaption string
 	Songs          []DraftSong
@@ -32,7 +33,8 @@ type DraftSong struct {
 	VideoID        string // on YouTube
 	Title          string // a recording has its own
 	Artist         string
-	Duration       time.Duration // of a video; the others are known
+	Duration       time.Duration // of a video, or how long the band plays; a recording has its own
+	Tempo          show.Tempo    // of a tune of the house band
 	Singer         show.Singer
 	Genre          show.Genre // a tune of the house band has its own
 	Mood           scene.Mood
@@ -79,7 +81,7 @@ func (draft Draft) Plan(seed int64, recordings map[string]recording.Recording) (
 		return Programme{}, fmt.Errorf("%w: %w", ErrInvalidDraft, err)
 	}
 	plan := Programme{
-		Title: draft.Title, Mode: show.ModeOnce, SceneryKeys: draft.SceneryKeys, Seed: seed, DoorsOpenBefore: doorsOpenBefore, RecordingIDs: draft.RecordingIDs(),
+		Title: draft.Title, Mode: show.ModeOnce, SceneryKeys: draft.SceneryKeys, Look: draft.Look, Seed: seed, DoorsOpenBefore: doorsOpenBefore, RecordingIDs: draft.RecordingIDs(),
 		RunningOrder: []PlannedSegment{{Kind: show.SegmentBlackout}, {Kind: show.SegmentWalkOn, Caption: draft.OpeningCaption}},
 	}
 	for index, song := range draft.Songs {

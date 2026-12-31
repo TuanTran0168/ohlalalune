@@ -5,11 +5,13 @@ import { type FormEvent, useState } from "react";
 import { house, type PlannedEvening, type Recording } from "@/api/staff";
 import { ConfirmButton } from "@/components/common/ConfirmButton";
 import type { SceneryKey } from "@/stage/sceneries";
+import type { StageLook } from "@/stage/stageLook";
 import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";
 
 import { type ChosenSong, toDraftSong } from "./chosenSong";
 import { CaptionField, SceneryChoice, SongPicker, SongSlip } from "./SongFields";
+import { lookIn, StageLookFields } from "./StageLookFields";
 import { useChange, useFresh } from "./useHouse";
 import { VideoLink } from "./VideoLink";
 
@@ -22,6 +24,7 @@ export const LONGEST_TITLE = 120;
 export interface EveningDraft {
   title: string;
   sceneryKeys: SceneryKey[];
+  look: StageLook;
   openingCaption: string;
   closingCaption: string;
   songs: ChosenSong[];
@@ -31,6 +34,7 @@ export interface EveningDraft {
 export const EMPTY_EVENING: EveningDraft = {
   title: "",
   sceneryKeys: ["velvet_room"],
+  look: {},
   openingCaption: "",
   closingCaption: "",
   songs: [],
@@ -108,7 +112,7 @@ function EveningForm({
   onSignedOut,
   recordings,
 }: ChangeProps & DraftProps & { recordings: Recording[] }) {
-  const { closingCaption, encore, openingCaption, sceneryKeys, songs, title } = draft;
+  const { closingCaption, encore, look, openingCaption, sceneryKeys, songs, title } = draft;
   const edit = (changes: Partial<EveningDraft>) => onDraft({ ...draft, ...changes });
   const setSongs = (changed: ChosenSong[]) => edit({ songs: changed });
   const [isDone, setIsDone] = useState(false);
@@ -133,6 +137,7 @@ function EveningForm({
         closingCaption,
         songs: songs.map(toDraftSong),
         ...(encore && { encore: toDraftSong(encore) }),
+        ...lookIn(look),
       });
       onDraft(EMPTY_EVENING);
       setIsDone(true);
@@ -148,6 +153,7 @@ function EveningForm({
         <input required maxLength={LONGEST_TITLE} value={title} onChange={(event) => edit({ title: event.target.value })} />
       </label>
       <SceneryChoice legend={words.sceneries} chosen={sceneryKeys} onChange={(keys) => edit({ sceneryKeys: keys })} />
+      <StageLookFields look={look} sceneryKeys={sceneryKeys} onChange={(chosen) => edit({ look: chosen })} />
       <CaptionField label={words.opening} value={openingCaption} onChange={(caption) => edit({ openingCaption: caption })} />
 
       <h3>{words.songs}</h3>

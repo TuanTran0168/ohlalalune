@@ -40,3 +40,12 @@ test("the scenery catalogue and the schema name the same sceneries", () => {
   const catalogue = readJson("sceneries.json").sceneries.map((scenery: { key: string }) => scenery.key);
   assert.deepEqual(catalogue, readJson("schemas/common/timeline.schema.json").properties.sceneryKeys.items.enum);
 });
+
+test("the catalogue of stage looks and the schema name the same choices", () => {
+  const looks = readJson("stage-looks.json");
+  const scene = readJson("schemas/common/scene.schema.json").properties;
+  const schemas = { bands: scene.bandKey, costumes: scene.costumeKey, weathers: scene.weather.properties.kind, flowers: scene.flowerKey };
+  for (const [choice, { enum: allowed }] of Object.entries(schemas)) {
+    assert.deepEqual(new Set(looks[choice].map((look: { key: string }) => look.key)), new Set(allowed), choice);
+  }
+});

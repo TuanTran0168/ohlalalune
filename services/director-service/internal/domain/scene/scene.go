@@ -23,6 +23,7 @@ type weatherChoice struct {
 
 // profile is the range within which one scenery may vary between evenings.
 type profile struct {
+	isOutdoor    bool
 	weathers     []weatherChoice
 	costumes     []string
 	flowers      []string
@@ -39,6 +40,7 @@ var profiles = map[string]profile{
 		accentColors: []string{"#e8a96b", "#d98a5b", "#f0c088"},
 	},
 	"moonlit_wharf": {
+		isOutdoor:    true,
 		weathers:     []weatherChoice{{"mist", 0.2, 0.5}, {"fireflies", 0.3, 0.7}, {"clear", 0, 0}},
 		costumes:     []string{"ivory_ao_dai", "emerald_gown"},
 		flowers:      []string{"white_lotus", "lavender"},
@@ -46,6 +48,7 @@ var profiles = map[string]profile{
 		accentColors: []string{"#ffd9a0", "#f5e3b8", "#bcd6ff"},
 	},
 	"pine_hill": {
+		isOutdoor:    true,
 		weathers:     []weatherChoice{{"mist", 0.4, 0.8}, {"fireflies", 0.2, 0.5}},
 		costumes:     []string{"emerald_gown", "ivory_ao_dai"},
 		flowers:      []string{"yellow_daisy", "lavender"},
@@ -53,6 +56,7 @@ var profiles = map[string]profile{
 		accentColors: []string{"#ffcf8a", "#e9b872"},
 	},
 	"rainy_rooftop": {
+		isOutdoor:    true,
 		weathers:     []weatherChoice{{"rain", 0.3, 0.8}},
 		costumes:     []string{"midnight_gown", "crimson_ao_dai"},
 		flowers:      []string{"red_rose", "lavender"},
@@ -60,6 +64,7 @@ var profiles = map[string]profile{
 		accentColors: []string{"#ff9ec7", "#8fd3ff"},
 	},
 	"lantern_porch": {
+		isOutdoor:    true,
 		weathers:     []weatherChoice{{"petals", 0.2, 0.6}, {"clear", 0, 0}},
 		costumes:     []string{"crimson_ao_dai", "ivory_ao_dai"},
 		flowers:      []string{"yellow_daisy", "red_rose"},
@@ -74,6 +79,7 @@ var profiles = map[string]profile{
 		accentColors: []string{"#7fb2ff", "#c9a2ff", "#f2b36b"},
 	},
 	"sunset_terrace": {
+		isOutdoor:    true,
 		weathers:     []weatherChoice{{"clear", 0, 0}, {"fireflies", 0.2, 0.5}},
 		costumes:     []string{"linen_casual", "champagne_gown", "ivory_ao_dai"},
 		flowers:      []string{"white_lotus", "yellow_daisy"},
@@ -81,6 +87,7 @@ var profiles = map[string]profile{
 		accentColors: []string{"#ffb36b", "#ff9a7a", "#ffcf8a"},
 	},
 	"cloud_garden": {
+		isOutdoor:    true,
 		weathers:     []weatherChoice{{"mist", 0.2, 0.5}, {"petals", 0.2, 0.4}, {"clear", 0, 0}},
 		costumes:     []string{"linen_casual", "ivory_ao_dai"},
 		flowers:      []string{"lavender", "yellow_daisy", "white_lotus"},
@@ -88,6 +95,7 @@ var profiles = map[string]profile{
 		accentColors: []string{"#fff0c9", "#cfe6ff"},
 	},
 	"moon_ring_rooftop": {
+		isOutdoor:    true,
 		weathers:     []weatherChoice{{"smoke", 0.15, 0.35}, {"clear", 0, 0}},
 		costumes:     []string{"champagne_gown", "midnight_gown", "linen_casual"},
 		flowers:      []string{"white_lotus", "red_rose"},
@@ -117,16 +125,19 @@ const (
 	maximumCrowdSeed = 1 << 31
 )
 
-func Compile(sceneryKey string, seed int64, evening time.Time) (show.Scene, error) {
+// Compile draws every lot, also those that the look replaces: one decision must
+// not change the rest of the evening.
+func Compile(sceneryKey string, seed int64, evening time.Time, look Look) (show.Scene, error) {
 	chosen, known := profiles[sceneryKey]
 	if !known {
 		return show.Scene{}, fmt.Errorf("%w: %q", ErrUnknownScenery, sceneryKey)
 	}
 	random := rand.New(rand.NewPCG(uint64(seed), hash(sceneryKey)))
 	weather := pick(random, chosen.weathers)
-	return show.Scene{
+	strength := random.Float64()
+	compiled := show.Scene{
 		WeatherKind:      weather.kind,
-		WeatherIntensity: round(weather.minimum + random.Float64()*(weather.maximum-weather.minimum)),
+		WeatherIntensity: round(weather.minimum + strength*(weather.maximum-weather.minimum)),
 		MoonPhase:        round(MoonPhase(evening)),
 		MoonAltitude:     round(lowestMoon + random.Float64()*(highestMoon-lowestMoon)),
 		CostumeKey:       pick(random, chosen.costumes),
@@ -134,8 +145,13 @@ func Compile(sceneryKey string, seed int64, evening time.Time) (show.Scene, erro
 		AmbienceKey:      pick(random, chosen.ambiences),
 		AccentColor:      pick(random, chosen.accentColors),
 		CrowdSeed:        random.Int64N(maximumCrowdSeed),
-	}, nil
+	}
+	look.applyTo(&compiled, chosen.isOutdoor, strength)
+	return compiled, nil
 }
+
+// IsOutdoor tells whether there is a sky above a scenery.
+func IsOutdoor(sceneryKey string) bool { return profiles[sceneryKey].isOutdoor }
 
 // Keys lists every scenery in a stable order.
 func Keys() []string {

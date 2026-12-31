@@ -85,6 +85,57 @@ func TestTheGenresAreThoseOfTheContracts(t *testing.T) {
 	}
 }
 
+func TestTheLooksOfTheStageAreThoseOfTheContracts(t *testing.T) {
+	body, err := os.ReadFile("../../../../../contracts/stage-looks.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	type choice struct {
+		Key      string
+		NeedsSky bool
+	}
+	var catalogue struct{ Bands, Costumes, Weathers, Flowers []choice }
+	if err := json.Unmarshal(body, &catalogue); err != nil {
+		t.Fatal(err)
+	}
+	keysOf := func(choices []choice) []string {
+		keys := make([]string, len(choices))
+		for index, choice := range choices {
+			keys[index] = choice.Key
+		}
+		return keys
+	}
+	weathers := make([]choice, len(moods.Weathers))
+	for index, weather := range moods.Weathers {
+		weathers[index] = choice{Key: weather.Kind, NeedsSky: weather.NeedsSky}
+	}
+	if !slices.Equal(keysOf(catalogue.Bands), moods.Bands) || !slices.Equal(keysOf(catalogue.Costumes), moods.Costumes) ||
+		!slices.Equal(keysOf(catalogue.Flowers), moods.Flowers) || !slices.Equal(catalogue.Weathers, weathers) {
+		t.Errorf("the domain does not offer what the contracts have: %+v", catalogue)
+	}
+}
+
+func TestTheDirectorKnowsWhereThereIsASky(t *testing.T) {
+	body, err := os.ReadFile("../../../../../contracts/sceneries.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var catalogue struct {
+		Sceneries []struct {
+			Key       string
+			IsOutdoor bool
+		}
+	}
+	if err := json.Unmarshal(body, &catalogue); err != nil || len(catalogue.Sceneries) != len(moods.Keys()) {
+		t.Fatalf("%v, %d sceneries", err, len(catalogue.Sceneries))
+	}
+	for _, scenery := range catalogue.Sceneries {
+		if moods.IsOutdoor(scenery.Key) != scenery.IsOutdoor {
+			t.Errorf("%s: the contracts say isOutdoor %v", scenery.Key, scenery.IsOutdoor)
+		}
+	}
+}
+
 // Kafka refuses a message of more than a megabyte, so the longest day has to fit.
 func TestTheLongestDayFitsIntoOneMessage(t *testing.T) {
 	const (

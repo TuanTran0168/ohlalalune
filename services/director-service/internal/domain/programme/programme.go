@@ -16,6 +16,7 @@ type Programme struct {
 	Title               string
 	Mode                show.Mode
 	SceneryKeys         []string
+	Look                scene.Look
 	Seed                int64
 	StartsAt            time.Time
 	DoorsOpenBefore     time.Duration
@@ -98,9 +99,12 @@ func Compile(plan Programme, newID func() string) (Evening, error) {
 	if len(plan.RunningOrder) == 0 {
 		reject("the running order is empty")
 	}
+	if err := plan.Look.Check(); err != nil {
+		problems = append(problems, err)
+	}
 	scenes := map[string]show.Scene{}
 	for _, key := range plan.SceneryKeys {
-		compiled, sceneErr := scene.Compile(key, plan.Seed, plan.StartsAt)
+		compiled, sceneErr := scene.Compile(key, plan.Seed, plan.StartsAt, plan.Look)
 		if sceneErr != nil {
 			problems = append(problems, sceneErr)
 		}

@@ -133,3 +133,24 @@ func TestEveryTuneOfTheHouseHasATempo(t *testing.T) {
 		}
 	}
 }
+
+func TestTheBandPlaysAsLongAndAsFastAsItIsAsked(t *testing.T) {
+	play := func(song DraftSong) (show.Performance, error) { return song.performance(nil) }
+	usual, err := play(DraftSong{ArrangementKey: "late_ballad"})
+	if err != nil || usual.Duration != houseSongLength || usual.BeatsPerMinute != 68 {
+		t.Errorf("%+v, %v", usual, err)
+	}
+	asked, err := play(DraftSong{ArrangementKey: "late_ballad", Duration: 3 * time.Minute, Tempo: show.TempoSlower})
+	if err != nil || asked.Duration != 3*time.Minute || asked.BeatsPerMinute != 58 {
+		t.Errorf("%+v, %v", asked, err)
+	}
+	for _, refused := range []DraftSong{
+		{ArrangementKey: "late_ballad", Duration: time.Second},
+		{ArrangementKey: "late_ballad", Duration: time.Hour},
+		{ArrangementKey: "late_ballad", Tempo: "presto"},
+	} {
+		if _, err := play(refused); err == nil {
+			t.Errorf("%+v can be played", refused)
+		}
+	}
+}

@@ -1,3 +1,5 @@
+import type { Scene } from "@ohlalalune/contracts";
+
 import { clamp } from "@/stage/drawing/numbers";
 import type { Frame } from "@/stage/room/frame";
 
@@ -23,6 +25,9 @@ interface Stand {
   needs?: number;
 }
 
+/** Adding a band to the contracts without placing it does not compile. */
+export type LineUpKey = NonNullable<Scene["bandKey"]>;
+
 /** Whoever stands behind comes first. */
 const LINE_UPS = {
   /** A grand piano, a guitar and a double bass: the classic lounge. */
@@ -45,9 +50,18 @@ const LINE_UPS = {
     { draw: drawSaxophonist, share: -0.3, distance: 0.44, depth: 0.05, scale: 0.96, needs: 1.5 },
     { draw: drawGuitarist, share: 1.1, distance: 1.85, depth: 0.02, scale: 0.94, needs: 2.1 },
   ],
-} satisfies Record<string, readonly Stand[]>;
-
-export type LineUpKey = keyof typeof LINE_UPS;
+  /** Nobody but a grand piano, close to the singer. */
+  piano_solo: [{ draw: drawPianist, share: -0.5, distance: 0.8, depth: 0.03, scale: 1.04 }],
+  jazz_trio: [
+    { draw: drawDrummer, share: 0.46, distance: 0.66, depth: 0.09, scale: 0.88 },
+    { draw: drawPianist, share: -0.62, distance: 1.06, depth: 0.035, scale: 1 },
+    { draw: drawBassist, share: 0.88, distance: 1.36, depth: 0.04, scale: 1 },
+  ],
+  guitar_duo: [
+    { draw: drawCajonist, share: -0.5, distance: 0.7, depth: 0.04, scale: 1 },
+    { draw: drawGuitarist, share: 0.46, distance: 0.66, depth: 0.03, scale: 1 },
+  ],
+} satisfies Record<LineUpKey, readonly Stand[]>;
 
 /** A stage narrower than this many singer sizes, from the middle to its edge, is a tight fit. */
 const COMFORTABLE = 1.2;

@@ -60,6 +60,18 @@
         }
       }
     },
+    "bandKey": {
+      "description": "Who plays. Missing where the usual band of the scenery does.",
+      "type": "string",
+      "enum": [
+        "lounge",
+        "acoustic",
+        "full",
+        "piano_solo",
+        "jazz_trio",
+        "guitar_duo"
+      ]
+    },
     "costumeKey": {
       "type": "string",
       "enum": [

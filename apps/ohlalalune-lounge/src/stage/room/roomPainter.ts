@@ -7,6 +7,7 @@ import { createRandom } from "@/stage/drawing/random";
 import { drawBand } from "@/stage/performers/band";
 import { drawSinger } from "@/stage/performers/singer";
 import { findScenery, isOutdoor, type SceneryKey } from "@/stage/sceneries";
+import { isDressedAlike } from "@/stage/stageLook";
 import type { Canvas, Scenery } from "@/stage/sceneries/scenery";
 import { paintSign } from "@/stage/sceneries/sign";
 import type { SeasonKey } from "@/stage/seasons";
@@ -96,9 +97,9 @@ export class RoomPainter {
     clearTimeout(this.restTimer);
   }
 
-  /** Returns true when the guest arrives somewhere else. */
+  /** Returns true when the guest arrives somewhere else, or finds the stage set anew. */
   moveTo(place: Place): boolean {
-    const isElsewhere = this.place?.sceneryKey !== place.sceneryKey || this.place.scene.crowdSeed !== place.scene.crowdSeed;
+    const isElsewhere = this.place?.sceneryKey !== place.sceneryKey || !isDressedAlike(this.place.scene, place.scene);
     if (!isElsewhere && this.place?.seasonKey === place.seasonKey) return false;
     this.place = place;
     this.paintLayers();
@@ -124,7 +125,7 @@ export class RoomPainter {
     const lamplight = 1 - (scenery.daylight ?? 0);
     drawBeams(frame, lamplight);
     this.decorations.drawProps(frame, clamp(0.35 + mood.house * 0.4 + mood.stage * 0.5, 0, 1));
-    const drawBandHere = () => places.band && drawBand(frame, places.band.size, scenery.lineUp);
+    const drawBandHere = () => places.band && drawBand(frame, places.band.size, frame.scene.bandKey ?? scenery.lineUp);
     // What a small screen stands on is behind the people who play below it.
     const isBandInFront = places.band !== null && places.screen !== null && isBelow(places.band, places.screen, stageY);
     if (!isBandInFront) drawBandHere();

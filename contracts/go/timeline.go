@@ -94,6 +94,7 @@ type LightingCue struct {
 type Scene struct {
 	Weather     Weather `json:"weather"`
 	Moon        Moon    `json:"moon"`
+	BandKey     string  `json:"bandKey,omitempty"`
 	CostumeKey  string  `json:"costumeKey"`
 	FlowerKey   string  `json:"flowerKey"`
 	AmbienceKey string  `json:"ambienceKey"`

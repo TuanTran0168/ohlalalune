@@ -139,9 +139,9 @@ func Content(timeline show.Timeline) contracts.StageContent {
 
 func scene(value show.Scene) contracts.Scene {
 	return contracts.Scene{
-		Weather:    contracts.Weather{Kind: value.WeatherKind, Intensity: value.WeatherIntensity},
-		Moon:       contracts.Moon{Phase: value.MoonPhase, Altitude: value.MoonAltitude},
-		CostumeKey: value.CostumeKey, FlowerKey: value.FlowerKey, AmbienceKey: value.AmbienceKey,
+		Weather: contracts.Weather{Kind: value.WeatherKind, Intensity: value.WeatherIntensity},
+		Moon:    contracts.Moon{Phase: value.MoonPhase, Altitude: value.MoonAltitude},
+		BandKey: value.BandKey, CostumeKey: value.CostumeKey, FlowerKey: value.FlowerKey, AmbienceKey: value.AmbienceKey,
 		AccentColor: value.AccentColor, CrowdSeed: value.CrowdSeed,
 	}
 }
@@ -150,7 +150,7 @@ func toScene(value contracts.Scene) show.Scene {
 	return show.Scene{
 		WeatherKind: value.Weather.Kind, WeatherIntensity: value.Weather.Intensity,
 		MoonPhase: value.Moon.Phase, MoonAltitude: value.Moon.Altitude,
-		CostumeKey: value.CostumeKey, FlowerKey: value.FlowerKey, AmbienceKey: value.AmbienceKey,
+		BandKey: value.BandKey, CostumeKey: value.CostumeKey, FlowerKey: value.FlowerKey, AmbienceKey: value.AmbienceKey,
 		AccentColor: value.AccentColor, CrowdSeed: value.CrowdSeed,
 	}
 }

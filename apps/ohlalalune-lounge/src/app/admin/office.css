@@ -662,6 +662,44 @@ video.preview {
   grid-template-columns: repeat(auto-fit, minmax(max(140px, 30%), 1fr));
 }
 
+.stageLookBody {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 18px;
+}
+
+.stageLook h3 {
+  margin: 0 0 10px;
+}
+
+.stageLook figure {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.stageLook .poster {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  margin: 0;
+  border-radius: 12px;
+}
+
+/* The names of bands and dresses are long. */
+.stageLook .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  align-content: start;
+}
+
+.runningOrder .fields + .field {
+  margin-top: 12px;
+}
+
+.stageLook .fields p {
+  grid-column: 1 / -1;
+}
+
 .byHour {
   display: grid;
   gap: 12px;
