@@ -130,6 +130,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | SCN-3 | Biến tấu theo show: thời tiết, hoa, màu rèm, trang phục | P1 | Mọi khách trong cùng show thấy giống nhau |
 | SCN-4 | Bên ngoài, tấm vé và cách tắt đèn đổi theo khung cảnh | P1 | Có đủ ở mọi khung cảnh |
 | SCN-6 | Chuyển cảnh không giật | P1 | Ca sĩ đi tới chỗ mới, màn hình hạ từ trên xuống, bảng trượt ra; không lần nào hình đứng quá 50 ms (`make measure-room`), trừ lúc trình duyệt mở loa lần đầu |
+| SCN-7 | Mỗi khung cảnh có ban nhạc hợp với nó | P1 | Trống và saxophone ở sân khấu lớn, bộ mộc ở ngoài trời; sân khấu hẹp thì bớt người chứ không chồng lên nhau |
 | SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu; tự vào mùa theo giờ Việt Nam, mỗi mùa có công tắc và xem trước được ở `/admin` |
 
 ### Cùng nhau
@@ -195,7 +196,7 @@ Chat được giữ lại, người vào sau đọc được; voice không ghi �
 
 ## 9. Khung cảnh và kiểu sân khấu
 
-### Sáu khung cảnh
+### Mười một khung cảnh
 
 | Khung cảnh | Không khí | Khung video nằm ở | Đợt |
 |---|---|---|---|
@@ -205,6 +206,13 @@ Chat được giữ lại, người vào sau đọc được; voice không ghi �
 | **Sân thượng mưa** | Mái hiên, đèn thành phố nhòe xa | Biển quảng cáo cũ | Mở công khai |
 | **Hiên phố đèn lồng** | Tường vàng, đèn lồng, giàn hoa | Khung cửa gỗ mở | Sau đó |
 | **Hầm jazz** | Tường gạch, khói mỏng, đèn xanh | Tivi cổ cỡ lớn | Sau đó |
+| **Đồi hoàng hôn** | Ngoài trời: sàn gỗ trên đồi, thung lũng đầy đèn, trời cam tím | Vải trắng trong khung gỗ thô | Đã có |
+| **Vườn mây** | Ngoài trời, ban ngày: biển mây, dù trắng, bụi cẩm tú cầu | Vải trắng trên khung tre | Đã có |
+| **Sân thượng vầng trăng** | Ngoài trời: vòng sáng lớn, cây quấn đèn, thành phố đêm | Màn treo cáp giữa vòng sáng | Đã có |
+| **Phòng đèn màu** | Tường LED xanh tím, giàn đèn, sàn bóng | Màn LED viền sáng | Đã có |
+| **Nhà hát xưa** | Phông tia nắng, vòm vàng, đèn chùm, màn đỏ | Khung chạm như tranh | Đã có |
+
+Năm cảnh sau cùng, ban nhạc theo từng cảnh và lý do nằm ở [thiết kế khung cảnh](../architecture/venues-design.md).
 
 Tất cả vẽ 2D bằng code như demo, không phụ thuộc asset bên ngoài.
 

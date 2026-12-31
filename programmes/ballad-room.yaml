@@ -5,7 +5,7 @@
 # Every video was opened inside the lounge on 2026-12-25.
 title: Phòng ballad Việt
 mode: loop
-sceneries: [rainy_rooftop, velvet_room, lantern_porch]
+sceneries: [moon_ring_rooftop, velvet_room, rainy_rooftop, golden_hall]
 seed: 2612
 startsAt: 2026-01-01T00:03:00+07:00
 

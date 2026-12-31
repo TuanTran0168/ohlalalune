@@ -14,6 +14,7 @@ export const rainyRooftop: Scenery = {
   floor: { back: [24, 22, 34], front: [48, 42, 58], lip: [40, 34, 48] },
   ground: "#0d0c18",
   backdropGlow: 0.4,
+  lineUp: "full",
   paintBackdrop: paintCity,
   paintForeground: paintAwning,
   drawProps(frame) {

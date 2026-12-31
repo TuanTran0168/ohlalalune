@@ -1,5 +1,6 @@
 import type { CueSegment } from "@ohlalalune/contracts";
 
+import type { Paint } from "@/stage/drawing/brush";
 import type { Frame } from "@/stage/room/frame";
 
 import { type Costume, COSTUMES } from "./costumes";
@@ -12,7 +13,7 @@ export type SingerKey = NonNullable<CueSegment["singerKey"]>;
 /** Shows from before the house had two singers do not name one. */
 export const singerOf = (segment: CueSegment): SingerKey => segment.singerKey ?? "woman";
 
-type DrawSinger = (paint: CanvasRenderingContext2D, posture: Posture, costume: Costume) => void;
+type DrawSinger = (paint: Paint, posture: Posture, costume: Costume) => void;
 
 const SINGERS: Record<SingerKey, DrawSinger> = { woman: drawWoman, man: drawMan };
 

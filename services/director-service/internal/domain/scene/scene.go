@@ -73,6 +73,41 @@ var profiles = map[string]profile{
 		ambiences:    []string{"bar_counter"},
 		accentColors: []string{"#7fb2ff", "#c9a2ff", "#f2b36b"},
 	},
+	"sunset_terrace": {
+		weathers:     []weatherChoice{{"clear", 0, 0}, {"fireflies", 0.2, 0.5}},
+		costumes:     []string{"linen_casual", "champagne_gown", "ivory_ao_dai"},
+		flowers:      []string{"white_lotus", "yellow_daisy"},
+		ambiences:    []string{"pine_wind"},
+		accentColors: []string{"#ffb36b", "#ff9a7a", "#ffcf8a"},
+	},
+	"cloud_garden": {
+		weathers:     []weatherChoice{{"mist", 0.2, 0.5}, {"petals", 0.2, 0.4}, {"clear", 0, 0}},
+		costumes:     []string{"linen_casual", "ivory_ao_dai"},
+		flowers:      []string{"lavender", "yellow_daisy", "white_lotus"},
+		ambiences:    []string{"pine_wind"},
+		accentColors: []string{"#fff0c9", "#cfe6ff"},
+	},
+	"moon_ring_rooftop": {
+		weathers:     []weatherChoice{{"smoke", 0.15, 0.35}, {"clear", 0, 0}},
+		costumes:     []string{"champagne_gown", "midnight_gown", "linen_casual"},
+		flowers:      []string{"white_lotus", "red_rose"},
+		ambiences:    []string{"night_street"},
+		accentColors: []string{"#ffd9a0", "#ffe9c4", "#9fc4ff"},
+	},
+	"neon_club": {
+		weathers:     []weatherChoice{{"smoke", 0.3, 0.6}},
+		costumes:     []string{"midnight_gown", "champagne_gown"},
+		flowers:      []string{"red_rose", "lavender"},
+		ambiences:    []string{"bar_counter"},
+		accentColors: []string{"#b18cff", "#6fb7ff", "#ff7fc8"},
+	},
+	"golden_hall": {
+		weathers:     []weatherChoice{{"smoke", 0.1, 0.3}, {"clear", 0, 0}},
+		costumes:     []string{"champagne_gown", "crimson_ao_dai", "emerald_gown"},
+		flowers:      []string{"red_rose", "white_lotus"},
+		ambiences:    []string{"murmuring_guests"},
+		accentColors: []string{"#ffc670", "#f0a85a"},
+	},
 }
 
 const (

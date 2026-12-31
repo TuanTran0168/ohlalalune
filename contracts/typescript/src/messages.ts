@@ -168,7 +168,18 @@ export interface StageCue {
    * @maxItems 3
    */
   order: [number, number, number];
-  sceneryKey: "velvet_room" | "moonlit_wharf" | "pine_hill" | "rainy_rooftop" | "lantern_porch" | "jazz_cellar";
+  sceneryKey:
+    | "velvet_room"
+    | "moonlit_wharf"
+    | "pine_hill"
+    | "rainy_rooftop"
+    | "lantern_porch"
+    | "jazz_cellar"
+    | "sunset_terrace"
+    | "cloud_garden"
+    | "moon_ring_rooftop"
+    | "neon_club"
+    | "golden_hall";
   current: CueSegment;
   next?: CueSegment;
 }
@@ -206,7 +217,7 @@ export interface Scene {
     phase: number;
     altitude: number;
   };
-  costumeKey: "ivory_ao_dai" | "crimson_ao_dai" | "midnight_gown" | "emerald_gown";
+  costumeKey: "ivory_ao_dai" | "crimson_ao_dai" | "midnight_gown" | "emerald_gown" | "champagne_gown" | "linen_casual";
   flowerKey: "white_lotus" | "red_rose" | "yellow_daisy" | "lavender";
   ambienceKey: "murmuring_guests" | "river_night" | "pine_wind" | "city_rain" | "night_street" | "bar_counter";
   accentColor: string;
