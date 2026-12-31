@@ -80,18 +80,25 @@ func (api *API) openGuestSession(response http.ResponseWriter, request *http.Req
 }
 
 type showSummary struct {
-	ShowID                  string   `json:"showId"`
-	Title                   string   `json:"title"`
-	Mode                    string   `json:"mode"`
-	SceneryKey              string   `json:"sceneryKey"`
-	AccentColor             string   `json:"accentColor"`
-	DoorsOpenAtMilliseconds int64    `json:"doorsOpenAtMilliseconds"`
-	StartsAtMilliseconds    int64    `json:"startsAtMilliseconds"`
-	DurationMilliseconds    int64    `json:"durationMilliseconds"`
-	SongTitles              []string `json:"songTitles"`
-	CurrentSongTitle        string   `json:"currentSongTitle,omitempty"`  // of an always-open room
-	TicketPricePoints       int64    `json:"ticketPricePoints,omitempty"` // missing when the show is free
-	TicketsRemaining        *int     `json:"ticketsRemaining,omitempty"`
+	ShowID                  string        `json:"showId"`
+	Title                   string        `json:"title"`
+	Mode                    string        `json:"mode"`
+	SceneryKey              string        `json:"sceneryKey"`
+	AccentColor             string        `json:"accentColor"`
+	DoorsOpenAtMilliseconds int64         `json:"doorsOpenAtMilliseconds"`
+	StartsAtMilliseconds    int64         `json:"startsAtMilliseconds"`
+	DurationMilliseconds    int64         `json:"durationMilliseconds"`
+	SongTitles              []string      `json:"songTitles"`
+	CurrentSongTitle        string        `json:"currentSongTitle,omitempty"`  // of an always-open room
+	DayParts                []dayPartBody `json:"dayParts,omitempty"`          // of a room whose music follows the hour
+	TicketPricePoints       int64         `json:"ticketPricePoints,omitempty"` // missing when the show is free
+	TicketsRemaining        *int          `json:"ticketsRemaining,omitempty"`
+}
+
+type dayPartBody struct {
+	Theme                string `json:"theme"`
+	SceneryKey           string `json:"sceneryKey"`
+	StartsAtMilliseconds int64  `json:"startsAtMilliseconds"`
 }
 
 func summarise(listed application.ListedShow, now time.Time) showSummary {
@@ -105,6 +112,9 @@ func summarise(listed application.ListedShow, now time.Time) showSummary {
 	}
 	if timeline.Mode == show.ModeLoop {
 		summary.CurrentSongTitle = currentSongTitle(timeline, now)
+		for _, part := range timeline.Today(now) {
+			summary.DayParts = append(summary.DayParts, dayPartBody{part.Theme, part.SceneryKey, part.StartsAt.UnixMilli()})
+		}
 	}
 	if sale := listed.Sale; sale != nil {
 		remaining := 0

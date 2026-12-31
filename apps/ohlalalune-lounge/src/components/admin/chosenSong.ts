@@ -1,4 +1,6 @@
-import type { ArrangementKey, DraftSong, Recording, StagingMode } from "@/api/staff";
+import { GENRES_OF_HOUSE_TUNES } from "@ohlalalune/contracts";
+
+import type { ArrangementKey, DraftSong, GenreKey, Recording, StagingMode } from "@/api/staff";
 import type { VideoFacts } from "@/playback/youtubeVideo";
 import { houseText } from "@/text/house";
 
@@ -33,6 +35,7 @@ export const toDraftSong = (song: ChosenSong): DraftSong => ({
   mood: song.mood,
   ...namedSource(song),
   ...(song.singer && { singer: song.singer }),
+  ...(song.genreKey && { genreKey: song.genreKey }),
   ...(song.stagingMode && { stagingMode: song.stagingMode }),
   ...(song.captionAfter && { captionAfter: song.captionAfter }),
 });
@@ -81,6 +84,7 @@ export function chosenSong(choice: string, recordings: Recording[]): ChosenSong 
     arrangementKey,
     title,
     artist: words.houseBand,
+    genreKey: GENRES_OF_HOUSE_TUNES[arrangementKey] as GenreKey,
     shownTitle: title,
     durationMilliseconds: HOUSE_SONG_MILLISECONDS,
     stagings: [],

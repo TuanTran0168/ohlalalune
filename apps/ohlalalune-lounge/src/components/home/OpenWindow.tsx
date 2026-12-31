@@ -12,6 +12,8 @@ import { RoomWindow } from "@/stage/room/roomWindow";
 import { nameOfScenery } from "@/stage/sceneries";
 import { text } from "@/text/vi";
 
+import { ThemesToday } from "./ThemesToday";
+
 interface Seen {
   stage: OpenStage;
   room: RoomWindow;
@@ -53,6 +55,7 @@ function OnStage({ seen: { room, stage }, show }: { seen: Seen; show: ShowSummar
       <div>
         <h2>{show.title}</h2>
         <p>{show.currentSongTitle ? text.home.soon(show.currentSongTitle) : nameOfScenery(show.sceneryKey)}</p>
+        <ThemesToday parts={show.dayParts} />
       </div>
     );
   }
@@ -63,6 +66,7 @@ function OnStage({ seen: { room, stage }, show }: { seen: Seen; show: ShowSummar
       <p>{performance.artist}</p>
       <SongProgress key={segment.startsAtMilliseconds} segment={segment} serverNow={stage.serverNow} />
       <p className="windowPlace">{place}</p>
+      <ThemesToday parts={show.dayParts} />
     </div>
   );
 }

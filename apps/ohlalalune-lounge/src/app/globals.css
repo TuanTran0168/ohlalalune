@@ -837,6 +837,37 @@ p {
   border-bottom: 1px solid var(--line);
 }
 
+.themesToday {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.themesToday span {
+  opacity: 0.8;
+}
+
+.today {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.today li {
+  padding: 7px 0;
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 10px;
+}
+
+.today span {
+  opacity: 0.75;
+}
+
+.today [aria-current] {
+  font-weight: 700;
+}
+
 .sound {
   display: grid;
   gap: 22px;

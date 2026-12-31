@@ -16,6 +16,17 @@ type RoomDraft struct {
 	Title       string
 	SceneryKeys []string
 	Songs       []DraftSong // the order is decided by Plan
+	// IsByHour lets the music follow DayParts, which are kept while it is off.
+	IsByHour bool
+	DayParts []DayPart
+}
+
+// Opening is the moment from which a room plays what is planned.
+type Opening struct {
+	Now time.Time
+	// Song is on stage since SongStartedAt, and stays there when the room still has it.
+	Song          *show.Source
+	SongStartedAt time.Time
 }
 
 const (
@@ -38,11 +49,11 @@ func (draft RoomDraft) asEvening() Draft {
 func (draft RoomDraft) RecordingIDs() []string { return draft.asEvening().RecordingIDs() }
 
 // Plan puts the songs in an order that can go on for months.
-func (draft RoomDraft) Plan(seed int64, recordings map[string]recording.Recording) (Programme, error) {
+func (draft RoomDraft) Plan(seed int64, recordings map[string]recording.Recording, opening Opening) (Programme, error) {
 	if err := draft.check(); err != nil {
 		return Programme{}, fmt.Errorf("%w: %w", ErrInvalidDraft, err)
 	}
-	plan := Programme{Title: draft.Title, Mode: show.ModeLoop, SceneryKeys: draft.SceneryKeys, Seed: seed, RecordingIDs: draft.RecordingIDs()}
+	plan := Programme{Title: draft.Title, Mode: show.ModeLoop, SceneryKeys: draft.SceneryKeys, Seed: seed, StartsAt: opening.Now, RecordingIDs: draft.RecordingIDs()}
 	artists, pass := make([]string, len(draft.Songs)), time.Duration(0)
 	for index, song := range draft.Songs {
 		performance, err := song.performance(recordings)
@@ -51,6 +62,9 @@ func (draft RoomDraft) Plan(seed int64, recordings map[string]recording.Recordin
 		}
 		artists[index], pass = performance.Artist, pass+performance.Duration+roomPause
 		plan.Performances = append(plan.Performances, PlannedPerformance{Key: fmt.Sprintf(roomSongKey, index), Mood: song.Mood, Performance: performance})
+	}
+	if draft.IsByHour {
+		return draft.planDay(plan, opening)
 	}
 	order := arrange(artists, passesFor(len(artists), pass), rand.New(rand.NewPCG(uint64(seed), roomSeedStream)))
 	previous := order[len(order)-1]
@@ -64,7 +78,26 @@ func (draft RoomDraft) Plan(seed int64, recordings map[string]recording.Recordin
 	return plan, nil
 }
 
+func (draft RoomDraft) planDay(plan Programme, opening Opening) (Programme, error) {
+	songs, openingKey := make([]DaySong, len(draft.Songs)), ""
+	for index, song := range draft.Songs {
+		planned := plan.Performances[index]
+		songs[index] = DaySong{Key: planned.Key, StagingMode: song.StagingMode, CaptionAfter: song.CaptionAfter}
+		if opening.Song != nil && planned.Source == *opening.Song {
+			openingKey, plan.StartsAt = planned.Key, opening.SongStartedAt
+		}
+	}
+	day, err := plan.ByHour(draft.DayParts, songs, openingKey)
+	if err != nil {
+		return Programme{}, fmt.Errorf("%w: %w", ErrInvalidDraft, err)
+	}
+	return day, nil
+}
+
 func (draft RoomDraft) check() error {
+	if len(draft.DayParts) > maximumDayParts {
+		return fmt.Errorf("a day has up to %d parts", maximumDayParts)
+	}
 	if len(draft.Songs) == 0 || len(draft.Songs) > maximumRoomSongs {
 		return fmt.Errorf("a room has 1 to %d songs", maximumRoomSongs)
 	}

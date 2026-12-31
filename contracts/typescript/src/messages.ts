@@ -180,6 +180,10 @@ export interface StageCue {
     | "moon_ring_rooftop"
     | "neon_club"
     | "golden_hall";
+  /**
+   * What this part of the day is called. Missing in a room whose music does not follow the hour.
+   */
+  theme?: string;
   current: CueSegment;
   next?: CueSegment;
 }
@@ -227,6 +231,7 @@ export interface Performance {
   title: string;
   artist: string;
   singerKey?: "woman" | "man";
+  genreKey?: "ballad" | "bolero" | "jazz" | "bossa_nova" | "waltz" | "slow_rock" | "acoustic" | "folk";
   source:
     | {
         kind: "youtube";

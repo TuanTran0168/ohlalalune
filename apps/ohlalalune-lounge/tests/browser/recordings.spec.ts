@@ -205,9 +205,22 @@ test("an evening is put together", async ({ page }) => {
     closingCaption: "",
     songs: [
       { recordingId: "song-1", mood: "warm", stagingMode: "blended_video", captionAfter: "Tiếp theo, ban nhạc nhà" },
-      { arrangementKey: "late_ballad", title: "Khúc ballad khuya", artist: "Ban nhạc nhà", mood: "warm", singer: "man" },
+      {
+        arrangementKey: "late_ballad",
+        title: "Khúc ballad khuya",
+        artist: "Ban nhạc nhà",
+        genreKey: "ballad",
+        mood: "warm",
+        singer: "man",
+      },
     ],
-    encore: { arrangementKey: "moon_bolero", title: "Điệu bolero dưới trăng", artist: "Ban nhạc nhà", mood: "warm" },
+    encore: {
+      arrangementKey: "moon_bolero",
+      title: "Điệu bolero dưới trăng",
+      artist: "Ban nhạc nhà",
+      genreKey: "bolero",
+      mood: "warm",
+    },
   });
 
   const slip = page.getByRole("article", { name: "Đêm của An" });

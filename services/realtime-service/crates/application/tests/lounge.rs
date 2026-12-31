@@ -225,6 +225,7 @@ fn show(revision: i64, songs: i64) -> ShowState {
         status: ShowStatus::Scheduled,
         mode: ShowMode::Once,
         scenery_keys: vec!["wharf".into()],
+        day_parts: vec![],
         doors_open_at: DOORS_OPEN_AT,
         starts_at: STARTS_AT,
         segments: segments.collect(),

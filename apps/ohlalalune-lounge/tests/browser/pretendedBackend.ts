@@ -24,6 +24,8 @@ export interface Evening {
   current?: Partial<CueSegment>;
   next?: CueSegment;
   performances?: Record<string, Performance>;
+  /** Of a room whose music follows the hour. */
+  theme?: string;
   canChat?: boolean;
   /** What was said before the guest came. The identifiers grow. */
   saidBefore?: ChatEntry[];
@@ -138,6 +140,7 @@ export class PretendedBackend {
     this.cue = {
       order: [1, 0, 0],
       sceneryKey,
+      ...(evening.theme && { theme: evening.theme }),
       current: {
         segmentId: "segment-1",
         kind: "waiting",

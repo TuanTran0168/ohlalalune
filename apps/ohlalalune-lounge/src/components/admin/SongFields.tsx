@@ -1,8 +1,9 @@
 "use client";
 
+import { GENRES } from "@ohlalalune/contracts";
 import { useState } from "react";
 
-import type { ArrangementKey, Mood, Recording } from "@/api/staff";
+import type { ArrangementKey, GenreKey, Mood, Recording } from "@/api/staff";
 import { SceneryPicture } from "@/components/common/SceneryPicture";
 import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/stage/sceneries";
 import { formatLength } from "@/text/format";
@@ -114,6 +115,20 @@ export function SongSlip({ onChange, onRemove, place, song }: SongSlipProps) {
     <>
       <div className="fields">
         <Choice label={words.mood} options={words.moods} keys={MOODS} value={song.mood} onChange={(mood) => onChange({ mood })} />
+        <label className="field">
+          {words.genre}
+          <select
+            value={song.genreKey ?? ""}
+            onChange={(event) => onChange({ genreKey: (event.target.value || undefined) as GenreKey | undefined })}
+          >
+            <option value="">{words.noGenre}</option>
+            {GENRES.map(({ key, name }) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
         {isShown && (
           <Choice
             label={words.staging}

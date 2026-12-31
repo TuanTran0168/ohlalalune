@@ -92,11 +92,11 @@ func TestARoomTakesEveryVideoOnce(t *testing.T) {
 		return DraftSong{VideoID: key, Title: key, Artist: "a", Duration: time.Minute, Mood: scene.MoodWarm}
 	}
 	room := RoomDraft{Title: "A room", SceneryKeys: []string{"velvet_room"}, Songs: []DraftSong{video("aqz-KE-bpKQ"), video("eRsGyueVLvQ")}}
-	if _, err := room.Plan(7, archive); err != nil {
+	if _, err := room.Plan(7, archive, Opening{}); err != nil {
 		t.Fatal(err)
 	}
 	room.Songs = append(room.Songs, room.Songs[0])
-	if _, err := room.Plan(7, archive); !errors.Is(err, ErrSongTwice) {
+	if _, err := room.Plan(7, archive, Opening{}); !errors.Is(err, ErrSongTwice) {
 		t.Errorf("%v", err)
 	}
 }

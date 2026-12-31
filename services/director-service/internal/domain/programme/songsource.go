@@ -62,7 +62,7 @@ func (fromRecording) perform(song DraftSong, recordings map[string]recording.Rec
 		return show.Performance{}, recording.ErrNotReady
 	}
 	performance := show.Performance{
-		Title: chosen.Title, Artist: chosen.Artist, Singer: song.Singer, RightsNote: chosen.RightsNote, Duration: chosen.Published.Duration,
+		Title: chosen.Title, Artist: chosen.Artist, Singer: song.Singer, Genre: song.Genre, RightsNote: chosen.RightsNote, Duration: chosen.Published.Duration,
 		Source: show.Source{Kind: show.SourceLicensedAudio, URL: PublishedURL(chosen.Published.PlayableKey), VoiceTrackURL: PublishedURL(chosen.Published.VoiceTrackKey)},
 	}
 	if chosen.Published.Kind == recording.Video {
@@ -81,7 +81,7 @@ func (fromHouseBand) perform(song DraftSong, _ map[string]recording.Recording) (
 		return show.Performance{}, fmt.Errorf("the band does not know %q", song.ArrangementKey)
 	}
 	return show.Performance{
-		Title: song.Title, Artist: song.Artist, Singer: song.Singer, Duration: houseSongLength, BeatsPerMinute: tune.BeatsPerMinute,
+		Title: song.Title, Artist: song.Artist, Singer: song.Singer, Genre: tune.GenreOr(song.Genre), Duration: houseSongLength, BeatsPerMinute: tune.BeatsPerMinute,
 		Source: show.Source{Kind: show.SourceSynthesized, ArrangementKey: song.ArrangementKey},
 	}, nil
 }
@@ -100,7 +100,7 @@ func (fromYouTube) perform(song DraftSong, _ map[string]recording.Recording) (sh
 		return show.Performance{}, errors.New("a video needs its title and whose channel it is on")
 	}
 	return show.Performance{
-		Title: song.Title, Artist: song.Artist, Singer: song.Singer, Duration: song.Duration,
+		Title: song.Title, Artist: song.Artist, Singer: song.Singer, Genre: song.Genre, Duration: song.Duration,
 		Source: show.Source{Kind: show.SourceYouTube, VideoID: song.VideoID},
 	}, nil
 }

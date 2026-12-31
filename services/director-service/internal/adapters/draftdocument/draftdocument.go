@@ -28,6 +28,7 @@ type Song struct {
 	Title                string `json:"title,omitempty"`
 	Artist               string `json:"artist,omitempty"`
 	Singer               string `json:"singer,omitempty"`
+	GenreKey             string `json:"genreKey,omitempty"`
 	Mood                 string `json:"mood"`
 	StagingMode          string `json:"stagingMode,omitempty"`
 	CaptionAfter         string `json:"captionAfter,omitempty"`
@@ -35,17 +36,42 @@ type Song struct {
 
 // Room is RoomDraft of openapi.yaml.
 type Room struct {
-	Title       string   `json:"title"`
-	SceneryKeys []string `json:"sceneryKeys"`
-	Songs       []Song   `json:"songs"`
+	Title       string    `json:"title"`
+	SceneryKeys []string  `json:"sceneryKeys"`
+	Songs       []Song    `json:"songs"`
+	IsByHour    bool      `json:"isByHour,omitempty"`
+	DayParts    []DayPart `json:"dayParts,omitempty"`
+}
+
+type DayPart struct {
+	StartsAtMinute int      `json:"startsAtMinute"`
+	Theme          string   `json:"theme"`
+	GenreKeys      []string `json:"genreKeys"`
+	SceneryKey     string   `json:"sceneryKey"`
 }
 
 func OfRoom(draft programme.RoomDraft) Room {
-	return Room{Title: draft.Title, SceneryKeys: draft.SceneryKeys, Songs: songsOf(draft.Songs)}
+	room := Room{Title: draft.Title, SceneryKeys: draft.SceneryKeys, Songs: songsOf(draft.Songs), IsByHour: draft.IsByHour}
+	for _, part := range draft.DayParts {
+		document := DayPart{StartsAtMinute: int(part.StartsAt / time.Minute), Theme: part.Theme, SceneryKey: part.SceneryKey}
+		for _, genre := range part.Genres {
+			document.GenreKeys = append(document.GenreKeys, string(genre))
+		}
+		room.DayParts = append(room.DayParts, document)
+	}
+	return room
 }
 
 func ToRoom(document Room) programme.RoomDraft {
-	return programme.RoomDraft{Title: document.Title, SceneryKeys: document.SceneryKeys, Songs: toSongs(document.Songs)}
+	draft := programme.RoomDraft{Title: document.Title, SceneryKeys: document.SceneryKeys, Songs: toSongs(document.Songs), IsByHour: document.IsByHour}
+	for _, part := range document.DayParts {
+		planned := programme.DayPart{StartsAt: time.Duration(part.StartsAtMinute) * time.Minute, Theme: part.Theme, SceneryKey: part.SceneryKey}
+		for _, key := range part.GenreKeys {
+			planned.Genres = append(planned.Genres, show.Genre(key))
+		}
+		draft.DayParts = append(draft.DayParts, planned)
+	}
+	return draft
 }
 
 func Of(draft programme.Draft) Document {
@@ -72,7 +98,7 @@ func songOf(song programme.DraftSong) Song {
 	return Song{
 		RecordingID: song.RecordingID, ArrangementKey: song.ArrangementKey, Title: song.Title, Artist: song.Artist,
 		VideoID: song.VideoID, DurationMilliseconds: song.Duration.Milliseconds(),
-		Singer: string(song.Singer), Mood: string(song.Mood), StagingMode: string(song.StagingMode), CaptionAfter: song.CaptionAfter,
+		Singer: string(song.Singer), GenreKey: string(song.Genre), Mood: string(song.Mood), StagingMode: string(song.StagingMode), CaptionAfter: song.CaptionAfter,
 	}
 }
 
@@ -100,6 +126,6 @@ func toSong(song Song) programme.DraftSong {
 	return programme.DraftSong{
 		RecordingID: song.RecordingID, ArrangementKey: song.ArrangementKey, Title: song.Title, Artist: song.Artist,
 		VideoID: song.VideoID, Duration: time.Duration(song.DurationMilliseconds) * time.Millisecond,
-		Singer: show.Singer(song.Singer), Mood: scene.Mood(song.Mood), StagingMode: show.StagingMode(song.StagingMode), CaptionAfter: song.CaptionAfter,
+		Singer: show.Singer(song.Singer), Genre: show.Genre(song.GenreKey), Mood: scene.Mood(song.Mood), StagingMode: show.StagingMode(song.StagingMode), CaptionAfter: song.CaptionAfter,
 	}
 }

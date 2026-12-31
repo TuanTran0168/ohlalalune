@@ -119,7 +119,13 @@ test("a music room is opened, changed and closed", async ({ page }, info) => {
     title: "Jazz khuya",
     sceneryKeys: ["jazz_cellar"],
     songs: [
-      { arrangementKey: "moon_bolero", title: "Điệu bolero dưới trăng", artist: "Ban nhạc nhà", mood: "warm" },
+      {
+        arrangementKey: "moon_bolero",
+        title: "Điệu bolero dưới trăng",
+        artist: "Ban nhạc nhà",
+        genreKey: "bolero",
+        mood: "warm",
+      },
       { recordingId: "song-1", mood: "warm" },
       { recordingId: "song-2", mood: "warm" },
       { recordingId: "song-3", mood: "warm" },
@@ -141,6 +147,54 @@ test("a music room is opened, changed and closed", async ({ page }, info) => {
   await slip.getByRole("button", { name: "Đóng phòng" }).click();
   await slip.getByRole("button", { name: "Bấm lần nữa", exact: false }).click({ delay: 600 });
   await expect(slip).toHaveCount(0);
+});
+
+test("the music of a room follows the hour", async ({ page }, info) => {
+  const backend = new PretendedRooms(page);
+  await backend.open();
+  await page.getByLabel("Tên phòng").fill("Phòng theo giờ");
+  await page.getByRole("switch", { name: "Nhạc theo giờ" }).check();
+  const parts = page.locator(".dayParts > li");
+  await expect(parts).toHaveCount(4);
+  // The places belong to the parts now.
+  await expect(page.getByText("Khung cảnh, đổi sau mỗi vòng")).toHaveCount(0);
+  for (const tune of ["moon_bolero", "cellar_swing"]) {
+    await page.getByLabel("Thêm bài").selectOption(tune);
+    await page.getByRole("button", { name: "Thêm", exact: true }).click();
+  }
+  const open = page.getByRole("button", { name: "Mở phòng" });
+  await expect(parts.nth(0)).toContainText("Phòng chưa có bài nào thuộc dòng nhạc này");
+  await expect(open).toBeDisabled();
+  await page.getByRole("button", { name: "Bỏ buổi “Sáng nhẹ nhàng”" }).click();
+  await page.getByRole("button", { name: "Bỏ buổi “Chiều thong thả”" }).click();
+  await expect(open).toBeEnabled();
+
+  await parts.nth(0).getByLabel("Từ (giờ Việt Nam)").fill("22:30");
+  await expect(parts.nth(0)).toContainText("Mỗi buổi cần dài ít nhất một giờ.");
+  await expect(open).toBeDisabled();
+  await parts.nth(0).getByLabel("Từ (giờ Việt Nam)").fill("17:30");
+  await parts.nth(1).getByLabel("Slow rock").check();
+  await parts.nth(1).getByLabel("Khung cảnh").selectOption("neon_club");
+  await page.screenshot({ path: `test-results/by-hour-${info.project.name}.png`, fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await open.click();
+  await expect(page.getByRole("article", { name: "Phòng theo giờ" })).toBeVisible();
+  expect(backend.bodies[0]).toMatchObject({
+    isByHour: true,
+    dayParts: [
+      { startsAtMinute: 1_050, theme: "Tối tình ca", genreKeys: ["ballad", "bolero"], sceneryKey: "moon_ring_rooftop" },
+      { startsAtMinute: 1_380, theme: "Khuya jazz", genreKeys: ["jazz", "slow_rock"], sceneryKey: "neon_club" },
+    ],
+  });
+
+  // What was written comes back, also after the switch was off for a while.
+  await page.getByRole("article", { name: "Phòng theo giờ" }).getByRole("button", { name: "Đổi bài" }).click();
+  await page.getByRole("switch", { name: "Nhạc theo giờ" }).uncheck();
+  await expect(parts).toHaveCount(0);
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await expect.poll(() => backend.bodies.length).toBe(2);
+  const saved = (backend.bodies[1] as { room: { isByHour?: boolean; dayParts: object[] } }).room;
+  expect([saved.isByHour, saved.dayParts.length]).toEqual([undefined, 2]);
 });
 
 test("simulated guests are invited into a room and sent home", async ({ page }, info) => {
