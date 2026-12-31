@@ -238,6 +238,12 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | ROM-4 | Tắt mọi bản Director, phòng vẫn hát tiếp | P1 | Khách đang ngồi không nhận ra |
 | ROM-5 | Phòng mở nhiều tháng không phình bộ nhớ | P1 | Bàn trống quá 24 giờ được dọn khỏi mọi nơi |
 | ROM-6 | Trang đầu cho biết phòng nào đang hát bài gì | P1 | Tên bài đúng với bài đang phát |
+| ROM-10 | Chia ngày thành các buổi, mỗi buổi có chủ đề, dòng nhạc và khung cảnh | P1 | Tới giờ thì nhạc và cảnh cùng đổi cho mọi người, ngày nào cũng đúng giờ, kể cả khi tắt hết Director |
+| ROM-11 | Mỗi bài có dòng nhạc | P2 | Bài của ban nhạc nhà biết sẵn; khách thấy dòng nhạc cạnh tên người hát |
+| ROM-12 | Bật tắt nhạc theo giờ cho từng phòng | P1 | Tắt thì hát mọi bài như trước, các buổi đã soạn còn nguyên |
+| ROM-13 | Khách biết buổi nào đang diễn ra và buổi nào sắp tới | P2 | Hiện theo giờ trên máy của khách, ở trang chủ và trong phòng |
+
+Thiết kế của ROM-10 tới ROM-13: [nhạc theo giờ](../architecture/music-by-hour-design.md).
 
 ### Khách giả lập trong phòng nhạc
 
