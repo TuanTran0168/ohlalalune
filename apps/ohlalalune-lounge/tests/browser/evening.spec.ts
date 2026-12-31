@@ -373,6 +373,9 @@ test("a simulated guest never passes for a person", async ({ page }, info) => {
   const time = () => ({ serverTimeMilliseconds: Date.now() });
   backend.send({ type: "room_pulse", ...time(), data: { audienceCount: 24, companionCount: 20, gestures: {} } });
   await expect(page.locator(".roomHeader .count")).toHaveText("4 khách, 20 giả lập");
+  // The count of the moment before they came in.
+  backend.send({ type: "room_pulse", ...time(), data: { audienceCount: 20, companionCount: 20, gestures: {} } });
+  await expect(page.locator(".roomHeader .count")).toHaveText("1 khách, 20 giả lập");
   await page.getByRole("button", { name: "Trò chuyện" }).click();
   const entry = { scope: "area", guestId: "b", sentAtMilliseconds: Date.now() } as const;
   backend.send({

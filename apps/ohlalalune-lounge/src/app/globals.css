@@ -844,6 +844,10 @@ p {
   border-bottom: 1px solid var(--line);
 }
 
+.dock :is(.songs, .chairs, .rooms) li > :is(a, button) {
+  flex: none;
+}
+
 .themesToday {
   display: flex;
   flex-wrap: wrap;
