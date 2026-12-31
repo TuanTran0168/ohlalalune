@@ -118,7 +118,7 @@ func summarise(listed application.ListedShow, now time.Time) showSummary {
 		SceneryKey: sceneryKey, AccentColor: timeline.Scenes[sceneryKey].AccentColor,
 		DoorsOpenAtMilliseconds: timeline.DoorsOpenAt.UnixMilli(), StartsAtMilliseconds: timeline.StartsAt.UnixMilli(),
 		DurationMilliseconds: timeline.TotalDuration().Milliseconds(), SongTitles: songTitles(timeline),
-		GenreKeys: timeline.Genres(),
+		GenreKeys: timeline.Genres(now),
 	}
 	if timeline.Mode == show.ModeLoop {
 		summary.CurrentSongTitle = currentSongTitle(timeline, now)
