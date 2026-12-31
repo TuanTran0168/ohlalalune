@@ -81,3 +81,18 @@ func TestWhenASongIsHeardNext(t *testing.T) {
 		t.Error("the room is closed")
 	}
 }
+
+func TestTheMostSungKindOfMusicComesFirst(t *testing.T) {
+	music := room("", "one", "two", "three", "four", "five")
+	for identifier, genre := range map[string]Genre{"one": GenreJazz, "two": GenreBallad, "three": GenreFolk, "four": GenreJazz, "five": ""} {
+		performance := music.Performances[identifier]
+		performance.Genre = genre
+		music.Performances[identifier] = performance
+	}
+	if genres := music.Genres(); !slices.Equal(genres, []Genre{GenreJazz, GenreBallad, GenreFolk}) {
+		t.Errorf("%v", genres)
+	}
+	if genres := (Timeline{}).Genres(); genres == nil || len(genres) != 0 {
+		t.Errorf("a show without songs has %#v", genres)
+	}
+}

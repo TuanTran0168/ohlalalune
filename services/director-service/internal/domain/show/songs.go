@@ -1,6 +1,9 @@
 package show
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // MaximumFavourites is how many songs one guest keeps.
 const MaximumFavourites = 100
@@ -50,4 +53,18 @@ func (timeline Timeline) NextHearing(songKey string, now time.Time) (at time.Tim
 		}
 	}
 	return at, isPlayed
+}
+
+// Genres are the kinds of music of the show. What is sung most comes first, and
+// kinds sung equally often keep the order in which they are offered.
+func (timeline Timeline) Genres() []Genre {
+	sung := map[Genre]int{}
+	for _, segment := range timeline.Segments {
+		if segment.Kind == SegmentSong && !segment.IsRequestSlot {
+			sung[timeline.Performances[segment.PerformanceID].Genre]++
+		}
+	}
+	genres := slices.DeleteFunc(slices.Clone(Genres), func(genre Genre) bool { return sung[genre] == 0 })
+	slices.SortStableFunc(genres, func(one, other Genre) int { return sung[other] - sung[one] })
+	return genres
 }

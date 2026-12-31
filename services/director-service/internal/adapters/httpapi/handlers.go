@@ -89,6 +89,7 @@ type showSummary struct {
 	StartsAtMilliseconds    int64         `json:"startsAtMilliseconds"`
 	DurationMilliseconds    int64         `json:"durationMilliseconds"`
 	SongTitles              []string      `json:"songTitles"`
+	GenreKeys               []show.Genre  `json:"genreKeys"`
 	CurrentSongTitle        string        `json:"currentSongTitle,omitempty"`  // of an always-open room
 	DayParts                []dayPartBody `json:"dayParts,omitempty"`          // of a room whose music follows the hour
 	TicketPricePoints       int64         `json:"ticketPricePoints,omitempty"` // missing when the show is free
@@ -117,6 +118,7 @@ func summarise(listed application.ListedShow, now time.Time) showSummary {
 		SceneryKey: sceneryKey, AccentColor: timeline.Scenes[sceneryKey].AccentColor,
 		DoorsOpenAtMilliseconds: timeline.DoorsOpenAt.UnixMilli(), StartsAtMilliseconds: timeline.StartsAt.UnixMilli(),
 		DurationMilliseconds: timeline.TotalDuration().Milliseconds(), SongTitles: songTitles(timeline),
+		GenreKeys: timeline.Genres(),
 	}
 	if timeline.Mode == show.ModeLoop {
 		summary.CurrentSongTitle = currentSongTitle(timeline, now)
