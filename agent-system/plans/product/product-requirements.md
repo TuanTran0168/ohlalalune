@@ -164,6 +164,9 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | TLK-4 | Chặn, báo cáo, lọc nội dung, giới hạn tần suất | P1, bắt buộc có cùng lúc với TLK-2 | Người bị chặn không gửi được tin hay tiếng tới người chặn |
 | TLK-5 | Tắt chat và voice cho riêng mình | P1 | Một lần bấm, nhớ cho lần sau |
 | TLK-6 | Chat thu lại lúc đèn tắt, mờ đi trong bài | P1 | Không đè lên khung YouTube ở mọi cỡ màn hình |
+| TLK-8 | Chat đang đóng mà có người nói thì khách biết | P1 | Có số tin chưa đọc; câu mới nhất hiện một dòng, không quá một câu mỗi 4 giây, không hiện lúc tắt đèn, không đè lên player ở mọi cỡ màn hình |
+| TLK-9 | Tắt được dòng báo tin mới mà vẫn dùng chat | P1 | Nhớ cho lần sau |
+| TLK-10 | Có câu chào sẵn cho người chưa nói gì | P2 | Bấm một lần là gửi; nói rồi thì các câu này biến mất |
 | TLK-7 | Giơ tay xin nói với cả phòng, giữa các bài | P2 | Người vận hành duyệt trước khi mở mic |
 
 Chat được giữ lại, người vào sau đọc được; voice không ghi âm.

@@ -7,7 +7,7 @@ import { director } from "@/api/director";
 import { recall, remember } from "@/components/common/remembered";
 import { useStore } from "@/components/common/useStore";
 import { NoticeWatch } from "@/live/noticeBoard";
-import type { Visit } from "@/live/visit";
+import type { ChatScope, Visit } from "@/live/visit";
 import type { VoiceCall } from "@/live/voiceCall";
 import type { Room } from "@/stage/room/room";
 import { explain, formatTime } from "@/text/format";
@@ -17,6 +17,7 @@ import { ActionBar, type PanelName } from "./ActionBar";
 import { Caption } from "./Caption";
 import { ChatPanel } from "./ChatPanel";
 import { EncoreMeter } from "./EncoreMeter";
+import { Murmur } from "./Murmur";
 import { PlaybackHint } from "./PlaybackHint";
 import { RequestPanel } from "./RequestPanel";
 import { RoomsPanel } from "./RoomsPanel";
@@ -26,11 +27,13 @@ import { StubPanel } from "./StubPanel";
 import { TablePanel } from "./TablePanel";
 import { useAwakeScreen } from "./useAwakeScreen";
 import { useFavouriteSongs } from "./useFavouriteSongs";
+import { useUnreadChat } from "./useUnreadChat";
 import { VoicePanel } from "./VoicePanel";
 
 /** The room is counted every few seconds, and whoever has just come in is not nobody. */
 const YOURSELF = 1;
 const CHAT_OFF_KEY = "isChatOff";
+const MURMURS_OFF_KEY = "areMurmursOff";
 const SINGER_FIRST_KEY = "isSingerFirst";
 /** These hang in a frame, unless the show blends them into the room. */
 const VIDEO_SOURCES = new Set(["youtube", "licensed_video"]);
@@ -54,6 +57,8 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
   const { status: voiceStatus } = useStore(call.store);
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [isChatOff, setIsChatOff] = useState(() => recall(CHAT_OFF_KEY) === "yes");
+  const [hasMurmurs, setHasMurmurs] = useState(() => recall(MURMURS_OFF_KEY) !== "yes");
+  const [chatScope, setChatScope] = useState<ChatScope>("area");
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const kind = view.segment?.kind ?? "waiting";
@@ -141,12 +146,21 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
     if (isOff) call.leave();
   };
 
+  const turnMurmurs = (isOn: boolean) => {
+    remember(MURMURS_OFF_KEY, isOn ? "no" : "yes");
+    setHasMurmurs(isOn);
+  };
+
   const panels: PanelName[] = isOnce
     ? ["songs", "request", "table", "chat", "rooms", "sound"]
     : ["songs", "table", "chat", "rooms", "sound"];
   if (kind === "finished" && isOnce) panels.unshift("stub");
   // In the dark nothing asks for attention.
   const shownPanel = kind === "blackout" ? null : panel;
+  const unread = useUnreadChat(visit, shownPanel === "chat");
+  // Whatever the guest has to read or press comes first.
+  const isAsked = toast !== null || state.refusal !== null || view.isWaitingForGuest || !view.isFollowingShow;
+  const hasQuietPlace = kind !== "blackout" && view.hasRoomForWords && !isAsked;
   const { audienceCount, companionCount = 0, gestures } = state.pulse;
   const encoreShare = view.segment?.encoreShare;
 
@@ -179,12 +193,22 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
           {toast ?? text.room.refused[state.refusal ?? ""] ?? text.room.refused.other}
         </p>
       )}
+      {hasMurmurs && !isChatOff && hasQuietPlace && (
+        <Murmur
+          unread={unread}
+          onOpen={(scope) => {
+            setChatScope(scope);
+            setPanel("chat");
+          }}
+        />
+      )}
       <ActionBar
         segmentKind={kind}
         hasTable={table !== null}
         isEncorePossible={encoreShare !== undefined}
         panels={panels}
         openPanel={shownPanel}
+        unreadCount={isChatOff ? 0 : unread.length}
         lit={view}
         song={performanceId ? { isLiked: favourites.liked.has(performanceId), onLike: () => void likeSong(performanceId) } : null}
         singerView={hasFramedVideo ? { isOn: view.isSingerFirst, onToggle: turnToSinger } : null}
@@ -203,8 +227,12 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
           {shownPanel === "chat" && (
             <ChatPanel
               visit={visit}
+              scope={chatScope}
+              onScope={setChatScope}
               isOff={isChatOff}
               onOff={turnChatOff}
+              hasMurmurs={hasMurmurs}
+              onMurmurs={turnMurmurs}
               onBlock={(guestId, name) => void block(guestId, name)}
             />
           )}

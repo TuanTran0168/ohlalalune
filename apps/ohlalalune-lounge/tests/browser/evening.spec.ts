@@ -1,7 +1,7 @@
 import type { CueSegment } from "@ohlalalune/contracts";
 import { expect, type Page, test } from "@playwright/test";
 
-import { goIn, GUEST_ID, HOUSE_SONG, openEvening, SHOW_ID, YOUTUBE_SONG } from "./pretendedBackend";
+import { coveredBy, goIn, GUEST_ID, HOUSE_SONG, openEvening, SHOW_ID, YOUTUBE_SONG } from "./pretendedBackend";
 
 const song = (performanceId: string, stagingMode: CueSegment["stagingMode"], startedAgo = 20_000): CueSegment => ({
   segmentId: `song-${performanceId}`,
@@ -20,29 +20,6 @@ interface PretendedPlayer {
 }
 const player = <Answer>(page: Page, use: (player: PretendedPlayer) => Answer) =>
   page.evaluate(`(${use.toString()})(window.player)`) as Promise<Answer>;
-
-/** Looks through the page at a grid of points inside the player. */
-const coveredBy = (page: Page) =>
-  page.evaluate(() => {
-    const screen = document.querySelector(".screen");
-    const area = screen?.getBoundingClientRect();
-    if (!screen || !area || area.width < 200 || area.height < 200) return ["the player is missing or too small"];
-    if (area.left < 0 || area.top < 0 || area.right > innerWidth || area.bottom > innerHeight) return ["the player is cut off"];
-    const others = new Set<string>();
-    for (let row = 0; row <= 12; row += 1) {
-      for (let column = 0; column <= 12; column += 1) {
-        const x = area.left + 1 + ((area.width - 2) * column) / 12;
-        const y = area.top + 1 + ((area.height - 2) * row) / 12;
-        // Elements that ignore the pointer would be missed, so all are asked for.
-        for (const element of document.querySelectorAll<HTMLElement>("main *")) {
-          if (screen.contains(element) || element.contains(screen) || element.tagName === "CANVAS") continue;
-          const box = element.getBoundingClientRect();
-          if (x > box.left && x < box.right && y > box.top && y < box.bottom) others.add(element.className || element.tagName);
-        }
-      }
-    }
-    return [...others];
-  });
 
 test.beforeEach(({ page }) => {
   page.on("pageerror", (error) => {

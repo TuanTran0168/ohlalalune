@@ -17,6 +17,7 @@ interface ActionBarProps {
   isEncorePossible: boolean;
   panels: readonly PanelName[];
   openPanel: PanelName | null;
+  unreadCount: number;
   lit: { isPhoneLit: boolean; isSwaying: boolean; isAskingForEncore: boolean };
   /** Missing while nobody sings. */
   song: { isLiked: boolean; onLike(): void } | null;
@@ -43,7 +44,7 @@ function gesturesDuring({ hasTable, isEncorePossible, segmentKind }: ActionBarPr
 }
 
 export function ActionBar(props: ActionBarProps) {
-  const { lit, onGesture, onPanel, onSip, openPanel, panels, singerView, song } = props;
+  const { lit, onGesture, onPanel, onSip, openPanel, panels, singerView, song, unreadCount } = props;
   const pressed: Partial<Record<GestureKey, boolean>> = {
     phone_light: lit.isPhoneLit,
     sway: lit.isSwaying,
@@ -79,6 +80,7 @@ export function ActionBar(props: ActionBarProps) {
               icon={name}
               label={text.room.shortPanels[name] ?? text.room.panels[name]}
               isPressed={openPanel === name}
+              newsCount={name === "chat" ? unreadCount : 0}
               onPress={() => onPanel(name)}
             />
           ))}
@@ -88,11 +90,29 @@ export function ActionBar(props: ActionBarProps) {
   );
 }
 
-function Action({ icon, isPressed, label, onPress }: { icon: IconName; label: string; isPressed?: boolean; onPress(): void }) {
+/** More than this is simply many. */
+const MOST_NEWS = 9;
+
+interface ActionProps {
+  icon: IconName;
+  label: string;
+  isPressed?: boolean;
+  newsCount?: number;
+  onPress(): void;
+}
+
+function Action({ icon, isPressed, label, newsCount = 0, onPress }: ActionProps) {
   return (
-    <button type="button" className="action" aria-pressed={isPressed} onClick={onPress}>
+    <button
+      type="button"
+      className="action"
+      aria-pressed={isPressed}
+      aria-label={newsCount > 0 ? `${label}, ${text.chat.unread(newsCount)}` : undefined}
+      onClick={onPress}
+    >
       <Icon name={icon} />
       {label}
+      {newsCount > 0 && <span className="news">{newsCount > MOST_NEWS ? `${MOST_NEWS}+` : newsCount}</span>}
     </button>
   );
 }
