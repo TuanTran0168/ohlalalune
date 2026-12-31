@@ -21,14 +21,19 @@ const SILENCE = 60 * 60_000;
 
 interface ChatPanelProps {
   visit: Visit;
+  scope: ChatScope;
+  onScope(scope: ChatScope): void;
   isOff: boolean;
   onOff(isOff: boolean): void;
+  /** Whether new words are shown while this panel is closed. */
+  hasMurmurs: boolean;
+  onMurmurs(isOn: boolean): void;
   onBlock(guestId: string, displayName: string): void;
 }
 
-export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
+export function ChatPanel(props: ChatPanelProps) {
+  const { hasMurmurs, isOff, onBlock, onMurmurs, onOff, onScope, scope, visit } = props;
   const { canChat, chat, chatRejection, guestId, isWholeChat, table } = useStore(visit.store);
-  const [scope, setScope] = useState<ChatScope>("area");
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -72,7 +77,7 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
 
   const show = (name: ChatScope) => {
     isAtTheEnd.current = true;
-    setScope(name);
+    onScope(name);
   };
 
   if (isOff) {
@@ -86,14 +91,18 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
     );
   }
 
+  const say = (words: string): boolean => {
+    setNotice(null);
+    const isSent = visit.say(scope, words);
+    if (!isSent) setNotice(text.chat.rejections.unavailable ?? null);
+    return isSent;
+  };
   const send = (event: FormEvent) => {
     event.preventDefault();
     const words = draft.trim();
-    if (!words) return;
-    setNotice(null);
-    if (visit.say(scope, words)) setDraft("");
-    else setNotice(text.chat.rejections.unavailable ?? null);
+    if (words && say(words)) setDraft("");
   };
+  const isSilent = !entries.some((entry) => entry.guestId === guestId);
   const report = async (entry: ChatEntry, reason: ReportReason) => {
     try {
       await director.reportMessage(entry.chatMessageId, reason);
@@ -112,9 +121,6 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
             {text.chat[name]}
           </button>
         ))}
-        <button type="button" className="quiet" onClick={() => onOff(true)}>
-          {text.chat.off}
-        </button>
       </div>
       <ul ref={list} aria-live="polite" onScroll={noticeScrolling}>
         {entries.length === 0 && <li className="hint">{scope === "table" && !table ? text.chat.noTable : text.chat.empty}</li>}
@@ -132,7 +138,7 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
             )}
             <li>
               <p>
-                <strong>{entry.displayName}</strong>{" "}
+                <strong>{entry.guestId === guestId ? text.chat.you : entry.displayName}</strong>{" "}
                 {entry.isCompanion && (
                   <>
                     <span className="companion" title={text.chat.companionHint}>
@@ -162,6 +168,15 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
         ))}
       </ul>
       {problem && <p role="alert">{problem}</p>}
+      {canChat && isSilent && draft === "" && (scope === "area" || table) && (
+        <div className="openers">
+          {text.chat.openers.map((words) => (
+            <button key={words} type="button" onClick={() => say(words)}>
+              {words}
+            </button>
+          ))}
+        </div>
+      )}
       {canChat ? (
         <form onSubmit={send}>
           <input
@@ -179,7 +194,17 @@ export function ChatPanel({ isOff, onBlock, onOff, visit }: ChatPanelProps) {
       ) : (
         <InvitationForm visit={visit} />
       )}
-      <small>{text.chat.kept}</small>
+      {/* Said before the first words, not after them. */}
+      {isSilent && <small>{text.chat.kept}</small>}
+      <div className="chatChoices">
+        <label>
+          <input type="checkbox" checked={hasMurmurs} onChange={(event) => onMurmurs(event.target.checked)} />
+          {text.chat.showsMurmurs}
+        </label>
+        <button type="button" onClick={() => onOff(true)}>
+          {text.chat.off}
+        </button>
+      </div>
     </div>
   );
 }

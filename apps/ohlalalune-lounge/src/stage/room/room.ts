@@ -12,7 +12,7 @@ import { clamp } from "@/stage/drawing/numbers";
 import { isOutdoor } from "@/stage/sceneries";
 import type { SeasonKey } from "@/stage/seasons";
 
-import type { Layout, Rectangle } from "./layout";
+import { hasRoomForWords, type Layout, type Rectangle } from "./layout";
 import { isMove } from "./moves";
 import { type OthersPart, Pace, withoutOwnPart } from "./otherGuests";
 import { REFILL_AFTER_SECONDS, SIP_SECONDS } from "./ownTable";
@@ -35,6 +35,8 @@ export interface RoomView {
   isSingerFirst: boolean;
   /** Where the player is, relative to the canvas. */
   screen: Rectangle | null;
+  /** On a very low window the player ends where the actions begin. */
+  hasRoomForWords: boolean;
   isWaitingForGuest: boolean;
   isFollowingShow: boolean;
   isMuted: boolean;
@@ -109,6 +111,7 @@ export class Room {
     theme: undefined,
     isSingerFirst: false,
     screen: null,
+    hasRoomForWords: true,
     isWaitingForGuest: false,
     isFollowingShow: true,
     isMuted: false,
@@ -386,7 +389,8 @@ export class Room {
         height: `${screen.height}px`,
       });
     }
-    this.view.change({ screen: isShown ? screen : null });
+    const shown = isShown ? screen : null;
+    this.view.change({ screen: shown, hasRoomForWords: hasRoomForWords(this.camera.layout, shown) });
   }
 
   private draw(now: number, deltaSeconds: number): void {

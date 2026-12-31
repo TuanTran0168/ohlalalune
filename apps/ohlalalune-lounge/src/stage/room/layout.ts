@@ -130,6 +130,13 @@ function arrangeSingerFirst({ centerX, headerHeight, singerSize, stageY, width }
 export const isBelow = (band: { size: number }, screen: Rectangle, stageY: number): boolean =>
   stageY - band.size * SEATED_HEIGHT >= screen.y + screen.height;
 
+/** One line of words above the actions, with air around it. */
+const LINE_OF_WORDS = 64;
+
+/** Whether words above the actions stay clear of the player. */
+export const hasRoomForWords = ({ usable }: Layout, screen: Rectangle | null): boolean =>
+  screen === null || usable - screen.y - screen.height >= LINE_OF_WORDS;
+
 /** The largest 16:9 rectangle; a very narrow one becomes taller than 16:9. */
 function fit(centerX: number, top: number, maximumWidth: number, maximumHeight: number, isFullBleed: boolean): Rectangle {
   const width = isFullBleed ? maximumWidth : Math.min(maximumWidth, maximumHeight * ASPECT);

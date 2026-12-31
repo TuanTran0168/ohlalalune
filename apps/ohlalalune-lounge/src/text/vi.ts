@@ -357,6 +357,11 @@ export const text = {
     placeholder: "Nhắn vài lời…",
     send: "Gửi",
     empty: "Chưa ai nói gì. Bạn chào cả phòng một câu nhé.",
+    /** Pressed instead of typed, by somebody who has not said anything yet. */
+    openers: ["Chào cả nhà!", "Bài này hay quá", "Mọi người đang nghe từ đâu thế?", "Chúc cả phòng một đêm vui"],
+    you: "Bạn",
+    unread: (count: number) => `${count} tin chưa đọc`,
+    showsMurmurs: "Hiện tin mới khi đóng",
     kept: "Tin nhắn được giữ lại cho người vào sau.",
     earlier: "Xem tin cũ hơn",
     forgotten: "Khách cũ",
