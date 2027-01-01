@@ -84,6 +84,8 @@ const SCENES: Record<SceneryKey, Partial<Scene>> = {
     ambienceKey: "bar_counter",
   },
   golden_hall: { weather: { kind: "smoke", intensity: 0.2 }, costumeKey: "champagne_gown", ambienceKey: "murmuring_guests" },
+  valley_dome: { weather: { kind: "mist", intensity: 0.3 }, costumeKey: "ivory_ao_dai", ambienceKey: "pine_wind" },
+  beach_evening: { weather: { kind: "clear", intensity: 0 }, costumeKey: "linen_casual", ambienceKey: "sea_waves" },
 };
 
 const LIGHTING: Performance["lighting"] = [

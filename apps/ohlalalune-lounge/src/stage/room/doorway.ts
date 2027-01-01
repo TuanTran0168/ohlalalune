@@ -58,7 +58,7 @@ export class FrontDoor {
     entrance.paintStreet(canvas, place);
     entrance.paintGate(canvas, place);
     if (entrance.doorway.opens === "open") return;
-    if (!entrance.doorway.hasLowDoors) paintInside(paint, place, entrance.doorway, () => paintHallway(paint, place, houseLight));
+    if (!entrance.doorway.isOpenAir) paintInside(paint, place, entrance.doorway, () => paintHallway(paint, place, houseLight));
     const { height, top, width, x } = place;
     const left = x - width / 2;
     const leaves = closeDoors(this.scenery, place, pixelRatio);
@@ -167,7 +167,9 @@ const WAYS_TO_OPEN: Record<OpeningKey, (paint: Paint, leaves: Leaves) => void> =
       const fullness = share < TIED_AT ? (1 - share / TIED_AT) ** 2 * 0.62 : ((share - TIED_AT) / (1 - TIED_AT)) * 0.14;
       const seen = leaf * (1 - opened * (1 - TIED_WIDTH - fullness));
       const [sourceY, sourceHeight] = [share * leaves.height, leaves.height / CURTAIN_SLICES];
-      const [y, tall] = [top + share * height, height / CURTAIN_SLICES + 0.5];
+      // Whole pixels: thin cloth would show a line where two slices overlap.
+      const y = Math.round(top + share * height);
+      const tall = Math.round(top + (share + 1 / CURTAIN_SLICES) * height) - y;
       paint.drawImage(leaves, 0, sourceY, leaves.width / 2, sourceHeight, x - leaf, y, seen, tall);
       paint.drawImage(leaves, leaves.width / 2, sourceY, leaves.width / 2, sourceHeight, x + leaf - seen, y, seen, tall);
     }
@@ -211,7 +213,7 @@ export function paintExit(canvas: Canvas, scenery: Scenery, pixelRatio: number):
     [x - place.width * 1.15, height],
   ]);
 
-  const leadsOutside = doorway.opens === "open" || doorway.hasLowDoors;
+  const leadsOutside = doorway.opens === "open" || doorway.isOpenAir;
   if (doorway.opens === "open") paintGlimpse(paint, place, scenery, pixelRatio);
   else if (leadsOutside) paintInside(paint, place, doorway, () => paintOutside(paint, place, scenery));
   entrance.paintGate(canvas, place);

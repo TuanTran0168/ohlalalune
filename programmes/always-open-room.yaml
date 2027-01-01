@@ -15,6 +15,8 @@ sceneries:
   - rainy_rooftop
   - cloud_garden
   - jazz_cellar
+  - valley_dome
+  - beach_evening
 seed: 7
 startsAt: 2026-01-01T00:00:00+07:00
 

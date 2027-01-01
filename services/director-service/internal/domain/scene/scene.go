@@ -116,6 +116,22 @@ var profiles = map[string]profile{
 		ambiences:    []string{"murmuring_guests"},
 		accentColors: []string{"#ffc670", "#f0a85a"},
 	},
+	"valley_dome": {
+		isOutdoor:    true,
+		weathers:     []weatherChoice{{"mist", 0.2, 0.5}, {"fireflies", 0.2, 0.5}, {"clear", 0, 0}},
+		costumes:     []string{"champagne_gown", "ivory_ao_dai", "linen_casual"},
+		flowers:      []string{"lavender", "white_lotus"},
+		ambiences:    []string{"pine_wind"},
+		accentColors: []string{"#ffd6b0", "#e3c6ff", "#ffe9c4"},
+	},
+	"beach_evening": {
+		isOutdoor:    true,
+		weathers:     []weatherChoice{{"clear", 0, 0}, {"petals", 0.2, 0.4}},
+		costumes:     []string{"linen_casual", "emerald_gown", "ivory_ao_dai"},
+		flowers:      []string{"yellow_daisy", "white_lotus"},
+		ambiences:    []string{"sea_waves"},
+		accentColors: []string{"#ffb87a", "#ffd08a", "#8fd8e0"},
+	},
 }
 
 const (

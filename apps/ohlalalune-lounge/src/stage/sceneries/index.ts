@@ -2,6 +2,7 @@ import { type Scene, SCENERIES, type StageCue } from "@ohlalalune/contracts";
 
 import type { LineUpKey } from "@/stage/performers/band/lineUps";
 
+import { beachEvening } from "./beachEvening";
 import { cloudGarden } from "./cloudGarden";
 import { goldenHall } from "./goldenHall";
 import { jazzCellar } from "./jazzCellar";
@@ -13,6 +14,7 @@ import { pineHill } from "./pineHill";
 import { rainyRooftop } from "./rainyRooftop";
 import type { Scenery } from "./scenery";
 import { sunsetTerrace } from "./sunsetTerrace";
+import { valleyDome } from "./valleyDome";
 import { velvetRoom } from "./velvetRoom";
 
 export type SceneryKey = StageCue["sceneryKey"];
@@ -30,6 +32,8 @@ const SCENERY_MODULES: Record<SceneryKey, Scenery> = {
   moon_ring_rooftop: moonRingRooftop,
   neon_club: neonClub,
   golden_hall: goldenHall,
+  valley_dome: valleyDome,
+  beach_evening: beachEvening,
 };
 
 export const SCENERY_KEYS = Object.keys(SCENERY_MODULES) as SceneryKey[];

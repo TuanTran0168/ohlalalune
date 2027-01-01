@@ -26,8 +26,8 @@ export interface Doorway {
   /** How far above the street it starts, on top of steps. */
   lift?: number;
   isArched?: boolean;
-  /** Its doors are as low as a garden gate, and one looks over them. */
-  hasLowDoors?: boolean;
+  /** One sees the open air through its doors, and no hallway. */
+  isOpenAir?: boolean;
   opens: OpeningKey;
 }
 
