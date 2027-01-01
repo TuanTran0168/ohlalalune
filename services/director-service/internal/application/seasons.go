@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/season"
@@ -41,7 +42,7 @@ func (seasons Seasons) List(ctx context.Context) ([]season.Season, error) {
 			shown = append(shown, found)
 		}
 	}
-	return shown, nil
+	return season.OneAtATime(shown), nil
 }
 
 // SeasonState is a switch as it stands, with the season it is about.
@@ -50,6 +51,7 @@ type SeasonState struct {
 	IsOn bool
 }
 
+// SeasonSwitches come in the order of the calendar, and what is on now comes first.
 func (house House) SeasonSwitches(ctx context.Context) ([]SeasonState, error) {
 	switches, err := house.Work.Direct().Seasons.ReadSwitches(ctx)
 	if err != nil {
@@ -59,6 +61,7 @@ func (house House) SeasonSwitches(ctx context.Context) ([]SeasonState, error) {
 	for index, key := range season.EveryKey {
 		states[index] = SeasonState{season.Next(key, house.Clock.Now()), switches.IsOn(key)}
 	}
+	slices.SortFunc(states, func(one, other SeasonState) int { return one.StartsAt.Compare(other.StartsAt) })
 	return states, nil
 }
 

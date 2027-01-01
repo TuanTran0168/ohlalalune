@@ -15,9 +15,17 @@ const (
 	Christmas Key = "christmas"
 	Tet       Key = "tet"
 	MidAutumn Key = "mid_autumn"
+	Valentine Key = "valentine"
+	WomensDay Key = "womens_day"
+	Summer    Key = "summer"
+	Halloween Key = "halloween"
+	// Daisies are carried through the streets of Hanoi in the last warm weeks.
+	Daisies Key = "daisies"
 )
 
-var EveryKey = []Key{Christmas, Tet, MidAutumn}
+// EveryKey starts with what matters most to people who are far from home: the
+// feasts of the moon move, and whatever they meet makes room for them.
+var EveryKey = []Key{Tet, MidAutumn, Christmas, Valentine, WomensDay, Halloween, Summer, Daisies}
 
 func (key Key) IsKnown() bool { return slices.Contains(EveryKey, key) }
 
@@ -51,6 +59,21 @@ var calendar = map[Key]func(year int) Season{
 		feast := midnight(scene.NextPhase(day(year, time.September, 7), fullMoon))
 		return Season{MidAutumn, feast.AddDate(0, 0, -daysBeforeFeast), feast.AddDate(0, 0, daysAfterFullMoon)}
 	},
+	Valentine: func(year int) Season {
+		return Season{Valentine, day(year, time.February, 7), day(year, time.February, 15)}
+	},
+	WomensDay: func(year int) Season {
+		return Season{WomensDay, day(year, time.March, 1), day(year, time.March, 9)}
+	},
+	Summer: func(year int) Season {
+		return Season{Summer, day(year, time.June, 1), day(year, time.August, 1)}
+	},
+	Halloween: func(year int) Season {
+		return Season{Halloween, day(year, time.October, 22), day(year, time.November, 1)}
+	},
+	Daisies: func(year int) Season {
+		return Season{Daisies, day(year, time.November, 5), day(year, time.December, 1)}
+	},
 }
 
 func day(year int, month time.Month, day int) time.Time {
@@ -74,8 +97,38 @@ func Between(from, until time.Time) []Season {
 			}
 		}
 	}
-	slices.SortFunc(found, func(one, other Season) int { return one.StartsAt.Compare(other.StartsAt) })
-	return found
+	return inOrder(found)
+}
+
+// OneAtATime shortens a season that meets a more important one, and leaves it out
+// when nothing remains. The lounge wears only one decoration at once.
+func OneAtATime(seasons []Season) []Season {
+	byImportance := slices.Clone(seasons)
+	slices.SortStableFunc(byImportance, func(one, other Season) int {
+		return slices.Index(EveryKey, one.Key) - slices.Index(EveryKey, other.Key)
+	})
+	kept := []Season{}
+	for _, season := range byImportance {
+		for _, other := range kept {
+			if !season.EndsAt.After(other.StartsAt) || !other.EndsAt.After(season.StartsAt) {
+				continue
+			}
+			if season.StartsAt.Before(other.StartsAt) {
+				season.EndsAt = other.StartsAt
+			} else {
+				season.StartsAt = other.EndsAt
+			}
+		}
+		if season.StartsAt.Before(season.EndsAt) {
+			kept = append(kept, season)
+		}
+	}
+	return inOrder(kept)
+}
+
+func inOrder(seasons []Season) []Season {
+	slices.SortFunc(seasons, func(one, other Season) int { return one.StartsAt.Compare(other.StartsAt) })
+	return seasons
 }
 
 // Next returns the season of this kind that is on, or else the one that comes next.
