@@ -4,6 +4,9 @@ import { type Color, css } from "@/stage/drawing/color";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 import type { Random } from "@/stage/drawing/random";
 
+import { paintPine } from "./pieces";
+import type { Canvas } from "./scenery";
+
 /** A heap of soft balls, flat at the bottom. */
 export function paintCloud(
   paint: Paint,
@@ -251,4 +254,39 @@ export function dot(paint: Paint, x: number, y: number, radius: number, fill: st
   paint.beginPath();
   paint.arc(x, y, radius, 0, FULL_TURN);
   paint.fill();
+}
+
+export function paintParasol(paint: Paint, x: number, base: number, height: number): void {
+  const half = height * 0.42;
+  const top = base - height;
+  paint.fillStyle = "#c9a878";
+  paint.fillRect(x - 3, top, 6, height);
+  const panels = 6;
+  for (let panel = 0; panel < panels; panel += 1) {
+    const [from, to] = [panel / panels, (panel + 1) / panels].map((share) => x - half + share * half * 2) as [number, number];
+    paint.fillStyle = panel % 2 ? "#f1e8d8" : "#fffaf0";
+    paint.beginPath();
+    paint.moveTo(x, top);
+    paint.quadraticCurveTo((x + from) / 2 - (x - from) * 0.1, top + height * 0.06, from, top + height * 0.24);
+    paint.quadraticCurveTo((from + to) / 2, top + height * 0.29, to, top + height * 0.24);
+    paint.quadraticCurveTo((x + to) / 2 + (to - x) * 0.1, top + height * 0.06, x, top);
+    paint.fill();
+  }
+  dot(paint, x, top, 4, "#c9a878");
+}
+
+/** `clearing` keeps a share of the width in the middle free of trees. */
+export function paintPines(
+  { layout: { centerX, width }, paint, random }: Canvas,
+  base: number,
+  tall: number,
+  color: string,
+  clearing = 0,
+): void {
+  const count = Math.ceil(width / (tall * 0.17));
+  for (let index = 0; index <= count; index += 1) {
+    const x = ((index + (random() - 0.5) * 0.8) / count) * width;
+    const height = tall * (0.65 + random() * 0.35);
+    if (Math.abs(x - centerX) > width * clearing) paintPine(paint, x, base, height, color);
+  }
 }

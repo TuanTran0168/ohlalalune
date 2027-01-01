@@ -15,7 +15,7 @@ import type { SeasonKey } from "@/stage/seasons";
 import { Audience } from "./audience";
 import { BlendedVideo } from "./blendedVideo";
 import { Decorations } from "./decorations";
-import { drawOpening, paintExitDoor } from "./exitDoor";
+import { entranceDoor, FrontDoor, paintExit } from "./doorway";
 import { Flowers } from "./flowers";
 import type { Frame } from "./frame";
 import { isBelow, type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
@@ -85,6 +85,7 @@ export class RoomPainter {
   } | null = null;
   /** Painted when a guest gets up. Most of them stay for hours. */
   private exitDoor: HTMLCanvasElement | null = null;
+  private frontDoor: FrontDoor | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const paint = canvas.getContext("2d", { alpha: false });
@@ -206,7 +207,7 @@ export class RoomPainter {
     if (!this.place || !this.layers) return;
     const { height, width } = this.layout;
     const scenery = findScenery(this.place.sceneryKey);
-    this.exitDoor ??= this.paintLayer(height, (canvas) => paintExitDoor(canvas, scenery));
+    this.exitDoor ??= this.paintLayer(height, (canvas) => paintExit(canvas, scenery, this.pixelRatio));
     this.reset(door, !hasTurned);
     this.paint.drawImage(this.exitDoor, 0, 0, width, height);
     this.reset(AT_THE_TABLE, true);
@@ -217,7 +218,8 @@ export class RoomPainter {
   drawEntrance(seconds: number, progress: number, veil: number): void {
     if (!this.place || !this.layers) return;
     const { height, width } = this.layout;
-    const { entrance, ground: dark } = findScenery(this.place.sceneryKey);
+    const scenery = findScenery(this.place.sceneryKey);
+    const { entrance, ground: dark } = scenery;
     const { paint } = this;
     const ground = height * entrance.ground;
     const isStill = this.isMotionReduced.matches;
@@ -234,7 +236,13 @@ export class RoomPainter {
     paint.scale(zoom, zoom);
     paint.translate(-width / 2, -focusY);
     paint.drawImage(this.layers.entrance, 0, 0, width, ground);
-    if (progress > 0) drawOpening(paint, this.layout, this.layers.entrance, findScenery(this.place.sceneryKey), progress);
+    this.frontDoor?.drawOpening(paint, progress);
+    entrance.drawLife?.({
+      brush: this.brush,
+      layout: this.layout,
+      door: entranceDoor(scenery, this.layout),
+      drift: isStill ? 0 : seconds,
+    });
     this.decorations.drawDoorLights(this.brush, isStill ? 0 : seconds);
     this.drawReflection(this.layers.entrance, ground, isStill ? 0 : seconds);
     paint.restore();
@@ -322,13 +330,15 @@ export class RoomPainter {
     const scenery = findScenery(sceneryKey);
     const paintLayer = (layerHeight: number, draw: (canvas: Canvas) => void) => this.paintLayer(layerHeight, draw);
     this.exitDoor = null;
+    const frontDoor = new FrontDoor(scenery);
+    this.frontDoor = frontDoor;
     const { paintForeground } = scenery;
     this.decorations.putUp(seasonKey, this.layout, this.pixelRatio, scene.crowdSeed);
     this.layers = {
       backdrop: paintLayer(stageY + 4, scenery.paintBackdrop),
       foreground: paintForeground ? paintLayer(stageY, paintForeground) : null,
       entrance: paintLayer(height * scenery.entrance.ground, (canvas) => {
-        scenery.entrance.paint(canvas);
+        frontDoor.paint(canvas, this.pixelRatio);
         this.decorations.paintEntrance(canvas.paint, this.layout, height * scenery.entrance.ground, scene.crowdSeed);
         paintSign(canvas, scenery.entrance.sign);
       }),

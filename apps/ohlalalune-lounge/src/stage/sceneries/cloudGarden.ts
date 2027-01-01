@@ -1,9 +1,9 @@
-import type { Paint } from "@/stage/drawing/brush";
 import { type Color, css } from "@/stage/drawing/color";
 import type { Frame } from "@/stage/room/frame";
 
-import { dot, paintCloud, paintFlowerBank, paintMountainPine, paintPergola, paintSlope, paintTree } from "./openAir";
-import { doorHeight, drawBorder, fillSky, halo, paintDoor } from "./pieces";
+import { paintCloud, paintFlowerBank, paintMountainPine, paintParasol, paintPergola, paintSlope } from "./openAir";
+import { drawBorder, fillSky, halo } from "./pieces";
+import { cloudGardenEntrance } from "./entrances/cloudGarden";
 import type { Canvas, Scenery } from "./scenery";
 
 const SKY = ["#3c86bd", "#6fafd2", "#a3cfdc", "#e9dcc0"] as const;
@@ -57,29 +57,7 @@ export const cloudGarden: Scenery = {
     paint.stroke();
     drawBorder(paint, screen, 8, "#fbf6ec");
   },
-  entrance: {
-    ground: 0.74,
-    sign: { color: "#fffdf2", glow: "#5d8f6a", light: "#ffffff" },
-    paint(canvas) {
-      const {
-        layout: { centerX, height, width },
-        paint,
-        random,
-      } = canvas;
-      const ground = height * 0.74;
-      fillSky(paint, width, ground, ["#3f7fae", "#6fa9c8", "#a9cbd4", "#d9d8c6"]);
-      for (let cloud = 0; cloud < 5; cloud += 1) {
-        paintCloud(paint, random, random() * width, ground * (0.45 + random() * 0.3), height * 0.4, CLOUD, 0.6);
-      }
-      paintSlope(paint, random, width, ground, height * 0.16, "#5b8a6a");
-      const door = doorHeight(width, height);
-      for (const side of [-1, 1]) paintTree(paint, random, centerX + side * door * 0.98, ground, door * 1.25, LEAVES);
-      paintDoor(paint, centerX, ground, door, { frame: "#f4ede0", leaf: "#cfe0d2", light: ["#fff6da", "#f0cf98"] });
-      const bank = { base: ground + 4, height: door * 0.28 };
-      paintFlowerBank(paint, random, { ...bank, from: 0, to: centerX - door * 0.42 }, LEAVES, HYDRANGEAS);
-      paintFlowerBank(paint, random, { ...bank, from: centerX + door * 0.42, to: width }, LEAVES, HYDRANGEAS);
-    },
-  },
+  entrance: cloudGardenEntrance,
 };
 
 function paintMorning({ layout: { centerX, halfStage, stageY, width }, paint, random }: Canvas): void {
@@ -105,25 +83,6 @@ function paintMorning({ layout: { centerX, halfStage, stageY, width }, paint, ra
   paintMountainPine(paint, random, centerX - side, base, stageY * 0.86, 1, NEEDLES);
   paintParasol(paint, centerX + side * 0.98, base, stageY * 0.5);
   paintFlowerBank(paint, random, { from: -10, to: width + 10, base, height: stageY * 0.14 }, LEAVES, HYDRANGEAS);
-}
-
-function paintParasol(paint: Paint, x: number, base: number, height: number): void {
-  const half = height * 0.42;
-  const top = base - height;
-  paint.fillStyle = "#c9a878";
-  paint.fillRect(x - 3, top, 6, height);
-  const panels = 6;
-  for (let panel = 0; panel < panels; panel += 1) {
-    const [from, to] = [panel / panels, (panel + 1) / panels].map((share) => x - half + share * half * 2) as [number, number];
-    paint.fillStyle = panel % 2 ? "#f1e8d8" : "#fffaf0";
-    paint.beginPath();
-    paint.moveTo(x, top);
-    paint.quadraticCurveTo((x + from) / 2 - (x - from) * 0.1, top + height * 0.06, from, top + height * 0.24);
-    paint.quadraticCurveTo((from + to) / 2, top + height * 0.29, to, top + height * 0.24);
-    paint.quadraticCurveTo((x + to) / 2 + (to - x) * 0.1, top + height * 0.06, x, top);
-    paint.fill();
-  }
-  dot(paint, x, top, 4, "#c9a878");
 }
 
 /** Clouds lie in the valley and move so slowly that one has to look twice. */

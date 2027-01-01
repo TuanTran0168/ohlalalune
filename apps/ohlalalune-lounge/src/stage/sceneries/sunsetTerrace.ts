@@ -2,7 +2,8 @@ import { type Color, css } from "@/stage/drawing/color";
 import type { Frame } from "@/stage/room/frame";
 
 import { dot, paintFlowerBank, paintMountainPine, paintPergola, paintSlope, paintStreaks } from "./openAir";
-import { doorHeight, drawBorder, drawScreenLight, drawStringLights, fillRectangle, fillSky, halo, paintDoor } from "./pieces";
+import { drawBorder, drawScreenLight, drawStringLights, fillRectangle, fillSky, halo } from "./pieces";
+import { sunsetTerraceEntrance } from "./entrances/sunsetTerrace";
 import type { Canvas, Scenery } from "./scenery";
 
 const SKY = ["#2c2350", "#6d3a6e", "#c85a5c", "#f39a58", "#ffd089"] as const;
@@ -62,29 +63,7 @@ export const sunsetTerrace: Scenery = {
     paint.fillRect(screen.x - 40, screen.y - 20, screen.width + 80, 10);
     drawBorder(paint, screen, 8, "#f3e4d0");
   },
-  entrance: {
-    ground: 0.74,
-    sign: { color: "#ffd9a0", glow: "#ff8a4a", light: "#fff4df" },
-    paint(canvas) {
-      const {
-        layout: { centerX, height, width },
-        paint,
-        random,
-      } = canvas;
-      const ground = height * 0.74;
-      fillSky(paint, width, ground, SKY);
-      halo(paint, width * SUN_X, ground * 0.9, height * 0.5, SUN, 0.7);
-      paintStreaks(paint, random, width, ground * 0.2, ground * 0.8, 16, CLOUDS);
-      paintSlope(paint, random, width, ground, height * 0.2, "#4a2f4c");
-      paintSlope(paint, random, width, ground, height * 0.1, "#2c1f33");
-      const door = doorHeight(width, height);
-      paintDoor(paint, centerX, ground, door, { frame: "#3a241a", leaf: "#6b452f", light: ["#ffe2ac", "#e58c4c"] });
-      const bank = { base: ground + 4, height: door * 0.24 };
-      paintFlowerBank(paint, random, { ...bank, from: 0, to: centerX - door * 0.42 }, LEAVES, ROSES);
-      paintFlowerBank(paint, random, { ...bank, from: centerX + door * 0.42, to: width }, LEAVES, ROSES);
-      paintMountainPine(paint, random, centerX - door * 0.95, ground, door * 1.7, -1, NEEDLES);
-    },
-  },
+  entrance: sunsetTerraceEntrance,
 };
 
 function paintValley({ layout: { centerX, halfStage, height, stageY, width }, paint, random }: Canvas): void {

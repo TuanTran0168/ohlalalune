@@ -155,43 +155,6 @@ export function drawScreenLight({ brush, mood }: Frame, screen: Rectangle, color
   );
 }
 
-/** A door as it is usually painted, next to its own height. */
-export const DOOR_SHAPE = { width: 0.62, height: 1 };
-
-export function paintDoor(
-  paint: Paint,
-  x: number,
-  ground: number,
-  height: number,
-  colors: { frame: string; leaf: string; light: [string, string] },
-): void {
-  const width = height * DOOR_SHAPE.width;
-  const left = x - width / 2;
-  const top = ground - height;
-  halo(paint, x, ground - height / 2, height * 1.7, [255, 170, 100], 0.5);
-  paint.fillStyle = colors.frame;
-  paint.fillRect(left - 13, top - 13, width + 26, height + 13);
-  fillRectangle(paint, left, top, width, height, colors.light);
-  paint.fillStyle = colors.leaf;
-  for (const leaf of [0, 1]) {
-    const leafX = left + (leaf * width) / 2;
-    const leafWidth = width / 2;
-    paint.fillRect(leafX, top, 8, height);
-    paint.fillRect(leafX + leafWidth - 8, top, 8, height);
-    paint.fillRect(leafX, top, leafWidth, 9);
-    paint.fillRect(leafX, ground - height * 0.3, leafWidth, height * 0.3);
-    paint.fillRect(leafX, top + height * 0.22, leafWidth, 6);
-    paint.fillRect(leafX, top + height * 0.46, leafWidth, 6);
-    paint.fillRect(leafX + leafWidth / 2 - 2, top, 4, height * 0.7);
-  }
-  paint.fillStyle = "#e9b36c";
-  for (const side of [-1, 1]) {
-    paint.beginPath();
-    paint.arc(x + side * 13, ground - height * 0.36, 4.5, 0, FULL_TURN);
-    paint.fill();
-  }
-}
-
 export function fillRectangle(
   paint: Paint,
   x: number,
