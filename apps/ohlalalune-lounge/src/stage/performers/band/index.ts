@@ -1,4 +1,4 @@
-import { approach, clamp, FULL_TURN } from "@/stage/drawing/numbers";
+import { approach, clamp, FULL_TURN, smooth } from "@/stage/drawing/numbers";
 import { Spotlight } from "@/stage/performers/spotlight";
 import type { Frame } from "@/stage/room/frame";
 import { SWAY_BEATS } from "@/stage/room/mood";
@@ -49,6 +49,13 @@ const LEAN_SIZE = 0.024;
 /** Somebody for whom there is room again walks into the light, and does not pop up. */
 const ARRIVAL_SPEED = 5;
 const UNSEEN = 0.01;
+/** Who stands next to the singer comes on first, and the others follow while they are still walking. */
+const FOLLOWS_AFTER = 0.7;
+/** Where they come from, in their own size. */
+const WAY_FROM_WINGS = 0.55;
+
+/** How far a musician has come on. `place` goes from the singer (0) to the edge of the stage (1). */
+const comesOn = (band: number, place: number): number => smooth(band * (1 + FOLLOWS_AFTER) - place * FOLLOWS_AFTER);
 
 /** Closer to the singer than this, in singer sizes, a musician would only be an elbow behind them. */
 const HIDDEN_WITHIN = 0.3;
@@ -66,7 +73,7 @@ export class Band {
   private lineUp: LineUpKey | null = null;
 
   draw(frame: Frame, singerSize: number, lineUp: LineUpKey, deltaSeconds: number): void {
-    const { isStill, layout, mood, places } = frame;
+    const { isMotionReduced, isStill, layout, mood, places } = frame;
     const { centerX, halfStage, stageY, width } = layout;
     // Another band comes on while the eyes of the guests are closed.
     if (lineUp !== this.lineUp) this.presence.clear();
@@ -85,13 +92,15 @@ export class Band {
       const target = Number(halfStage >= singerSize * needs && !isHidden);
       const presence = approach(this.presence.get(musician) ?? target, target, ARRIVAL_SPEED, deltaSeconds);
       this.presence.set(musician, presence);
-      if (presence * mood.band < UNSEEN) continue;
+      const arrived = comesOn(mood.band, Math.abs(share));
+      if (presence * arrived < UNSEEN) continue;
       // The first picture of somebody takes longest. One in each frame, and nobody notices that the door opens.
       const spotlight = this.spotlightOf(musician);
       if (spotlight.isNew && hasNewcomer && !isStill) continue;
       hasNewcomer ||= spotlight.isNew;
       const own = size * scale;
-      const [footX, footY] = [centerX + x, stageY - size * depth];
+      const isComing = isMotionReduced ? 0 : 1 - arrived;
+      const [footX, footY] = [centerX + x + Math.sign(share) * isComing * own * WAY_FROM_WINGS, stageY - size * depth];
       const box = {
         x: footX - own * WIDEST,
         y: footY - own * TALLEST,
@@ -100,7 +109,7 @@ export class Band {
       };
       const lamp = { color: mood.light, strength: mood.stage, rim: own * RIM_SIZE };
       paint.save();
-      paint.globalAlpha = presence * mood.band;
+      paint.globalAlpha = presence * arrived;
       spotlight.light(paint, box, lamp, (people) => {
         people.translate(footX, footY);
         people.scale(own, own);

@@ -99,7 +99,7 @@ function Doorway({ stay: { memory, room }, wayBack }: { stay: Stay; wayBack: Way
   const enter = () => {
     room.wakeSound();
     memory.enter();
-    room.walkIn(false);
+    room.walkIn("street");
   };
   return (
     <div className="ticket">

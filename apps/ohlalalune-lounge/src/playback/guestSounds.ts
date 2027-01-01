@@ -22,6 +22,8 @@ const SLURP = { from: 2_600, to: 3_400, seconds: 0.4, loudness: 0.07 };
 const GLASS_IS_SET_DOWN_AFTER = 1.45;
 /** A glass that fills up sounds higher and higher, for as long as it is seen to fill. */
 const POUR = { from: 420, to: 1_500, seconds: 2, loudness: 0.12 };
+/** Shoes on a wooden floor, as the one who wears them hears it. */
+const STEPS = { count: 3, every: 0.36, loudness: 0.5, pitch: 88, seconds: 0.11 };
 const GLASS_PARTIALS = [
   [2350, 0.05],
   [4180, 0.035],
@@ -125,6 +127,20 @@ function gulp({ context, out, random }: Booth, startsAt: number): void {
   throat.stop(startsAt + GULP.seconds * 2);
 }
 
+function step({ context, out, random }: Booth, startsAt: number): void {
+  const heel = context.createOscillator();
+  const envelope = context.createGain();
+  heel.type = "triangle";
+  heel.frequency.setValueAtTime(STEPS.pitch * (1.6 + random() * 0.3), startsAt);
+  heel.frequency.exponentialRampToValueAtTime(STEPS.pitch, startsAt + STEPS.seconds * 0.5);
+  envelope.gain.setValueAtTime(0, startsAt);
+  envelope.gain.linearRampToValueAtTime(STEPS.loudness * (0.8 + random() * 0.2), startsAt + 0.006);
+  envelope.gain.exponentialRampToValueAtTime(0.0005, startsAt + STEPS.seconds);
+  heel.connect(envelope).connect(out);
+  heel.start(startsAt);
+  heel.stop(startsAt + STEPS.seconds + 0.02);
+}
+
 /**
  * What one guest does sounds like one guest, not like the whole room. Another
  * sound, or a recording in place of one of these, is one entry here.
@@ -139,6 +155,9 @@ export const GUEST_SOUNDS = {
     rush(booth, startsAt, SLURP);
     for (const after of GULPS) gulp(booth, startsAt + after);
     clink(booth, startsAt + GLASS_IS_SET_DOWN_AFTER);
+  },
+  steps(booth, startsAt) {
+    for (let index = 0; index < STEPS.count; index += 1) step(booth, startsAt + index * STEPS.every);
   },
   pour: (booth, startsAt) => rush(booth, startsAt, POUR),
 } satisfies Record<string, Sound>;
