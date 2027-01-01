@@ -65,7 +65,7 @@ export class EmbeddedSource implements PlaybackSource {
   /** Whoever paused, has to press play, or may skip something needs the buttons of the player. */
   get canMissMouse(): boolean {
     const isRunning = this.state === "playing" && performance.now() - this.movedAt < STANDS_AFTER_MILLISECONDS;
-    return isRunning && this.isFollowingShow && (this.player?.hasButtonsUnderMouse ?? false);
+    return isRunning && this.isFollowingShow;
   }
 
   playFrom(position: number): void {

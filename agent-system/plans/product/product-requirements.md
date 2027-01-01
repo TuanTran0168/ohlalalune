@@ -114,7 +114,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-14 | Chọn độ dài và nhịp cho bài của ban nhạc nhà | P2 | Từ 1 tới 10 phút; nhanh hoặc chậm hơn bản gốc |
 | STG-15 | Ca sĩ đổi cử chỉ theo từng câu nhạc, ban nhạc đung đưa theo nhịp | P2 | Cả phòng thấy cùng một cử chỉ ở cùng một lúc; đổi bài không giật; người chọn giảm chuyển động thì đứng yên |
 | STG-16 | Bài của ban nhạc nhà có tiếng của đúng những người đang đứng trên sân khấu; kèn, violin hoặc guitar điện đáp lời ca sĩ và dạo nửa bài ở lượt sau | P1 | Đổi ban thì đổi tiếng; cả phòng nghe giống nhau dù màn hình rộng hay hẹp; không ai chen lúc ca sĩ vào nốt |
-| STG-17 | Rê chuột vào video YouTube đang chạy thì không hiện nút. Khách muốn đổi phụ đề hay độ nét thì bật nút lại trong bảng Âm thanh | P2 | Không có gì nằm trước khung; khung nhận chuột lại khi video dừng, đứng (có thể là quảng cáo), lệch khỏi phòng hoặc chờ khách bấm phát; bàn phím vẫn vào được khung |
+| STG-17 | Rê chuột vào video đang chạy thì không hiện nút, dù video đến từ đâu. Khách muốn đổi phụ đề hay độ nét thì bật nút lại trong bảng Âm thanh | P2 | Không có gì nằm trước khung; khung nhận chuột lại khi video dừng, đứng (có thể là quảng cáo), lệch khỏi phòng hoặc chờ khách bấm phát; bàn phím vẫn vào được khung |
 | STG-9 | Khách mở file trên máy mình, xem một mình | P2 | File không rời khỏi máy khách |
 
 ### Nghe thoải mái

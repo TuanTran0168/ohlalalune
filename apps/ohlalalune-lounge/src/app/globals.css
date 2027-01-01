@@ -1223,9 +1223,31 @@ p {
 }
 
 .sound .choice input {
-  width: 20px;
-  height: 20px;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   min-height: 0;
+  padding: 0;
+  border: 1.5px solid #f7e3cf80;
+  border-radius: 6px;
+  background: none;
+}
+
+.sound .choice input:checked {
+  border-color: var(--candle);
+  background: var(--candle);
+}
+
+.sound .choice input:checked::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  border: solid var(--night);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  translate: 0 -1px;
 }
 
 .dock small {

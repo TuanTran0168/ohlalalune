@@ -311,8 +311,8 @@ test("a link from SoundCloud becomes a song too", async ({ page }) => {
 
 test("a place that cannot be listened to together says why", async ({ page }) => {
   await pasteLink(page, { provider: "spotify", isPlayable: false, title: "Khúc ballad", similar: [] });
-  await expect(page.getByText("Spotify không cho cả phòng nghe chung", { exact: false })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Tìm bài này trên YouTube" })).toBeVisible();
+  await expect(page.getByText("Nơi có bài này không cho cả phòng nghe chung", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tìm bản khác của bài này" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Thêm bài,", exact: false })).toHaveCount(0);
   expect(await hasNoSidewaysScroll(page)).toBe(true);
 });
@@ -369,7 +369,7 @@ test("many links are pasted at once, and those that play are added together", as
   const addAll = page.getByRole("button", { name: "Thêm 2 bài, 7:32" });
   await expect(addAll).toBeEnabled();
   expect(asked).toHaveLength(5);
-  await expect(rows.nth(1)).toContainText("Spotify không cho cả phòng nghe chung");
+  await expect(rows.nth(1)).toContainText("Nơi có bài này không cho cả phòng nghe chung");
   await expect(rows.nth(3)).toContainText("đã có trong danh sách");
   await expect(rows.nth(4)).toContainText("Không thấy bài này");
   await expect(rows.nth(4).getByRole("button", { name: "Hỏi lại" })).toHaveCount(0);
