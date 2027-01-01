@@ -341,6 +341,7 @@ Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-de
 | FND-2 | Lọc phòng và đêm diễn theo dòng nhạc | P1 | Có từ 4 phòng và đêm diễn trở lên thì mới hiện bộ lọc |
 | FND-3 | Thẻ phòng gọn trên điện thoại | P1 | Ba thẻ không cao hơn một màn hình 360 x 720; bấm chỗ nào trên thẻ cũng vào phòng, các nút khác vẫn bấm được |
 | FND-4 | Ví, cuống vé, bài yêu thích và thông báo cách một lần bấm | P1 | Có ở mọi trang ngoài phòng nhạc, có số tin mới; trong phòng không có thanh này |
+| FND-5 | Tìm bài theo tên hoặc ca sĩ, thấy phòng nào có và vào nghe | P1 | Gõ không dấu cũng ra; mỗi bài ghi đang hát ở đâu hoặc mấy giờ tới lượt; không lộ bài của đêm có bán vé |
 
 Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-design.md).
 

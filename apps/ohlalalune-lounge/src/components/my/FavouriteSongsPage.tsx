@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { director, type FavouriteSong, type SongHearing } from "@/api/director";
+import { director, type FavouriteSong } from "@/api/director";
 import { ConfirmButton } from "@/components/common/ConfirmButton";
-import { explain, formatDate, formatTime } from "@/text/format";
+import { describeHearing, explain } from "@/text/format";
 import { text } from "@/text/vi";
 
 const words = text.favourites;
@@ -77,7 +77,7 @@ export function FavouriteSongsPage() {
                   <p>{song.artist}</p>
                   <div className="noticeFoot">
                     {song.hearing ? (
-                      <Link href={`/shows/${song.hearing.showId}`}>{sentenceFor(song.hearing)}</Link>
+                      <Link href={`/shows/${song.hearing.showId}`}>{describeHearing(song.hearing)}</Link>
                     ) : (
                       <span>{words.nowhere}</span>
                     )}
@@ -97,10 +97,4 @@ export function FavouriteSongsPage() {
       </section>
     </main>
   );
-}
-
-function sentenceFor({ atMilliseconds, mode, showTitle }: SongHearing): string {
-  if (atMilliseconds <= Date.now()) return words.onStage(showTitle);
-  const at = formatTime(atMilliseconds);
-  return mode === "loop" ? words.inRoom(showTitle, at) : words.inEvening(showTitle, `${at}, ${formatDate(atMilliseconds)}`);
 }

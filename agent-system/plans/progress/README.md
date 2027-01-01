@@ -47,6 +47,7 @@ always on top; the requirements and the system design say why.
 | The singer has gestures, one for each phrase, and the band sways. A new gesture is one entry in `singingGestures.ts` | Done, [pull request 55](https://github.com/TuanTran0168/ohlalalune/pull/55) | `feat/fe/singing-gestures` |
 | [The guest finds the songs](../architecture/guest-experience-design.md#2-bài-hát-trong-phòng): what was sung, what is sung and what comes, each with a heart | Done | PR 59 |
 | [Finding a room](../architecture/guest-experience-design.md#4-tìm-phòng-ở-trang-chủ): low cards, a filter by kind of music, and one way to everything a guest owns | Done | PR 61 |
+| [Finding a song](../architecture/guest-experience-design.md#tìm-bài-hát): by title or singer, without accents too, and where it is heard soonest | Done | PR 109 |
 | [A cast of nine fictional singers](../architecture/stage-look-design.md#6-dàn-ca-sĩ-của-nhà): looks, clothes and voices of their own, cast by kind of music | Done | PR 63 |
 | [People on stage look like people](../architecture/stage-look-design.md#7-người-trên-sân-khấu-trông-như-người): modelled faces, hair and cloth, stage light over everybody, and a manner of singing for each | Done | PR 66 |
 | [A closed chat is not a silent room](../architecture/guest-experience-design.md#3-biết-có-người-đang-nói): unread count, the newest words above the actions, and phrases for whoever has not spoken | Done | PR 60 |

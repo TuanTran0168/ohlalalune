@@ -107,6 +107,20 @@ export const text = {
       favourite_song: "Xem đêm diễn",
     } satisfies Record<NoticeKind, string>,
   },
+  hearings: {
+    onStage: (show: string) => `Đang hát ở “${show}”`,
+    inRoom: (show: string, at: string) => `Tới lượt lúc ${at} ở “${show}”`,
+    inEvening: (show: string, at: string) => `Trong đêm “${show}”, ${at}`,
+  },
+  songSearch: {
+    label: "Tìm bài hát",
+    placeholder: "Tên bài hoặc ca sĩ",
+    results: "Bài tìm thấy",
+    looking: "Đang tìm…",
+    found: (count: number) => `${count} bài`,
+    none: "Chưa phòng nào hát bài này. Bạn vào một phòng rồi bấm “Xin bài” nhé.",
+    unavailable: "Chưa tìm được lúc này. Bạn thử lại sau ít phút nhé.",
+  },
   favourites: {
     title: "Bài yêu thích",
     intro: "Có đêm diễn hát bài bạn thích thì trang Thông báo sẽ có tin.",
@@ -119,9 +133,6 @@ export const text = {
     dropped: (title: string) => `Đã bỏ “${title}” khỏi Bài yêu thích.`,
     drop: "Bỏ",
     confirmDrop: "Bấm lần nữa để bỏ",
-    onStage: (show: string) => `Đang hát ở “${show}”`,
-    inRoom: (show: string, at: string) => `Tới lượt lúc ${at} ở “${show}”`,
-    inEvening: (show: string, at: string) => `Trong đêm “${show}”, ${at}`,
     nowhere: "Lúc này chưa có nơi nào hát bài này.",
   },
   pushes: {

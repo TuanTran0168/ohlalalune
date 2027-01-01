@@ -10,7 +10,7 @@ import type {
 } from "@ohlalalune/contracts";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
-import type { GuestSongBook, Season, SetList, ShowMemory, ShowSummary } from "@/api/director";
+import type { FoundSong, GuestSongBook, Season, SetList, ShowMemory, ShowSummary } from "@/api/director";
 
 export const SHOW_ID = "show-1";
 export const GUEST_ID = "guest-1";
@@ -41,6 +41,8 @@ export interface Evening {
   tickets?: ShowSummary[];
   seasons?: Season[];
   setList?: SetList;
+  /** What a search for these words finds. */
+  songsFor?(words: string): FoundSong[];
   /** What guests of a room that never closes asked for. */
   guestSongs?: GuestSongBook;
   /** Makes the pretended browser refuse to play by itself. */
@@ -179,6 +181,10 @@ export class PretendedBackend {
           shows: pages[page],
           ...(page + 1 < pages.length && { nextPage: String(page + 1) }),
         });
+      }
+      if (path === "/songs") {
+        const words = new URL(request.url()).searchParams.get("words") ?? "";
+        return json({ songs: this.evening.songsFor?.(words) ?? [] });
       }
       if (path === "/tickets") return json({ shows: this.evening.tickets ?? [] });
       if (path === "/ticket-stubs") return json({ ticketStubs: this.evening.ticketStubs ?? [] });

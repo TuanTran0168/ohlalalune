@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/guest"
 )
 
@@ -12,6 +13,10 @@ type hearingBody struct {
 	ShowTitle      string `json:"showTitle"`
 	Mode           string `json:"mode"`
 	AtMilliseconds int64  `json:"atMilliseconds"`
+}
+
+func hearingBodyOf(hearing application.Hearing) hearingBody {
+	return hearingBody{hearing.ShowID, hearing.ShowTitle, string(hearing.Mode), hearing.At.UnixMilli()}
 }
 
 type favouriteBody struct {
@@ -41,7 +46,8 @@ func (api *API) listFavourites(response http.ResponseWriter, request *http.Reque
 	for index, song := range listed {
 		bodies[index] = favouriteBody{FavouriteSongID: song.ID, Title: song.Title, Artist: song.Artist}
 		if next := song.Next; next != nil {
-			bodies[index].Hearing = &hearingBody{next.ShowID, next.ShowTitle, string(next.Mode), next.At.UnixMilli()}
+			hearing := hearingBodyOf(*next)
+			bodies[index].Hearing = &hearing
 		}
 	}
 	return writeJSON(response, http.StatusOK, songsBody[favouriteBody]{bodies})

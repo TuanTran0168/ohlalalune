@@ -29,19 +29,23 @@ func TestASongIsTheSameWhereverItIsPlayed(t *testing.T) {
 	}
 }
 
+func isKnown(timeline Timeline, performance Performance) bool {
+	return slices.Contains(timeline.KnownSongs(), KnownSong{performance.Source.SongKey(), performance.Title, performance.Artist})
+}
+
 func TestAnEncoreIsNoSecretAnyMoreOnceItIsSung(t *testing.T) {
 	timeline, goodbyeAt := eveningWithEncore()
 	secret := encore()
 	secret.Performance = sung("/secret")
-	if slices.Contains(timeline.SongKeys(), secret.Performance.Source.SongKey()) {
+	if isKnown(timeline, secret.Performance) {
 		t.Fatal("the encore is told")
 	}
 	changed, err := timeline.AddEncore(secret, goodbyeAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(changed.SongKeys(), secret.Performance.Source.SongKey()) {
-		t.Errorf("%v", changed.SongKeys())
+	if !isKnown(changed, secret.Performance) {
+		t.Errorf("%v", changed.KnownSongs())
 	}
 }
 
