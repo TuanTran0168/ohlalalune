@@ -4,30 +4,25 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { director } from "@/api/director";
+import { useAttempt } from "@/components/common/useAttempt";
 import { explain } from "@/text/format";
 import { text } from "@/text/vi";
 
 const words = text.lettersOff;
 
+/** Behind the "#", where browsers keep it to themselves. */
+const codeOfLink = () => location.hash.slice(1);
+
 /** Where the last line of every letter leads. It works in any browser, also without a session. */
 export function LettersOff() {
   const [isDone, setIsDone] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const turnOff = async () => {
-    setIsBusy(true);
-    setProblem(null);
-    // Behind the "#", where browsers keep it to themselves.
-    const code = location.hash.slice(1);
-    try {
-      if (!code) throw new Error("the link is not complete");
-      await director.cancelMail(code);
+  const { attempt, isBusy, problem } = useAttempt((error) => (codeOfLink() ? explain(error) : words.incomplete));
+  const turnOff = () =>
+    attempt(async () => {
+      if (!codeOfLink()) throw new Error("the link is not complete");
+      await director.cancelMail(codeOfLink());
       setIsDone(true);
-    } catch (error) {
-      setProblem(code ? explain(error) : words.incomplete);
-    }
-    setIsBusy(false);
-  };
+    });
   return (
     <main className="page">
       <header className="pageHeader">

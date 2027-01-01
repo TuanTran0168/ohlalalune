@@ -2,8 +2,9 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { type AskedSong, director, type LinkedTrack } from "@/api/director";
 import { Elsewhere } from "@/components/common/Elsewhere";
+import { useAttempt } from "@/components/common/useAttempt";
 import { TrackPreview } from "@/playback/trackPreview";
-import { explain, formatLength } from "@/text/format";
+import { formatLength } from "@/text/format";
 import { text } from "@/text/vi";
 
 import { SongChoice } from "./GuestSongsPanel";
@@ -21,29 +22,20 @@ interface GuestLinkProps {
 export function GuestLink({ canAsk, onAsk, showId }: GuestLinkProps) {
   const [link, setLink] = useState("");
   const [found, setFound] = useState<{ link: string; track: LinkedTrack } | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
+  const { attempt, isBusy, problem } = useAttempt();
   const answer = useRef<HTMLElement>(null);
   // On a phone the answer comes below what can be seen.
   useEffect(() => {
     if (found) answer.current?.scrollIntoView({ block: "start" });
   }, [found]);
-  const lookUp = async (event: FormEvent) => {
+  const lookUp = (event: FormEvent) => {
     event.preventDefault();
-    setIsBusy(true);
-    setProblem(null);
     setFound(null);
-    try {
-      setFound({ link, track: await director.lookUpLink(showId, link) });
-    } catch (error) {
-      setProblem(explain(error));
-    } finally {
-      setIsBusy(false);
-    }
+    void attempt(async () => setFound({ link, track: await director.lookUpLink(showId, link) }));
   };
   return (
     <>
-      <form onSubmit={(event) => void lookUp(event)}>
+      <form onSubmit={lookUp}>
         <label className="field">
           {words.link}
           <input

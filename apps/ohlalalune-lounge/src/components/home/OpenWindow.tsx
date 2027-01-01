@@ -7,9 +7,10 @@ import { director, type ShowSummary } from "@/api/director";
 import { SongProgress } from "@/components/common/SongProgress";
 import { useStore } from "@/components/common/useStore";
 import { lookOf } from "@/components/common/useTheme";
+import { withPictures } from "@/components/common/withPictures";
 import { OpenStage } from "@/live/openStage";
-import { RoomWindow } from "@/stage/room/roomWindow";
-import { nameOfScenery } from "@/stage/sceneries";
+import type { RoomWindow } from "@/stage/room/roomWindow";
+import { nameOfScenery } from "@/stage/sceneries/names";
 import { text } from "@/text/vi";
 
 import { ThemesToday } from "./ThemesToday";
@@ -27,16 +28,20 @@ export function OpenWindow({ show }: { show: ShowSummary }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [seen, setSeen] = useState<Seen | null>(null);
   const { showId } = show;
-  useEffect(() => {
-    if (!canvas.current) return;
-    const stage = new OpenStage(() => director.readStage(showId));
-    const room = new RoomWindow(canvas.current, stage, HOUSE_LOOK);
-    setSeen({ stage, room });
-    return () => {
-      room.dispose();
-      stage.close();
-    };
-  }, [showId]);
+  useEffect(
+    () =>
+      withPictures(({ RoomWindow }) => {
+        if (!canvas.current) return null;
+        const stage = new OpenStage(() => director.readStage(showId));
+        const room = new RoomWindow(canvas.current, stage, HOUSE_LOOK);
+        setSeen({ stage, room });
+        return () => {
+          room.dispose();
+          stage.close();
+        };
+      }),
+    [showId],
+  );
   return (
     <>
       <canvas ref={canvas} aria-hidden="true" />

@@ -89,7 +89,7 @@ Mỗi theme một file trong `apps/ohlalalune-lounge/src/stage/themes`, cùng m�
   khoảng 270 ms. Phần chuyển động chỉ đổi màu và nét nên vẫn giữ 16,6 đến 16,7 ms mỗi khung hình;
   `make measure-room` đo mọi theme ở hai phòng nặng nhất.
 - Hạt và vết lệch lấy số ngẫu nhiên từ seed cố định, để cả phòng thấy giống nhau.
-- **Màu và phông của trang** là biến CSS trong `app/globals.css`, chọn bằng `data-theme`. Chữ trên nền phải đạt
+- **Màu và phông của trang** là biến CSS trong `styles/colours.css`, chọn bằng `data-theme`. Chữ trên nền phải đạt
   độ tương phản 4,5:1 ở mọi theme; có test đọc bảng màu để kiểm tra.
 - Theme không đổi vị trí của bất cứ nút nào, và không phủ gì lên khung video.
 
@@ -107,7 +107,7 @@ khung cảnh nào, **Dùng theme này** đặt cho cả nhà, và một công t�
 
 1. Thêm khóa vào `contracts/themes.json`, `openapi.yaml` và `EveryKey` của Director.
 2. Thêm một file trong `stage/themes` và ghi vào danh mục `index.ts`.
-3. Thêm khối màu trong `globals.css` và tên trong `text/house.ts`.
+3. Thêm khối màu trong `styles/colours.css` và tên trong `text/house.ts`.
 
 Test sẽ báo nếu khóa, tên hoặc cách vẽ không khớp nhau. Thiếu khối màu thì trang dùng màu mặc định.
 

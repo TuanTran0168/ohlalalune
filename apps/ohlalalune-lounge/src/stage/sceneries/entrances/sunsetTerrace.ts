@@ -150,7 +150,7 @@ export const sunsetTerraceEntrance: Entrance = {
 };
 
 /** The moon of the house, cut into the wood. */
-export function paintCrescent(paint: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
+function paintCrescent(paint: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
   paint.fillStyle = "#fff0cc";
   paint.beginPath();
   paint.arc(x, y, radius, 0.5, Math.PI * 2 - 0.5);

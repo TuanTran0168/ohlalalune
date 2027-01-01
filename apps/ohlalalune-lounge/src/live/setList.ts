@@ -1,6 +1,6 @@
 import type { ListedSong } from "@/api/director";
 
-export type SongMoment = "sung" | "on_stage" | "to_come";
+type SongMoment = "sung" | "on_stage" | "to_come";
 
 /** Fewer songs ahead than this, and the list is asked for again. */
 const ENOUGH_AHEAD = 2;

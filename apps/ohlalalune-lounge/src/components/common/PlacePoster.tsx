@@ -2,11 +2,12 @@
 
 import { useEffect, useRef } from "react";
 
-import { paintPoster } from "@/stage/room/poster";
-import type { SceneryKey } from "@/stage/sceneries";
+import type { SceneryKey } from "@/stage/sceneries/names";
 import type { SeasonKey } from "@/stage/seasons";
-import type { ThemeKey } from "@/stage/themes";
+import type { ThemeKey } from "@/stage/themes/names";
 import type { StageLook } from "@/stage/stageLook";
+
+import { withPictures } from "./withPictures";
 
 /** Painted shortly before it scrolls into sight: a long calendar has many. */
 const AHEAD = "300px";
@@ -25,30 +26,34 @@ interface PlacePosterProps {
 /** The inside of a place, so that the calendar shows where each evening is. */
 export function PlacePoster({ accentColor, look, sceneryKey, seasonKey, themeKey }: PlacePosterProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
-    let paintedWidth = 0;
-    let isNear = false;
-    const paint = () => {
-      if (!themeKey || !isNear || element.clientWidth === paintedWidth) return;
-      paintedWidth = element.clientWidth;
-      paintPoster(element, { sceneryKey, accentColor, seasonKey, themeKey, look });
-    };
-    const sight = new IntersectionObserver(
-      (entries) => {
-        isNear = entries.at(-1)?.isIntersecting ?? false;
-        paint();
-      },
-      { rootMargin: AHEAD },
-    );
-    const resizes = new ResizeObserver(paint);
-    sight.observe(element);
-    resizes.observe(element);
-    return () => {
-      sight.disconnect();
-      resizes.disconnect();
-    };
-  }, [accentColor, look, sceneryKey, seasonKey, themeKey]);
+  useEffect(
+    () =>
+      withPictures(({ paintPoster }) => {
+        const element = canvas.current;
+        if (!element) return null;
+        let paintedWidth = 0;
+        let isNear = false;
+        const paint = () => {
+          if (!themeKey || !isNear || element.clientWidth === paintedWidth) return;
+          paintedWidth = element.clientWidth;
+          paintPoster(element, { sceneryKey, accentColor, seasonKey, themeKey, look });
+        };
+        const sight = new IntersectionObserver(
+          (entries) => {
+            isNear = entries.at(-1)?.isIntersecting ?? false;
+            paint();
+          },
+          { rootMargin: AHEAD },
+        );
+        const resizes = new ResizeObserver(paint);
+        sight.observe(element);
+        resizes.observe(element);
+        return () => {
+          sight.disconnect();
+          resizes.disconnect();
+        };
+      }),
+    [accentColor, look, sceneryKey, seasonKey, themeKey],
+  );
   return <canvas className="poster" ref={canvas} aria-hidden="true" />;
 }

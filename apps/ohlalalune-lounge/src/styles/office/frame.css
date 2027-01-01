@@ -1,0 +1,160 @@
+/* The office is a place to work in: panels on a darker ground, one warm colour
+   for what is alive, and only the name on the door written by hand. */
+.office {
+  --panel: #22121a;
+  --raised: #301b24;
+  --edge: #f7e3cf1a;
+  --quiet: #d6bdb1;
+  --good: #a8dcae;
+  --corner: 14px;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  align-items: start;
+}
+
+.office :is(h2, h3) {
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.office section {
+  display: grid;
+  gap: 14px;
+}
+
+.office .button {
+  min-height: 42px;
+  padding: 0 16px;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+.houseIcon {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.quietWords {
+  font-size: 15px;
+  color: var(--quiet);
+}
+
+.grave {
+  color: #ffb4a0;
+}
+
+.lead {
+  max-width: 66ch;
+  color: var(--quiet);
+}
+
+/* Where something will be, once somebody makes it. */
+.empty {
+  padding: 30px 20px;
+  border: 1px dashed #f7e3cf40;
+  border-radius: var(--corner);
+  color: var(--quiet);
+  text-align: center;
+}
+
+.officeSide {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: 26px 14px 20px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 22px;
+  overflow-y: auto;
+  border-right: 1px solid var(--edge);
+  background: #1a0b11;
+}
+
+.officeSide h1 {
+  padding: 0 12px;
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+.officeTabs,
+.tabGroup {
+  display: grid;
+  align-content: start;
+}
+
+.officeTabs {
+  gap: 20px;
+}
+
+.tabGroup {
+  gap: 2px;
+}
+
+.tabGroup > span {
+  padding: 0 12px 4px;
+  font-size: 13px;
+  color: #b99a8e;
+}
+
+.officeTabs button {
+  min-height: 42px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+  color: var(--quiet);
+  text-align: left;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .officeTabs button:hover {
+    background: #f7e3cf12;
+    color: var(--cream);
+  }
+}
+
+.officeTabs [aria-selected="true"] {
+  background: var(--raised);
+  color: var(--cream);
+  font-weight: 600;
+}
+
+.officeTabs [aria-selected="true"] .houseIcon {
+  color: var(--candle);
+}
+
+.whoAmI {
+  padding: 16px 12px 0;
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--edge);
+  font-size: 15px;
+}
+
+.whoAmI .button {
+  gap: 8px;
+}
+
+.officeScreen {
+  width: min(1220px, 100%);
+  padding: 30px clamp(20px, 3vw, 40px) 56px;
+  display: grid;
+  gap: 22px;
+  animation: rise 0.28s ease-out;
+}
+
+.office .screenTitle {
+  font-size: 28px;
+  line-height: 1.2;
+}

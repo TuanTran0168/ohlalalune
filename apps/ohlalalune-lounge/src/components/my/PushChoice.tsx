@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 import { director } from "@/api/director";
 import { recallName } from "@/components/common/guestName";
+import { useAttempt } from "@/components/common/useAttempt";
 import { type PushState, readPushState, readSubscription, subscribe, unsubscribe } from "@/live/pushes";
-import { explain } from "@/text/format";
 import { text } from "@/text/vi";
 
 const words = text.pushes;
@@ -14,8 +14,7 @@ const words = text.pushes;
 export function PushChoice() {
   const [publicKey, setPublicKey] = useState<string | null>(null);
   const [state, setState] = useState<PushState>("impossible");
-  const [isBusy, setIsBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { attempt, isBusy, problem } = useAttempt();
 
   useEffect(() => {
     let isGone = false;
@@ -39,19 +38,9 @@ export function PushChoice() {
     };
   }, []);
 
-  const attempt = async (work: () => Promise<void>) => {
-    setIsBusy(true);
-    setProblem(null);
-    try {
-      await work();
-    } catch (error) {
-      setProblem(explain(error));
-    }
-    setState(await readPushState());
-    setIsBusy(false);
-  };
+  const change = (work: () => Promise<void>) => void attempt(() => work().finally(async () => setState(await readPushState())));
   const turnOn = (key: string) =>
-    void attempt(async () => {
+    change(async () => {
       const device = await subscribe(key);
       if (!device) return;
       try {
@@ -63,7 +52,7 @@ export function PushChoice() {
       }
     });
   const turnOff = () =>
-    void attempt(async () => {
+    change(async () => {
       const endpoint = await unsubscribe();
       if (endpoint) await director.removePushDevice(endpoint);
     });

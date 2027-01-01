@@ -10,12 +10,12 @@ import { RoomCamera } from "./roomCamera";
 import { findStaging, type StagingMode } from "./staging";
 
 /** What can be seen from the street. */
-export interface OpenStageSource {
+interface OpenStageSource {
   read(): { cue: StageCue; content: StageContent } | null;
   serverNow(): number;
 }
 
-export interface WindowView {
+interface WindowView {
   segment: CueSegment | null;
   performance: Performance | null;
 }

@@ -9,7 +9,7 @@ import { recallSleep } from "./rememberedSleep";
 import { recallVideoChoice } from "./rememberedVideoChoices";
 import { recallVolumes } from "./rememberedVolumes";
 
-export interface StageElements {
+interface StageElements {
   canvas: HTMLCanvasElement;
   screen: HTMLElement;
   stage: HTMLElement;

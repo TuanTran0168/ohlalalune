@@ -98,7 +98,7 @@ export function drawFace(paint: Paint, head: Head, look: Look, turn: -1 | 0 | 1 
 }
 
 /** Where a neck goes into the clothes, from the top of the neck. */
-export interface NeckBase {
+interface NeckBase {
   x: number;
   half: number;
 }

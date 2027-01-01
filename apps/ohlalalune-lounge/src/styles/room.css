@@ -1,0 +1,491 @@
+/* The canvas, the bar and the open panel never overlap, so that nothing can
+   end up in front of the YouTube player. */
+/* A length that can be animated: the stage gives way while a panel slides in. */
+@property --dock {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.visit {
+  position: fixed;
+  /* From a home screen the page also lies under the notch and the line of the phone. */
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: grid;
+  --dock-full: 330px;
+  --dock: 0px;
+  grid-template: "stage dock" minmax(0, 1fr) / minmax(0, 1fr) var(--dock);
+  background: var(--panel);
+  transition: --dock 0.34s cubic-bezier(0.2, 0.7, 0.2, 1);
+  overflow: hidden;
+}
+
+.visit:has(.dock) {
+  --dock: var(--dock-full);
+}
+
+.stage {
+  grid-area: stage;
+  position: relative;
+  overflow: hidden;
+}
+
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.screen {
+  position: absolute;
+  transform-origin: 0 0;
+  background: #000;
+}
+
+/* The frame on the canvas comes down from the ceiling first. */
+.screen:not([hidden]) {
+  animation: appear 0.4s 0.6s ease-out both;
+}
+
+.screen > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.screen[data-mouse-passes] > iframe {
+  pointer-events: none;
+}
+
+.roomHeader {
+  grid-area: stage;
+  align-self: start;
+  position: relative;
+  height: var(--header);
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+
+.status :is(button, a, span) {
+  min-height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--night) 80%, transparent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Where the small one stays afterwards, and beside the singer instead of over the head. */
+.caption {
+  position: absolute;
+  isolation: isolate;
+  top: 14px;
+  left: clamp(16px, 2.4vw, 36px);
+  width: min(560px, calc(100% - 360px));
+  text-shadow:
+    0 2px 14px #000,
+    0 0 3px #000;
+  transition: opacity 0.9s;
+}
+
+.caption[data-hidden="true"] {
+  opacity: 0;
+}
+
+/* Lanterns and branches may hang right behind it. */
+.caption::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -60px -80px -50px;
+  background: radial-gradient(closest-side, #0a0308b3, #0a030800);
+}
+
+.caption h2 {
+  font-size: clamp(30px, 4.4vw, 46px);
+  text-wrap: balance;
+}
+
+.caption .songProgress {
+  width: min(240px, 100%);
+  margin-top: 10px;
+}
+
+.caption p {
+  font-size: 17px;
+}
+
+.caption.inHeader {
+  animation: appear 0.6s ease-out;
+  position: static;
+  flex: 1;
+  width: auto;
+}
+
+/* It would reach over the player. */
+.caption.inHeader::before {
+  display: none;
+}
+
+/* Set back, because the song itself is on stage. */
+.caption.inHeader .songProgress {
+  width: min(220px, 100%);
+  margin-top: 3px;
+}
+
+.caption.inHeader :is(h2, p) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.caption.inHeader h2 {
+  font-size: 22px;
+}
+
+.caption.inHeader p {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.underScreen {
+  grid-area: stage;
+  position: absolute;
+  text-align: center;
+}
+
+/* Names of guests are drawn right behind it. */
+.underScreen p {
+  display: inline-block;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+}
+
+.underScreen button,
+.startSound {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+}
+
+.startSound {
+  grid-area: stage;
+  place-self: center;
+  position: relative;
+}
+
+.toast {
+  grid-area: stage;
+  place-self: end center;
+  position: relative;
+  margin-bottom: calc(var(--bar) + 10px);
+  max-width: calc(100% - 32px);
+  padding: 6px 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--night) 85%, transparent);
+  font-size: 15px;
+  animation: rise 0.28s ease-out;
+}
+
+/* Words from the tables, right above the table of the guest. */
+.murmur {
+  grid-area: stage;
+  place-self: end center;
+  position: relative;
+  max-width: min(520px, calc(100% - 24px));
+  min-height: 44px;
+  margin-bottom: calc(var(--bar) + 8px);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  font-size: 14px;
+  animation: rise 0.28s ease-out;
+}
+
+.murmur strong {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--candle);
+  font-weight: 600;
+}
+
+.murmur .words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only at the goodbye, when no player is on the stage. */
+.encore {
+  grid-area: stage;
+  place-self: end center;
+  position: relative;
+  margin-bottom: calc(var(--bar) + 56px);
+  width: min(380px, calc(100% - 32px));
+  display: grid;
+  gap: 8px;
+  text-align: center;
+  text-shadow: 0 1px 6px #000;
+}
+
+.encore > div {
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--night) 80%, transparent);
+}
+
+.encore span {
+  display: block;
+  height: 100%;
+  background: var(--candle);
+  transform-origin: left;
+  transition: scale 0.6s ease-out;
+}
+
+.nightCurve {
+  grid-area: stage;
+  align-self: end;
+  position: relative;
+  height: var(--bar);
+  padding: 0 16px 10px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nightCurve > div {
+  position: relative;
+  flex: 1;
+  height: min(52px, 100%);
+}
+
+.nightCurve :is(svg, input) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.nightCurve .ahead {
+  fill: color-mix(in srgb, var(--cream) 25%, transparent);
+}
+
+.nightCurve .heard {
+  fill: var(--candle);
+}
+
+.nightCurve line {
+  stroke: color-mix(in srgb, var(--cream) 35%, transparent);
+  stroke-dasharray: 2 3;
+}
+
+/* The curve is what is seen; the range is what is held. */
+.nightCurve input {
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.nightCurve input::-webkit-slider-thumb {
+  appearance: none;
+  width: 3px;
+  height: 52px;
+  background: var(--cream);
+}
+
+.nightCurve input::-moz-range-thumb {
+  width: 3px;
+  height: 52px;
+  border: 0;
+  border-radius: 0;
+  background: var(--cream);
+}
+
+.actions {
+  grid-area: stage;
+  align-self: end;
+  position: relative;
+  height: var(--bar);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.actionRow {
+  width: max-content;
+  min-width: 100%;
+  height: 100%;
+  padding: 0 8px 10px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* What is done to the music, and what is opened. */
+.actionGroup {
+  padding: 4px 8px;
+  display: flex;
+  gap: clamp(0px, 0.4vw, 8px);
+  border-radius: 24px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* Every panel has its place on the screen, and what is done to the music stays above. */
+[data-two-rows] .actions {
+  overflow: hidden;
+}
+
+[data-two-rows] .actionRow {
+  width: 100%;
+  padding: 0 6px 6px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-two-rows] .actionGroup {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 4px;
+  border-radius: 20px;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Wide enough for a thumb, and narrow enough that seven of them fit on a phone. */
+[data-two-rows] .action {
+  flex: 1 0 auto;
+  min-width: 44px;
+  padding-inline: 1px;
+  font-size: 12.5px;
+  max-width: 96px;
+}
+
+@media (max-width: 380px) {
+  [data-two-rows] .action {
+    font-size: 12px;
+  }
+
+  [data-two-rows] .actionRow {
+    padding-inline: 2px;
+  }
+
+  [data-two-rows] .actionGroup {
+    padding-inline: 1px;
+  }
+}
+
+.action {
+  position: relative;
+  min-width: 62px;
+  padding: 0 5px;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 18px;
+  font-size: 13px;
+  line-height: 1.15;
+}
+
+/* A finger leaves its last button lit up behind it. */
+@media (hover: hover) {
+  .action:hover {
+    background: var(--touched);
+  }
+}
+
+.action[aria-pressed="true"] {
+  background: var(--lamplight);
+  color: var(--on-light);
+}
+
+.action[aria-pressed="true"] svg {
+  animation: pop 0.32s ease-out;
+}
+
+@keyframes pop {
+  40% {
+    scale: 1.25;
+  }
+}
+
+.news {
+  position: absolute;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--candle);
+  color: var(--on-light);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  animation: pop 0.32s ease-out;
+}
+
+.action .news {
+  top: 6px;
+  left: calc(50% + 6px);
+}
+
+[data-two-rows] .action .news {
+  top: 0;
+}
+
+:is(.action, .siteNavigation) svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.action[aria-pressed="true"] svg[data-icon="favourite"] {
+  fill: currentColor;
+}
+
+/* There is no room between the player and the bar, so words pass over the bar. */
+@media (max-height: 480px) {
+  .toast {
+    margin-bottom: 6px;
+    pointer-events: none;
+  }
+}

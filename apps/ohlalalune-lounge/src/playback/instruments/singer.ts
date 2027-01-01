@@ -15,7 +15,7 @@ const FORMANT_LOUDNESS = [1, 0.55, 0.22] as const;
 const FORMANT_SHARPNESS = [6, 9, 11] as const;
 
 /** A melody, when it begins, and how many seconds a beat takes. */
-export interface Line {
+interface Line {
   melody: readonly Note[];
   firstNote: number;
   beat: number;

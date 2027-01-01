@@ -2,8 +2,8 @@
 
 import { PlacePoster } from "@/components/common/PlacePoster";
 import { useSeason } from "@/components/common/useSeason";
-import type { SceneryKey } from "@/stage/sceneries";
-import { type ThemeKey, USUAL_THEME } from "@/stage/themes";
+import type { SceneryKey } from "@/stage/sceneries/names";
+import { type ThemeKey, USUAL_THEME } from "@/stage/themes/names";
 import type { StageLook } from "@/stage/stageLook";
 
 /** The staff see every place in the same light. */

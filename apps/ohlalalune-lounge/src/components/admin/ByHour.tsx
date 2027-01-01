@@ -3,7 +3,7 @@
 import { GENRES } from "@ohlalalune/contracts";
 
 import type { DayPart, GenreKey } from "@/api/staff";
-import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/stage/sceneries";
+import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/stage/sceneries/names";
 import { houseText } from "@/text/house";
 
 import type { ChosenSong } from "./chosenSong";

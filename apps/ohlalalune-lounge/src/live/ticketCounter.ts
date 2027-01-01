@@ -4,7 +4,7 @@ import { askUntil } from "./polling";
 import { Store } from "./store";
 import type { Wallet } from "./wallet";
 
-export interface TicketCounterState {
+interface TicketCounterState {
   sale: TicketSale | null;
 }
 

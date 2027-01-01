@@ -1,0 +1,262 @@
+.byHour {
+  display: grid;
+  gap: 12px;
+}
+
+.dayParts {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  list-style: none;
+}
+
+.dayParts li {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.genres {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+}
+
+.genres legend {
+  margin-bottom: 8px;
+}
+
+.genres label {
+  min-height: 40px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.genres input {
+  position: absolute;
+  opacity: 0;
+}
+
+.genres label:has(:checked) {
+  background: var(--cream);
+  color: var(--print);
+}
+
+.genres label:has(:focus-visible) {
+  outline: 3px solid var(--candle);
+  outline-offset: 2px;
+}
+
+.dayParts [data-problem="true"] {
+  color: var(--candle);
+}
+
+.musicLinks {
+  display: grid;
+  gap: 10px;
+}
+
+.slip .musicLinks textarea {
+  display: block;
+  padding-block: 9px;
+  resize: none;
+}
+
+.pastedLinks {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  list-style: none;
+}
+
+.pastedLinks li {
+  padding: 12px 0;
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.pastedLinks strong {
+  overflow-wrap: anywhere;
+}
+
+.pastedLinks p {
+  margin: 0;
+}
+
+.linkActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.linkActions .quietWords {
+  margin-right: auto;
+}
+
+.linkTrial {
+  width: min(480px, 100%);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #000;
+}
+
+.linkTrial iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.linksToLookUp,
+.songPicker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+/* A thread of light runs through the evening, one lamp for each song. */
+.runningOrder {
+  margin: 0;
+  padding: 0 0 0 26px;
+  display: grid;
+  gap: 22px;
+  list-style: none;
+}
+
+.runningOrder li {
+  position: relative;
+  display: grid;
+  gap: 10px;
+}
+
+.runningOrder li::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: -25px;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--candle);
+  box-shadow: 0 0 14px 3px #ffb56b80;
+}
+
+.runningOrder li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 34px;
+  bottom: -32px;
+  left: -20px;
+  width: 2px;
+  background: var(--line);
+}
+
+/* Where the Director decides the order, the lamps are not joined. */
+.runningOrder.loose {
+  gap: 14px;
+}
+
+.runningOrder.loose li {
+  gap: 0;
+}
+
+.runningOrder.loose li::after {
+  display: none;
+}
+
+.runningOrder.loose details {
+  margin: 0;
+}
+
+.runningOrder.loose summary {
+  min-height: 32px;
+  font-size: 14px;
+}
+
+.runningOrder.loose details[open] {
+  padding-bottom: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.songLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.songLine strong {
+  overflow-wrap: anywhere;
+}
+
+.songLine .button {
+  min-width: 44px;
+}
+
+@media (max-width: 560px) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .figures > div {
+    padding: 12px 14px;
+  }
+
+  .periods label {
+    padding: 0 11px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .statistics > section {
+    padding: 16px 14px;
+  }
+
+  .figures dd:not(.quietWords) {
+    font-size: 24px;
+  }
+
+  .showList button {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.roomSlip .guestSongs {
+  display: grid;
+  gap: 4px;
+}
+
+.roomSlip .guestSongs .check {
+  min-height: 44px;
+}
+
+.roomSlip .guestSongs :is(h4, ol) {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roomSlip .guestSongs li {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}

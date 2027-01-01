@@ -1,0 +1,55 @@
+.house {
+  display: grid;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.houseLights {
+  height: 14px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--raised);
+}
+
+.houseLights span {
+  transition: width 0.6s ease-out;
+}
+
+.house ul {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  list-style: none;
+  font-size: 15px;
+}
+
+.house li::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 5px;
+}
+
+.house [data-kind="admitted"]:is(span),
+.house [data-kind="admitted"]::before {
+  background: #fff0d6;
+}
+
+.house [data-kind="issued"]:is(span),
+.house [data-kind="issued"]::before {
+  background: var(--candle);
+}
+
+.house [data-kind="awaiting"]:is(span),
+.house [data-kind="awaiting"]::before {
+  background: #a8563c;
+}
+
+.house [data-kind="refunding"]::before {
+  border: 2px solid var(--candle);
+}

@@ -1,0 +1,91 @@
+.voucherSlip {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.voucherSlip code {
+  padding: 8px 12px;
+  border: 1px dashed var(--candle);
+  border-radius: 8px;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+}
+
+.log,
+.switches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log li {
+  padding: 9px 0;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.log time {
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.switches {
+  padding: 4px 20px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--panel);
+}
+
+.switches li {
+  padding: 14px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  align-items: center;
+  gap: 4px 26px;
+}
+
+.switches li + li {
+  border-top: 1px solid var(--edge);
+}
+
+.switches label,
+.seasonSwitch {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.seasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 18px;
+}
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 18px;
+}
+
+.themeSlip {
+  align-content: start;
+}
+
+.themeSlip[data-is-worn="true"] {
+  border-color: var(--candle);
+}
+
+.office .tryOn .poster {
+  height: clamp(220px, 46vw, 460px);
+}
+
+.tryOnFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}

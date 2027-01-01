@@ -1,0 +1,191 @@
+.voice {
+  display: grid;
+  gap: 8px;
+}
+
+.voice button {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+
+.holdToTalk {
+  touch-action: none;
+  user-select: none;
+}
+
+.holdToTalk[aria-pressed="true"] {
+  background: var(--candle);
+}
+
+.chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat > ul {
+  flex: 1;
+  min-height: 60px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.chat li {
+  position: relative;
+  padding: 3px 30px 3px 0;
+  overflow-wrap: anywhere;
+}
+
+.chat strong {
+  color: var(--candle);
+  font-weight: 600;
+}
+
+:is(.chat, .murmur) .companion {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.openers {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.openers button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  font-size: 14px;
+}
+
+.chatChoices {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+
+  label {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  button {
+    flex: none;
+    min-height: 40px;
+    padding: 0 4px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    min-height: 0;
+    accent-color: var(--candle);
+  }
+}
+
+.chat .hint {
+  color: var(--faint);
+}
+
+.chat :is(.when, .earlier) {
+  padding: 8px 0;
+  text-align: center;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.chat .earlier button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.chat details {
+  position: static;
+}
+
+.chat summary {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  text-align: center;
+  list-style: none;
+  cursor: pointer;
+}
+
+.chat .menu {
+  margin: 4px 0 8px;
+  display: grid;
+  gap: 6px;
+}
+
+.chat .menu button {
+  text-align: left;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tabs button {
+  min-height: 40px;
+  padding: 0 10px;
+  white-space: nowrap;
+  border-radius: 20px;
+}
+
+.tabs [aria-selected="true"] {
+  background: var(--cream);
+  color: var(--print);
+}
+
+.chat form {
+  display: flex;
+  gap: 8px;
+}
+
+.chat form button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+}
+
+.chat .invitation {
+  flex-wrap: wrap;
+}
+
+.chat .invitation p {
+  flex-basis: 100%;
+}
+
+.chat .invitation input {
+  flex: 1;
+}
+
+[role="alert"] {
+  color: #ffc9a8;
+}

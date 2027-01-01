@@ -1,0 +1,263 @@
+.songSearch {
+  position: relative;
+  max-width: 580px;
+
+  svg {
+    position: absolute;
+    top: 14px;
+    left: 18px;
+    width: 24px;
+    fill: none;
+    stroke: var(--paper);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    height: 52px;
+    padding: 0 18px 0 54px;
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    background: color-mix(in srgb, var(--panel) 60%, var(--raised));
+    text-overflow: ellipsis;
+    transition: border-color 0.18s;
+    /* The bar at the top of the window stays in front of the page. */
+    scroll-margin-top: calc(var(--navigation) + 16px);
+  }
+
+  input:focus {
+    border-color: var(--candle);
+  }
+
+  input::placeholder {
+    color: var(--soft);
+  }
+}
+
+/* As high as the window, so that a short answer does not pull the page down under the finger. */
+.page .foundSongs {
+  min-height: 100svh;
+  align-content: start;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+    column-gap: 40px;
+    list-style: none;
+  }
+
+  li {
+    padding: 14px 0 6px;
+    overflow-wrap: anywhere;
+    border-top: 1px solid var(--line);
+    animation: appear 0.25s ease-out;
+  }
+
+  li p {
+    color: var(--soft);
+  }
+}
+
+.heardAt a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.heardAt [data-is-on-stage="true"] {
+  color: var(--candle);
+}
+
+.heardAt [data-is-on-stage="true"]::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.genreFilter {
+  margin: 0 -20px;
+  padding: 0 20px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+  }
+
+  [aria-pressed="true"] {
+    border-color: var(--candle);
+    color: var(--candle);
+  }
+}
+
+.pageHeader h1 {
+  font-size: clamp(44px, 11vw, 76px);
+}
+
+.pageHeader p {
+  font-size: 18px;
+}
+
+.pageFooter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+
+  p {
+    margin: 0;
+    color: var(--soft);
+
+    /* Below the links on a phone, across from them where there is room. */
+    @media (min-width: 620px) {
+      margin-left: auto;
+    }
+  }
+}
+
+.shows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: 20px;
+}
+
+.showCard {
+  position: relative;
+  display: grid;
+  /* One evening alone does not fill the whole width. */
+  max-width: 580px;
+  /* The buttons of one row of cards stand on one line. */
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 60%, var(--raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 8%, transparent);
+}
+
+.sceneryPicture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 230px;
+}
+
+.poster {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7 / 4;
+  object-fit: cover;
+  object-position: top;
+  /* The room goes over into the card, as the lit stage goes over into the dark. */
+  mask-image: linear-gradient(#000 70%, #0000);
+}
+
+/* The whole card is the main button, and the other buttons lie on top of it. */
+.showCard .primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* A button that shrinks would take the area around it along, and the press would be lost. */
+.showCard .choices .primary:active {
+  scale: none;
+}
+
+.showCard:has(.primary:active) {
+  scale: 0.99;
+}
+
+.showCard .choices {
+  padding: 0 22px 22px;
+}
+
+.showCard .choices > :not(.primary) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .showCard:hover {
+    background: var(--raised);
+  }
+}
+
+.showDetails {
+  padding: 18px 22px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.showDetails h3 {
+  font-size: 28px;
+}
+
+.genresOfShow {
+  font-size: 15px;
+  color: var(--soft);
+}
+
+.stubs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.stub {
+  padding: 18px;
+  border-top: 6px solid var(--candle);
+  background: var(--paper);
+  color: var(--print);
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.stub h3 {
+  font-size: 28px;
+}
+
+.stub ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.measurements {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.measurements :is(th, td) {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+
+.measurements th {
+  color: var(--soft);
+  font-size: 14px;
+}
+
+.scroller {
+  overflow-x: auto;
+}

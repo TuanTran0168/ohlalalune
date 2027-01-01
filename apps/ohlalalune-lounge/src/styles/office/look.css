@@ -1,0 +1,122 @@
+.sceneryChoice {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  border: 0;
+}
+
+.sceneryChoice legend {
+  margin-bottom: 8px;
+}
+
+.sceneryChoice label {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.sceneryChoice .sceneryPicture {
+  width: 100%;
+  min-height: 130px;
+  height: 130px;
+  display: block;
+  opacity: 0.6;
+  transition: opacity 0.3s;
+}
+
+.sceneryChoice span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 18px 10px 7px;
+  background: linear-gradient(#0000, #14060ae0);
+  font-size: 15px;
+}
+
+.sceneryChoice input {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--candle);
+}
+
+.sceneryChoice label:has(:checked) {
+  outline: 2px solid var(--candle);
+}
+
+.sceneryChoice label:has(:checked) canvas {
+  opacity: 1;
+}
+
+.sceneryChoice label:has(:focus-visible) {
+  outline: 3px solid var(--candle);
+  outline-offset: 2px;
+}
+
+.composer .sceneryChoice {
+  grid-template-columns: repeat(auto-fit, minmax(max(140px, 30%), 1fr));
+}
+
+/* A whole row: the names say how somebody looks and sounds. */
+.singerChoice {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.singerChoice .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.singerPortrait {
+  flex: none;
+  width: 72px;
+  height: 84px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 30%, #5a3a3c, #201318);
+}
+
+.stageLookBody {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 18px;
+}
+
+.stageLook h3 {
+  margin: 0 0 10px;
+}
+
+.stageLook figure {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.stageLook .poster {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  margin: 0;
+  border-radius: 12px;
+}
+
+/* The names of bands and dresses are long. */
+.stageLook .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  align-content: start;
+}
+
+.runningOrder .fields + .field {
+  margin-top: 12px;
+}
+
+.stageLook .fields p {
+  grid-column: 1 / -1;
+}

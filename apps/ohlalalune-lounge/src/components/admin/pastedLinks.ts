@@ -40,7 +40,7 @@ export type LinkStatus = "asking" | "refused" | "elsewhere" | "taken" | "trying"
 
 export const pastedLink = (link: string): PastedLink => ({ link, title: "", artist: "", durationMilliseconds: 0 });
 
-export const sourceKeyOfLink = ({ track }: PastedLink): string | undefined =>
+const sourceKeyOfLink = ({ track }: PastedLink): string | undefined =>
   track?.trackId && sourceKeyOf(sourceOfLink(track.provider, track.trackId));
 
 export function statusOf(pasted: PastedLink, isTaken: (sourceKey: string) => boolean): LinkStatus {

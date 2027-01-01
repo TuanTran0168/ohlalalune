@@ -1,0 +1,96 @@
+:root {
+  color-scheme: dark;
+  --night: #12060a;
+  --candle: #ffb56b;
+  --cream: #f7e3cf;
+  --paper: #f2cdbd;
+  --print: #5c1422;
+  --line: #f7e3cf2e;
+  /* A surface under the mouse, and words that matter less. */
+  --touched: #f7e3cf1f;
+  --soft: #dcbfae;
+  --faint: #c4a596;
+  /* The bar, panels over the room, and what is written on light buttons. */
+  --panel: #1b0a10;
+  --raised: #2a121a;
+  --on-light: #43130f;
+  /* Dark glass over the stage. Nothing is blurred behind it: the stage moves, and that would cost every frame. */
+  --glass: #1b0a10d6;
+  --lamplight: linear-gradient(#ffd4a0, #ffb56b);
+  --lamplight-touched: linear-gradient(#ffe2bd, #ffc586);
+  --lamp-glow: 0 4px 22px #ffb05a3d;
+  --sign: Playball, Georgia, serif;
+  --title: var(--sign);
+  --title-weight: 400;
+  /* Another font may look larger at the same size: its small letters get this share of it. */
+  --title-letters: none;
+  --bar: 76px;
+  --header: 56px;
+}
+
+/* What a theme changes on the pages. It never moves anything. */
+:root:has([data-theme="lacquer"]) {
+  --night: #17090b;
+  --candle: #e0ae55;
+  --cream: #f6e9d0;
+  --paper: #f3e5c9;
+  --print: #7a1a17;
+  --line: #e0ae5538;
+  --touched: #e0ae5524;
+  --soft: #dcc5a3;
+  --faint: #bfa27e;
+  --panel: #200c0e;
+  --raised: #341315;
+  --glass: #200c0ee0;
+  --on-light: #6d1513;
+  --lamplight: linear-gradient(#f9efda, #ecdcb9);
+  --lamplight-touched: linear-gradient(#fffaf0, #f5e8cb);
+  --lamp-glow: 0 3px 0 #a42a20;
+  --title: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --title-weight: 600;
+  --title-letters: 0.44;
+}
+
+:root:has([data-theme="old_print"]) {
+  --night: #1f1838;
+  --candle: #f4b942;
+  --cream: #f6ecd8;
+  --paper: #f6e9d0;
+  --print: #5a1f4a;
+  --line: #f6ecd82e;
+  --touched: #f6ecd81f;
+  --soft: #d9cbe0;
+  --faint: #b7a8c9;
+  --panel: #2b2250;
+  --raised: #3c3068;
+  --glass: #241c44e6;
+  --on-light: #6a1f2c;
+  --lamplight: linear-gradient(#fbf2de, #f6e6c6);
+  --lamplight-touched: linear-gradient(#fffaee, #fbf0d8);
+  --lamp-glow: 0 3px 0 #e2562f;
+  --title: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --title-weight: 600;
+  --title-letters: 0.44;
+}
+
+:root:has([data-theme="woodcut"]) {
+  --night: #0e191c;
+  --candle: #f08258;
+  --cream: #f0e5cf;
+  --paper: #f0e5cf;
+  --print: #163a40;
+  --line: #f0e5cf2b;
+  --touched: #f0e5cf1c;
+  --soft: #c9d0c4;
+  --faint: #9db0ab;
+  --panel: #14262a;
+  --raised: #1f3b40;
+  --glass: #11211ee6;
+  --on-light: #6a2412;
+  --lamplight: linear-gradient(#f6eedd, #eadfc6);
+  --lamplight-touched: linear-gradient(#fdf8ec, #f3e9d3);
+  --lamp-glow: 0 3px 0 #d9522c;
+  --title: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --title-weight: 600;
+  --title-letters: 0.44;
+}

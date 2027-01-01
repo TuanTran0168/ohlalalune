@@ -4,7 +4,7 @@ import { call } from "./call";
 
 export { RefusedError } from "./call";
 
-export interface Guest {
+interface Guest {
   guestId: string;
   displayName: string;
   canChat: boolean;
@@ -53,7 +53,7 @@ export interface ThemeChange {
   startsAtMilliseconds: number;
 }
 
-export interface CalendarPage {
+interface CalendarPage {
   serverTimeMilliseconds: number;
   shows: ShowSummary[];
   /** Missing on the last page. */
@@ -262,7 +262,7 @@ export interface LinkedTrack {
 export type AskedSong = { performanceId: string } | { link: string; durationMilliseconds: number };
 
 /** Something somebody said earlier. Without a name when that guest was forgotten. */
-export interface KeptMessage {
+interface KeptMessage {
   chatMessageId: string;
   guestId?: string;
   displayName?: string;
@@ -290,7 +290,7 @@ export interface PushDevice {
 
 export type ReportReason = "insult" | "harassment" | "spam" | "sexual" | "other";
 
-export interface RealtimeServer {
+interface RealtimeServer {
   instanceId: string;
   connections: number;
   messagesPerSecond: number;

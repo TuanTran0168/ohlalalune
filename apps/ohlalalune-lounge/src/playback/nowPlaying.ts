@@ -1,4 +1,4 @@
-export interface SongTitle {
+interface SongTitle {
   title: string;
   artist: string;
   /** The name of the evening. */

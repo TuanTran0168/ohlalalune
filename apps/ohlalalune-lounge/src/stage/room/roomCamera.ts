@@ -26,7 +26,7 @@ const VEIL_FADE_PER_SECOND = 0.6;
 const HOUSE_LIGHT_FALLBACK = "#ffb56b";
 
 /** What is true at this moment. The camera only looks at it. */
-export interface Scene {
+interface Scene {
   cue: StageCue;
   content: StageContent;
   segment: CueSegment;

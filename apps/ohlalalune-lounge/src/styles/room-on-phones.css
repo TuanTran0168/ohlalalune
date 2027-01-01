@@ -1,0 +1,95 @@
+@media (max-width: 700px) and (orientation: portrait) {
+  .visit {
+    /* The stage keeps enough height for a whole player and both bars. */
+    --dock-full: min(46dvh, 380px, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 140px - max(200px, 56.25vw));
+    grid-template: "stage" minmax(0, 1fr) "dock" var(--dock) / minmax(0, 1fr);
+  }
+
+  .dock {
+    width: auto;
+    height: var(--dock-full);
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  /* The pressed button above already says what this is, and every line goes to the words. */
+  .dock:has(.chat) {
+    position: relative;
+    padding-bottom: 10px;
+    gap: 0;
+  }
+
+  .dock:has(.chat) .dockHeader {
+    position: absolute;
+    top: 10px;
+    margin: 0;
+    padding: 0;
+    right: 16px;
+
+    h2 {
+      display: none;
+    }
+  }
+
+  .chat {
+    gap: 6px;
+  }
+
+  .chat .tabs {
+    padding-right: 66px;
+
+    button {
+      flex: none;
+      padding: 0 9px;
+      font-size: 15px;
+    }
+  }
+
+  .caption:not(.inHeader) {
+    top: 58px;
+    width: calc(100% - 32px);
+  }
+
+  /* Over the lamps instead of over the singer, who is small now. */
+  .visit:has(.dock) .caption:not(.inHeader) {
+    top: 46px;
+
+    h2 {
+      font-size: 22px;
+    }
+
+    p {
+      font-size: 13px;
+      line-height: 1.3;
+    }
+  }
+
+  /* Whoever has a panel open goes to the next one more often than they clap. */
+  .visit:has(.dock) .actionGroup:last-child .action {
+    order: -1;
+  }
+
+  .windowFoot {
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: 12px;
+  }
+
+  .windowFoot .primary {
+    justify-content: center;
+  }
+
+  .status {
+    gap: 4px;
+  }
+
+  .status :is(button, a, span) {
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  .visit {
+    --dock-full: 250px;
+  }
+}

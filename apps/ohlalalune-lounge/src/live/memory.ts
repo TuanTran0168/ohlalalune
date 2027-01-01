@@ -14,7 +14,7 @@ const LOOK_EVERY = 250;
 const MOMENT_MILLISECONDS = 2_000;
 const NO_REPORTS = Number.POSITIVE_INFINITY;
 
-export interface MemoryState extends EveningState {
+interface MemoryState extends EveningState {
   /** How far into the evening the guest is. */
   positionMilliseconds: number;
 }

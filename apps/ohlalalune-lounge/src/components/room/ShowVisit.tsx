@@ -19,7 +19,7 @@ import { VoiceCall } from "@/live/voiceCall";
 import { arrive, isWalkingOverTo } from "@/live/walkOver";
 import { Wallet } from "@/live/wallet";
 import type { Arrival, Room } from "@/stage/room/room";
-import { nameOfScenery } from "@/stage/sceneries";
+import { nameOfScenery } from "@/stage/sceneries/names";
 import { explain } from "@/text/format";
 import { text } from "@/text/vi";
 
