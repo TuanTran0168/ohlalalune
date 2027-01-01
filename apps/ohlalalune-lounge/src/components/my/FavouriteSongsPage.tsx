@@ -1,47 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { director, type FavouriteSong } from "@/api/director";
+import { director } from "@/api/director";
 import { ConfirmButton } from "@/components/common/ConfirmButton";
-import { describeHearing, explain } from "@/text/format";
+import { explain } from "@/text/format";
 import { text } from "@/text/vi";
 
+import { NextHearing } from "./NextHearing";
+import { SongTabs } from "./SongTabs";
+import { useAnswer } from "./useAnswer";
+
 const words = text.favourites;
-/** A music room goes on to the next song every few minutes. */
-const REFRESH_EVERY = 60_000;
 
 export function FavouriteSongsPage() {
-  const [songs, setSongs] = useState<FavouriteSong[] | null>(null);
-  const [isUnavailable, setIsUnavailable] = useState(false);
+  const { answer, isUnavailable, setAnswer } = useAnswer(director.listFavouriteSongs);
   const [problem, setProblem] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isGone = false;
-    const read = async () => {
-      try {
-        const answer = await director.listFavouriteSongs();
-        if (isGone) return;
-        setSongs(answer.songs);
-        setIsUnavailable(false);
-      } catch {
-        if (!isGone) setIsUnavailable(true);
-      }
-    };
-    void read();
-    const timer = setInterval(() => void read(), REFRESH_EVERY);
-    return () => {
-      isGone = true;
-      clearInterval(timer);
-    };
-  }, []);
+  const songs = answer?.songs;
 
   const drop = async (favouriteSongId: string) => {
     setProblem(null);
     try {
       await director.dropFavouriteSong(favouriteSongId);
-      setSongs((kept) => kept?.filter((song) => song.favouriteSongId !== favouriteSongId) ?? null);
+      setAnswer((kept) => kept && { songs: kept.songs.filter((song) => song.favouriteSongId !== favouriteSongId) });
     } catch (error) {
       setProblem(explain(error));
     }
@@ -52,6 +34,7 @@ export function FavouriteSongsPage() {
       <header className="pageHeader">
         <h1>{words.title}</h1>
       </header>
+      <SongTabs />
       <section>
         {!songs && <p role="status">{isUnavailable ? words.unavailable : words.loading}</p>}
         {problem && <p role="alert">{problem}</p>}
@@ -76,11 +59,7 @@ export function FavouriteSongsPage() {
                   <h3>{song.title}</h3>
                   <p>{song.artist}</p>
                   <div className="noticeFoot">
-                    {song.hearing ? (
-                      <Link href={`/shows/${song.hearing.showId}`}>{describeHearing(song.hearing)}</Link>
-                    ) : (
-                      <span>{words.nowhere}</span>
-                    )}
+                    <NextHearing hearing={song.hearing} />
                     <ConfirmButton
                       className="button"
                       question={words.confirmDrop}

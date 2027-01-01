@@ -187,6 +187,28 @@ export interface FoundSong {
   hearings: SongHearing[];
 }
 
+/** A song the guest was there for, for at least half of it. */
+export interface HeardSong {
+  heardSongId: string;
+  title: string;
+  artist: string;
+  /** The room or evening where it was heard last. */
+  showTitle: string;
+  heardAtMilliseconds: number;
+  times: number;
+  /** Missing when the guest does not like it. */
+  favouriteSongId?: string;
+  /** Missing when no open show has it. */
+  hearing?: SongHearing;
+}
+
+export interface ListeningDiary {
+  /** False while the house keeps no diaries. */
+  isOffered: boolean;
+  isKept: boolean;
+  songs: HeardSong[];
+}
+
 export interface FavouriteSong {
   favouriteSongId: string;
   title: string;
@@ -337,6 +359,12 @@ export const director = {
   removeMailbox: () => call<undefined>("DELETE", "/mailbox"),
   searchSongs: (words: string) => call<{ songs: FoundSong[] }>("GET", `/songs?words=${encode(words)}`),
   listFavouriteSongs: () => call<{ songs: FavouriteSong[] }>("GET", "/favourite-songs"),
+  readListeningDiary: () => call<ListeningDiary>("GET", "/listening-diary"),
+  switchListeningDiary: (isKept: boolean) => call<undefined>("PUT", "/listening-diary", { isKept }),
+  clearListeningDiary: () => call<undefined>("DELETE", "/listening-diary"),
+  removeHeardSong: (heardSongId: string) => call<undefined>("DELETE", `/listening-diary/songs/${encode(heardSongId)}`),
+  likeHeardSong: (heardSongId: string) =>
+    call<{ favouriteSongId: string }>("PUT", `/listening-diary/songs/${encode(heardSongId)}/favourite`),
   listFavouriteSongsOfShow: (showId: string, revision: number) =>
     call<{ songs: { performanceId: string; favouriteSongId: string }[] }>(
       "GET",

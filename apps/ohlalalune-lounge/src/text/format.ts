@@ -17,6 +17,15 @@ export function formatDate(milliseconds: number): string {
   return date.charAt(0).toUpperCase() + date.slice(1);
 }
 
+const DAY = 24 * 60 * 60_000;
+
+/** A day of the guest, in the words they would use themselves. */
+export function nameOfDay(milliseconds: number, now: number): string {
+  const day = formatDate(milliseconds);
+  if (day === formatDate(now)) return text.days.today;
+  return day === formatDate(now - DAY) ? text.days.yesterday : day;
+}
+
 /** Where and when a song can be heard. */
 export function describeHearing({ atMilliseconds, mode, showTitle }: SongHearing): string {
   if (atMilliseconds <= Date.now()) return text.hearings.onStage(showTitle);
