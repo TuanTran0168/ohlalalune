@@ -26,6 +26,8 @@ export interface ShowSummary {
   startsAtMilliseconds: number;
   durationMilliseconds: number;
   songTitles: string[];
+  /** What is sung most comes first. */
+  genreKeys: string[];
   /** What an always-open room plays now. */
   currentSongTitle?: string;
   /** Of a room whose music follows the hour. The part of this moment comes first. */

@@ -139,6 +139,7 @@ class PretendedBoxOffice {
       startsAtMilliseconds: Date.now() + HOUR,
       durationMilliseconds: HOUR,
       songTitles: ["Khúc ballad khuya"],
+      genreKeys: ["ballad"],
       ticketPricePoints: PRICE,
       ticketsRemaining: this.remaining,
     };

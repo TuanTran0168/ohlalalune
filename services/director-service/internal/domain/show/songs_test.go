@@ -81,3 +81,35 @@ func TestWhenASongIsHeardNext(t *testing.T) {
 		t.Error("the room is closed")
 	}
 }
+
+func TestTheMostSungKindOfMusicComesFirst(t *testing.T) {
+	music := room("", "one", "two", "three", "four", "five")
+	for identifier, genre := range map[string]Genre{"one": GenreJazz, "two": GenreBallad, "three": GenreFolk, "four": GenreJazz, "five": ""} {
+		performance := music.Performances[identifier]
+		performance.Genre = genre
+		music.Performances[identifier] = performance
+	}
+	if genres := music.Genres(startsAt); !slices.Equal(genres, []Genre{GenreJazz, GenreBallad, GenreFolk}) {
+		t.Errorf("%v", genres)
+	}
+	if genres := (Timeline{}).Genres(startsAt); genres == nil || len(genres) != 0 {
+		t.Errorf("a show without songs has %#v", genres)
+	}
+}
+
+func TestARoomByTheHourHasTheMusicOfThisHour(t *testing.T) {
+	music := clockRoom()
+	for identifier, genre := range map[string]Genre{"one": GenreBallad, "two": GenreJazz, "three": GenreBolero} {
+		performance := music.Performances[identifier]
+		performance.Genre = genre
+		music.Performances[identifier] = performance
+	}
+	late := startsAt.Add(music.DayParts[1].Offset)
+	// The evening is cut in two by the beginning of the round.
+	if genres := music.Genres(startsAt); !slices.Equal(genres, []Genre{GenreBallad, GenreBolero}) {
+		t.Errorf("in the evening: %v", genres)
+	}
+	if genres := music.Genres(late); !slices.Equal(genres, []Genre{GenreJazz}) {
+		t.Errorf("late: %v", genres)
+	}
+}

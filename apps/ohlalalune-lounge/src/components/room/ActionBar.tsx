@@ -6,7 +6,8 @@ import { Fragment } from "react";
 import type { GestureKey } from "@/live/evening";
 import { text } from "@/text/vi";
 
-import { Icon, type IconName } from "./Icon";
+import { Icon, type IconName } from "@/components/common/Icon";
+import { NewsCount } from "@/components/common/NewsCount";
 
 export type PanelName = keyof typeof text.room.panels;
 
@@ -90,9 +91,6 @@ export function ActionBar(props: ActionBarProps) {
   );
 }
 
-/** More than this is simply many. */
-const MOST_NEWS = 9;
-
 interface ActionProps {
   icon: IconName;
   label: string;
@@ -112,7 +110,7 @@ function Action({ icon, isPressed, label, newsCount = 0, onPress }: ActionProps)
     >
       <Icon name={icon} />
       {label}
-      {newsCount > 0 && <span className="news">{newsCount > MOST_NEWS ? `${MOST_NEWS}+` : newsCount}</span>}
+      <NewsCount count={newsCount} />
     </button>
   );
 }

@@ -275,6 +275,7 @@ export const listed = (showId: string, title: string, details: Partial<ShowSumma
   startsAtMilliseconds: Date.now() + 2 * HOUR,
   durationMilliseconds: HOUR,
   songTitles: ["Điệu bolero dưới trăng", "Khúc ballad khuya"],
+  genreKeys: ["bolero", "ballad"],
   ...details,
 });
 
