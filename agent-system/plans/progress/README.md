@@ -61,7 +61,7 @@ always on top; the requirements and the system design say why.
 | [A modern band](../architecture/venues-design.md#3-ban-nhạc-là-danh-mục-không-phải-một-hình): a full drum kit, electric guitar and bass, trumpet, violin, and three new line-ups | Done | PR 79, and PR 80 for the posters |
 | [The house band sounds like who is on stage](../architecture/band-sound-design.md): saxophone, trumpet, violin and electric guitar answer the singer and take half of every other round | Done. The owner listened and liked it | PR 83 |
 | [The music goes before the picture](../architecture/stage-look-design.md#7-người-trên-sân-khấu-trông-như-người): a recording no longer freezes when the stage draws more than the computer can take | Done. Not tried on a weak computer or a real phone | `fix/fe/stage-gives-way` |
-| A film of a visit in the README, and new pictures of all eleven places | Done | `feat/docs/visit-film` |
+| A film of a visit in the README, and pictures of all thirteen places, filmed again with the new light | Done | `feat/docs/visit-film`, `feat/docs/new-look-film` |
 | [The singer first, and a video without buttons](../product/product-requirements.md#sân-khấu-và-phát-nhạc): the video is always small at first, and the player ignores the mouse while it runs. Whether YouTube minds is not clear, so a guest can switch it off | Done | `fix/fe/singer-button`, `feat/fe/mouse-passes-video` |
 | [Walking from one room to the next](../architecture/venues-design.md#cổng-vào-của-từng-nơi): out of one place, in front of the other and in, with a gate, a way to open and a sound for each | Done | `feat/fe/walk-between-rooms`, `feat/fe/gates-of-their-own` |
 | [A clear vault above a valley, and a beach at sunset](../architecture/venues-design.md#2-các-khung-cảnh-mới) | Done | `feat/fe/outdoor-venues` |
@@ -71,6 +71,8 @@ always on top; the requirements and the system design say why.
 | Videos without captions, which a guest can switch on | Done | `feat/fe/captions-off` |
 | [The singer dresses for every song](../architecture/stage-look-design.md#trang-phục-theo-từng-bài), and goes into the wings to change | Done | `feat/be/costume-per-song` |
 | [Five more seasons](../architecture/seasons-design.md): Valentine, the 8th of March, lotus and flamboyant, Halloween, daisies. Only one at a time, and Tet goes first | Done | `feat/be/more-seasons` |
+| [Light and depth](../architecture/stage-look-design.md#8-ánh-sáng-và-chiều-sâu): soft beams, a blurred backdrop, the moon of the house, reflections, amber buttons and a glass bar. 60 frames a second in all thirteen places | Done. Not tried on a real phone | `feat/fe/stage-light` |
+| [Quiet when nobody is there](../architecture/free-deployment.md#4-cách-c-cần-gì-trước): the outbox waits to be told, and a page loads only the shows that changed. PostgreSQL sends 1.8 KB a second instead of 59 | Done | `refactor/be/quiet-when-empty` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 
@@ -81,6 +83,7 @@ Ideas that were looked at and left for later, with the reason:
 | Idea | Why later |
 |---|---|
 | Own singers and own lounges, set up by the staff | Listening comes first. Programmes are kept as `jsonb`, so new fields need no migration |
+| [Themes of the house](../architecture/theme-design.md): lacquer, old print and woodcut, chosen by the staff | Designed and drawn as samples. The look of today had to be improved first |
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |
 

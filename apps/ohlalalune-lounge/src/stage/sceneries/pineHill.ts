@@ -10,6 +10,7 @@ const SKY = ["#071318", "#12303a", "#3a5560"] as const;
 /** An open-air stage among pines, with fog lying between the trunks. */
 export const pineHill: Scenery = {
   houseLight: [255, 200, 130],
+  air: [70, 120, 150],
   floor: { back: [24, 24, 20], front: [58, 46, 32], lip: [44, 34, 24] },
   ground: "#0a1412",
   backdropGlow: 0.42,

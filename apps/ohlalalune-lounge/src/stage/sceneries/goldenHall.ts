@@ -16,6 +16,7 @@ const ARCHES = [1, 0.86, 0.72] as const;
 /** An old theatre: rays of gold, arches, chandeliers and red velvet at the sides. */
 export const goldenHall: Scenery = {
   houseLight: [255, 194, 112],
+  air: [140, 70, 90],
   floor: { back: [70, 24, 22], front: [122, 38, 34], lip: [86, 50, 28] },
   ground: "#1a0b0a",
   backdropGlow: 0.2,

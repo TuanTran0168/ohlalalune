@@ -1,10 +1,12 @@
+<img src="docs/images/logo.svg" alt="A singer before a full moon, over the water" width="150" align="right">
+
 # ohlalalune
 
 A live music lounge (*phòng trà*) for people who are far away. You walk in from
 the street, sit down at a table, the lights go out, and a singer comes on stage.
 Everybody in the room hears the same moment of the same song.
 
-[![A visit: the ticket is torn, the singer sings with the band, a guest claps, raises a glass, chats, walks to another room, and the staff choose another band](docs/images/visit.webp)](docs/images/visit.mp4)
+[![A visit: from the front page through a garden gate to a table, where a singer and the band play. The guest claps, raises a glass, chats and walks to a rooftop, and the staff choose another band](docs/images/visit.webp)](docs/images/visit.mp4)
 
 Everything in the film is drawn by the browser, and the singer is fictional. Press it for a sharper version.
 

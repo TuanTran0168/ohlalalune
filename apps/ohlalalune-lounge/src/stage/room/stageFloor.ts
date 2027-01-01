@@ -2,6 +2,10 @@ import { CANDLE, type Color, CREAM, css, mix, WHITE } from "@/stage/drawing/colo
 import { clamp } from "@/stage/drawing/numbers";
 
 import type { Frame } from "./frame";
+import type { Layout } from "./layout";
+
+/** How far the singer stands in front of the middle of the stage, as a share of the height. */
+export const SINGER_IN_FRONT = 0.03;
 
 export interface FloorColors {
   back: Color;
@@ -9,19 +13,27 @@ export interface FloorColors {
   lip: Color;
 }
 
-export function drawFloor({ brush, layout, mood, places }: Frame, colors: FloorColors): void {
+/** A polished floor is darker than its wood, and shows who stands on it. */
+const POLISHED = { back: 0.38, front: 0.62 };
+const NIGHT: Color = [8, 3, 8];
+/** Where the floor begins and ends, as shares of the height, and how wide it is there in halves of the stage. */
+const FLOOR = { behind: 0.075, back: 1.02, front: 1.18 };
+
+export function drawFloor({ brush, layout, mood, places }: Frame, { colors, daylight = 0 }: FloorLook): void {
   const { paint } = brush;
-  const { centerX, halfStage, lipY, stageY, usable } = layout;
-  const top = stageY - usable * 0.075;
-  const floor = paint.createLinearGradient(0, top, 0, lipY);
-  floor.addColorStop(0, css(mix(colors.back, mood.light, 0.1 * mood.stage)));
-  floor.addColorStop(1, css(mix(colors.front, mood.light, 0.2 * mood.stage)));
+  const { centerX, halfStage, stageY, usable } = layout;
+  const edge = edgeOf(layout);
+  const top = stageY - usable * FLOOR.behind;
+  const polish = (share: number) => share + (1 - share) * daylight;
+  const floor = paint.createLinearGradient(0, top, 0, edge);
+  floor.addColorStop(0, css(mix(mix(NIGHT, colors.back, polish(POLISHED.back)), mood.light, 0.08 * mood.stage)));
+  floor.addColorStop(1, css(mix(mix(NIGHT, colors.front, polish(POLISHED.front)), mood.light, 0.14 * mood.stage)));
   paint.fillStyle = floor;
   paint.beginPath();
-  paint.moveTo(centerX - halfStage * 0.98, top);
-  paint.lineTo(centerX + halfStage * 0.98, top);
-  paint.lineTo(centerX + halfStage * 1.12, lipY);
-  paint.lineTo(centerX - halfStage * 1.12, lipY);
+  paint.moveTo(centerX - halfStage * FLOOR.back, top);
+  paint.lineTo(centerX + halfStage * FLOOR.back, top);
+  paint.lineTo(centerX + halfStage * FLOOR.front, edge);
+  paint.lineTo(centerX - halfStage * FLOOR.front, edge);
   paint.closePath();
   paint.fill();
   brush.addLight(() => {
@@ -29,82 +41,82 @@ export function drawFloor({ brush, layout, mood, places }: Frame, colors: FloorC
       const { size, x } = places.singer;
       brush.glow(
         x,
-        stageY + usable * 0.006,
-        size * 0.62,
-        usable * 0.04,
+        stageY + usable * SINGER_IN_FRONT,
+        size * 0.8,
+        usable * 0.05,
         mix(mood.light, WHITE, 0.4),
         0.7 * mood.spot * mood.singer,
       );
     }
-    brush.glow(centerX, stageY, halfStage * 1.1, usable * 0.06, mood.light, 0.35 * mood.stage);
+    brush.glow(centerX, stageY, halfStage * 1.15, usable * 0.07, mood.secondLight, 0.34 * mood.stage);
   });
 }
 
-const lampCount = (width: number) => (width < 620 ? 5 : 8);
-const trussHeight = (height: number) => Math.max(30, height * 0.06);
+export interface FloorLook {
+  colors: FloorColors;
+  daylight?: number | undefined;
+}
 
-/** `lamplight` is what the sun leaves of the lamps, from 0 to 1. */
-export function drawBeams({ brush, layout, mood, drift }: Frame, lamplight: number): void {
+const edgeOf = ({ lipY, usable }: Layout) => lipY + usable * 0.012;
+
+interface Beam {
+  /** From the middle, in halves of the stage. */
+  from: number;
+  to: number;
+  spread: number;
+  strength: number;
+  isAir?: boolean;
+}
+
+/** On each side. The cool ones are outside, so that the warm light belongs to the singer. */
+const BEAMS: readonly Beam[] = [
+  { from: 1.02, to: 0.5, spread: 0.26, strength: 0.42, isAir: true },
+  { from: 0.64, to: 0.8, spread: 0.22, strength: 0.34 },
+  { from: 0.34, to: 0.16, spread: 0.19, strength: 0.26 },
+];
+const ABOVE_WINDOW = 14;
+const DUST_CLOUDS = 5;
+
+/** `lamplight` is what the sun leaves of the lamps, from 0 to 1. `air` is the colour of the haze at the sides. */
+export function drawBeams({ brush, layout, mood, drift }: Frame, lamplight: number, air: Color): void {
   const stage = mood.stage * lamplight;
-  const { centerX, halfStage, height, stageY, usable, width } = layout;
-  const count = lampCount(width);
+  const { centerX, halfStage, singerSize, stageY, usable, width } = layout;
+  const strength = stage * (1 - mood.house * 0.5);
   brush.addLight(() => {
-    brush.glow(centerX - halfStage * 0.55, stageY * 0.55, halfStage * 0.8, stageY * 0.75, mood.light, 0.3 * stage);
-    brush.glow(centerX + halfStage * 0.55, stageY * 0.55, halfStage * 0.8, stageY * 0.75, mood.secondLight, 0.28 * stage);
-    for (let index = 0; index < count; index += 1) {
-      const share = (index / (count - 1)) * 2 - 1;
-      const target = centerX + share * halfStage * 0.35 + Math.sin(drift * 0.23 + index * 1.7) * halfStage * 0.3;
-      const color = index % 2 ? mood.secondLight : mood.light;
-      brush.beam(
-        centerX + share * halfStage * 0.98,
-        trussHeight(height),
-        target,
-        stageY,
-        halfStage * 0.13,
-        color,
-        0.3 * stage * (1 - mood.house * 0.5),
-      );
+    brush.glow(centerX, stageY - singerSize * 0.5, singerSize * 1.7, singerSize * 1.3, mood.secondLight, 0.3 * stage);
+    for (const side of [-1, 1]) {
+      brush.glow(centerX + side * halfStage * 1.05, stageY * 0.5, halfStage * 0.95, stageY * 0.85, air, 0.34 * stage);
+      BEAMS.forEach(({ from, isAir = false, spread, strength: own, to }, index) => {
+        const wander = Math.sin(drift * 0.23 + index * 1.7 + side) * 0.16;
+        const target = centerX + (side * to + wander) * halfStage;
+        const color = isAir ? mix(air, WHITE, 0.25) : index % 2 ? mood.secondLight : mood.light;
+        brush.beam(centerX + side * from * halfStage, -ABOVE_WINDOW, target, stageY, halfStage * spread, color, own * strength);
+      });
     }
-    for (let index = 0; index < 7; index += 1) {
+    for (let index = 0; index < DUST_CLOUDS; index += 1) {
       const x = (((index * 0.37 + drift * 0.006 * (1 + (index % 3))) % 1.3) - 0.15) * width;
       const y = stageY * (0.4 + (index % 4) * 0.13) + Math.sin(drift * 0.15 + index) * 14;
-      brush.glow(x, y, width * 0.26 + 90, usable * 0.13, mix(mood.light, CREAM, 0.4), 0.075 * stage);
+      brush.glow(x, y, width * 0.26 + 90, usable * 0.13, mix(mood.light, CREAM, 0.4), 0.06 * stage);
     }
   });
 }
 
-export function drawLamps({ brush, layout, mood }: Frame): void {
+/** The edge of the stage is one thin line of light, and the room begins in the dark below it. */
+export function drawLip({ brush, layout, mood }: Frame, ground: string): void {
   const { paint } = brush;
-  const count = lampCount(layout.width);
-  const y = trussHeight(layout.height);
-  for (let index = 0; index < count; index += 1) {
-    const x = layout.centerX + ((index / (count - 1)) * 2 - 1) * layout.halfStage * 0.98;
-    paint.fillStyle = "#0b0406";
-    paint.beginPath();
-    paint.roundRect(x - 9, y - 22, 18, 24, 5);
-    paint.fill();
-    brush.addLight(() => brush.glow(x, y + 2, 26, 26, index % 2 ? mood.secondLight : mood.light, mood.stage));
-  }
-}
-
-export function drawLip({ brush, layout, mood }: Frame, colors: FloorColors, ground: string): void {
-  const { paint } = brush;
-  const { centerX, halfStage, height, lipY, usable, width } = layout;
-  const lipHeight = usable * 0.042;
-  const lip = paint.createLinearGradient(0, lipY, 0, lipY + lipHeight);
-  lip.addColorStop(0, css(mix(colors.lip, mood.light, 0.22 * mood.stage)));
-  lip.addColorStop(1, css(mix(colors.lip, [10, 4, 6], 0.7)));
+  const { centerX, halfStage, height, usable, width } = layout;
+  const edge = edgeOf(layout);
+  const reach = halfStage * FLOOR.front;
   paint.fillStyle = ground;
-  paint.fillRect(0, lipY + lipHeight * 0.4, width, height);
-  paint.fillStyle = lip;
-  paint.fillRect(centerX - halfStage * 1.12, lipY, halfStage * 2.24, lipHeight + 3);
-  const footlights = Math.max(4, Math.round(halfStage / 30));
+  paint.fillRect(0, edge, width, height);
   const warmth = clamp(mood.stage + mood.house * 0.5, 0, 1);
-  for (let index = 0; index <= footlights; index += 1) {
-    const x = centerX + ((index / footlights) * 2 - 1) * halfStage * 1.05;
-    brush.dot(x, lipY + 5, 3, css(mix([70, 40, 30], [255, 226, 180], warmth)));
-    brush.addLight(() => brush.glow(x, lipY + 3, 20, 14, CANDLE, 0.5 * mood.stage));
-  }
+  const line = paint.createLinearGradient(centerX - reach, 0, centerX + reach, 0);
+  line.addColorStop(0, css(CANDLE, 0));
+  line.addColorStop(0.5, css(mix(CANDLE, CREAM, 0.6), 0.95 * warmth));
+  line.addColorStop(1, css(CANDLE, 0));
+  paint.fillStyle = line;
+  paint.fillRect(centerX - reach, edge - 1, reach * 2, 2);
+  brush.addLight(() => brush.glow(centerX, edge + 1, halfStage * 1.1, usable * 0.045, CANDLE, 0.42 * mood.stage));
 }
 
 export function drawHouseLight({ brush, layout, mood }: Frame, house: Color): void {

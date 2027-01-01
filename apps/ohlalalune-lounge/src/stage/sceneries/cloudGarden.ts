@@ -31,6 +31,7 @@ const DRIFT = 0.004;
 /** A garden above the clouds in the morning: the only place with the sun up. */
 export const cloudGarden: Scenery = {
   houseLight: [255, 232, 196],
+  air: [150, 190, 230],
   floor: { back: [126, 98, 74], front: [172, 136, 102], lip: [118, 90, 68] },
   ground: "#26382c",
   backdropGlow: 0.62,

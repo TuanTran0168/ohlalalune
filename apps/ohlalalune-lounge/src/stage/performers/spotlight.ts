@@ -12,7 +12,14 @@ export interface Lamp {
   strength: number;
   /** Width of the bright edge, in pixels. */
   rim: number;
+  /** Where the floor is that shines, in pixels from the top of the box. Nobody else is mirrored. */
+  floor: number;
 }
+
+/** What a polished floor gives back. */
+const MIRRORED = 0.3;
+/** One looks down on the floor, so what lies in it is shorter. */
+const MIRRORED_HEIGHT = 0.7;
 
 /**
  * People in the light of the lamps above them: bright on the head and the
@@ -53,6 +60,13 @@ export class Spotlight {
     people.paint.globalCompositeOperation = "lighter";
     people.paint.drawImage(edge.canvas, 0, 0);
     people.paint.globalCompositeOperation = "source-over";
+    const alpha = target.globalAlpha;
+    target.save();
+    target.translate(0, box.y + lamp.floor);
+    target.scale(1, -MIRRORED_HEIGHT);
+    target.globalAlpha = alpha * MIRRORED * lamp.strength;
+    target.drawImage(people.canvas, box.x, -lamp.floor, width / ratio, height / ratio);
+    target.restore();
     target.drawImage(people.canvas, box.x, box.y, width / ratio, height / ratio);
   }
 
@@ -85,9 +99,17 @@ function shadePeople(paint: Paint, width: number, height: number, { color, stren
   const fall = paint.createLinearGradient(0, 0, 0, height);
   fall.addColorStop(0, css(mix(color, WHITE, 0.4), 0.13 * strength));
   fall.addColorStop(0.32, css(color, 0.03 * strength));
-  fall.addColorStop(0.6, css(SHADE, 0.16));
-  fall.addColorStop(1, css(SHADE, 0.52));
+  fall.addColorStop(0.6, css(SHADE, 0.1));
+  fall.addColorStop(1, css(SHADE, 0.44));
   paint.fillStyle = fall;
+  paint.fillRect(0, 0, width, height);
+  // The strongest lamp hangs at one side, which gives a body its roundness.
+  const side = paint.createLinearGradient(0, 0, width, 0);
+  side.addColorStop(0.25, css(mix(color, WHITE, 0.2), 0.2 * strength));
+  side.addColorStop(0.48, css(color, 0));
+  side.addColorStop(0.54, css(SHADE, 0));
+  side.addColorStop(0.75, css(SHADE, 0.24 * strength));
+  paint.fillStyle = side;
   paint.fillRect(0, 0, width, height);
   paint.globalCompositeOperation = "source-over";
 }

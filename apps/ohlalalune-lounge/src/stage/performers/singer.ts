@@ -43,7 +43,12 @@ export class Singer {
       width: size * REACH * 2,
       height: size * (HEAD_ROOM + BELOW_FEET),
     };
-    const lamp = { color: mood.light, strength: clamp(LEAST_LIGHT + mood.spot, 0, 1), rim: size * RIM_SIZE };
+    const lamp = {
+      color: mood.light,
+      strength: clamp(LEAST_LIGHT + mood.spot, 0, 1),
+      rim: size * RIM_SIZE,
+      floor: size * HEAD_ROOM,
+    };
     paint.save();
     paint.globalAlpha = mood.singer;
     this.spotlight.light(paint, box, lamp, (people) => {

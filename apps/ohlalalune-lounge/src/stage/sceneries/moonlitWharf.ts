@@ -20,6 +20,7 @@ const HORIZON = 0.72;
 /** A stage on the river, under the moon of that very evening. */
 export const moonlitWharf: Scenery = {
   houseLight: [255, 206, 148],
+  air: [60, 110, 190],
   floor: { back: [26, 22, 26], front: [62, 44, 34], lip: [48, 32, 26] },
   ground: "#0a1020",
   backdropGlow: 0.45,

@@ -4,6 +4,7 @@ import type { Canvas, Scenery } from "./scenery";
 
 export const velvetRoom: Scenery = {
   houseLight: [255, 168, 104],
+  air: [150, 60, 150],
   floor: { back: [26, 10, 14], front: [54, 23, 22], lip: [44, 16, 18] },
   ground: "#12060a",
   backdropGlow: 0.05,

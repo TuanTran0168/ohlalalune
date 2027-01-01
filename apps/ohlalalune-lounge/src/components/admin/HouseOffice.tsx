@@ -90,7 +90,7 @@ export function HouseOffice() {
   return (
     <main className="office">
       <header className="officeSide">
-        <h1>{houseText.title}</h1>
+        <h1 className="withLogo">{houseText.title}</h1>
         <div className="officeTabs" role="tablist" aria-label={houseText.title}>
           {groups.map(({ key: group, screens }) => (
             <div className="tabGroup" role="presentation" key={group}>

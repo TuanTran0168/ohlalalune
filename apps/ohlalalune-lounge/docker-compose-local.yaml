@@ -7,7 +7,7 @@ services:
       context: ../..
       dockerfile: apps/ohlalalune-lounge/Dockerfile.prod
       args:
-        VOICE_ORIGINS: ws://localhost:${LIVEKIT_PORT} http://localhost:${LIVEKIT_PORT}
+        VOICE_ORIGINS: ws://localhost:${LIVEKIT_PORT:-42880} http://localhost:${LIVEKIT_PORT:-42880}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/privacy"]

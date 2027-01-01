@@ -3,11 +3,11 @@ services:
     container_name: ohlalalune-seaweedfs-files
     image: chrislusf/seaweedfs:4.59
     entrypoint: ["sh", "/start.sh"]
-    ports: ["127.0.0.1:${OBJECT_STORE_PORT}:8333"]
+    ports: ["127.0.0.1:${OBJECT_STORE_PORT:-42833}:8333"]
     environment:
-      OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY}
-      OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY}
-      PUBLISHED_BUCKET: ${PUBLISHED_BUCKET}
+      OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY:?}
+      OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY:?}
+      PUBLISHED_BUCKET: ${PUBLISHED_BUCKET:?}
     volumes:
       - ./start.sh:/start.sh:ro
       - object-store-data:/data

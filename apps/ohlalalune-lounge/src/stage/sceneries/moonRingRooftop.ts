@@ -28,6 +28,7 @@ const GOLDEN_ANGLE = 2.4;
 /** A roof above the city with a ring of light as tall as a house. */
 export const moonRingRooftop: Scenery = {
   houseLight: [255, 196, 140],
+  air: [70, 80, 180],
   floor: { back: [30, 28, 46], front: [62, 52, 68], lip: [46, 38, 54] },
   ground: "#0b0d1c",
   backdropGlow: 0.4,

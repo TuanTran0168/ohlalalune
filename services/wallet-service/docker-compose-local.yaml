@@ -3,9 +3,7 @@ x-wallet: &wallet
   build:
     context: .
     dockerfile: Dockerfile.local
-  environment:
-    DATABASE_URL: postgres://${WALLET_POSTGRES_USER}:${WALLET_POSTGRES_PASSWORD}@postgres:5432/${WALLET_POSTGRES_DB}
-    KAFKA_BROKERS: kafka:9092
+  env_file: .env.local
   volumes:
     - ../..:/workspace
     - go-modules:/go/pkg/mod

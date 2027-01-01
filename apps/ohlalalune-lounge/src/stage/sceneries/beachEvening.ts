@@ -29,6 +29,7 @@ const GLINTS = 18;
 /** Boards on the sand, palms on both sides, and the sun touching the sea. */
 export const beachEvening: Scenery = {
   houseLight: [255, 198, 134],
+  air: [90, 120, 180],
   floor: { back: [120, 84, 58], front: [182, 136, 94], lip: [126, 88, 60] },
   ground: "#3a2c28",
   backdropGlow: 0.58,

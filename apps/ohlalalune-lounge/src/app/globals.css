@@ -6,6 +6,9 @@
   --paper: #f2cdbd;
   --print: #5c1422;
   --line: #f7e3cf2e;
+  /* Dark glass over the stage. Nothing is blurred behind it: the stage moves, and that would cost every frame. */
+  --glass: #1b0a10d6;
+  --lamplight: linear-gradient(#ffd4a0, #ffb56b);
   --title: Playball, Georgia, serif;
   --bar: 76px;
   --header: 56px;
@@ -132,15 +135,17 @@ p {
 
 .primary,
 .choices .primary {
-  background: var(--cream);
-  color: var(--print);
+  border-color: transparent;
+  background: var(--lamplight) border-box;
+  color: #43130f;
   font-weight: 600;
+  box-shadow: 0 4px 22px #ffb05a3d;
 }
 
 @media (hover: hover) {
   .primary:hover,
   .choices .primary:hover {
-    background: #fff3e4;
+    background: linear-gradient(#ffe2bd, #ffc586) border-box;
   }
 }
 
@@ -215,8 +220,30 @@ p {
   font-size: clamp(40px, 9vw, 64px);
 }
 
+/* The moon of the house stands before its name, as tall as the letters with their tails. */
+.withLogo::before {
+  content: "";
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.22em;
+  vertical-align: -0.24em;
+  background: url("/icons/mark.svg") center / contain no-repeat;
+  filter: drop-shadow(0 0 0.28em #ffb05a66);
+}
+
 .windowFoot {
   align-items: flex-end;
+}
+
+/* What hangs above the stage stays behind the words that lie over it. */
+.openWindow:has(canvas)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 190px;
+  background: linear-gradient(#12060ad9, #12060a73 55%, #12060a00);
 }
 
 /* The words lie over the tables, never over the stage. */
@@ -331,6 +358,31 @@ p {
 @media (hover: hover) {
   .siteNavigation a:hover {
     background: #f7e3cf1f;
+  }
+}
+
+/* The stage begins at the top of the page, and the bar turns dark when the page moves under it. */
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 641px) {
+    .foyer:has(.openWindow canvas) {
+      .siteNavigation {
+        margin-bottom: calc(-1 * var(--navigation) - env(safe-area-inset-top) - 1px);
+        animation: dusk linear both;
+        animation-timeline: scroll();
+        animation-range: 0 220px;
+      }
+
+      .windowTop {
+        padding-top: calc(var(--navigation) + 20px + env(safe-area-inset-top));
+      }
+    }
+  }
+}
+
+@keyframes dusk {
+  from {
+    border-color: transparent;
+    background: #12060a00;
   }
 }
 
@@ -521,8 +573,9 @@ p {
   /* The buttons of one row of cards stand on one line. */
   grid-template-rows: auto 1fr auto;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 18px;
   background: #210d13;
+  box-shadow: inset 0 0 0 1px #f7e3cf14;
 }
 
 .sceneryPicture {
@@ -539,6 +592,8 @@ p {
   aspect-ratio: 7 / 4;
   object-fit: cover;
   object-position: top;
+  /* The room goes over into the card, as the lit stage goes over into the dark. */
+  mask-image: linear-gradient(#000 70%, #0000);
 }
 
 /* The whole card is the main button, and the other buttons lie on top of it. */
@@ -731,13 +786,13 @@ p {
   white-space: nowrap;
 }
 
+/* Where the small one stays afterwards, and beside the singer instead of over the head. */
 .caption {
   position: absolute;
-  top: clamp(60px, 11vh, 110px);
-  left: 50%;
-  width: min(640px, calc(100% - 32px));
-  translate: -50% 0;
-  text-align: center;
+  isolation: isolate;
+  top: 14px;
+  left: clamp(16px, 2.4vw, 36px);
+  width: min(560px, calc(100% - 360px));
   text-shadow:
     0 2px 14px #000,
     0 0 3px #000;
@@ -748,8 +803,23 @@ p {
   opacity: 0;
 }
 
+/* Lanterns and branches may hang right behind it. */
+.caption::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -60px -80px -50px;
+  background: radial-gradient(closest-side, #0a0308b3, #0a030800);
+}
+
 .caption h2 {
-  font-size: clamp(32px, 6vw, 50px);
+  font-size: clamp(30px, 4.4vw, 46px);
+  text-wrap: balance;
+}
+
+.caption .songProgress {
+  width: min(240px, 100%);
+  margin-top: 10px;
 }
 
 .caption p {
@@ -761,8 +831,11 @@ p {
   position: static;
   flex: 1;
   width: auto;
-  translate: none;
-  text-align: left;
+}
+
+/* It would reach over the player. */
+.caption.inHeader::before {
+  display: none;
 }
 
 /* Set back, because the song itself is on stage. */
@@ -967,25 +1040,20 @@ p {
   width: max-content;
   min-width: 100%;
   height: 100%;
-  padding: 0 8px 6px;
+  padding: 0 8px 10px;
   display: flex;
   justify-content: center;
-  gap: clamp(0px, 0.6vw, 10px);
-}
-
-.actionGroup {
-  display: contents;
+  gap: 10px;
 }
 
 /* What is done to the music, and what is opened. */
-:not([data-two-rows]) > .actions .actionGroup + .actionGroup::before {
-  content: "";
-  flex: none;
-  align-self: center;
-  width: 1px;
-  height: 34px;
-  margin: 0 8px;
-  background: var(--line);
+.actionGroup {
+  padding: 4px 8px;
+  display: flex;
+  gap: clamp(0px, 0.4vw, 8px);
+  border-radius: 24px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 /* Every panel has its place on the screen, and what is done to the music stays above. */
@@ -995,14 +1063,16 @@ p {
 
 [data-two-rows] .actionRow {
   width: 100%;
-  padding-inline: 2px;
+  padding: 0 6px 6px;
   flex-direction: column;
+  gap: 4px;
 }
 
 [data-two-rows] .actionGroup {
   flex: 1;
   min-height: 0;
-  display: flex;
+  padding: 2px 4px;
+  border-radius: 20px;
   justify-content: safe center;
   overflow-x: auto;
   scrollbar-width: none;
@@ -1021,6 +1091,14 @@ p {
   [data-two-rows] .action {
     font-size: 12px;
   }
+
+  [data-two-rows] .actionRow {
+    padding-inline: 2px;
+  }
+
+  [data-two-rows] .actionGroup {
+    padding-inline: 1px;
+  }
 }
 
 .action {
@@ -1033,7 +1111,7 @@ p {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border-radius: 12px;
+  border-radius: 18px;
   font-size: 13px;
   line-height: 1.15;
 }
@@ -1046,8 +1124,8 @@ p {
 }
 
 .action[aria-pressed="true"] {
-  background: var(--cream);
-  color: var(--print);
+  background: var(--lamplight);
+  color: #43130f;
 }
 
 .action[aria-pressed="true"] svg {
@@ -1613,6 +1691,11 @@ p {
     }
   }
 
+  .caption:not(.inHeader) {
+    top: 58px;
+    width: calc(100% - 32px);
+  }
+
   /* Over the lamps instead of over the singer, who is small now. */
   .visit:has(.dock) .caption:not(.inHeader) {
     top: 46px;
@@ -1966,6 +2049,7 @@ button.ticketStub:disabled {
     min-height: 100%;
     aspect-ratio: auto;
     object-position: center;
+    mask-image: linear-gradient(to right, #000 62%, #0000);
   }
 
   .showDetails {

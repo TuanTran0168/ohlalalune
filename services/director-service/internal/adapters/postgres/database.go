@@ -13,6 +13,7 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
+	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
 )
 
 //go:embed migrations/*.sql
@@ -31,14 +32,15 @@ type UnitOfWork struct {
 	pool        *pgxpool.Pool
 	identifiers application.IdentifierGenerator
 	clock       application.Clock
+	bell        *outbox.Bell
 }
 
-func NewUnitOfWork(pool *pgxpool.Pool, identifiers application.IdentifierGenerator, clock application.Clock) *UnitOfWork {
-	return &UnitOfWork{pool: pool, identifiers: identifiers, clock: clock}
+func NewUnitOfWork(pool *pgxpool.Pool, identifiers application.IdentifierGenerator, clock application.Clock, bell *outbox.Bell) *UnitOfWork {
+	return &UnitOfWork{pool: pool, identifiers: identifiers, clock: clock, bell: bell}
 }
 
 func (unit *UnitOfWork) Run(ctx context.Context, work func(ctx context.Context, stores application.Stores) error) error {
-	return pgx.BeginFunc(ctx, unit.pool, func(transaction pgx.Tx) error {
+	return unit.bell.Transact(ctx, unit.pool, func(transaction pgx.Tx) error {
 		return work(ctx, unit.stores(transaction))
 	})
 }
