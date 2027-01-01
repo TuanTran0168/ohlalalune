@@ -1,4 +1,5 @@
 x-wallet: &wallet
+  extends: { file: ../../infra/logging.yaml, service: limited-log }
   image: ohlalalune-local-wallet-toolchain
   build:
     context: .

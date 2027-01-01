@@ -9,9 +9,7 @@ x-instance: &instance
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
   stop_grace_period: 25s
-  logging: &logging
-    driver: json-file
-    options: { max-size: 20m, max-file: "3" }
+  extends: { file: ../logging.yaml, service: limited-log }
 
 x-readiness: &readiness
   test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/readyz"]
@@ -26,13 +24,15 @@ x-director: &director
   env_file:
     - ../../services/director-service/.env.production.example
     - { path: ../../services/director-service/.env.production, required: false }
-  volumes: ["admission-keys:/keys"]
+  volumes:
+    - admission-keys:/keys
+    # So that what is forgotten can be changed without a new image.
+    - ../../services/director-service/housekeeping.yaml:/housekeeping.yaml:ro
 
 services:
   postgres:
     extends: { file: ../postgres/docker-compose-local.yaml, service: postgres }
     restart: unless-stopped
-    logging: *logging
     command: ["postgres", "-c", "shared_buffers=${POSTGRES_SHARED_BUFFERS:-2GB}", "-c", "effective_cache_size=${POSTGRES_CACHE:-4GB}"]
     shm_size: 256m
 
@@ -42,25 +42,21 @@ services:
   redis:
     extends: { file: ../redis/docker-compose-local.yaml, service: redis }
     restart: unless-stopped
-    logging: *logging
 
   kafka:
     extends: { file: ../kafka/docker-compose-local.yaml, service: kafka }
     restart: unless-stopped
-    logging: *logging
     environment:
       KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xms1g -Xmx1g}
 
   object-store:
     extends: { file: ../object-store/docker-compose-local.yaml, service: object-store }
     restart: unless-stopped
-    logging: *logging
 
   livekit:
     extends: { file: ../livekit/docker-compose-local.yaml, service: livekit }
     image: livekit/livekit-server:v1.9
     restart: unless-stopped
-    logging: *logging
     # Everything else is started without a way in from outside, but voice
     # needs one: the address guests see is asked from a public STUN server.
     command: !override ["--config", "/etc/livekit.yaml"]
@@ -72,7 +68,6 @@ services:
   proxy:
     extends: { file: ../proxy/docker-compose-local.yaml, service: proxy }
     restart: unless-stopped
-    logging: *logging
     environment:
       LOUNGE_ADDRESS: ${DOMAIN:?}
       VOICE_ADDRESS: ${VOICE_DOMAIN:?}
@@ -127,6 +122,7 @@ services:
     env_file:
       - ../../services/wallet-service/.env.production.example
       - { path: ../../services/wallet-service/.env.production, required: false }
+    volumes: [../../services/wallet-service/housekeeping.yaml:/housekeeping.yaml:ro]
     depends_on:
       postgres-wallet-database: { condition: service_completed_successfully }
       kafka: { condition: service_healthy }
@@ -215,7 +211,7 @@ services:
     container_name: ohlalalune-postgres-backup
     image: postgres:17-alpine
     restart: unless-stopped
-    logging: *logging
+    extends: { file: ../logging.yaml, service: limited-log }
     entrypoint: ["sh", "/back-up.sh"]
     environment:
       PGHOST: postgres

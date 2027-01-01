@@ -1,0 +1,17 @@
+# What the Wallet forgets, and when. Save this file and the service follows within a
+# minute; a mistake is written to the log, and nothing is removed until it is corrected.
+# The kinds after `uses`, and how to add one: shared/go/housekeeping/README.md.
+
+# Off: nothing is removed any more, and the database grows for ever.
+is_on: true
+every: 1h
+time_limit: 10m
+
+rules:
+  - name: Messages that reached Kafka
+    uses: postgres.delete_rows
+    older_than: 24h
+    with: { table: outbox_messages, by: published_at }
+
+# Not here on purpose: ledger_entries, which say how every balance came to be, and
+# processed_commands, which keep a command that arrives twice from counting twice.

@@ -154,8 +154,6 @@ type GuestStore interface {
 	MarkSeen(ctx context.Context, guestID string, now time.Time) error
 	// Lock serialises everything one guest does at the same moment.
 	Lock(ctx context.Context, guestID string) error
-	// Forget keeps guests who ordered a ticket since then: buying counts as being here.
-	Forget(ctx context.Context, lastSeenBefore time.Time) (int64, error)
 }
 
 type SongRequest struct {

@@ -1,5 +1,6 @@
 services:
   redis:
+    extends: { file: ../logging.yaml, service: limited-log }
     container_name: ohlalalune-redis-cache
     image: redis:7.4-alpine
     # Nothing in Redis has to survive a restart, so nothing is written to disk.

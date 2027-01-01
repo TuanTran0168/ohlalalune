@@ -324,9 +324,7 @@ func TestSomebodyWithATicketIsNotForgotten(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := work().Direct().Guests.Forget(t.Context(), lastSeen.Add(time.Hour)); err != nil {
-		t.Fatal(err)
-	}
+	tidy(t, time.Now(), "Guests who do not come back")
 	if _, err := office().FindOrder(t.Context(), visitor, order.ID); err != nil {
 		t.Errorf("the ticket is gone: %v", err)
 	}

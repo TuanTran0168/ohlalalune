@@ -16,6 +16,9 @@ with the services.
 | [`production`](production/README.md) | All of the above and the services | One rented machine: certificates, new passwords, daily backups | |
 | [`observability`](observability) | Prometheus and Grafana | Numbers and one dashboard; started by `run.sh observe` | No |
 
+No container fills the disk with its log: each keeps three files of 20 MB, as
+[`logging.yaml`](logging.yaml) says.
+
 The database schemas are not here: each belongs to the only service that may use
 it, in
 [`director-service/internal/adapters/postgres/migrations`](../services/director-service/internal/adapters/postgres/migrations)

@@ -14,6 +14,7 @@ import (
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/backstage"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/cache"
+	chores "github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/housekeeping"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/httpapi"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/kafka"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/livekit"
@@ -31,6 +32,10 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/shared/go/broker"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
+	"github.com/TuanTran0168/ohlalalune/shared/go/housekeeping"
+	"github.com/TuanTran0168/ohlalalune/shared/go/housekeeping/files"
+	records "github.com/TuanTran0168/ohlalalune/shared/go/housekeeping/kafka"
+	rows "github.com/TuanTran0168/ohlalalune/shared/go/housekeeping/postgres"
 	"github.com/TuanTran0168/ohlalalune/shared/go/lifecycle"
 	"github.com/TuanTran0168/ohlalalune/shared/go/objectstore"
 	"github.com/TuanTran0168/ohlalalune/shared/go/operations"
@@ -196,7 +201,10 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		{Name: "archivist", Run: application.Archivist{Recordings: recordings, Logger: logger}.Run},
 		{Name: "ticket sweeper", Run: application.Sweeper{Office: office, Logger: logger}.Run},
 		{Name: "herald", Run: application.Herald{Work: work, Clock: clock, Logger: logger}.Run},
-		{Name: "maintenance", Run: application.Maintenance{Work: work, Tables: tables, Outbox: outbox.Cleaner{Pool: pool}, Songs: guestSongs, Clock: clock, Logger: logger}.Run},
+		{Name: "housekeeping", Run: housekeeping.Worker{Path: configuration.HousekeepingFile, Logger: logger, Kinds: housekeeping.Join(
+			rows.Kinds(pool), records.Kinds(producer), files.Kinds(),
+			chores.Kinds(application.Maintenance{Work: work, Tables: tables}, guestSongs),
+		)}.Run},
 	}
 	if mailboxes.IsOffered() {
 		postman := application.Postman{Letters: postgres.Letters{Pool: pool}, Mailer: mailboxes.Mailer, Clock: clock, Logger: logger}

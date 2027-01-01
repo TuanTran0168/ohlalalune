@@ -205,6 +205,9 @@ Every setting, whether it is required, and what is missing without it:
 [`.env.production.example`](.env.production.example) for a server. Compose reads both as
 they are. They are read in [`configuration.go`](internal/bootstrap/configuration.go).
 
+What is forgotten, and after how long, is in [`housekeeping.yaml`](housekeeping.yaml). It can be
+changed while the service runs: [how](../../shared/go/housekeeping/README.md).
+
 ## Test
 
 ```sh

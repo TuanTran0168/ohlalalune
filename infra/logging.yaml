@@ -1,0 +1,7 @@
+# Docker keeps what a container prints for ever unless it is told otherwise. Every
+# container that stays extends this, locally and on a server.
+services:
+  limited-log:
+    logging:
+      driver: json-file
+      options: { max-size: 20m, max-file: "3" }

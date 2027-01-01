@@ -1,5 +1,6 @@
 services:
   object-store:
+    extends: { file: ../logging.yaml, service: limited-log }
     container_name: ohlalalune-seaweedfs-files
     image: chrislusf/seaweedfs:4.59
     entrypoint: ["sh", "/start.sh"]

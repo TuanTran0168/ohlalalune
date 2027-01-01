@@ -103,7 +103,7 @@ Số của Redis là của một bản Realtime, tắt khách giả lập: chỉ
 | Hai phòng khách giả lập, hai bản Realtime cùng giữ cả hai phòng | Khoảng 5,5 | Trước đây khoảng 8 |
 | Một phòng có khách thật, một bản Realtime | Khoảng 2 (tính, chưa đo) | 500.000 lệnh đủ khoảng 70 giờ có khách mỗi tháng |
 
-Dữ liệu nằm trên đĩa cũng tự dọn: tin outbox đã gửi bị xóa sau 24 giờ.
+Dữ liệu nằm trên đĩa cũng tự dọn, theo [luật trong một file](housekeeping-design.md): tin outbox đã gửi bị xóa sau 24 giờ, tin trong Kafka sau 7 ngày. Sau hai tuần chạy thử, hai database cộng lại là 61 MB và Kafka 41 MB.
 
 Việc phải làm, theo thứ tự:
 

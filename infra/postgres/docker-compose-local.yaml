@@ -1,5 +1,6 @@
 services:
   postgres:
+    extends: { file: ../logging.yaml, service: limited-log }
     container_name: ohlalalune-postgres-database
     image: postgres:17-alpine
     environment:

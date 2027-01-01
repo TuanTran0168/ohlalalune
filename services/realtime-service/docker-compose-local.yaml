@@ -2,6 +2,7 @@
 # overwritten, because a running program cannot be.
 services:
   realtime-build: &realtime
+    extends: { file: ../../infra/logging.yaml, service: limited-log }
     container_name: ohlalalune-realtime-build
     image: ohlalalune-local-realtime-toolchain
     build:
