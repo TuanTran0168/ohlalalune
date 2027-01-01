@@ -350,9 +350,11 @@ Không dùng advisory lock của Postgres mà dùng dòng thuê, vì khóa theo 
 2. Thêm một dòng vào `show_events`.
 3. Thêm một dòng vào `outbox_messages`.
 
-Outbox chia thành 8 phần theo hash của khóa Kafka. Mỗi phần có một relay riêng, đọc mỗi 200 ms, gửi theo lô **đúng thứ tự `id`**, chờ xác nhận rồi mới đánh dấu đã gửi. Các phần chạy song song, kể cả trên nhiều bản Director, mà thứ tự trong từng khóa vẫn giữ nguyên.
+Outbox chia thành 8 phần theo hash của khóa Kafka. Mỗi phần có một relay riêng, gửi theo lô **đúng thứ tự `id`**, chờ xác nhận rồi mới đánh dấu đã gửi. Các phần chạy song song, kể cả trên nhiều bản Director, mà thứ tự trong từng khóa vẫn giữ nguyên.
 
 `pg_try_advisory_xact_lock` giữ cho mỗi phần chỉ có một relay tại một thời điểm; loại khóa này sống trong giao dịch nên dùng được với pooler. Gặp lỗi thì phần đó dừng lại, không nhảy qua tin lỗi; các phần khác vẫn chạy.
+
+Relay không hỏi database liên tục. Giao dịch ghi tin xong thì rung chuông cho relay trong cùng chương trình, nên tin đi ngay sau khi commit. Tin không có ai rung chuông (bản ghi nó đã sập, hoặc một lệnh ngoài ghi) được một câu hỏi chung cho cả 8 phần nhặt lại, 5 giây một lần. Không dùng `NOTIFY` của PostgreSQL vì các giao dịch có `NOTIFY` phải commit lần lượt từng cái.
 
 Vì bước 1 khóa dòng trước khi lấy `id` của outbox, hai thay đổi của cùng một show luôn có `id` đúng thứ tự.
 
@@ -1124,7 +1126,7 @@ CI chạy song song một job cho mỗi module, cộng job contracts và job ki�
 | Redis Pub/Sub cho thao tác | Kafka | Dữ liệu tạm, cần nhanh, mất được | Một kênh vượt khả năng một Redis |
 | Ghi nhịp phòng đã gộp để nghe lại | Quay video, hoặc ghi từng thao tác | Vài trăm KB một đêm, không có dữ liệu cá nhân, trình duyệt dựng lại đúng căn phòng từ seed | Cần nghe lại cả giọng khách |
 | Dòng thuê và `revision` | Advisory lock, etcd | Không thêm hạ tầng; đúng ngay cả khi có hai người cầm nhịp | |
-| Outbox đọc định kỳ, chia 8 phần | Debezium | Ít thành phần hơn; trễ 200 ms là đủ | Outbox thành điểm nghẽn |
+| Outbox chia 8 phần, rung chuông trong chương trình | Debezium; `LISTEN/NOTIFY` | Ít thành phần hơn; tin đi ngay mà lúc vắng không tốn lưu lượng; commit không phải xếp hàng | Outbox thành điểm nghẽn |
 | Clean Architecture, chia theo tầng | Chia theo `handlers`, `services` | Luật nghiệp vụ test nhanh, đổi hạ tầng không đụng tới | |
 | Chat đi qua Kafka | Redis Pub/Sub, lưu Postgres | Cần đúng thứ tự, cần lịch sử ngắn cho người vào sau, và cất vào Postgres mà không bắt người gửi chờ | Độ trễ đo được quá cao |
 | Bốn service: Director, Realtime, Ví, Media | Một chương trình, hoặc nhiều service nhỏ | Director và Realtime có hai loại tải khác hẳn; Ví là miền độc lập có sổ cái riêng; Media chạy nặng nên phải tách khỏi đêm diễn | Có miền nghiệp vụ mới thật sự độc lập |

@@ -378,6 +378,14 @@ impl Room {
             .collect()
     }
 
+    /// Whether anybody here is a person, and not simulated.
+    pub fn has_people(&self) -> bool {
+        lock(&self.attendees)
+            .by_guest
+            .values()
+            .any(|presence| !presence.is_companion)
+    }
+
     pub fn attendees(&self) -> Vec<Attendee> {
         let attendees = lock(&self.attendees);
         attendees

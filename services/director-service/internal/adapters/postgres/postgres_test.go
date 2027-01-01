@@ -89,7 +89,7 @@ func (oneArea) Assign(context.Context, string, string) string { return "area-1" 
 
 var identifiers = system.Identifiers{}
 
-func work() *UnitOfWork { return NewUnitOfWork(pool, identifiers, system.Clock{}) }
+func work() *UnitOfWork { return NewUnitOfWork(pool, identifiers, system.Clock{}, outbox.NewBell()) }
 
 func newShow(t *testing.T, mode show.Mode) (show.Timeline, string) {
 	t.Helper()
@@ -335,11 +335,9 @@ func TestRelaysKeepTheOrderOfEveryKeyThroughFailures(t *testing.T) {
 	publisher := &recordingPublisher{failures: 5}
 	ctx, cancel := context.WithCancel(t.Context())
 	var waitGroup sync.WaitGroup
-	for instance := range 3 { // three Directors, each with every shard
-		for shard := range outbox.Shards {
-			relay := outbox.Relay{Pool: pool, Publisher: publisher, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Shard: shard}
-			waitGroup.Go(func() { _ = instance; _ = relay.Run(ctx) })
-		}
+	for range 3 { // three Directors, each with every shard
+		delivery := outbox.Delivery{Pool: pool, Publisher: publisher, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Bell: outbox.NewBell()}
+		waitGroup.Go(func() { _ = delivery.Run(ctx) })
 	}
 	deadline := time.Now().Add(15 * time.Second)
 	for time.Now().Before(deadline) {
@@ -363,6 +361,70 @@ func TestRelaysKeepTheOrderOfEveryKeyThroughFailures(t *testing.T) {
 			t.Fatalf("%s went from %d to %d", message.Key, lastOfKey[message.Key], message.ID)
 		}
 		lastOfKey[message.Key] = message.ID
+	}
+}
+
+func TestAPageIsRefreshedWithWhatChanged(t *testing.T) {
+	if _, err := pool.Exec(t.Context(), `TRUNCATE shows CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	quiet, changing := showWith(t, show.ModeOnce, time.Now().Add(time.Hour), "/songs/quiet.ogg"), showWith(t, show.ModeOnce, time.Now().Add(2*time.Hour), "/songs/changing.ogg")
+	shows := work().Direct().Shows
+	before, err := shows.ListScheduled(t.Context(), "")
+	if err != nil || len(before.Shows) != 2 {
+		t.Fatal(before, err)
+	}
+	// A mark that only the copy of the caller has shows which ones were sent again.
+	const mark = "known"
+	for index := range before.Shows {
+		before.Shows[index].Title = mark
+	}
+	if _, err := pool.Exec(t.Context(), `UPDATE shows SET revision = revision + 1 WHERE id = $1`, changing.ShowID); err != nil {
+		t.Fatal(err)
+	}
+	after, err := shows.RefreshScheduled(t.Context(), "", before.Shows)
+	if err != nil || len(after.Shows) != 2 {
+		t.Fatal(after, err)
+	}
+	if after.Shows[0].ShowID != quiet.ShowID || after.Shows[0].Title != mark {
+		t.Errorf("the quiet show is %q", after.Shows[0].Title)
+	}
+	if after.Shows[1].ShowID != changing.ShowID || after.Shows[1].Title == mark {
+		t.Errorf("the changed show is %q", after.Shows[1].Title)
+	}
+}
+
+func TestAMessageLeavesRightAfterItsTransaction(t *testing.T) {
+	if _, err := pool.Exec(t.Context(), `TRUNCATE outbox_messages`); err != nil {
+		t.Fatal(err)
+	}
+	publisher, bell := &recordingPublisher{}, outbox.NewBell()
+	ctx, cancel := context.WithCancel(t.Context())
+	var waitGroup sync.WaitGroup
+	delivery := outbox.Delivery{Pool: pool, Publisher: publisher, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Bell: bell}
+	waitGroup.Go(func() { _ = delivery.Run(ctx) })
+	defer func() { cancel(); waitGroup.Wait() }()
+	sent := func() int {
+		publisher.mutex.Lock()
+		defer publisher.mutex.Unlock()
+		return len(publisher.messages)
+	}
+	// The relays have looked once, and now wait to be told.
+	time.Sleep(300 * time.Millisecond)
+	const messages, sweepIsFarAway = 20, time.Second
+	startedAt := time.Now()
+	for index := range messages {
+		if err := bell.Transact(t.Context(), pool, func(transaction pgx.Tx) error {
+			return outbox.Write(t.Context(), transaction, "topic", fmt.Sprintf("key-%d", index), index)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for sent() < messages && time.Since(startedAt) < sweepIsFarAway {
+		time.Sleep(2 * time.Millisecond)
+	}
+	if sent() != messages {
+		t.Errorf("%d of %d messages left at once", sent(), messages)
 	}
 }
 

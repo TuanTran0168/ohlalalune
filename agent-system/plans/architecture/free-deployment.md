@@ -82,20 +82,27 @@ Từng phần có thể ở đâu mà không cần thẻ:
 
 Hệ thống lúc **không có khách** đang dùng, đo trên máy cá nhân:
 
-| | Mỗi giây | Mỗi tháng | So với gói miễn phí |
-|---|---|---|---|
-| Redis | 8,1 lệnh | 21 triệu lệnh | Upstash hết sau khoảng 17 giờ |
-| PostgreSQL | 59 KB truyền ra | 152 GB | Neon hết sau khoảng 1 ngày |
+| | Trước đây | Bây giờ, mỗi giây | Mỗi tháng | So với gói miễn phí |
+|---|---|---|---|---|
+| Redis | 21 triệu lệnh một tháng | 0,9 lệnh | 2,3 triệu lệnh | Upstash hết sau khoảng 6 ngày |
+| PostgreSQL | 152 GB một tháng | 1,8 KB truyền ra | 4,7 GB | Vừa dưới mức 5 GB của Neon, chưa kể lúc có khách |
 
-Nguyên nhân chính: Director và Ví hỏi outbox 5 lần mỗi giây trên 8 phần, cả khi không có gì mới.
+Số này là **lượng truyền qua lại**, không phải dữ liệu nằm trên đĩa. Nó lớn vì các service hỏi đi hỏi lại dù không có gì mới. Đã sửa ba chỗ:
+
+- **Outbox chỉ hỏi khi có tin.** Giao dịch vừa ghi tin xong thì báo ngay cho phần gửi trong cùng chương trình. Cứ 5 giây mới hỏi một câu cho cả 8 phần, để nhặt tin bị bỏ lại khi một bản sập. Không dùng `LISTEN/NOTIFY` của PostgreSQL, vì các giao dịch có `NOTIFY` phải xếp hàng khi commit, đúng lúc nhiều người mua vé là nghẽn.
+- **Danh sách phòng chỉ tải phòng đã đổi.** Trước đây mỗi lần có người mở trang ngoài là tải lại toàn bộ bài của mọi phòng, 454 KB. Nay lần đầu như cũ, các lần sau khoảng 3 KB.
+- **Phòng chỉ có khách giả lập thì đếm khách thưa hơn,** 10 giây một lần thay vì 2 giây.
+
+Đo khi tắt khách giả lập. Bật thì Redis khoảng 8 lệnh mỗi giây, nên khi chạy bằng gói miễn phí hãy để trống `COMPANY_ROOM_URLS`.
+
+Dữ liệu nằm trên đĩa cũng tự dọn: tin outbox đã gửi bị xóa sau 24 giờ.
 
 Việc phải làm, theo thứ tự:
 
-1. **Outbox thôi hỏi liên tục.** Dùng `LISTEN/NOTIFY` của PostgreSQL để báo có tin mới, và chỉ hỏi thưa để phòng khi lỡ. Việc này có lợi cả khi chạy ở nhà.
-2. Kết nối Kafka và Redis có TLS và mật khẩu, ở cả Go và Rust.
-3. Số phần của mỗi topic thành cấu hình; hiện cố định 12, còn gói nhỏ cho ít hơn.
-4. Chỉ đếm khách trong phòng khi phòng có người.
-5. Đăng nhập chạy được khi giao diện và API khác tên miền, hoặc để Vercel chuyển tiếp API.
+1. Kết nối Kafka và Redis có TLS và mật khẩu, ở cả Go và Rust.
+2. Số phần của mỗi topic thành cấu hình; hiện cố định 12, còn gói nhỏ cho ít hơn.
+3. Các bản Realtime báo tình trạng thưa hơn; phần lớn số lệnh Redis còn lại là từ đây và từ kiểm tra sức khỏe.
+4. Đăng nhập chạy được khi giao diện và API khác tên miền, hoặc để Vercel chuyển tiếp API.
 
 ## 5. Không chọn
 

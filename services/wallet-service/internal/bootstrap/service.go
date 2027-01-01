@@ -75,7 +75,8 @@ func RunService(ctx context.Context, settings Configuration, logger *slog.Logger
 	defer producer.Close()
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
-	execute := application.ExecuteCommand{Work: postgres.UnitOfWork{Pool: pool}, Now: time.Now}
+	bell := outbox.NewBell()
+	execute := application.ExecuteCommand{Work: postgres.UnitOfWork{Pool: pool, Bell: bell}, Now: time.Now}
 	commands, err := kafka.NewCommandConsumer(settings.KafkaBrokers, kafka.CommandGroup, execute, kafka.NewCommandCounter(registry), logger)
 	if err != nil {
 		return err
@@ -83,11 +84,8 @@ func RunService(ctx context.Context, settings Configuration, logger *slog.Logger
 
 	tasks := []lifecycle.Task{
 		{Name: "commands", Run: commands.Run},
+		{Name: "outbox", Run: outbox.Delivery{Pool: pool, Publisher: broker.Publisher{Client: producer}, Logger: logger, Bell: bell}.Run},
 		{Name: "tidy", Run: tidy(outbox.Cleaner{Pool: pool}, logger)},
-	}
-	for shard := range outbox.Shards {
-		relay := outbox.Relay{Pool: pool, Publisher: broker.Publisher{Client: producer}, Logger: logger, Shard: shard}
-		tasks = append(tasks, lifecycle.Task{Name: fmt.Sprintf("outbox relay %d", shard), Run: relay.Run})
 	}
 	handler := operations.Handler(promhttp.HandlerFor(registry, promhttp.HandlerOpts{ErrorHandling: promhttp.ContinueOnError}),
 		map[string]operations.Check{"database": pool.Ping})
