@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { ARRANGEMENTS, CHORDS, LONG_SWING_NOTE, readNote, swing } from "@/playback/arrangements";
 import { secondsPerRound } from "@/playback/houseBand";
-import { isGuestJump } from "@/playback/youtubeSource";
-import { readVideoId } from "@/playback/youtubeVideo";
+import { isGuestJump } from "@/playback/embeddedSource";
+import { readVideoId } from "@/playback/youtubeLink";
 import { volumeBeforeSleep } from "@/playback/sleepTimer";
 
 describe("the sleep timer", () => {

@@ -1,7 +1,7 @@
 import { GENRES_OF_HOUSE_TUNES } from "@ohlalalune/contracts";
 
 import type { ArrangementKey, DraftSong, GenreKey, Recording, StagingMode } from "@/api/staff";
-import type { VideoFacts } from "@/playback/youtubeVideo";
+import type { TrackFacts } from "@/playback/trackPreview";
 import { houseText } from "@/text/house";
 
 const words = houseText.composer;
@@ -52,16 +52,16 @@ export const toDraftSong = (song: ChosenSong): DraftSong => ({
 export function recallSong(song: DraftSong, recordings: Recording[]): ChosenSong | null {
   const { artist = "", durationMilliseconds = 0, title = "", videoId } = song;
   const chosen = videoId
-    ? chosenVideo(videoId, { title, channel: artist, durationMilliseconds })
+    ? chosenVideo(videoId, { title, artist, durationMilliseconds })
     : chosenSong(sourceKeyOf(song) ?? "", recordings);
   return chosen && { ...chosen, ...song, durationMilliseconds: durationMilliseconds || chosen.durationMilliseconds };
 }
 
-export const chosenVideo = (videoId: string, { channel, durationMilliseconds, title }: VideoFacts): ChosenSong => ({
+export const chosenVideo = (videoId: string, { artist, durationMilliseconds, title }: TrackFacts): ChosenSong => ({
   key: crypto.randomUUID(),
   videoId,
   title,
-  artist: channel,
+  artist,
   shownTitle: title,
   durationMilliseconds,
   stagings: STAGINGS_OF_YOUTUBE,
