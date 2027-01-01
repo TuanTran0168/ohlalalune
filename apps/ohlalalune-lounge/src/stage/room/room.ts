@@ -40,6 +40,8 @@ export interface RoomView {
   theme: string | undefined;
   /** What the room is drawn with, once that is known. */
   themeKey: ThemeKey | undefined;
+  /** That of the lamps in this place, as `#rrggbb`. */
+  accentColor: string | undefined;
   /** The singer and the band take the stage, and a video only its corner, until this guest turns to the video. */
   isSingerFirst: boolean;
   /** This guest wants to press the buttons of the player, and sees them whenever the mouse is on it. */
@@ -129,6 +131,7 @@ export class Room {
     stagingMode: undefined,
     theme: undefined,
     themeKey: undefined,
+    accentColor: undefined,
     isSingerFirst: true,
     isVideoPressable: false,
     hasCaptions: false,
@@ -381,7 +384,9 @@ export class Room {
   private dress(sceneryKey: SceneryKey, scene: Scene, { startsAtMilliseconds }: CueSegment): void {
     const themeKey = this.houseLook.themeAt(startsAtMilliseconds);
     if (!themeKey) return;
-    if (this.view.read().themeKey !== themeKey) this.view.change({ themeKey });
+    const { accentColor } = scene;
+    const shown = this.view.read();
+    if (shown.themeKey !== themeKey || shown.accentColor !== accentColor) this.view.change({ themeKey, accentColor });
     const seasonKey = this.houseLook.seasonAt(this.evening.serverNow());
     const isElsewhere = this.camera.moveTo({ sceneryKey, scene, seasonKey, themeKey });
     if (!isElsewhere || this.view.read().phase !== "inside") return;

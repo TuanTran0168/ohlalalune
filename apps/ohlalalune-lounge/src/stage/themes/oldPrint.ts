@@ -57,6 +57,7 @@ const toneOf = (light: Color): Color => mix(light, YELLOW, 0.72);
 
 /** An old record sleeve: violet, orange and yellow, printed in dots on cheap paper. */
 export const oldPrint: StageTheme = {
+  hasButtonsInLamplight: false,
   finishBackdrop: finish,
   finishHanging: finish,
   finishFront: finish,

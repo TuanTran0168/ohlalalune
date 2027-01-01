@@ -53,6 +53,7 @@ const toneOf = (light: Color): Color => mix(light, GOLD, 0.82);
 
 /** Lacquer, as on a painted tray: black and vermilion, leaves of gold, and a dress of crushed eggshell. */
 export const lacquer: StageTheme = {
+  hasButtonsInLamplight: false,
   finishBackdrop: finish,
   finishHanging: finish,
   finishFront: finish,
