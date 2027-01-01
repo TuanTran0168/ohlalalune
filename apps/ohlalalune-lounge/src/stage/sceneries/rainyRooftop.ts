@@ -11,6 +11,7 @@ const WINDOW_COLORS = ["#ffd08a", "#ffb870", "#a9d4ff", "#ff9ec7"] as const;
 /** Under an awning, high above a blurred city, in the rain. */
 export const rainyRooftop: Scenery = {
   houseLight: [255, 184, 150],
+  air: [60, 90, 170],
   floor: { back: [24, 22, 34], front: [48, 42, 58], lip: [40, 34, 48] },
   ground: "#0d0c18",
   backdropGlow: 0.4,

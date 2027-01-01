@@ -9,6 +9,7 @@ import type { Scenery } from "./scenery";
 /** A brick cellar with an arched ceiling, thin smoke and blue light. */
 export const jazzCellar: Scenery = {
   houseLight: [255, 176, 110],
+  air: [92, 84, 200],
   floor: { back: [18, 16, 26], front: [40, 32, 40], lip: [32, 24, 32] },
   ground: "#0c0a12",
   backdropGlow: 0.14,

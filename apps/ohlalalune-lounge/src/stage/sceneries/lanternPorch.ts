@@ -16,6 +16,7 @@ const SILKS = [
 /** A yellow-walled porch in an old quarter, under silk lanterns. */
 export const lanternPorch: Scenery = {
   houseLight: [255, 190, 104],
+  air: [60, 120, 170],
   floor: { back: [34, 20, 14], front: [70, 40, 24], lip: [54, 28, 18] },
   ground: "#160c0a",
   backdropGlow: 0.24,

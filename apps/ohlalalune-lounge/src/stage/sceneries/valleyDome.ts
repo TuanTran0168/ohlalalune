@@ -33,6 +33,7 @@ const BULBS_ON_HOOP = 21;
 /** A round stage under a clear arched roof. Behind it the ground falls away into a valley at dusk. */
 export const valleyDome: Scenery = {
   houseLight: [255, 214, 182],
+  air: [130, 100, 190],
   floor: { back: [92, 78, 92], front: [150, 128, 132], lip: [214, 204, 210] },
   ground: "#232036",
   backdropGlow: 0.58,
