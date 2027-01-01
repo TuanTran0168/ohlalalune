@@ -3,7 +3,7 @@
 import { SINGERS } from "@ohlalalune/contracts";
 import { useEffect, useRef } from "react";
 
-import type { SingerKey } from "@/stage/performers/cast";
+import type { SingerKey } from "@/stage/performers/singerKey";
 import { paintSingerPortrait } from "@/stage/performers/singerPortrait";
 import { houseText } from "@/text/house";
 

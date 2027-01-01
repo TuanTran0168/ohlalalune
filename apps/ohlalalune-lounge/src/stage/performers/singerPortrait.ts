@@ -1,7 +1,8 @@
 import type { Color } from "@/stage/drawing/color";
 
-import { CAST, type SingerKey } from "./cast";
+import { CAST } from "./cast";
 import { COSTUMES } from "./costumes";
+import type { SingerKey } from "./singerKey";
 import { postureOf } from "./singerParts";
 import { AT_THE_SIDE } from "./singingGestures";
 

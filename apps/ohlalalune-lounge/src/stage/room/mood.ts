@@ -2,8 +2,8 @@ import type { CueSegment, Performance } from "@ohlalalune/contracts";
 
 import { type Color, mix, parseColor } from "@/stage/drawing/color";
 import { approach, clamp } from "@/stage/drawing/numbers";
-import type { SingerKey } from "@/stage/performers/cast";
-import { singerOf } from "@/stage/performers/singer";
+import type { SingerKey } from "@/stage/performers/singerKey";
+import { singerOf } from "@/stage/performers/singerKey";
 
 /** How the room feels right now. Every value eases towards its target. */
 export interface Mood {

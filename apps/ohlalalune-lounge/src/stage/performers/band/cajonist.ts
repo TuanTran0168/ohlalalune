@@ -1,10 +1,15 @@
-import { drawHead, drawTorso, hand, limb, oval, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { clothed, drawPerson, hand, oval, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { CAJONIST } from "./people";
 
 /** Sits on the drum itself: a wooden box. */
 export function drawCajonist(playing: Playing): void {
   const { beat, colors, groove, paint } = playing;
-  drawTorso(playing, { hips: [0, -0.27], shoulders: [0, -0.59], half: 0.09 }, "waistcoat");
-  drawHead(playing, 0, -0.695, 0, "bun");
+  drawPerson(
+    playing,
+    { hips: [0, -0.27], shoulders: [0, -0.59], half: 0.09, head: [0, -0.695], facing: 0 },
+    "waistcoat",
+    CAJONIST,
+  );
   paint.fillStyle = colors.wood;
   paint.strokeStyle = colors.edge;
   paint.lineWidth = 0.007;
@@ -14,7 +19,7 @@ export function drawCajonist(playing: Playing): void {
   paint.stroke();
   oval(paint, 0, -0.12, 0.03, 0.03, colors.black);
   for (const side of [-1, 1] as const) {
-    limb(
+    clothed(
       paint,
       [
         [side * 0.05, -0.29],
@@ -22,11 +27,11 @@ export function drawCajonist(playing: Playing): void {
         [side * 0.145, -0.03],
       ],
       0.062,
-      colors.suitShade,
+      colors.trousers,
     );
     shoe(paint, side * 0.15, -0.012, side, colors);
     const tap = strokeAt(beat, 1, side > 0 ? 0 : 0.5) * 0.05 * groove;
-    limb(
+    clothed(
       paint,
       [
         [side * 0.082, -0.54],

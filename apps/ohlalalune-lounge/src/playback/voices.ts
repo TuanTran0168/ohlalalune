@@ -1,4 +1,4 @@
-import type { SingerKey } from "@/stage/performers/cast";
+import type { SingerKey } from "@/stage/performers/singerKey";
 
 /** How somebody hums. Only whole octaves: everybody sings in the key of the band. */
 export interface Voice {

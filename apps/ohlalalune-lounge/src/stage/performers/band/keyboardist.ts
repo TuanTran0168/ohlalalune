@@ -1,34 +1,39 @@
-import { drawHead, drawTorso, hand, limb, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { clothed, drawPerson, hand, limb, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { KEYBOARDIST } from "./people";
 
 /** A stage piano on crossed legs, played standing. It goes where no grand piano can. */
 export function drawKeyboardist(playing: Playing): void {
   const { beat, colors, groove, paint } = playing;
-  limb(
+  clothed(
     paint,
     [
       [-0.035, -0.4],
       [-0.05, -0.02],
     ],
     0.062,
-    colors.suitShade,
+    colors.trousers,
   );
-  limb(
+  clothed(
     paint,
     [
       [0.035, -0.4],
       [0.05, -0.02],
     ],
     0.062,
-    colors.suitShade,
+    colors.trousers,
   );
   shoe(paint, -0.055, -0.01, -1, colors);
   shoe(paint, 0.055, -0.01, 1, colors);
-  drawTorso(playing, { hips: [0, -0.38], shoulders: [0, -0.725], half: 0.092 }, "waistcoat");
-  drawHead(playing, 0, -0.83, 0, "long");
+  drawPerson(
+    playing,
+    { hips: [0, -0.38], shoulders: [0, -0.725], half: 0.092, head: [0, -0.83], facing: 0 },
+    "waistcoat",
+    KEYBOARDIST,
+  );
   const arms = sleeve(colors, "waistcoat");
   const left = strokeAt(beat, 1) * 0.032 * groove;
   const right = strokeAt(beat, 0.5, 0.25) * 0.032 * groove;
-  limb(
+  clothed(
     paint,
     [
       [-0.085, -0.68],
@@ -38,7 +43,7 @@ export function drawKeyboardist(playing: Playing): void {
     0.044,
     arms,
   );
-  limb(
+  clothed(
     paint,
     [
       [0.085, -0.68],

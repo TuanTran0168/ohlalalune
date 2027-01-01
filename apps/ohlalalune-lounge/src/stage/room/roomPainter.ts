@@ -29,6 +29,9 @@ const MAXIMUM_PIXEL_RATIO = 2;
 /** A size that has not changed for this long will stay. */
 const REST_MILLISECONDS = 140;
 const REFLECTION_STRIP = 3;
+/** The light in the air around the singer. What falls on them is drawn with them. */
+const SINGER_BEAM = 0.22;
+const SINGER_GLOW = 0.08;
 const ENTRANCE_ZOOM = 3.2;
 /** Some of the dark edge stays in daylight, so that the eye still goes to the stage. */
 const SHADE_AT_NOON = 0.35;
@@ -146,7 +149,7 @@ export class RoomPainter {
           stageY + 6,
           singerSize * 0.34,
           mix(mood.light, WHITE, 0.55),
-          0.3 * mood.spot,
+          SINGER_BEAM * mood.spot,
         );
         brush.glow(
           walked,
@@ -154,7 +157,7 @@ export class RoomPainter {
           size * 0.5,
           size * 0.6,
           mix(mood.light, WHITE, 0.3),
-          0.2 * mood.spot * mood.singer,
+          SINGER_GLOW * mood.spot * mood.singer,
         );
       });
     }
