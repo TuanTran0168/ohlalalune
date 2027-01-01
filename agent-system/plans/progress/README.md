@@ -58,10 +58,14 @@ always on top; the requirements and the system design say why.
 | [The staff paste many links at once](../architecture/guest-songs-design.md#dán-cả-loạt): each one is looked up, and what cannot play says why | Done | PR 77 |
 | [Arms and legs stay on their bodies](../architecture/stage-look-design.md#7-người-trên-sân-khấu-trông-như-người): one skeleton for singers and musicians | Done | PR 78 |
 | [A modern band](../architecture/venues-design.md#3-ban-nhạc-là-danh-mục-không-phải-một-hình): a full drum kit, electric guitar and bass, trumpet, violin, and three new line-ups | Done | PR 79, and PR 80 for the posters |
-| [The house band sounds like who is on stage](../architecture/band-sound-design.md): saxophone, trumpet, violin and electric guitar answer the singer and take half of every other round | Done. Nobody with a trained ear has listened yet | `feat/fe/band-sounds` |
+| [The house band sounds like who is on stage](../architecture/band-sound-design.md): saxophone, trumpet, violin and electric guitar answer the singer and take half of every other round | Done. The owner listened and liked it | PR 83 |
 | A film of a visit in the README, and new pictures of all eleven places | Done | `feat/docs/visit-film` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
+
+## Known problems
+
+- **A recording can freeze for a guest.** Seen on 01/01/2027 in `ownRecording.spec.ts`, in some runs of `make test-stack` and not in others. The picture and the sound stop although the whole file is loaded, and every tab of that browser stops at the same moment: the browser no longer decodes. Why is not known yet. The player reports `buffering`, and Realtime leaves a player that is buffering alone, so nobody helps a guest who does not recover. The rule is `assess` in `services/realtime-service/crates/domain/src/playback.rs`.
 
 ## Next
 
