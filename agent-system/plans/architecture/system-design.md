@@ -230,7 +230,7 @@ sequenceDiagram
 - Lệch quá 1,5 giây thì ra lệnh tua. Lệnh mang vị trí **tại một mốc giờ server**, nên độ trễ mạng không làm sai.
 - Sau mỗi lệnh, chờ 10 giây mới xét tiếp; tối đa ba lần mỗi bài. YouTube tua tới khung hình gần nhất nên có thể không trúng tuyệt đối.
 - Đang tải đệm thì không tính là lệch.
-- **Khách tự dừng hoặc tua:** trình duyệt báo `followingShow: false`; Realtime ngừng ra lệnh và giao diện hiện nút *Quay lại đêm diễn*.
+- **Khách tự dừng:** trình phát YouTube không hiện thanh điều khiển (`controls: 0`, tham số chính thức), nhưng bấm vào hình vẫn dừng được. Khi đó trình duyệt báo `followingShow: false`; Realtime ngừng ra lệnh và giao diện hiện nút *Quay lại đêm diễn*.
 - **Quảng cáo:** tài liệu YouTube không nói `getCurrentTime()` trả về gì khi đang có quảng cáo. Phải đo ở đợt 2.
 - Ngưỡng nằm trong cấu hình của Realtime, chỉnh được mà không phải phát hành lại giao diện.
 

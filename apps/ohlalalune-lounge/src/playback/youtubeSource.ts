@@ -115,7 +115,8 @@ export class YouTubeSource implements PlaybackSource {
       height: "100%",
       playerVars: {
         autoplay: 1,
-        controls: 1,
+        // The room decides what is played and how loud. A press on the picture still pauses it.
+        controls: 0,
         playsinline: 1,
         rel: 0,
         start: Math.max(0, Math.floor((this.wantedNow() + this.startMilliseconds) / 1000)),
