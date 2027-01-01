@@ -1,10 +1,9 @@
 import type { Scene } from "@ohlalalune/contracts";
 
 import { Brush, createLayer, type Paint } from "@/stage/drawing/brush";
-import { mix, WHITE } from "@/stage/drawing/color";
+import { css, mix, WHITE } from "@/stage/drawing/color";
 import { clamp, smooth } from "@/stage/drawing/numbers";
 import { createRandom } from "@/stage/drawing/random";
-import { soften } from "@/stage/drawing/soften";
 import { Band } from "@/stage/performers/band";
 import { Singer } from "@/stage/performers/singer";
 import { findScenery, isOutdoor, lineUpOf, type SceneryKey } from "@/stage/sceneries";
@@ -12,6 +11,8 @@ import { isDressedAlike } from "@/stage/stageLook";
 import type { Canvas, Scenery } from "@/stage/sceneries/scenery";
 import { paintSign } from "@/stage/sceneries/sign";
 import type { SeasonKey } from "@/stage/seasons";
+import { findTheme, type ThemeKey } from "@/stage/themes";
+import type { StageTheme, StillLayer } from "@/stage/themes/theme";
 
 import { Audience } from "./audience";
 import { BlendedVideo } from "./blendedVideo";
@@ -19,12 +20,12 @@ import { Decorations } from "./decorations";
 import { entranceDoor, FrontDoor, paintExit } from "./doorway";
 import { Flowers } from "./flowers";
 import type { Frame } from "./frame";
-import { drawHouseMoon, paintHouseMoon } from "./houseMoon";
+import { drawHouseMoon } from "./houseMoon";
 import { isBelow, type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
 import type { Mood } from "./mood";
 import { heightAbove } from "./movingPlaces";
 import { drawGlass, drawOwnTable, glassAt, type OwnTable } from "./ownTable";
-import { drawBeams, drawFloor, drawHouseLight, drawLip, SINGER_IN_FRONT } from "./stageFloor";
+import { drawHouseLight, drawLip, SINGER_IN_FRONT } from "./stageFloor";
 import type { Tablemates } from "./tablemates";
 import { AT_THE_TABLE, type Eyes, strideAt, type WayOut } from "./walk";
 import { drawWeather } from "./weather";
@@ -41,25 +42,18 @@ const ENTRANCE_ZOOM = 3.2;
 const WINGS = 1.05;
 /** Some of the dark edge stays in daylight, so that the eye still goes to the stage. */
 const SHADE_AT_NOON = 0.35;
-/** The eyes of a guest are on the singer: what is behind is soft and darker, in pixels and from 0 to 1. */
-const BEHIND_THE_SINGER = {
-  indoors: { softness: 2.6, shade: 0.36 },
-  outdoors: { softness: 1.8, shade: 0.16 },
-};
-const HANGING_SOFTNESS = 2;
 /** The musicians stand a little behind the middle of the stage, as a share of the height. */
 const BAND_BEHIND = 0.012;
 const BAND_SIZE = 0.97;
 /** The guests in front are out of focus too, and drawn with fewer pixels. */
 const AUDIENCE_PIXELS = 0.6;
-/** While somebody sings the room is darker than the stage. */
-const AUDIENCE_SHADE = 0.3;
 
 export interface Place {
   sceneryKey: SceneryKey;
   scene: Scene;
   /** What the lounge is decorated for at the moment. */
   seasonKey: SeasonKey | null;
+  themeKey: ThemeKey;
 }
 
 export interface RoomPicture {
@@ -135,7 +129,10 @@ export class RoomPainter {
 
   /** Returns true when the guest arrives somewhere else, or finds the stage set anew. */
   moveTo(place: Place): boolean {
-    const isElsewhere = this.place?.sceneryKey !== place.sceneryKey || !isDressedAlike(this.place.scene, place.scene);
+    const isElsewhere =
+      this.place?.sceneryKey !== place.sceneryKey ||
+      this.place.themeKey !== place.themeKey ||
+      !isDressedAlike(this.place.scene, place.scene);
     if (!isElsewhere && this.place?.seasonKey === place.seasonKey) return false;
     this.place = place;
     this.paintLayers();
@@ -145,10 +142,12 @@ export class RoomPainter {
   drawRoom(picture: RoomPicture): void {
     if (!this.place || !this.layers) return;
     const scenery = findScenery(this.place.sceneryKey);
-    const frame = this.frame(picture, this.place.scene);
+    const theme = findTheme(this.place.themeKey);
+    const frame = this.frame(picture, this.place.scene, theme);
     const { brush, paint } = this;
     const { centerX, halfStage, height, stageY, usable, width } = this.layout;
-    const { mood, places } = picture;
+    const { places } = picture;
+    const { mood } = frame;
 
     this.reset(picture.eyes);
     paint.fillStyle = scenery.ground;
@@ -158,9 +157,9 @@ export class RoomPainter {
     paint.globalAlpha = 1;
     scenery.drawProps?.(frame);
     if (this.layers.moon) drawHouseMoon(frame, this.layers.moon);
-    drawFloor(frame, { colors: scenery.floor, daylight: scenery.daylight });
+    theme.drawFloor(frame, { colors: scenery.floor, daylight: scenery.daylight });
     const lamplight = 1 - (scenery.daylight ?? 0);
-    drawBeams(frame, lamplight, scenery.air);
+    theme.drawLamps(frame, lamplight, scenery.air);
     this.decorations.drawProps(frame, clamp(0.35 + mood.house * 0.4 + mood.stage * 0.5, 0, 1));
     const lineUp = lineUpOf(this.place.sceneryKey, this.place.scene);
     const bandFrame = { ...frame, layout: { ...this.layout, stageY: stageY - usable * BAND_BEHIND } };
@@ -188,7 +187,7 @@ export class RoomPainter {
           stageY + usable * SINGER_IN_FRONT,
           size * 0.5,
           mix(mood.light, WHITE, 0.55),
-          SINGER_BEAM * mood.spot,
+          SINGER_BEAM * mood.spot * theme.haze,
         );
         brush.glow(
           walked,
@@ -243,7 +242,8 @@ export class RoomPainter {
     paint.clearRect(0, lipY, width, tall);
     this.audience.draw({ ...frame, brush: guests.brush }, tablemates.rowsAhead, tablemates.clearing(this.layout));
     paint.globalCompositeOperation = "source-atop";
-    paint.fillStyle = `rgba(6,2,10,${AUDIENCE_SHADE * frame.mood.stage})`;
+    const { color, strength } = frame.theme.audienceShade;
+    paint.fillStyle = css(color, strength * frame.mood.stage);
     paint.fillRect(0, lipY, width, tall);
     paint.globalCompositeOperation = "source-over";
     this.paint.drawImage(paint.canvas, 0, lipY, width, tall);
@@ -254,7 +254,11 @@ export class RoomPainter {
     if (!this.place || !this.layers) return;
     const { height, width } = this.layout;
     const scenery = findScenery(this.place.sceneryKey);
-    this.exitDoor ??= this.paintLayer(height, (canvas) => paintExit(canvas, scenery, this.pixelRatio));
+    if (!this.exitDoor) {
+      const canvas = this.paintLayer(height, (layer) => paintExit(layer, scenery, this.pixelRatio));
+      findTheme(this.place.themeKey).finishFront(this.still(canvas));
+      this.exitDoor = canvas;
+    }
     this.reset(door, !hasTurned);
     this.paint.drawImage(this.exitDoor, 0, 0, width, height);
     this.reset(AT_THE_TABLE, true);
@@ -296,14 +300,15 @@ export class RoomPainter {
     this.drawVeil(veil);
   }
 
-  private frame({ isStill, mood, places, seconds }: RoomPicture, scene: Scene): Frame {
+  private frame({ isStill, mood, places, seconds }: RoomPicture, scene: Scene, theme: StageTheme): Frame {
     const isMotionReduced = this.isMotionReduced.matches;
     return {
       brush: this.brush,
       layout: this.layout,
       places,
       scene,
-      mood,
+      theme,
+      mood: { ...mood, light: theme.toneOf(mood.light), secondLight: theme.toneOf(mood.secondLight) },
       seconds,
       drift: isMotionReduced ? 0 : seconds,
       isMotionReduced,
@@ -373,25 +378,30 @@ export class RoomPainter {
   private paintLayers(): void {
     if (!this.place || this.layout.width <= 1) return;
     const { height, stageY } = this.layout;
-    const { scene, sceneryKey, seasonKey } = this.place;
+    const { scene, sceneryKey, seasonKey, themeKey } = this.place;
+    const theme = findTheme(themeKey);
     const scenery = findScenery(sceneryKey);
     const paintLayer = (layerHeight: number, draw: (canvas: Canvas) => void) => this.paintLayer(layerHeight, draw);
     this.exitDoor = null;
-    const frontDoor = new FrontDoor(scenery);
+    const finishFront = (canvas: HTMLCanvasElement) => theme.finishFront(this.still(canvas));
+    const frontDoor = new FrontDoor(scenery, finishFront);
     this.frontDoor = frontDoor;
     const { paintForeground } = scenery;
     const isUnderTheSky = isOutdoor(sceneryKey);
-    this.decorations.putUp(seasonKey, this.layout, this.pixelRatio, scene.crowdSeed);
+    const hasMoon = theme.moon.isEverywhere || !(isUnderTheSky || scenery.hasShiningWall);
+    const finished = (canvas: HTMLCanvasElement, finish: (layer: StillLayer) => void) => {
+      finish(this.still(canvas));
+      return canvas;
+    };
+    this.decorations.putUp(seasonKey, this.layout, this.pixelRatio, scene.crowdSeed, finishFront);
     this.layers = {
-      backdrop: this.paintBehind(stageY + 4, scenery.paintBackdrop, isUnderTheSky),
-      foreground: paintForeground ? soft(paintLayer(stageY, paintForeground), HANGING_SOFTNESS * this.pixelRatio) : null,
-      moon:
-        isUnderTheSky || scenery.hasShiningWall
-          ? null
-          : soft(paintLayer(stageY, paintHouseMoon), this.pixelRatio * HANGING_SOFTNESS),
+      backdrop: finished(paintLayer(stageY + 4, scenery.paintBackdrop), theme.finishBackdrop),
+      foreground: paintForeground ? finished(paintLayer(stageY, paintForeground), theme.finishHanging) : null,
+      moon: hasMoon ? paintLayer(stageY, theme.moon.paint) : null,
       entrance: paintLayer(height * scenery.entrance.ground, (canvas) => {
         frontDoor.paint(canvas, this.pixelRatio);
-        this.decorations.paintEntrance(canvas.paint, this.layout, height * scenery.entrance.ground, scene.crowdSeed);
+        const ground = height * scenery.entrance.ground;
+        this.decorations.paintEntrance(canvas.paint, this.layout, ground, this.pixelRatio, scene.crowdSeed);
         paintSign(canvas, scenery.entrance.sign);
       }),
       vignette: this.paintVignette(),
@@ -399,21 +409,15 @@ export class RoomPainter {
     this.audience.seat(this.layout, scene.crowdSeed, scenery.seating);
   }
 
+  private still(canvas: HTMLCanvasElement): StillLayer {
+    return { canvas, isUnderTheSky: this.place !== null && isOutdoor(this.place.sceneryKey), pixelRatio: this.pixelRatio };
+  }
+
   private paintLayer(height: number, draw: (canvas: Canvas) => void): HTMLCanvasElement {
     const { canvas, paint } = createLayer(this.layout.width, height, this.pixelRatio);
     const scene = this.place?.scene;
     if (scene) draw({ paint, layout: this.layout, scene, random: createRandom(scene.crowdSeed) });
     return canvas;
-  }
-
-  private paintBehind(height: number, draw: (canvas: Canvas) => void, isUnderTheSky: boolean): HTMLCanvasElement {
-    const { shade, softness } = BEHIND_THE_SINGER[isUnderTheSky ? "outdoors" : "indoors"];
-    return this.paintLayer(height, (canvas) => {
-      draw(canvas);
-      soften(canvas.paint.canvas, softness * this.pixelRatio);
-      canvas.paint.fillStyle = `rgba(6,2,10,${shade})`;
-      canvas.paint.fillRect(0, 0, this.layout.width, height);
-    });
   }
 
   private paintVignette(): HTMLCanvasElement {
@@ -435,9 +439,4 @@ export class RoomPainter {
     paint.fillRect(0, 0, width, height);
     return canvas;
   }
-}
-
-function soft(canvas: HTMLCanvasElement, pixels: number): HTMLCanvasElement {
-  soften(canvas, pixels);
-  return canvas;
 }

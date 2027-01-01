@@ -1,6 +1,7 @@
 import { createLayer, type Layer, type Paint } from "@/stage/drawing/brush";
 import { type Color, css, mix, WHITE } from "@/stage/drawing/color";
 import type { Rectangle } from "@/stage/room/layout";
+import type { PeopleFinish } from "@/stage/themes/theme";
 
 /** A canvas grows in steps, so that somebody who walks closer does not need a new one in every frame. */
 const GROWS_BY = 96;
@@ -35,7 +36,7 @@ export class Spotlight {
     return this.people === null;
   }
 
-  light(target: Paint, box: Rectangle, lamp: Lamp, draw: (paint: Paint) => void): void {
+  light(target: Paint, box: Rectangle, lamp: Lamp, finish: PeopleFinish, draw: (paint: Paint) => void): void {
     const ratio = target.getTransform().a;
     const width = Math.ceil((box.width * ratio) / GROWS_BY) * GROWS_BY;
     const height = Math.ceil((box.height * ratio) / GROWS_BY) * GROWS_BY;
@@ -55,8 +56,9 @@ export class Spotlight {
     people.paint.setTransform(1, 0, 0, 1, 0, 0);
 
     const drawnHeight = box.height * ratio;
-    this.drawEdge(edge, people.canvas, lamp, ratio, drawnHeight);
+    this.drawEdge(edge, people.canvas, lamp, finish, ratio, drawnHeight);
     shadePeople(people.paint, width, drawnHeight, lamp);
+    layMaterial(people.paint, width, drawnHeight, finish);
     people.paint.globalCompositeOperation = "lighter";
     people.paint.drawImage(edge.canvas, 0, 0);
     people.paint.globalCompositeOperation = "source-over";
@@ -75,6 +77,7 @@ export class Spotlight {
     { canvas, paint }: Layer,
     people: HTMLCanvasElement,
     { color, rim, strength }: Lamp,
+    { edge }: PeopleFinish,
     ratio: number,
     height: number,
   ): void {
@@ -83,16 +86,25 @@ export class Spotlight {
     paint.drawImage(people, 0, 0);
     paint.globalCompositeOperation = "source-in";
     const fade = paint.createLinearGradient(0, 0, 0, height);
-    fade.addColorStop(0, css(mix(color, WHITE, 0.45), 0.62 * strength));
-    fade.addColorStop(0.55, css(mix(color, WHITE, 0.25), 0.34 * strength));
-    fade.addColorStop(1, css(color, 0.06 * strength));
+    if (edge) {
+      fade.addColorStop(0, css(edge.color, edge.strength * strength));
+      fade.addColorStop(1, css(edge.color, edge.strength * strength * EDGE_AT_FEET));
+    } else {
+      fade.addColorStop(0, css(mix(color, WHITE, 0.45), 0.62 * strength));
+      fade.addColorStop(0.55, css(mix(color, WHITE, 0.25), 0.34 * strength));
+      fade.addColorStop(1, css(color, 0.06 * strength));
+    }
     paint.fillStyle = fade;
     paint.fillRect(0, 0, width, canvas.height);
     paint.globalCompositeOperation = "destination-out";
-    paint.drawImage(people, rim * ratio * 0.5, rim * ratio);
+    const wide = rim * ratio * (edge?.width ?? 1);
+    paint.drawImage(people, wide * 0.5, wide);
     paint.globalCompositeOperation = "source-over";
   }
 }
+
+/** A line of gold is thinner towards the floor, but never ends. */
+const EDGE_AT_FEET = 0.45;
 
 function shadePeople(paint: Paint, width: number, height: number, { color, strength }: Lamp): void {
   paint.globalCompositeOperation = "source-atop";
@@ -110,6 +122,14 @@ function shadePeople(paint: Paint, width: number, height: number, { color, stren
   side.addColorStop(0.54, css(SHADE, 0));
   side.addColorStop(0.75, css(SHADE, 0.24 * strength));
   paint.fillStyle = side;
+  paint.fillRect(0, 0, width, height);
+  paint.globalCompositeOperation = "source-over";
+}
+
+function layMaterial(paint: Paint, width: number, height: number, { tint }: PeopleFinish): void {
+  if (!tint) return;
+  paint.globalCompositeOperation = "source-atop";
+  paint.fillStyle = css(tint.color, tint.strength);
   paint.fillRect(0, 0, width, height);
   paint.globalCompositeOperation = "source-over";
 }

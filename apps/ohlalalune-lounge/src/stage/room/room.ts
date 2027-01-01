@@ -1,4 +1,4 @@
-import { type CueSegment, GESTURES, type Performance, type RoomPulse } from "@ohlalalune/contracts";
+import { type CueSegment, GESTURES, type Performance, type RoomPulse, type Scene } from "@ohlalalune/contracts";
 
 import { segmentAt } from "@/live/cue";
 import type { Evening, GestureKey } from "@/live/evening";
@@ -9,11 +9,12 @@ import { Performer, type PerformerState } from "@/playback/performer";
 import { volumeBeforeSleep } from "@/playback/sleepTimer";
 import { FULL_VOLUMES, SoundDesk, type Volumes } from "@/playback/soundDesk";
 import { clamp } from "@/stage/drawing/numbers";
-import { isOutdoor, lineUpOf } from "@/stage/sceneries";
+import { isOutdoor, lineUpOf, type SceneryKey } from "@/stage/sceneries";
 import { DOOR_SOUNDS } from "./doorSounds";
-import type { SeasonKey } from "@/stage/seasons";
+import type { ThemeKey } from "@/stage/themes";
 
 import { FramePace } from "./framePace";
+import type { HouseLook } from "./houseLook";
 import { hasRoomForWords, type Layout, type Rectangle } from "./layout";
 import { isMove } from "./moves";
 import { type OthersPart, Pace, withoutOwnPart } from "./otherGuests";
@@ -37,6 +38,8 @@ export interface RoomView {
   comingUp: Performance | null;
   /** What this part of the day is called, in a room whose music follows the hour. */
   theme: string | undefined;
+  /** What the room is drawn with, once that is known. */
+  themeKey: ThemeKey | undefined;
   /** The singer and the band take the stage, and a video only its corner, until this guest turns to the video. */
   isSingerFirst: boolean;
   /** This guest wants to press the buttons of the player, and sees them whenever the mouse is on it. */
@@ -125,6 +128,7 @@ export class Room {
     comingUp: null,
     stagingMode: undefined,
     theme: undefined,
+    themeKey: undefined,
     isSingerFirst: true,
     isVideoPressable: false,
     hasCaptions: false,
@@ -162,7 +166,7 @@ export class Room {
     canvas: HTMLCanvasElement,
     private readonly screen: HTMLElement,
     private readonly evening: Evening,
-    private readonly seasonAt: (atMilliseconds: number) => SeasonKey | null,
+    private readonly houseLook: HouseLook,
   ) {
     this.camera = new RoomCamera(canvas);
     this.stopListening = evening.listen({
@@ -373,18 +377,26 @@ export class Room {
     this.applyVolumes();
   }
 
+  /** The theme changes with the next song, so that it never changes in the middle of one. */
+  private dress(sceneryKey: SceneryKey, scene: Scene, { startsAtMilliseconds }: CueSegment): void {
+    const themeKey = this.houseLook.themeAt(startsAtMilliseconds);
+    if (!themeKey) return;
+    if (this.view.read().themeKey !== themeKey) this.view.change({ themeKey });
+    const seasonKey = this.houseLook.seasonAt(this.evening.serverNow());
+    const isElsewhere = this.camera.moveTo({ sceneryKey, scene, seasonKey, themeKey });
+    if (!isElsewhere || this.view.read().phase !== "inside") return;
+    this.camera.close();
+    this.desk?.setAmbience(scene.ambienceKey);
+    this.desk?.enterRoom(isOutdoor(sceneryKey));
+  }
+
   /** Brings the room in line with the cue that is held. */
   private follow(): void {
     const { cue, content } = this.evening.store.read();
     if (!cue || !content) return;
     const scene = content.scenes[cue.sceneryKey];
-    const seasonKey = this.seasonAt(this.evening.serverNow());
-    if (scene && this.camera.moveTo({ sceneryKey: cue.sceneryKey, scene, seasonKey }) && this.view.read().phase === "inside") {
-      this.camera.close();
-      this.desk?.setAmbience(scene.ambienceKey);
-      this.desk?.enterRoom(isOutdoor(cue.sceneryKey));
-    }
     const segment = segmentAt(cue, this.evening.serverNow());
+    if (scene) this.dress(cue.sceneryKey, scene, segment);
     if (this.view.read().theme !== cue.theme) this.view.change({ theme: cue.theme });
     const view = this.view.read();
     const performance = segment.performanceId ? (content.performances[segment.performanceId] ?? null) : null;

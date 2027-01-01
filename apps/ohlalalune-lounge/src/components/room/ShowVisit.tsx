@@ -55,6 +55,7 @@ export function ShowVisit({ invitation = null, showId }: { showId: string; invit
     const visit = new Visit(showId, director);
     const { close, room } = openRoom({ canvas: canvas.current, screen: screen.current, stage: stage.current }, visit, {
       mayHaveTwoRows: true,
+      showId,
     });
     const call = new VoiceCall(director.openVoice);
     const wallet = new Wallet(director);

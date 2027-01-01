@@ -1,4 +1,4 @@
-import { SCENERIES as SCENERY_CATALOGUE } from "@ohlalalune/contracts";
+import { SCENERIES as SCENERY_CATALOGUE, THEMES } from "@ohlalalune/contracts";
 import { expect, type Page, test } from "@playwright/test";
 
 import { goIn, openEvening, type SceneryKey } from "../browser/pretendedBackend";
@@ -50,8 +50,18 @@ const meanFrame = (page: Page, frames: number) =>
 
 const A_DAY = 86_400_000;
 
-for (const sceneryKey of SCENERIES) {
-  test(`${sceneryKey}: smooth, dark when it should be, bright where the singer is, and audible`, async ({ page }, info) => {
+const [USUAL_THEME, ...OTHER_THEMES] = THEMES.map(({ key }) => key);
+/** A theme lies over every place in the same way, so each is measured where there is the most to draw. */
+const BUSIEST: SceneryKey[] = ["rainy_rooftop", "neon_club"];
+const CASES = [
+  ...SCENERIES.map((sceneryKey) => ({ sceneryKey, themeKey: USUAL_THEME })),
+  ...OTHER_THEMES.flatMap((themeKey) => BUSIEST.map((sceneryKey) => ({ sceneryKey, themeKey }))),
+];
+
+for (const { sceneryKey, themeKey } of CASES) {
+  test(`${sceneryKey} in ${themeKey}: smooth, dark when it should be, bright where the singer is, and audible`, async ({
+    page,
+  }, info) => {
     // Listens beside the speakers of the page.
     await page.addInitScript(() => {
       const connect = AudioNode.prototype.connect as (this: AudioNode, ...parameters: unknown[]) => unknown;
@@ -69,7 +79,11 @@ for (const sceneryKey of SCENERIES) {
     });
     // Decorated, because that is the most there is to draw.
     const season = { seasonKey: "christmas" as const, startsAtMilliseconds: 0, endsAtMilliseconds: Date.now() + A_DAY };
-    const backend = await openEvening(page, { sceneryKey, seasons: [season] });
+    const backend = await openEvening(page, {
+      sceneryKey,
+      seasons: [season],
+      themes: [{ themeKey, startsAtMilliseconds: 0 }],
+    });
     await goIn(page);
     await page.waitForTimeout(1_500);
     const seated = await brightness(page, AUDIENCE);
@@ -104,7 +118,7 @@ for (const sceneryKey of SCENERIES) {
       return peak;
     });
     const line = `frame ${frame.toFixed(1)} ms, audience ${seated.toFixed(0)} -> ${dark.toFixed(0)}, stage ${stage.toFixed(0)} against ${audience.toFixed(0)}, loudest ${loudness.toFixed(2)}`;
-    console.log(`     ${sceneryKey}: ${line}`);
+    console.log(`     ${sceneryKey} in ${themeKey}: ${line}`);
     info.annotations.push({ type: "measured", description: line });
 
     expect.soft(frame).toBeLessThan(SLOWEST_MEAN_FRAME);

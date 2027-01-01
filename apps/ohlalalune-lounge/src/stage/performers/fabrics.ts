@@ -1,11 +1,13 @@
 /** What a cloth is woven of, drawn over a piece of clothing that already has its colour and its roundness. */
 import type { Paint } from "@/stage/drawing/brush";
 import { type Color, css, mix, WHITE } from "@/stage/drawing/color";
+import { asTexture, onceNeeded, shellGrain } from "@/stage/drawing/grains";
+import { GRAIN_SIZE } from "@/stage/drawing/inks";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 
 import { fold, soft } from "./modelling";
 
-export type Fabric = "velvet" | "brocade" | "lace" | "silk" | "leather";
+export type Fabric = "velvet" | "brocade" | "lace" | "silk" | "leather" | "eggshell";
 
 interface Colors {
   bright: Color;
@@ -132,10 +134,26 @@ function leather(paint: Paint, { bright }: Colors, { half, top, waist }: Extent)
   soft(paint, -half * 0.8, top + 0.05, half * 0.2, 0.05, shine, 0.5);
 }
 
+/** On a lacquer painting a dress is laid with crushed eggshell. */
+const shells = onceNeeded(() => asTexture(shellGrain(), [84, 44, 30]));
+const SHELLS_WIDE = 0.3;
+const SHELL_STRENGTH = 0.85;
+
+function eggshell(paint: Paint, _: Colors, { bottom, half, top }: Extent): void {
+  const pattern = paint.createPattern(shells(), "repeat");
+  if (!pattern) return;
+  pattern.setTransform(new DOMMatrix().scale(SHELLS_WIDE / GRAIN_SIZE));
+  paint.globalAlpha = SHELL_STRENGTH;
+  paint.fillStyle = pattern;
+  paint.fillRect(-half * 3, top, half * 6, bottom - top + 0.1);
+  paint.globalAlpha = 1;
+}
+
 export const FABRICS: Record<Fabric, (paint: Paint, colors: Colors, extent: Extent) => void> = {
   velvet,
   brocade,
   lace,
   silk,
   leather,
+  eggshell,
 };

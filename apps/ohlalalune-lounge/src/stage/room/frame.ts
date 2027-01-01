@@ -1,6 +1,7 @@
 import type { Scene } from "@ohlalalune/contracts";
 
 import type { Brush } from "@/stage/drawing/brush";
+import type { StageTheme } from "@/stage/themes/theme";
 
 import type { Layout, StagePlaces } from "./layout";
 import type { Mood } from "./mood";
@@ -11,6 +12,8 @@ export interface Frame {
   layout: Layout;
   places: StagePlaces;
   scene: Scene;
+  /** The material everything is drawn with. */
+  theme: StageTheme;
   mood: Mood;
   /** Server time in seconds, so that everybody sees the same movement. */
   seconds: number;
