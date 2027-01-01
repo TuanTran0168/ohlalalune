@@ -1,63 +1,26 @@
-import { clothed, drawPerson, hand, limb, type Playing, shoe, sleeve } from "./musician";
+import { rod } from "./gear";
+import { drawArm, drawPerson, drawStandingLegs } from "./musician";
 import { KEYBOARDIST } from "./people";
+import type { Body, Playing } from "./playing";
 import { liftAt } from "./strokes";
+
+/** Which hand, how often it plays, and where in the beat it starts. */
+const HANDS = [
+  [-1, 1, 0],
+  [1, 0.5, 0.25],
+] as const;
+const BODY: Body = { hips: [0, -0.4], shoulders: [0, -0.735], half: 0.096, facing: 0 };
 
 /** A stage piano on crossed legs, played standing. It goes where no grand piano can. */
 export function drawKeyboardist(playing: Playing): void {
   const { beat, colors, groove, paint } = playing;
-  clothed(
-    paint,
-    [
-      [-0.035, -0.4],
-      [-0.05, -0.02],
-    ],
-    0.062,
-    colors.trousers,
-  );
-  clothed(
-    paint,
-    [
-      [0.035, -0.4],
-      [0.05, -0.02],
-    ],
-    0.062,
-    colors.trousers,
-  );
-  shoe(paint, -0.055, -0.01, -1, colors);
-  shoe(paint, 0.055, -0.01, 1, colors);
-  drawPerson(
-    playing,
-    { hips: [0, -0.38], shoulders: [0, -0.725], half: 0.092, head: [0, -0.83], facing: 0 },
-    "waistcoat",
-    KEYBOARDIST,
-  );
-  const arms = sleeve(colors, "waistcoat");
-  const left = liftAt(beat, 1) * 0.032 * groove;
-  const right = liftAt(beat, 0.5, 0.25) * 0.032 * groove;
-  clothed(
-    paint,
-    [
-      [-0.085, -0.68],
-      [-0.135, -0.545],
-      [-0.09, -0.465 - left],
-    ],
-    0.044,
-    arms,
-  );
-  clothed(
-    paint,
-    [
-      [0.085, -0.68],
-      [0.135, -0.545],
-      [0.09, -0.465 - right],
-    ],
-    0.044,
-    arms,
-  );
-  hand(paint, -0.086, -0.455 - left, colors);
-  hand(paint, 0.086, -0.455 - right, colors);
+  drawStandingLegs(playing, BODY.hips);
+  drawPerson(playing, BODY, KEYBOARDIST);
+  for (const [side, every, from] of HANDS) {
+    drawArm(playing, BODY, KEYBOARDIST, side, [side * 0.098, -0.49 - liftAt(beat, every, from) * 0.03 * groove], { seen: 0.74 });
+  }
 
-  limb(
+  rod(
     paint,
     [
       [-0.17, -0.02],
@@ -66,7 +29,7 @@ export function drawKeyboardist(playing: Playing): void {
     0.018,
     colors.black,
   );
-  limb(
+  rod(
     paint,
     [
       [0.17, -0.02],

@@ -6,7 +6,8 @@ import { clamp, FULL_TURN, type Point } from "@/stage/drawing/numbers";
 import { type Mood, SWAY_BEATS } from "@/stage/room/mood";
 
 import type { Complexion, Head } from "./face";
-import { fold, inside, roundLimb, soft } from "./modelling";
+import { cutOff, roundLimb } from "./limbs";
+import { fold, inside, soft } from "./modelling";
 import type { FreeArm } from "./singingGestures";
 
 export interface Cloth {
@@ -22,7 +23,7 @@ const FLOWER_COLORS: Record<Scene["flowerKey"], Color> = {
   lavender: [178, 146, 224],
 };
 const NECK_HEIGHT = -0.85;
-const SHOULDER_HEIGHT = -0.775;
+const SHOULDER_HEIGHT = -0.762;
 const MICROPHONE_HAND = { x: 0.052, y: -0.808 } as const;
 
 /** What a posture depends on. A portrait has no room around it. */
@@ -116,6 +117,10 @@ export function skinTone(paint: Paint, { skin, skinShade }: Posture, half: numbe
   return tone;
 }
 
+/** The hips go along with a part of the sway, and everything that is worn goes with them. */
+const HIPS_SWAY = 0.5;
+export const hipsOf = ({ sway }: Posture): number => sway * HIPS_SWAY;
+
 /** The neck follows only a part of what the head does. */
 export const NECK_TILT = 0.35;
 
@@ -169,6 +174,9 @@ export interface Arms {
 /** Above this share, a sleeve covers the elbow. */
 const LONG_SLEEVE = 0.75;
 
+/** Where the elbow of the arm with the microphone is, from its shoulder. */
+const MICROPHONE_ELBOW = { out: 0.046, y: -0.648 } as const;
+
 /** One arm follows the music, the other holds the microphone. */
 export function drawArms(
   paint: Paint,
@@ -178,19 +186,23 @@ export function drawArms(
 ): void {
   const { freeArm, light, skin, skinShade } = posture;
   const bare = { bright: mix(mix(skin, light, 0.2), WHITE, 0.12), shade: mix(skin, skinShade, 0.75) };
-  const between = (one: Point, other: Point): Point => [
-    one[0] + (other[0] - one[0]) * sleeve,
-    one[1] + (other[1] - one[1]) * sleeve,
-  ];
   const arm = (from: Point, elbow: Point, wrist: Point, cloth: Color, isForearmInFront: boolean) => {
-    // One curve, cut in two where the sleeve ends.
-    const [bend, bareBend] = [between(from, elbow), between(elbow, wrist)];
-    const cuff = between(bend, bareBend);
+    const sleeveJoints = cutOff([from, elbow, wrist], sleeve);
+    const cuff = sleeveJoints[2];
+    const isShort = sleeve > 0 && sleeve < LONG_SLEEVE;
     const drawBare = () =>
-      roundLimb(paint, [cuff, bareBend, wrist], { ...bare, widths: [width * (0.84 - 0.3 * sleeve), width * 0.5] });
-    const creases = sleeve > LONG_SLEEVE ? [0.36, 0.47, 0.58, 0.9] : [0.55, 0.72];
+      roundLimb(paint, isShort ? [cuff, elbow, wrist] : [from, elbow, wrist], {
+        ...bare,
+        widths: [width * (isShort ? 0.8 : 0.86), width * 0.74, width * 0.52],
+      });
+    const creases = isShort ? [0.62, 0.84] : [0.36, 0.64, 0.93];
     const drawSleeve = () =>
-      roundLimb(paint, [from, bend, cuff], { bright: cloth, shade: shadow, widths: [width * 1.04, width * 0.84], creases });
+      roundLimb(paint, sleeveJoints, {
+        bright: cloth,
+        shade: shadow,
+        widths: [width * 1.06, width * 0.95, width * (isShort ? 0.98 : 0.8)],
+        creases,
+      });
     if (sleeve <= 0) drawBare();
     else for (const draw of isForearmInFront ? [drawSleeve, drawBare] : [drawBare, drawSleeve]) draw();
   };
@@ -204,7 +216,13 @@ export function drawArms(
 
   drawMicrophone(paint);
   const hand: Point = [MICROPHONE_HAND.x, MICROPHONE_HAND.y];
-  arm([shoulder, SHOULDER_HEIGHT], [shoulder + 0.105, -0.6], [hand[0] + 0.006, hand[1] + 0.008], middle, sleeve < LONG_SLEEVE);
+  arm(
+    [shoulder, SHOULDER_HEIGHT],
+    [shoulder + MICROPHONE_ELBOW.out, MICROPHONE_ELBOW.y],
+    [hand[0] + 0.006, hand[1] + 0.008],
+    middle,
+    sleeve < LONG_SLEEVE,
+  );
   soft(
     paint,
     shoulder - width * 0.4,

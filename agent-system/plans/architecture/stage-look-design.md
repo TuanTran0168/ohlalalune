@@ -74,4 +74,11 @@ Vẽ bằng mã thay cho ảnh chụp hay mô hình 3D, vì cử động phải 
 
 **Giữ cho nhẹ.** Một ban năm người tốn hơn cả phần còn lại của căn phòng, nên lúc khách bước vào, mỗi khung hình chỉ thêm một người.
 
+**Tay chân không rời khỏi thân.** Trước đây mỗi tay chân là một đường cong đặt tại điểm cố định, còn thân thì lắc theo nhạc. Khi thân đi, chân ở lại và lộ mép cắt ở hông; tay gập gắt thì mất khuỷu. Giờ ai cũng dùng chung một bộ khung (`performers/limbs.ts`, `band/musician.ts`):
+
+- Tay bắt đầu từ bên trong vai, và vai đi đâu thì tay theo đó. Người vẽ nhạc cụ chỉ nói **cổ tay ở đâu**; khuỷu được tính từ độ dài xương, nên tay không dài ra hay co lại.
+- Ống quần vươn lên dưới áo, hông đi theo thân còn bàn chân đứng yên.
+- Vạt áo và váy hất theo nhịp, nhưng không xa hơn chân.
+- `tests/unit/limbs.test.ts` giữ độ dài xương ở mọi hướng và mọi cử chỉ.
+
 **Giữ cho mượt.** Ai cũng được vẽ lại ở mọi khung hình. Trước đây mỗi khung hình chỉ vẽ nửa ban nhạc cho nhẹ: trang vẫn chạy 60 hình một giây nhưng nhạc công chỉ có 30, nhìn thấy giật. Mọi động tác (`band/strokes.ts`) là hàm liên tục theo nhịp: tay, đầu và cần đàn không nhảy chỗ giữa hai khung hình, và tay chạm đàn đúng phách. Một bài thử giới hạn quãng đi được trong một khung hình ở bài nhanh nhất.

@@ -1,9 +1,11 @@
-import { clothed, drawPerson, hand, type Playing, shoe, sleeve } from "./musician";
+import { drawArm, drawLap, drawLeg, drawPerson } from "./musician";
 import { PIANIST } from "./people";
+import type { Body, Playing } from "./playing";
 import { liftAt } from "./strokes";
 
 const KEYS = { from: -0.2, to: -0.075, y: -0.372 };
 const KEY_COUNT = 9;
+const BODY: Body = { hips: [-0.335, -0.205], shoulders: [-0.315, -0.53], half: 0.086, facing: 1 };
 
 /** A grand piano with its lid open, and somebody in a tailcoat. */
 export function drawPianist(playing: Playing): void {
@@ -74,46 +76,20 @@ export function drawPianist(playing: Playing): void {
   paint.fillRect(-0.43, -0.215, 0.2, 0.03);
   paint.fillRect(-0.41, -0.19, 0.018, 0.19);
   paint.fillRect(-0.27, -0.19, 0.018, 0.19);
-  clothed(
-    paint,
-    [
-      [-0.32, -0.215],
-      [-0.15, -0.225],
-      [-0.155, -0.03],
-    ],
-    0.062,
-    colors.trousers,
-  );
-  shoe(paint, -0.15, -0.012, 1, colors);
-  drawPerson(
-    playing,
-    { hips: [-0.335, -0.19], shoulders: [-0.315, -0.53], half: 0.082, head: [-0.295, -0.635], facing: 1 },
-    "jacket",
-    PIANIST,
-  );
-  const left = liftAt(beat, 1) * 0.034 * groove;
+  const left = liftAt(beat, 1) * 0.03 * groove;
   const right = liftAt(beat, 0.5, 0.25) * 0.03 * groove;
-  const arms = sleeve(colors, "jacket");
-  clothed(
-    paint,
+  drawPerson(playing, BODY, PIANIST);
+  drawLap(playing, BODY);
+  drawLeg(
+    playing,
     [
-      [-0.33, -0.48],
-      [-0.3, -0.36],
-      [-0.175, -0.385 - left],
+      [-0.325, -0.212],
+      [-0.165, -0.222],
+      [-0.168, -0.026],
     ],
-    0.044,
-    colors.trousers,
+    1,
   );
-  hand(paint, -0.16, -0.386 - left, colors);
-  clothed(
-    paint,
-    [
-      [-0.3, -0.48],
-      [-0.24, -0.365],
-      [-0.13, -0.395 - right],
-    ],
-    0.046,
-    arms,
-  );
-  hand(paint, -0.112, -0.392 - right, colors);
+  // The far arm first.
+  drawArm(playing, BODY, PIANIST, 1, [-0.118, -0.404 - right]);
+  drawArm(playing, BODY, PIANIST, -1, [-0.186, -0.4 - left]);
 }
