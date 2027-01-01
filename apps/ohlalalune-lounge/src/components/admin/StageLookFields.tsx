@@ -30,7 +30,12 @@ export function StageLookFields({ look, onChange, sceneryKeys }: StageLookFields
     ({ key }) => key === look.weatherKind || sceneryKeys.some((sceneryKey) => isWeatherIn(key, sceneryKey)),
   );
   const isWeatherHidden = shown && look.weatherKind && !isWeatherIn(look.weatherKind, shown);
-  const field = (label: string, name: keyof StageLook, options: { key: string; name: string }[]) => (
+  const field = (
+    label: string,
+    name: keyof StageLook,
+    options: { key: string; name: string }[],
+    usual: string = words.byHouse,
+  ) => (
     <label className="field">
       {label}
       <select
@@ -42,7 +47,7 @@ export function StageLookFields({ look, onChange, sceneryKeys }: StageLookFields
           onChange(changed);
         }}
       >
-        <option value="">{words.byHouse}</option>
+        <option value="">{usual}</option>
         {options.map((option) => (
           <option key={option.key} value={option.key}>
             {option.name}
@@ -79,7 +84,7 @@ export function StageLookFields({ look, onChange, sceneryKeys }: StageLookFields
         )}
         <div className="fields">
           {field(words.band, "bandKey", STAGE_LOOKS.bands)}
-          {field(words.costume, "costumeKey", STAGE_LOOKS.costumes)}
+          {field(words.costume, "costumeKey", STAGE_LOOKS.costumes, words.bySong)}
           {field(words.weather, "weatherKind", weathers)}
           {field(words.flower, "flowerKey", STAGE_LOOKS.flowers)}
           <p className="quietWords">{isWeatherHidden ? words.noSky : words.hint}</p>

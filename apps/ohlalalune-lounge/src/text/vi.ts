@@ -93,6 +93,7 @@ export const text = {
     ticketStubs: "Cuống vé đã giữ",
     backstage: "Hậu trường",
     privacy: "Riêng tư và điều khoản",
+    madeBy: "Thiết kế và xây dựng: Trần Đăng Tuấn",
     desk: "Xem quầy vé",
     buy: (points: number) => `Mua vé, ${formatPoints(points)}`,
     remaining: (count: number) => (count === 0 ? "Hết chỗ" : `Còn ${count.toLocaleString("vi-VN")} chỗ`),

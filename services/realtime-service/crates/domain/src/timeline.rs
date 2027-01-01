@@ -89,6 +89,7 @@ pub struct Segment {
     pub performance_id: Option<Identifier>,
     pub staging_mode: Option<Identifier>,
     pub singer_key: Option<Identifier>,
+    pub costume_key: Option<Identifier>,
     pub caption: Option<Identifier>,
     pub encore_share: Option<f64>,
 }
@@ -122,6 +123,7 @@ pub struct CueSegment {
     pub performance_id: Option<Identifier>,
     pub staging_mode: Option<Identifier>,
     pub singer_key: Option<Identifier>,
+    pub costume_key: Option<Identifier>,
     pub caption: Option<Identifier>,
     /// Which part of the room has to ask for one more song, if there is one.
     pub encore_share: Option<f64>,
@@ -252,6 +254,7 @@ impl Timeline {
             performance_id: segment.performance_id.clone(),
             staging_mode: segment.staging_mode.clone(),
             singer_key: segment.singer_key.clone(),
+            costume_key: segment.costume_key.clone(),
             caption: segment.caption.clone(),
             encore_share: segment.encore_share,
         }
@@ -269,6 +272,7 @@ impl CueSegment {
             performance_id: None,
             staging_mode: None,
             singer_key: None,
+            costume_key: None,
             caption: None,
             encore_share: None,
         }

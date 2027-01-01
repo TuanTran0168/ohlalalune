@@ -107,7 +107,7 @@ test("the last words of a page are not under the bar of a phone", async ({ page 
   await page.setViewportSize({ width: 360, height: 640 });
   await openEvening(page, { calendar: CALENDAR });
   await page.goto("/");
-  const last = page.getByRole("link", { name: "Riêng tư và điều khoản" });
+  const last = page.getByText("Trần Đăng Tuấn");
   await expect(page.getByRole("article")).toHaveCount(3);
   const spaceAboveTheBar = async () => {
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
