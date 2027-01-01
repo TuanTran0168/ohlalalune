@@ -13,7 +13,7 @@ export const PARTS = {
   media: ["services/media-service/", ...GO_SERVICE],
   realtime: ["services/realtime-service/", "contracts/", "shared/rust/"],
   lounge: ["apps/ohlalalune-lounge/", "contracts/"],
-  tools: ["tools/", "infra/", "docker-compose-local.yaml", ".env.local"],
+  tools: ["tools/", "infra/", "docker-compose-local.yaml", ".env.local", ".env.production.example"],
 };
 
 /** Everything that goes into an image besides code, which the jobs above compile already. */

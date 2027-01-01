@@ -6,4 +6,4 @@
 **/test-results
 **/playwright-report
 agent-system
-.env*
+**/.env*

@@ -4,9 +4,10 @@ services:
     image: livekit/livekit-server:latest
     command: ["--config", "/etc/livekit.yaml", "--node-ip", "127.0.0.1"]
     environment:
-      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?}: ${LIVEKIT_API_SECRET:?}"
     ports:
-      - "127.0.0.1:${LIVEKIT_PORT}:7880"
-      - "127.0.0.1:${LIVEKIT_TCP_PORT}:${LIVEKIT_TCP_PORT}"
-      - "127.0.0.1:${LIVEKIT_UDP_PORT}:${LIVEKIT_UDP_PORT}/udp"
+      - "127.0.0.1:${LIVEKIT_PORT:-42880}:7880"
+      # These two are told to browsers by the voice server: see livekit-local.yaml.
+      - "127.0.0.1:42881:42881"
+      - "127.0.0.1:42882:42882/udp"
     volumes: [./livekit-local.yaml:/etc/livekit.yaml:ro]

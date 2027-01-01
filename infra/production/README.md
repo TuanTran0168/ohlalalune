@@ -31,7 +31,7 @@ machine, where it can be, and what can go wrong with it:
 | Recordings of your own | Sound only | Sound, and video for a small room |
 | System | Ubuntu 24.04 LTS or Debian 12 | The same |
 
-The smallest machine needs smaller databases. Add to `.env.production`:
+The smallest machine needs smaller databases. In `.env.production`, under MACHINE:
 
 ```txt
 POSTGRES_SHARED_BUFFERS=256MB
@@ -73,7 +73,9 @@ docker compose --env-file .env.production -f infra/production/docker-compose.yam
 
 The first build takes a while, most of it for the Rust service. Caddy asks for
 the certificates by itself. `.env.production` holds new passwords and is ignored
-by Git. Keep a copy somewhere safe: the data cannot be opened without it.
+by Git. Keep a copy somewhere safe: the data cannot be opened without it. What can be
+set, and what happens without it, is in
+[`.env.production.example`](../../.env.production.example).
 
 To save typing: `alias lounge='docker compose --env-file .env.production -f infra/production/docker-compose.yaml'`
 
@@ -85,7 +87,7 @@ To save typing: `alias lounge='docker compose --env-file .env.production -f infr
 | Add an evening from a file | `lounge exec director-1 stage-manager import-programme --starts-in 2h /programmes/velvet-night.yaml` |
 | See what runs | `lounge ps` |
 | Follow the logs | `lounge logs --follow --tail 50` |
-| See the numbers | `lounge --profile observability up --detach prometheus grafana`, then open port 3030 through an SSH tunnel |
+| See the numbers | `lounge --profile observability up --detach prometheus grafana`, then open port 42030 through an SSH tunnel |
 
 Chat and voice are off. Read the legal part of the
 [requirements](../../agent-system/plans/product/product-requirements.md) before
