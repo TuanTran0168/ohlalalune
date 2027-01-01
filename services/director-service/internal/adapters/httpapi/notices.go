@@ -195,10 +195,3 @@ func (api *API) putNoticeSwitch(response http.ResponseWriter, request *http.Requ
 	changed := notice.Switch{Kind: notice.Kind(body.Kind), Channel: notice.Channel(body.Channel)}
 	return answerNothing(response, api.useCases.House.SwitchNotice(request.Context(), member, changed, body.IsOn))
 }
-
-func answerNothing(response http.ResponseWriter, err error) error {
-	if err == nil {
-		writeNothing(response)
-	}
-	return err
-}

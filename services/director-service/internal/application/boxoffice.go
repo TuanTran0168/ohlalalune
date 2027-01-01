@@ -225,22 +225,14 @@ type Sweeper struct {
 }
 
 func (sweeper Sweeper) Run(ctx context.Context) error {
-	ticker := time.NewTicker(sweepEvery)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-			// A cancelled show may have thousands of tickets to pay back.
-			for isMore := true; isMore && ctx.Err() == nil; {
-				var err error
-				if isMore, err = sweeper.Sweep(ctx); err != nil && ctx.Err() == nil {
-					sweeper.Logger.Warn("some ticket orders wait for the next round", "error", err)
-				}
-			}
+	// A cancelled show may have thousands of tickets to pay back.
+	return inBatches(ctx, sweepEvery, func() bool {
+		isMore, err := sweeper.Sweep(ctx)
+		if err != nil && ctx.Err() == nil {
+			sweeper.Logger.Warn("some ticket orders wait for the next round", "error", err)
 		}
-	}
+		return isMore
+	})
 }
 
 // Sweep does one batch and reports whether there may be another one.

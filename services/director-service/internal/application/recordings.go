@@ -279,18 +279,11 @@ type Archivist struct {
 }
 
 func (archivist Archivist) Run(ctx context.Context) error {
-	ticker := time.NewTicker(archiveEvery)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-			if err := archivist.Tidy(ctx); err != nil && ctx.Err() == nil {
-				archivist.Logger.Warn("some recordings wait for the next round", "error", err)
-			}
+	return inRounds(ctx, archiveEvery, func() {
+		if err := archivist.Tidy(ctx); err != nil && ctx.Err() == nil {
+			archivist.Logger.Warn("some recordings wait for the next round", "error", err)
 		}
-	}
+	})
 }
 
 func (archivist Archivist) Tidy(ctx context.Context) error {
