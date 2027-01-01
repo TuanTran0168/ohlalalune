@@ -4,8 +4,7 @@ import { inside, soft } from "@/stage/performers/modelling";
 import { lacquer, oval, rod } from "./gear";
 import { underLamps } from "./light";
 import { drawArm, drawLap, drawLeg, drawPerson } from "./musician";
-import { PIANIST } from "./people";
-import type { Body, Playing } from "./playing";
+import type { Body, Musician, Playing } from "./playing";
 import { liftAt } from "./strokes";
 
 const KEYS = { from: -0.212, to: -0.072, y: -0.378, count: 14 } as const;
@@ -18,7 +17,7 @@ const LEGS = [-0.05, 0.24, 0.48] as const;
 const BLACK_KEYS = new Set([0, 1, 3, 4, 5]);
 
 /** A grand piano with its lid open, and somebody in a dinner jacket. */
-export function drawPianist(playing: Playing): void {
+export function drawPianist(playing: Playing, musician: Musician): void {
   const { beat, colors, groove, paint } = playing;
   drawLid(playing);
   drawCase(playing);
@@ -31,7 +30,7 @@ export function drawPianist(playing: Playing): void {
   paint.fill();
   const left = liftAt(beat, 1) * 0.03 * groove;
   const right = liftAt(beat, 0.5, 0.25) * 0.03 * groove;
-  drawPerson(playing, BODY, PIANIST);
+  drawPerson(playing, BODY, musician);
   drawLap(playing, BODY);
   drawLeg(
     playing,
@@ -43,8 +42,8 @@ export function drawPianist(playing: Playing): void {
     1,
   );
   // The far arm first.
-  drawArm(playing, BODY, PIANIST, 1, [-0.126, -0.402 - right]);
-  drawArm(playing, BODY, PIANIST, -1, [-0.196, -0.392 - left]);
+  drawArm(playing, BODY, musician, 1, [-0.126, -0.402 - right]);
+  drawArm(playing, BODY, musician, -1, [-0.196, -0.392 - left]);
 }
 
 /** Polished black, with the strings on their golden frame under it. */

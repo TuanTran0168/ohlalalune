@@ -46,6 +46,7 @@ export class EmbeddedSource implements PlaybackSource {
   private seekedAt = Number.NEGATIVE_INFINITY;
   private movedAt = Number.NEGATIVE_INFINITY;
   private volume = 1;
+  private hasCaptions = false;
   private readonly watch = setInterval(() => this.look(), WATCH_MILLISECONDS);
   private isLoading = false;
   private readonly startCheck = setInterval(() => this.checkStart(), CHECK_START_MILLISECONDS);
@@ -65,7 +66,7 @@ export class EmbeddedSource implements PlaybackSource {
   /** Whoever paused, has to press play, or may skip something needs the buttons of the player. */
   get canMissMouse(): boolean {
     const isRunning = this.state === "playing" && performance.now() - this.movedAt < STANDS_AFTER_MILLISECONDS;
-    return isRunning && this.isFollowingShow && (this.player?.hasButtonsUnderMouse ?? false);
+    return isRunning && this.isFollowingShow;
   }
 
   playFrom(position: number): void {
@@ -82,6 +83,11 @@ export class EmbeddedSource implements PlaybackSource {
   setVolume(volume: number): void {
     this.volume = volume;
     this.player?.setVolume(volume);
+  }
+
+  setCaptions(isOn: boolean): void {
+    this.hasCaptions = isOn;
+    this.player?.setCaptions?.(isOn);
   }
 
   dispose(): void {
@@ -118,6 +124,7 @@ export class EmbeddedSource implements PlaybackSource {
     }
     this.player = player;
     player.setVolume(this.volume);
+    player.setCaptions?.(this.hasCaptions);
     // The guest may have gone elsewhere while the player was loading.
     if (this.wanted !== opened) this.seekToWanted();
     player.play();

@@ -46,6 +46,19 @@ test("a guest goes in with one click and the show follows the cue", async ({ pag
   await expect(page.locator(".screen iframe")).toHaveCount(0);
 });
 
+test("a room that did not answer is tried again with one click", async ({ page }) => {
+  await openEvening(page);
+  let isDown = true;
+  await page.route("**/stage", (route) => (isDown ? route.abort() : route.fallback()));
+  await page.reload();
+  const again = page.getByRole("button", { name: "Thử lại ngay" });
+  await expect(again).toBeVisible();
+  await expect(page.getByRole("link", { name: "Xem các đêm khác" })).toBeVisible();
+  isDown = false;
+  await again.click();
+  await expect(page.getByRole("button", { name: "Vào thẳng" })).toBeVisible();
+});
+
 test("the show goes on in a tab nobody looks at", async ({ page }) => {
   // A hidden tab gets no animation frames at all.
   await page.addInitScript(() => {
@@ -294,19 +307,35 @@ test("a mouse over a running video brings up no buttons, until the guest needs t
   await expect.poll(isReached).toBe(true);
 });
 
-test("a guest can have the buttons of YouTube back, also the next time", async ({ page }) => {
+test("a guest can have the buttons of the player back, also the next time", async ({ page }) => {
   await openEvening(page, { current: song("youtube", "big_screen") });
   await goIn(page);
   const screen = page.locator(".screen");
   await expect(screen).toHaveAttribute("data-mouse-passes");
   await page.locator(".actions").getByRole("button", { name: "Âm thanh" }).click();
-  const choice = page.getByRole("checkbox", { name: /nút của YouTube/ });
+  const choice = page.getByRole("checkbox", { name: /Hiện nút điều khiển/ });
   await choice.check();
   await expect(screen).not.toHaveAttribute("data-mouse-passes");
   await page.reload();
   await goIn(page);
   await page.waitForTimeout(1_500);
   await expect(screen).not.toHaveAttribute("data-mouse-passes");
+});
+
+test("videos show no captions until a guest asks for them, also the next time", async ({ page }) => {
+  await openEvening(page, { current: song("youtube", "big_screen") });
+  await goIn(page);
+  const captions = () => player(page, (current) => current.calls.filter((call) => call.startsWith("captions")).at(-1));
+  await expect(page.locator(".screen iframe")).toBeVisible();
+  await expect.poll(captions).toBe("captions off");
+  await page.locator(".actions").getByRole("button", { name: "Âm thanh" }).click();
+  const choice = page.getByRole("checkbox", { name: "Hiện phụ đề của video" });
+  await choice.check();
+  await expect.poll(captions).toBe("captions vi");
+  await page.reload();
+  await goIn(page);
+  await expect(page.locator(".screen iframe")).toBeVisible();
+  await expect.poll(captions).toBe("captions vi");
 });
 
 test("a guest may look around in the song without being pulled back", async ({ page }) => {

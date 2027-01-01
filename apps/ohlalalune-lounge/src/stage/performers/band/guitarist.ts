@@ -4,7 +4,6 @@ import { FULL_TURN } from "@/stage/drawing/numbers";
 import { fretboard, oval, rod, strings } from "./gear";
 import { clothOf } from "./light";
 import { drawArm, drawHand, drawLap, drawLeg, drawPerson } from "./musician";
-import { GUITARIST } from "./people";
 import { type Body, mirrored, type Playing } from "./playing";
 import { strokeAt } from "./strokes";
 
@@ -14,7 +13,7 @@ const SPRUCE: Color = [222, 158, 88];
 const BODY: Body = { hips: [0.015, -0.31], shoulders: [0.02, -0.65], half: 0.1, facing: 1 };
 
 /** Sits on a high stool with an acoustic guitar. */
-export const drawGuitarist = mirrored((playing: Playing): void => {
+export const drawGuitarist = mirrored((playing, musician) => {
   const { beat, colors, groove, nod, paint } = playing;
   paint.fillStyle = colors.wood;
   paint.beginPath();
@@ -56,7 +55,7 @@ export const drawGuitarist = mirrored((playing: Playing): void => {
     ],
     -1,
   );
-  drawPerson(playing, BODY, GUITARIST);
+  drawPerson(playing, BODY, musician);
   drawLap(playing, BODY);
   drawLeg(
     playing,
@@ -67,15 +66,15 @@ export const drawGuitarist = mirrored((playing: Playing): void => {
     ],
     -1,
   );
-  const fretting = drawArm(playing, BODY, GUITARIST, -1, [-0.215, -0.432 + nod]);
+  const fretting = drawArm(playing, BODY, musician, -1, [-0.215, -0.432 + nod]);
   paint.save();
   paint.translate(0.01, -0.39);
   paint.rotate(0.2 + nod);
   drawGuitar(playing);
   paint.restore();
   // The fingers close around the neck.
-  drawHand(playing, GUITARIST, fretting);
-  drawArm(playing, BODY, GUITARIST, 1, [0.032, -0.425 + strokeAt(beat, 0.5) * STRUM * groove]);
+  drawHand(playing, musician, fretting);
+  drawArm(playing, BODY, musician, 1, [0.032, -0.425 + strokeAt(beat, 0.5) * STRUM * groove]);
 });
 
 /** Spruce in front, with a rosette around the sound hole. */

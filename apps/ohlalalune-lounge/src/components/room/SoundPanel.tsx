@@ -5,7 +5,7 @@ import type { Volumes } from "@/playback/soundDesk";
 import type { Room } from "@/stage/room/room";
 import { text } from "@/text/vi";
 
-import { rememberVideoButtons } from "./rememberedVideoButtons";
+import { rememberVideoChoice } from "./rememberedVideoChoices";
 import { rememberVolume } from "./rememberedVolumes";
 import { SleepChoice } from "./SleepChoice";
 
@@ -17,23 +17,30 @@ interface SoundPanelProps {
   room: Room;
   isAwake: boolean;
   onAwake(isAwake: boolean): void;
-  /** Its player has buttons that come up under a mouse. */
-  hasYouTube: boolean;
+  /** A player of another place, with buttons of its own that come up under a mouse. */
+  hasPlayer: boolean;
 }
 
-export const playsYouTube = (content: StageContent | null): boolean =>
-  Object.values(content?.performances ?? {}).some(({ source }) => source.kind === "youtube");
+/** These songs are played by the place they come from, whichever it is. */
+const KINDS_WITH_PLAYER = new Set(["youtube", "embedded"]);
+
+export const needsPlayer = (content: StageContent | null): boolean =>
+  Object.values(content?.performances ?? {}).some(({ source }) => KINDS_WITH_PLAYER.has(source.kind));
 
 /** Some come for the singer alone, others for the rain on the roof. */
-export function SoundPanel({ hasYouTube, isAwake, onAwake, room }: SoundPanelProps) {
-  const { isVideoPressable, volumes } = useStore(room.view);
+export function SoundPanel({ hasPlayer, isAwake, onAwake, room }: SoundPanelProps) {
+  const { hasCaptions, isVideoPressable, volumes } = useStore(room.view);
   const change = (name: keyof Volumes, volume: number) => {
     room.setVolumes({ ...volumes, [name]: volume });
     rememberVolume(name, volume);
   };
   const turnVideoButtons = (isOn: boolean) => {
     room.setVideoPressable(isOn);
-    rememberVideoButtons(isOn);
+    rememberVideoChoice("buttons", isOn);
+  };
+  const turnCaptions = (isOn: boolean) => {
+    room.setCaptions(isOn);
+    rememberVideoChoice("captions", isOn);
   };
   return (
     <div className="sound">
@@ -62,11 +69,17 @@ export function SoundPanel({ hasYouTube, isAwake, onAwake, room }: SoundPanelPro
         <input type="checkbox" checked={isAwake} onChange={(event) => onAwake(event.target.checked)} />
         {text.sound.keepAwake}
       </label>
-      {hasYouTube && (
-        <label className="choice">
-          <input type="checkbox" checked={isVideoPressable} onChange={(event) => turnVideoButtons(event.target.checked)} />
-          {text.sound.videoButtons}
-        </label>
+      {hasPlayer && (
+        <>
+          <label className="choice">
+            <input type="checkbox" checked={hasCaptions} onChange={(event) => turnCaptions(event.target.checked)} />
+            {text.sound.captions}
+          </label>
+          <label className="choice">
+            <input type="checkbox" checked={isVideoPressable} onChange={(event) => turnVideoButtons(event.target.checked)} />
+            {text.sound.videoButtons}
+          </label>
+        </>
       )}
     </div>
   );

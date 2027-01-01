@@ -5,8 +5,7 @@ import { soft } from "@/stage/performers/modelling";
 import { lacquer, rod } from "./gear";
 import { underLamps } from "./light";
 import { drawArm, drawPerson, drawStandingLegs } from "./musician";
-import { KEYBOARDIST } from "./people";
-import type { Body, Playing } from "./playing";
+import type { Body, Musician, Playing } from "./playing";
 import { liftAt } from "./strokes";
 
 /** Which hand, how often it plays, and where in the beat it starts. */
@@ -24,10 +23,10 @@ const BLACK_KEYS = new Set([0, 1, 3, 4, 5]);
 const SCREEN: Color = [150, 206, 255];
 
 /** A red stage keyboard with weighted keys, and the sheets on a tablet. It goes where no grand piano can. */
-export function drawKeyboardist(playing: Playing): void {
+export function drawKeyboardist(playing: Playing, musician: Musician): void {
   const { beat, colors, groove, paint } = playing;
   drawStandingLegs(playing, BODY.hips);
-  drawPerson(playing, BODY, KEYBOARDIST);
+  drawPerson(playing, BODY, musician);
   rod(
     paint,
     [
@@ -59,7 +58,7 @@ export function drawKeyboardist(playing: Playing): void {
   }
   drawKeys(playing);
   for (const [side, every, from] of HANDS) {
-    drawArm(playing, BODY, KEYBOARDIST, side, [side * 0.1, -0.515 - liftAt(beat, every, from) * 0.03 * groove], {
+    drawArm(playing, BODY, musician, side, [side * 0.1, -0.515 - liftAt(beat, every, from) * 0.03 * groove], {
       seen: 0.72,
     });
   }

@@ -7,9 +7,9 @@ machine, where it can be, and what can go wrong with it:
 
 ## Before you start
 
-- A machine that never sleeps, with 2 CPUs and 8 GB of memory or more, ARM or
-  x86. Without a card for a rented machine, start on your own computer
-  behind a tunnel: [the plan](../../agent-system/plans/architecture/free-deployment.md).
+- A machine that never sleeps, ARM or x86: [how big](#which-machine). Without a
+  card for a rented machine, start on your own computer behind a tunnel:
+  [the plan](../../agent-system/plans/architecture/free-deployment.md).
 - Docker with Compose 2.24 or newer, and Git.
 - A domain with two records pointing at the machine: `lounge.example.org` and
   `voice.lounge.example.org`. Without a domain of your own, `203-0-113-7.sslip.io`
@@ -17,6 +17,51 @@ machine, where it can be, and what can go wrong with it:
 - These ports open to everybody, in the firewall of the provider **and** of the
   machine: TCP 80, 443 and 7881, UDP 443 and 7882. Nothing else is published
   beyond the machine itself.
+
+## Which machine
+
+| | Smallest | Standard |
+|---|---|---|
+| For | Trying it out, friends, one or two rooms | Open to the public, several rooms at once |
+| Guests at the same time | About 200 | About 1,000 |
+| CPU | 2 | 4 |
+| Memory | 4 GB, and 4 GB of swap | 8 GB |
+| Disk | 40 GB SSD | 100 GB SSD |
+| Network, songs by link | 100 Mbit/s | 200 Mbit/s |
+| Recordings of your own | Sound only | Sound, and video for a small room |
+| System | Ubuntu 24.04 LTS or Debian 12 | The same |
+
+The smallest machine needs smaller databases. Add to `.env.production`:
+
+```txt
+POSTGRES_SHARED_BUFFERS=256MB
+POSTGRES_CACHE=1GB
+KAFKA_HEAP_OPTS=-Xms256m -Xmx512m
+```
+
+On it, upload recordings outside of shows: converting one may take 1.5 GB. The
+first build of the Rust service is slow there and may need the swap.
+
+Measured on a fast desktop, with the services and the guests on the same machine:
+
+| Guests in one room | Memory of all containers | Memory of Realtime |
+|---|---|---|
+| 0 | 2.2 GB | 0.1 GB |
+| 200 | 2.3 GB | 0.1 GB |
+| 1,000 | 2.6 GB | 0.3 GB |
+
+The sizes above are **estimates** from these numbers, with room for the system,
+the databases and slower processors. They have not been tried on a rented
+machine. Measure yours with `make load-test` before you sell many tickets.
+
+The network is mostly recordings. A guest needs about 2 kbit/s for the show
+itself. A song by link comes from its own platform and costs nothing here. Your
+own recording costs 160 kbit/s for sound and about 2 Mbit/s for video, for every
+guest: 200 guests with video fill 400 Mbit/s. Past that, move the recordings
+[to a store of their own](#moving-the-recordings-to-cloudflare-r2).
+
+Above 1,000 guests, take 8 CPUs and 16 GB. 5,000 guests were
+[held on one machine](../../tools/load-test/latest-report.md) in the load test.
 
 ## Start
 

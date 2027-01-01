@@ -35,7 +35,7 @@ export const cloudGarden: Scenery = {
   ground: "#26382c",
   backdropGlow: 0.62,
   daylight: 0.8,
-  lineUp: "acoustic",
+  lineUp: "cafe",
   seating: { chair: "crossback", color: [250, 244, 232], hasTables: true },
   paintBackdrop: paintMorning,
   paintForeground({ layout: { height, width }, paint, random }) {

@@ -96,7 +96,7 @@ test("a link is tried before the room hears it", async ({ page }, info) => {
   await panel.getByLabel("Link bài hát").fill(LINK);
   await panel.getByRole("button", { name: "Xem bài" }).click();
   await expect(panel.getByRole("heading", { name: "Mưa trên phố", exact: true })).toBeVisible();
-  await expect(panel.getByText("Kênh của nghệ sĩ · Từ YouTube")).toBeVisible();
+  await expect(panel.getByText("Kênh của nghệ sĩ", { exact: true })).toBeVisible();
   await expect(panel.getByText("Phòng có sẵn bài gần giống")).toBeVisible();
   const ask = panel.getByRole("button", { name: "Xin bài này, dài 3:46" });
   await expect(ask).toBeVisible();
@@ -117,8 +117,8 @@ test("a place that does not let a room listen together says so, and helps on", a
   await panel.getByRole("tab", { name: "Dán link" }).click();
   await panel.getByLabel("Link bài hát").fill("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT");
   await panel.getByRole("button", { name: "Xem bài" }).click();
-  await expect(panel.getByText("Spotify không cho cả phòng nghe chung một bài.")).toBeVisible();
-  const elsewhere = panel.getByRole("link", { name: "Tìm bài này trên YouTube" });
+  await expect(panel.getByText("Nơi có bài này không cho cả phòng nghe chung.")).toBeVisible();
+  const elsewhere = panel.getByRole("link", { name: "Tìm bản khác của bài này" });
   expect(new URL((await elsewhere.getAttribute("href")) ?? "").searchParams.get("search_query")).toBe("Mưa trên phố An");
   await page.screenshot({ path: `test-results/guest-link-elsewhere-${info.project.name}.png` });
 });
@@ -176,6 +176,9 @@ const PRETENDED_VIMEO = `window.told = []; window.Vimeo = { Player: class {
   setCurrentTime(seconds) { window.told.push("seek " + Math.round(seconds / 10)); return Promise.resolve(); }
   setVolume(volume) { window.told.push("volume " + volume); return Promise.resolve(); }
   getDuration() { return Promise.resolve(240); }
+  getTextTracks() { return Promise.resolve([{ language: "en" }, { language: "vi-VN" }]); }
+  enableTextTrack(language) { window.told.push("captions " + language); return Promise.resolve(); }
+  disableTextTrack() { window.told.push("captions off"); return Promise.resolve(); }
   destroy() { return Promise.resolve(); }
 } };`;
 
@@ -208,7 +211,15 @@ for (const { body, provider, script } of [
       .toEqual(expect.arrayContaining(["play", "seek 6"]));
     expect(await coveredBy(page)).toEqual([]);
     await expect.poll(() => backend.messages("playback_report").at(-1)?.data.playerState).toBe("playing");
+    await page.locator(".actions").getByRole("button", { name: "Âm thanh" }).click();
+    await expect(page.getByRole("checkbox", { name: "Hiện nút điều khiển khi rê chuột vào video" })).toBeVisible();
     const position = backend.messages("playback_report").at(-1)?.data.positionMilliseconds ?? 0;
     expect(Math.abs(position - MINUTE)).toBeLessThan(15_000);
+    if (provider !== "vimeo") return;
+    const captions = () =>
+      page.evaluate(() => (window as unknown as { told: string[] }).told.filter((call) => call.startsWith("captions")).at(-1));
+    expect(await captions()).toBe("captions off");
+    await page.getByRole("checkbox", { name: "Hiện phụ đề của video" }).check();
+    await expect.poll(captions).toBe("captions vi-VN");
   });
 }

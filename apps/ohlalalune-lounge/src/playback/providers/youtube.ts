@@ -1,4 +1,4 @@
-import { type OpenTrackPlayer, providerScript, type TrackState } from "./trackPlayer";
+import { chooseCaptions, type OpenTrackPlayer, providerScript, type TrackState } from "./trackPlayer";
 
 /** The part of the YouTube IFrame API that the lounge uses. */
 interface YouTubePlayer {
@@ -13,7 +13,15 @@ interface YouTubePlayer {
   unMute(): void;
   /** From 0 to 100. Phones by Apple ignore it. */
   setVolume(volume: number): void;
+  /** The modules that are loaded. Captions load a moment after the video starts. */
+  getOptions(): string[];
+  getOption(module: string, option: string): unknown;
+  setOption(module: string, option: string, value: unknown): void;
   destroy(): void;
+}
+
+interface CaptionTrack {
+  languageCode: string;
 }
 
 interface PlayerOptions {
@@ -26,6 +34,7 @@ interface PlayerOptions {
     onStateChange(event: { data: number }): void;
     onError(event: { data: number }): void;
     onAutoplayBlocked(): void;
+    onApiChange(): void;
   };
 }
 
@@ -53,6 +62,10 @@ const ERROR_CODES: Record<number, string> = {
   153: "missing_referrer",
 };
 
+/** The module with the captions, and the track it shows: an empty one shows nothing. */
+const CAPTIONS = "captions";
+const NO_TRACK = {};
+
 const LOUDEST = 100;
 const SECOND = 1_000;
 
@@ -67,6 +80,17 @@ export const openYouTube: OpenTrackPlayer = async ({ events, holder, isPreview, 
   // The API replaces this element with its frame.
   const target = document.createElement("div");
   holder.replaceChildren(target);
+  let hasCaptions = false;
+  const applyCaptions = (to: YouTubePlayer) => {
+    // A preview has the button of the player for it.
+    if (isPreview || !to.getOptions().includes(CAPTIONS)) return;
+    const known = to.getOption(CAPTIONS, "tracklist");
+    const tracks = (Array.isArray(known) ? (known as CaptionTrack[]) : []).map((track) => ({
+      track,
+      language: track.languageCode,
+    }));
+    to.setOption(CAPTIONS, "track", (hasCaptions && chooseCaptions(tracks)?.track) || NO_TRACK);
+  };
   const player = await new Promise<YouTubePlayer>((resolve) => {
     const opened: YouTubePlayer = new api.Player(target, {
       videoId: trackId,
@@ -86,11 +110,11 @@ export const openYouTube: OpenTrackPlayer = async ({ events, holder, isPreview, 
         onStateChange: ({ data }) => events.onState(STATES[data] ?? "loading"),
         onError: ({ data }) => events.onFailure(ERROR_CODES[data] ?? "player_error"),
         onAutoplayBlocked: () => events.onBlocked(),
+        onApiChange: () => applyCaptions(opened),
       },
     });
   });
   return {
-    hasButtonsUnderMouse: true,
     get position() {
       return player.getCurrentTime() * SECOND;
     },
@@ -110,6 +134,10 @@ export const openYouTube: OpenTrackPlayer = async ({ events, holder, isPreview, 
       }
       player.unMute();
       player.setVolume(Math.round(volume * LOUDEST));
+    },
+    setCaptions: (isOn) => {
+      hasCaptions = isOn;
+      applyCaptions(player);
     },
     dispose: () => player.destroy(),
   };

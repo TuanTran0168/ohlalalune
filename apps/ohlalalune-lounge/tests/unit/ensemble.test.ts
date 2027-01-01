@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { ARRANGEMENTS, readNote } from "@/playback/arrangements";
 import { accompanistsOf, gather } from "@/playback/ensemble";
 import { CAJON, KIT } from "@/playback/instruments/drums";
-import { lowKeys, piano } from "@/playback/instruments/keys";
-import { acousticGuitar, electricBass, electricGuitar, electricLead } from "@/playback/instruments/pluckedStrings";
-import { saxophone, trumpet, violin } from "@/playback/instruments/singingLines";
+import { accordion, lowKeys, piano } from "@/playback/instruments/keys";
+import { acousticGuitar, electricBass, electricGuitar, electricLead, zither } from "@/playback/instruments/pluckedStrings";
+import { bambooFlute, cello, saxophone, trumpet, violin } from "@/playback/instruments/singingLines";
 import { answersTo, handoverOf, hasInterlude, leaderOf, onlyBefore, onlyFrom } from "@/playback/parts";
 import { LINE_UPS, type LineUpKey } from "@/stage/performers/band/lineUps";
 
@@ -17,6 +17,9 @@ describe("who plays what", () => {
     expect(soloists("brass")).toEqual([saxophone, trumpet]);
     expect(soloists("modern")).toEqual([electricLead, saxophone]);
     expect(soloists("strings")).toEqual([violin]);
+    expect(soloists("folk")).toEqual(expect.arrayContaining([zither, bambooFlute]));
+    expect(soloists("salon")).toEqual(expect.arrayContaining([cello, violin]));
+    expect(accompanistsOf(gather("cafe"), "keys", null)[0]?.play).toBe(accordion);
     expect(soloists("piano_solo")).toEqual([]);
     expect(gather("modern")).toMatchObject({ bass: electricBass, drums: KIT });
     expect(gather("acoustic").drums).toBe(CAJON);

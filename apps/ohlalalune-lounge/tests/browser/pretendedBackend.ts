@@ -291,11 +291,13 @@ export function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlock
     onStateChange(event: { data: number }): void;
     onError(event: { data: number }): void;
     onAutoplayBlocked(): void;
+    onApiChange(): void;
   }
   class Player {
     private seconds: number;
     private playedAt = 0;
     private isPlaying = false;
+    private hasStarted = false;
     private readonly frame = document.createElement("iframe");
     readonly calls: string[] = [];
 
@@ -323,6 +325,19 @@ export function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlock
       this.playedAt = performance.now();
       this.isPlaying = isPlaying;
       this.options.events.onStateChange({ data: isPlaying ? 1 : 2 });
+      if (!isPlaying || this.hasStarted) return;
+      this.hasStarted = true;
+      this.options.events.onApiChange();
+    }
+    /** As the real one: captions are a module that comes after the start. */
+    getOptions(): string[] {
+      return this.hasStarted ? ["captions"] : [];
+    }
+    getOption(): unknown {
+      return [{ languageCode: "en" }, { languageCode: "vi" }];
+    }
+    setOption(_module: string, _option: string, track: { languageCode?: string }): void {
+      this.calls.push(`captions ${track.languageCode ?? "off"}`);
     }
     /** The song stands still, and the player says nothing about it. */
     advertise(): void {

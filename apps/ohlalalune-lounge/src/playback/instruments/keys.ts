@@ -56,3 +56,22 @@ export const lowKeys: Play = (studio, { loudness, midi, seconds, time }) => {
   oscillate(studio, { shape: LOW_STRING, midi }, time, seconds).connect(tone);
   tone.connect(struck(studio, time, seconds * 1.1, loudness * 0.6, 0.008)).connect(studio.out);
 };
+
+/** Steel tongues in moving air, which are bright and never quite in tune with each other. */
+const REED = [1, 0.7, 0.62, 0.44, 0.36, 0.26, 0.2, 0.14, 0.1, 0.07] as const;
+const MUSETTE_CENTS = [-9, 0, 10] as const;
+const BELLOWS_RISE_SECONDS = 0.05;
+const BELLOWS_RELEASE_SECONDS = 0.06;
+/** A tone that is held all along is heard more than one that is struck. */
+const HELD_LOUDNESS = 0.3;
+
+export const accordion: Play = (studio, { loudness, midi, seconds, time }) => {
+  const length = seconds + BELLOWS_RELEASE_SECONDS * 5;
+  const box = filter(studio, "lowpass", 2700, 0.5);
+  for (const cents of MUSETTE_CENTS) oscillate(studio, { shape: REED, midi, cents }, time, length).connect(box);
+  const bellows = studio.context.createGain();
+  bellows.gain.setValueAtTime(0, time);
+  bellows.gain.linearRampToValueAtTime(loudness * HELD_LOUDNESS, time + BELLOWS_RISE_SECONDS);
+  bellows.gain.setTargetAtTime(0, time + Math.max(BELLOWS_RISE_SECONDS, seconds), BELLOWS_RELEASE_SECONDS);
+  box.connect(bellows).connect(studio.out);
+};

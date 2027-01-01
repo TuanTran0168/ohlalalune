@@ -66,6 +66,8 @@ always on top; the requirements and the system design say why.
 | [A clear vault above a valley, and a beach at sunset](../architecture/venues-design.md#2-các-khung-cảnh-mới) | Done | `feat/fe/outdoor-venues` |
 | [Chairs and bands like those of real places](../architecture/venues-design.md#ghế-ngồi) | Done | `feat/fe/chairs-and-bands` |
 | [One command for the music rooms](../architecture/system-design.md#52-công-cụ-dòng-lệnh), and four rooms with ballads. Ask the singer's side about the room filmed by fans before the public comes in | Done | `feat/be/seed-rooms`, `feat/repo/ballad-rooms` |
+| [More clothes and instruments](../architecture/venues-design.md#nhạc-công-mặc-gì), after photographs of real ones: six costumes with their own cloth, dan tranh, bamboo flute, accordion and cello with a sound each, and a band that dresses for the evening | Done. Nobody who plays them has listened to the new sounds yet | `feat/fe/wardrobe-and-instruments` |
+| Videos without captions, which a guest can switch on | Done | `feat/fe/captions-off` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

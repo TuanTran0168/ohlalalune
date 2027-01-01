@@ -57,7 +57,7 @@ describe("the house band", () => {
   });
 
   it("leaves people out on a narrow stage, but never everybody", () => {
-    for (const lineUp of ["modern", "brass", "full", "strings"] as const) {
+    for (const lineUp of ["modern", "brass", "full", "strings", "folk", "cafe", "salon"] as const) {
       expect(peopleIn(lineUp, NARROW, { isStill: true }), lineUp).toBe(2);
     }
   });

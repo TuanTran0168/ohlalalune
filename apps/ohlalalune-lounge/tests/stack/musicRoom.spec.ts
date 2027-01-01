@@ -69,7 +69,7 @@ test("a manager opens a music room and changes it while guests listen", async ({
     await asking.getByRole("tab", { name: "Dán link" }).click();
     await asking.getByLabel("Link bài hát").fill("https://zingmp3.vn/bai-hat/Dieu-Bolero-Duoi-Trang/ZW6ABC.html");
     await asking.getByRole("button", { name: "Xem bài" }).click();
-    await expect(asking.getByText("Zing MP3 chưa có trình phát cho trang khác dùng.")).toBeVisible();
+    await expect(asking.getByText("Nơi có bài này không cho cả phòng nghe chung.")).toBeVisible();
     await asking.locator(".linkedTrack").getByRole("button", { name: "Xin bài Điệu bolero dưới trăng" }).click();
     for (const guest of guests) {
       await expect(guest.getByRole("region", { name: "Đang chờ tới lượt" })).toContainText("Điệu bolero dưới trăng");

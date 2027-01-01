@@ -148,7 +148,12 @@ export class RoomPainter {
     // What a small screen stands on is behind the people who play below it.
     const isBandInFront = places.band !== null && places.screen !== null && isBelow(places.band, places.screen, stageY);
     if (!isBandInFront) drawBandHere();
-    if (mood.screen > 0 && places.screen) this.drawScreen(frame, scenery, places.screen, picture.blendedVideo);
+    const drawScreenHere = () => {
+      if (mood.screen > 0 && places.screen) this.drawScreen(frame, scenery, places.screen, picture.blendedVideo);
+    };
+    // In a low window the player reaches below the stage, and the guests would hide the edge of its frame.
+    const isScreenInFront = places.screen !== null && places.screen.y + places.screen.height > stageY;
+    if (!isScreenInFront) drawScreenHere();
     if (isBandInFront) drawBandHere();
     if (places.singer && mood.singer > 0.01) {
       const { size, x } = places.singer;
@@ -196,6 +201,7 @@ export class RoomPainter {
     const glass = glassAt(this.layout, picture.ownTable, tablemates.ownMouth(this.layout), frame.seconds);
     tablemates.drawReach(frame, glass);
     drawGlass(frame, picture.ownTable, glass);
+    if (isScreenInFront) drawScreenHere();
     paint.globalAlpha = clamp(lamplight + SHADE_AT_NOON, 0, 1);
     paint.drawImage(this.layers.vignette, 0, 0, width, height);
     paint.globalAlpha = 1;
