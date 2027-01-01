@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use realtime_domain::timeline::{Cue, ShowMode};
+use realtime_domain::timeline::Cue;
 use realtime_domain::Milliseconds;
 use tokio::sync::watch;
 use tokio::time::Instant;
@@ -68,9 +68,7 @@ async fn conduct(lounge: &Arc<Lounge>, room: &Arc<Room>, mut state: watch::Recei
         }
         let cue = show.timeline.resolve(now);
         if cue != previous.cue.cue {
-            if show.timeline.mode == ShowMode::Once {
-                switch_song(lounge, room, &previous.cue.cue, &cue, now);
-            }
+            switch_song(lounge, room, &previous.cue.cue, &cue, now);
             let frame = services
                 .encoder
                 .encode(&ServerEvent::StageCue(Box::new(cue.clone())), now);
@@ -109,7 +107,8 @@ async fn conduct(lounge: &Arc<Lounge>, room: &Arc<Room>, mut state: watch::Recei
 /// Writes down who heard the song that `previous` was playing.
 fn switch_song(lounge: &Lounge, room: &Room, previous: &Cue, next: &Cue, now: Milliseconds) {
     let song = &previous.current;
-    if next.current.segment_id == song.segment_id {
+    // A room that goes round and round plays a segment again under the same name.
+    if next.current.segment_id == song.segment_id && next.current.starts_at == song.starts_at {
         return; // the same song goes on under a new revision
     }
     let guests = room.switch_song(next.current.song_started_at(), now);
