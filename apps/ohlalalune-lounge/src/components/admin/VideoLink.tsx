@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { readVideoId, type VideoFacts, VideoPreview } from "@/playback/youtubeVideo";
+import { type TrackFacts, TrackPreview } from "@/playback/trackPreview";
+import { readVideoId } from "@/playback/youtubeLink";
 import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";
 
@@ -56,11 +57,11 @@ export function VideoLink({ isTaken = () => false, onPick }: VideoLinkProps) {
 
 function VideoTrial({ onPick, videoId }: { videoId: string; onPick(song: ChosenSong): void }) {
   const holder = useRef<HTMLDivElement>(null);
-  const [facts, setFacts] = useState<VideoFacts | null>(null);
+  const [facts, setFacts] = useState<TrackFacts | null>(null);
   const [isRefused, setIsRefused] = useState(false);
   useEffect(() => {
     if (!holder.current) return;
-    const preview = new VideoPreview(holder.current, videoId, {
+    const preview = new TrackPreview(holder.current, "youtube", videoId, {
       onFacts: (told) => setFacts((known) => completed(known, shortened(told))),
       onRefused: () => setIsRefused(true),
     });
@@ -90,15 +91,15 @@ function VideoTrial({ onPick, videoId }: { videoId: string; onPick(song: ChosenS
               <input
                 maxLength={LONGEST_NAME}
                 placeholder={words.artistHint}
-                value={facts.channel}
-                onChange={(event) => setFacts({ ...facts, channel: event.target.value })}
+                value={facts.artist}
+                onChange={(event) => setFacts({ ...facts, artist: event.target.value })}
               />
             </label>
           </div>
           <button
             className="button"
             type="button"
-            disabled={!facts.title.trim() || !facts.channel.trim()}
+            disabled={!facts.title.trim() || !facts.artist.trim()}
             onClick={() => onPick(chosenVideo(videoId, facts))}
           >
             {words.add(formatLength(length))}
@@ -110,11 +111,11 @@ function VideoTrial({ onPick, videoId }: { videoId: string; onPick(song: ChosenS
 }
 
 /** The player tells whose channel it is only when the video plays. What somebody typed stays. */
-const completed = (known: VideoFacts | null, told: VideoFacts): VideoFacts =>
-  known ? { ...known, title: known.title || told.title, channel: known.channel || told.channel } : told;
+const completed = (known: TrackFacts | null, told: TrackFacts): TrackFacts =>
+  known ? { ...known, title: known.title || told.title, artist: known.artist || told.artist } : told;
 
-const shortened = (facts: VideoFacts): VideoFacts => ({
+const shortened = (facts: TrackFacts): TrackFacts => ({
   ...facts,
   title: facts.title.slice(0, LONGEST_NAME),
-  channel: facts.channel.slice(0, LONGEST_NAME),
+  artist: facts.artist.slice(0, LONGEST_NAME),
 });

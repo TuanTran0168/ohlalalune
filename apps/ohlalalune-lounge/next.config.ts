@@ -3,15 +3,18 @@ import type { NextConfig } from "next";
 
 const isDevelopment = process.env.NODE_ENV === "development";
 
-/** Only YouTube may be framed; scripts and data come from this origin. */
+/** Those of contracts/music-providers.json whose players the lounge has: script and frame. */
+const PLAYER_ORIGINS = "https://www.youtube.com https://w.soundcloud.com https://player.vimeo.com";
+
+/** Only these players may be framed; everything else comes from this origin. */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://www.youtube.com${isDevelopment ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${PLAYER_ORIGINS}${isDevelopment ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://i.ytimg.com",
   "font-src 'self'",
   "media-src 'self' blob:",
-  "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+  `frame-src ${PLAYER_ORIGINS}`,
   `connect-src 'self' ${process.env.VOICE_ORIGINS ?? "ws://localhost:42880 http://localhost:42880"}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
