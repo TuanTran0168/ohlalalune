@@ -35,7 +35,6 @@ const (
 	// ShortestPulse keeps the light under three flashes a second, the limit
 	// commonly used to protect people with photosensitive epilepsy.
 	ShortestPulse = 334 * time.Millisecond
-	defaultTempo  = 80
 )
 
 // ComposeLighting alternates calm and bright sections that follow the tempo.
@@ -43,9 +42,6 @@ func ComposeLighting(mood Mood, beatsPerMinute int, duration time.Duration) ([]s
 	colors, known := palettes[mood]
 	if !known {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownMood, mood)
-	}
-	if beatsPerMinute <= 0 {
-		beatsPerMinute = defaultTempo
 	}
 	beat := (time.Minute / time.Duration(beatsPerMinute)).Truncate(time.Millisecond)
 	pulse := beat
