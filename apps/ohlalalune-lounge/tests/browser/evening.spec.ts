@@ -309,6 +309,22 @@ test("a guest can have the buttons of the player back, also the next time", asyn
   await expect(screen).not.toHaveAttribute("data-mouse-passes");
 });
 
+test("videos show no captions until a guest asks for them, also the next time", async ({ page }) => {
+  await openEvening(page, { current: song("youtube", "big_screen") });
+  await goIn(page);
+  const captions = () => player(page, (current) => current.calls.filter((call) => call.startsWith("captions")).at(-1));
+  await expect(page.locator(".screen iframe")).toBeVisible();
+  await expect.poll(captions).toBe("captions off");
+  await page.locator(".actions").getByRole("button", { name: "Âm thanh" }).click();
+  const choice = page.getByRole("checkbox", { name: "Hiện phụ đề của video" });
+  await choice.check();
+  await expect.poll(captions).toBe("captions vi");
+  await page.reload();
+  await goIn(page);
+  await expect(page.locator(".screen iframe")).toBeVisible();
+  await expect.poll(captions).toBe("captions vi");
+});
+
 test("a guest may look around in the song without being pulled back", async ({ page }) => {
   await openEvening(page, { current: song("youtube", "big_screen") });
   await goIn(page);

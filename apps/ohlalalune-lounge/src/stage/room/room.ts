@@ -41,6 +41,8 @@ export interface RoomView {
   isSingerFirst: boolean;
   /** This guest wants to press the buttons of the player, and sees them whenever the mouse is on it. */
   isVideoPressable: boolean;
+  /** Videos show their captions, where they have any. */
+  hasCaptions: boolean;
   /** Where the player is, relative to the canvas. */
   screen: Rectangle | null;
   /** On a very low window the player ends where the actions begin. */
@@ -125,6 +127,7 @@ export class Room {
     theme: undefined,
     isSingerFirst: true,
     isVideoPressable: false,
+    hasCaptions: false,
     screen: null,
     hasRoomForWords: true,
     isWaitingForGuest: false,
@@ -197,6 +200,7 @@ export class Room {
       (report) => this.evening.report(report),
       (state) => this.handlePerformer(state),
     );
+    this.performer.setCaptions(this.view.read().hasCaptions);
     const { cue, content } = this.evening.store.read();
     const scene = cue && content?.scenes[cue.sceneryKey];
     if (scene) {
@@ -283,6 +287,11 @@ export class Room {
   setVideoPressable(isVideoPressable: boolean): void {
     this.view.change({ isVideoPressable });
     this.letMousePass();
+  }
+
+  setCaptions(hasCaptions: boolean): void {
+    this.view.change({ hasCaptions });
+    this.performer?.setCaptions(hasCaptions);
   }
 
   returnToShow(): void {

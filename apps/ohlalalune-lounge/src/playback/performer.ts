@@ -82,6 +82,7 @@ export class Performer {
   private source: PlaybackSource | null = null;
   private stagingMode: StagingMode | undefined;
   private volume = 1;
+  private hasCaptions = false;
 
   constructor(
     private readonly stage: Stage,
@@ -155,6 +156,11 @@ export class Performer {
     this.source?.setVolume(volume);
   }
 
+  setCaptions(isOn: boolean): void {
+    this.hasCaptions = isOn;
+    this.source?.setCaptions?.(isOn);
+  }
+
   stop(): void {
     this.source?.dispose();
     this.source = null;
@@ -171,6 +177,7 @@ export class Performer {
   private start(source: PlaybackSource): void {
     this.source = source;
     source.setVolume(this.volume);
+    source.setCaptions?.(this.hasCaptions);
     if (this.song) source.playFrom(this.stage.serverNow() - this.song.segment.startsAtMilliseconds);
   }
 

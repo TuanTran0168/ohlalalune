@@ -176,6 +176,9 @@ const PRETENDED_VIMEO = `window.told = []; window.Vimeo = { Player: class {
   setCurrentTime(seconds) { window.told.push("seek " + Math.round(seconds / 10)); return Promise.resolve(); }
   setVolume(volume) { window.told.push("volume " + volume); return Promise.resolve(); }
   getDuration() { return Promise.resolve(240); }
+  getTextTracks() { return Promise.resolve([{ language: "en" }, { language: "vi-VN" }]); }
+  enableTextTrack(language) { window.told.push("captions " + language); return Promise.resolve(); }
+  disableTextTrack() { window.told.push("captions off"); return Promise.resolve(); }
   destroy() { return Promise.resolve(); }
 } };`;
 
@@ -212,5 +215,11 @@ for (const { body, provider, script } of [
     await expect(page.getByRole("checkbox", { name: "Hiện nút điều khiển khi rê chuột vào video" })).toBeVisible();
     const position = backend.messages("playback_report").at(-1)?.data.positionMilliseconds ?? 0;
     expect(Math.abs(position - MINUTE)).toBeLessThan(15_000);
+    if (provider !== "vimeo") return;
+    const captions = () =>
+      page.evaluate(() => (window as unknown as { told: string[] }).told.filter((call) => call.startsWith("captions")).at(-1));
+    expect(await captions()).toBe("captions off");
+    await page.getByRole("checkbox", { name: "Hiện phụ đề của video" }).check();
+    await expect.poll(captions).toBe("captions vi-VN");
   });
 }
