@@ -57,3 +57,19 @@ Luật:
 - **Trang phục vẫn theo đêm diễn.** Mỗi người mặc nó theo cách của mình: người váy dạ hội, người vest quần, người thắt nơ, người áo cổ lọ.
 
 Thêm một ca sĩ: một dòng trong `singers.json`, khóa trong ba schema và `singer.go`, một mục trong `CAST` và một mục trong `VOICES`. Test so các danh sách này với nhau, còn TypeScript không biên dịch nếu thiếu hình hoặc giọng.
+
+## 7. Người trên sân khấu trông như người
+
+**Cần gì.** Khách ngồi nhìn ca sĩ và ban nhạc suốt một bài. Mảng màu phẳng với đường viền thì giống phim hoạt hình, và mọi người đứng cùng một kiểu thì bài nào cũng như bài nào.
+
+| Phần | Cách làm | Vì sao |
+|---|---|---|
+| Khuôn mặt, da | `face.ts`: má, sống mũi, hốc mắt, môi chỉ là mảng sáng và mảng tối mềm, không có đường viền | Mắt người nhận ra khuôn mặt qua sáng tối. Ca sĩ và nhạc công dùng chung một khuôn mặt, khác nhau ở thông số |
+| Tóc | `hairParts.ts`: chải, buông, xoăn | Kiểu tóc mới chỉ cần hình dáng bên ngoài; sợi tóc và ánh sáng có sẵn |
+| Vải, tay, chân | `modelling.ts`: khối tròn, nếp gấp mờ dần | Quần áo nào cũng dùng lại được |
+| Ánh đèn | `spotlight.ts`: phủ lên hình đã vẽ xong, sáng ở đầu và vai, tối dần xuống chân, có viền sáng | Không phải sửa từng nhân vật; thêm nhạc cụ mới là có sẵn |
+| Cử chỉ | `MANNERS` trong `singingGestures.ts`: tha thiết, phóng khoáng, rụt rè, tinh nghịch, điềm tĩnh | Mỗi ca sĩ một phong thái; cử chỉ đổi theo nhịp nên cả phòng thấy giống nhau |
+
+Vẽ bằng mã thay cho ảnh chụp hay mô hình 3D, vì cử động phải theo đúng nhịp, đổi được trang phục và màu đèn theo từng đêm, và không cần tải thêm gì.
+
+**Giữ cho nhẹ.** Một ban năm người tốn hơn cả phần còn lại của căn phòng, nên mỗi khung hình chỉ vẽ lại một nửa số nhạc công, nửa kia dùng lại hình trước. Ca sĩ vẫn được vẽ mỗi khung hình. Lúc khách bước vào, mỗi khung hình chỉ thêm một người.
