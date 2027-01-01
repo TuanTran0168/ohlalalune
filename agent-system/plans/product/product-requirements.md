@@ -143,7 +143,8 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | SCN-8 | Đổi phòng là bước ra khỏi nơi này rồi bước vào nơi khác | P1 | Mỗi khung cảnh có cổng, cách mở và tiếng cửa của riêng nó; ai giảm chuyển động thì không có đoạn đi bộ |
 | SCN-9 | Chỗ ngồi hợp với nơi diễn | P2 | Ghế và cách xếp hàng khác nhau giữa phòng trà, hầm nhạc, đồi và bãi biển |
 | SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu, Valentine, 8/3, mùa sen và phượng, Halloween, mùa cúc họa mi; tự vào mùa theo giờ Việt Nam, một lúc chỉ một mùa, mỗi mùa có công tắc và xem trước được ở `/admin` |
-| SCN-10 | Theme của nhà, do quản lý chọn ([thiết kế](../architecture/theme-design.md), chưa làm) | P2 | Bốn vẻ: đêm phòng trà, sơn mài, in xưa, khắc gỗ; cho cả nhà hoặc từng phòng; cả phòng đổi cùng lúc, vào đầu một bài; mỗi theme có công tắc và xem trước được |
+| SCN-10 | Theme của nhà, do quản lý chọn ([thiết kế](../architecture/theme-design.md)) | P2 | Bốn vẻ: đêm phòng trà, sơn mài, in xưa, khắc gỗ; cho cả nhà hoặc từng phòng; cả phòng đổi cùng lúc, vào đầu một bài; mỗi theme có công tắc và xem trước được |
+| SCN-11 | Nút và thanh bấm theo màu đèn của phòng | P2 | Đổi khi đổi khung cảnh, không đổi theo nhịp đèn; chữ luôn đạt tương phản 4,5:1; theme có màu riêng thì giữ màu của nó |
 
 ### Cùng nhau
 
