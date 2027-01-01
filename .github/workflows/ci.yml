@@ -198,11 +198,10 @@ jobs:
       - run: cargo test --workspace --locked
 
   lounge:
-    name: Lounge (types, lint, unit, browser)
+    name: Lounge (types, lint, unit)
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.parts), 'lounge')
-    # Playwright supports only named releases; `latest` moved on before it did.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults: { run: { working-directory: apps/ohlalalune-lounge } }
     env: { NEXT_TELEMETRY_DISABLED: "1" }
@@ -214,11 +213,32 @@ jobs:
       # The first also writes next-env.d.ts, which the type check needs.
       - run: npm run build
       - run: npm run typecheck && npm run lint && npm run format:check && npm test
+
+  lounge-browser:
+    name: Lounge in a browser
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'lounge')
+    # Playwright supports only named releases; `latest` moved on before it did.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      # What is broken on a phone may well work on a desktop.
+      fail-fast: false
+      matrix:
+        screen: [desktop, phone]
+    defaults: { run: { working-directory: apps/ohlalalune-lounge } }
+    env: { NEXT_TELEMETRY_DISABLED: "1" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/ohlalalune-lounge/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+      - run: npm run test:browser -- --project=${{ matrix.screen }}
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: browser-tests, path: apps/ohlalalune-lounge/playwright-report }
+        with: { name: "browser-tests-${{ matrix.screen }}", path: apps/ohlalalune-lounge/playwright-report }
 
   tools:
     name: Compose file and tools

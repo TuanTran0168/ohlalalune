@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 
 import { director } from "@/api/director";
 import { recallName } from "@/components/common/guestName";
+import { useAttempt } from "@/components/common/useAttempt";
 import { useStore } from "@/components/common/useStore";
 import { VoucherForm } from "@/components/common/VoucherForm";
 import { Wallet } from "@/live/wallet";
-import { explain } from "@/text/format";
 import { text } from "@/text/vi";
 
 const words = text.wallet;
@@ -15,18 +15,13 @@ const words = text.wallet;
 export function WalletPage() {
   const [wallet] = useState(() => new Wallet(director));
   const { hasWelcomeGift, isKnown, isStranger, points } = useStore(wallet.store);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
+  const [isUnavailable, setIsUnavailable] = useState(false);
+  const { attempt, isBusy, problem } = useAttempt();
   useEffect(() => {
-    wallet.refresh().catch(() => setProblem(words.unavailable));
+    wallet.refresh().catch(() => setIsUnavailable(true));
   }, [wallet]);
 
-  const welcome = async () => {
-    setIsBusy(true);
-    setProblem(null);
-    await wallet.welcome(recallName() || text.ticket.defaultName).catch((error: unknown) => setProblem(explain(error)));
-    setIsBusy(false);
-  };
+  const welcome = () => attempt(() => wallet.welcome(recallName() || text.ticket.defaultName));
   return (
     <main className="page">
       <header className="pageHeader">
@@ -34,7 +29,9 @@ export function WalletPage() {
         <p>{words.intro}</p>
       </header>
       {problem && <p role="alert">{problem}</p>}
-      {!isKnown && !isStranger && !problem && <p role="status">{words.loading}</p>}
+      {!isKnown && !isStranger && (
+        <p role={isUnavailable ? "alert" : "status"}>{isUnavailable ? words.unavailable : words.loading}</p>
+      )}
       {(isKnown || isStranger) && (
         <section>
           <p className="balance">{words.points(points)}</p>

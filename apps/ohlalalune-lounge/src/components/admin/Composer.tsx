@@ -4,7 +4,7 @@ import { type FormEvent, useState } from "react";
 
 import { house, type PlannedEvening, type Recording } from "@/api/staff";
 import { ConfirmButton } from "@/components/common/ConfirmButton";
-import type { SceneryKey } from "@/stage/sceneries";
+import type { SceneryKey } from "@/stage/sceneries/names";
 import type { StageLook } from "@/stage/stageLook";
 import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";

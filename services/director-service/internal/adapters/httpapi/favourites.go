@@ -19,6 +19,14 @@ func hearingBodyOf(hearing application.Hearing) hearingBody {
 	return hearingBody{hearing.ShowID, hearing.ShowTitle, string(hearing.Mode), hearing.At.UnixMilli()}
 }
 
+func optionalHearingBodyOf(hearing *application.Hearing) *hearingBody {
+	if hearing == nil {
+		return nil
+	}
+	body := hearingBodyOf(*hearing)
+	return &body
+}
+
 type favouriteBody struct {
 	FavouriteSongID string       `json:"favouriteSongId"`
 	Title           string       `json:"title"`
@@ -28,6 +36,10 @@ type favouriteBody struct {
 
 type likedBody struct {
 	PerformanceID   string `json:"performanceId"`
+	FavouriteSongID string `json:"favouriteSongId"`
+}
+
+type keptFavouriteBody struct {
 	FavouriteSongID string `json:"favouriteSongId"`
 }
 
@@ -44,11 +56,7 @@ func (api *API) listFavourites(response http.ResponseWriter, request *http.Reque
 	}
 	bodies := make([]favouriteBody, len(listed))
 	for index, song := range listed {
-		bodies[index] = favouriteBody{FavouriteSongID: song.ID, Title: song.Title, Artist: song.Artist}
-		if next := song.Next; next != nil {
-			hearing := hearingBodyOf(*next)
-			bodies[index].Hearing = &hearing
-		}
+		bodies[index] = favouriteBody{song.ID, song.Title, song.Artist, optionalHearingBodyOf(song.Next)}
 	}
 	return writeJSON(response, http.StatusOK, songsBody[favouriteBody]{bodies})
 }
@@ -76,9 +84,7 @@ func (api *API) likeSong(response http.ResponseWriter, request *http.Request, vi
 	if err != nil {
 		return err
 	}
-	return writeJSON(response, http.StatusOK, struct {
-		FavouriteSongID string `json:"favouriteSongId"`
-	}{favouriteID})
+	return writeJSON(response, http.StatusOK, keptFavouriteBody{favouriteID})
 }
 
 func (api *API) dropFavourite(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {

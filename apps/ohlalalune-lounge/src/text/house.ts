@@ -15,7 +15,7 @@ import type {
   StaffMember,
   StagingMode,
 } from "@/api/staff";
-import { isKnownTheme, type ThemeKey } from "@/stage/themes";
+import { isKnownTheme, type ThemeKey } from "@/stage/themes/names";
 
 import { formatDate, formatDuration, formatTime } from "./format";
 
@@ -187,7 +187,6 @@ export const houseText = {
     cancelled: "Đã hủy",
     over: "Đã diễn xong",
     free: "Vào cửa tự do",
-    freeBecause: "Phòng 24/7 và đêm có bài từ link không được bán vé.",
     open: "Đang bán",
     closed: "Ngừng bán",
     sold: (held: number, capacity: number) => `${count(held)} trên ${count(capacity)} chỗ`,

@@ -112,11 +112,7 @@ func (api *API) retryRecording(response http.ResponseWriter, request *http.Reque
 }
 
 func (api *API) removeRecording(response http.ResponseWriter, request *http.Request, member staff.Member) error {
-	if err := api.useCases.Recordings.Remove(request.Context(), member, request.PathValue("recordingId")); err != nil {
-		return err
-	}
-	writeNothing(response)
-	return nil
+	return answerNothing(response, api.useCases.Recordings.Remove(request.Context(), member, request.PathValue("recordingId")))
 }
 
 func (api *API) composeProgramme(response http.ResponseWriter, request *http.Request, member staff.Member) error {
@@ -134,9 +130,5 @@ func (api *API) composeProgramme(response http.ResponseWriter, request *http.Req
 }
 
 func (api *API) removeProgramme(response http.ResponseWriter, request *http.Request, member staff.Member) error {
-	if err := api.useCases.Composer.Remove(request.Context(), member, request.PathValue("programmeKey")); err != nil {
-		return err
-	}
-	writeNothing(response)
-	return nil
+	return answerNothing(response, api.useCases.Composer.Remove(request.Context(), member, request.PathValue("programmeKey")))
 }

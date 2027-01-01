@@ -75,7 +75,7 @@ type Courier struct {
 }
 
 func (courier Courier) Run(ctx context.Context) error {
-	return carryOn(ctx, func() (isMore bool) {
+	return inBatches(ctx, postEvery, func() (isMore bool) {
 		isMore, err := courier.Deliver(ctx)
 		if err != nil && ctx.Err() == nil {
 			courier.Logger.Warn("the queue of pushes cannot be read or written", "error", err)

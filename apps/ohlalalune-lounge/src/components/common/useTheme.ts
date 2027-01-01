@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { director } from "@/api/director";
 import { ThemeCalendar } from "@/live/themeCalendar";
 import type { HouseLook } from "@/stage/room/houseLook";
-import { isKnownTheme, type ThemeKey, USUAL_THEME } from "@/stage/themes";
+import { isKnownTheme, type ThemeKey, USUAL_THEME } from "@/stage/themes/names";
 
 import { seasonCalendar } from "./useSeason";
 import { useStore } from "./useStore";

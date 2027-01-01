@@ -4,7 +4,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { director, type Mailbox } from "@/api/director";
 import { recallName } from "@/components/common/guestName";
-import { explain } from "@/text/format";
+import { useAttempt } from "@/components/common/useAttempt";
 import { text } from "@/text/vi";
 
 const words = text.mailbox;
@@ -18,8 +18,7 @@ export function MailboxForm() {
   const [mailbox, setMailbox] = useState<Mailbox | null>(null);
   const [address, setAddress] = useState("");
   const [code, setCode] = useState("");
-  const [isBusy, setIsBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { attempt, isBusy, problem } = useAttempt();
   const refresh = useCallback(async () => {
     // Without an answer the rest of the page is still worth reading.
     await director.readMailbox().then(setMailbox, () => {});
@@ -29,20 +28,10 @@ export function MailboxForm() {
     return () => clearTimeout(first);
   }, [refresh]);
 
-  const attempt = async (work: () => Promise<unknown>) => {
-    setIsBusy(true);
-    setProblem(null);
-    try {
-      await work();
-    } catch (error) {
-      setProblem(explain(error));
-    }
-    await refresh();
-    setIsBusy(false);
-  };
+  const change = (work: () => Promise<unknown>) => void attempt(() => work().finally(refresh));
   const askForCode = (event: FormEvent) => {
     event.preventDefault();
-    void attempt(async () => {
+    change(async () => {
       await director.openGuestSession(recallName() || text.ticket.defaultName);
       setCode("");
       await director.putMailbox(address.trim(), timeZone());
@@ -50,9 +39,9 @@ export function MailboxForm() {
   };
   const confirm = (event: FormEvent) => {
     event.preventDefault();
-    void attempt(() => director.confirmMailbox(code.trim()));
+    change(() => director.confirmMailbox(code.trim()));
   };
-  const remove = () => void attempt(director.removeMailbox);
+  const remove = () => change(director.removeMailbox);
 
   if (!mailbox?.isOffered) return null;
   return (

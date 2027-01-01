@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { RefusedError } from "@/api/call";
+import { useAttempt } from "@/components/common/useAttempt";
 import { houseText } from "@/text/house";
 
 export const explainToStaff = (error: unknown): string =>
@@ -35,18 +36,10 @@ export function useFresh<Answer>(read: () => Promise<Answer>, every: number, onS
 
 /** Runs one change at a time and keeps the reason when it is refused. */
 export function useChange(onSignedOut: () => void) {
-  const [isBusy, setIsBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const change = async (work: () => Promise<void>) => {
-    setIsBusy(true);
-    setProblem(null);
-    try {
-      await work();
-    } catch (error) {
-      if (isSignedOut(error)) onSignedOut();
-      else setProblem(explainToStaff(error));
-    }
-    setIsBusy(false);
-  };
-  return { change, isBusy, problem };
+  const { attempt, isBusy, problem } = useAttempt((error) => {
+    if (!isSignedOut(error)) return explainToStaff(error);
+    onSignedOut();
+    return null;
+  });
+  return { change: attempt, isBusy, problem };
 }

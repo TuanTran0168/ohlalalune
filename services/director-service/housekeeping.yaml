@@ -47,6 +47,12 @@ rules:
       by: last_seen_at
       where: NOT EXISTS (SELECT FROM ticket_orders WHERE guest_id = guests.id AND created_at >= $1)
 
+  # The page about privacy promises ninety days: change both or none.
+  - name: Songs of a diary that were not heard again
+    uses: postgres.delete_rows
+    older_than: 90d
+    with: { table: heard_songs, by: heard_at }
+
   - name: Old notices
     uses: postgres.delete_rows
     older_than: 60d

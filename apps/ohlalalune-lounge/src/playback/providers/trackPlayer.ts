@@ -1,7 +1,7 @@
 /** What a player does. "waiting" is a track that neither plays nor loads. */
 export type TrackState = "waiting" | "loading" | "playing" | "paused" | "ended";
 
-export interface TrackPlayerEvents {
+interface TrackPlayerEvents {
   onState(state: TrackState): void;
   /** The browser refused to start by itself. Not every player can tell. */
   onBlocked(): void;

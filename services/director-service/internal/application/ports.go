@@ -65,6 +65,7 @@ type Stores struct {
 	Mailboxes    MailboxStore
 	Devices      DeviceStore
 	Favourites   FavouriteStore
+	Diary        DiaryStore
 	Songs        SongIndex
 	Seasons      SeasonStore
 	Themes       ThemeStore

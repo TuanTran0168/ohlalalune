@@ -271,6 +271,7 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `GET`, `PUT`, `DELETE` | `/api/v1/mailbox` | Địa chỉ nhận thư, cùng `…/confirmation` và `…/cancellation` |
 | `GET` | `/api/v1/favourite-songs` | Bài khách đã thích và nơi nghe được sớm nhất; `DELETE …/{favouriteSongId}` để bỏ |
 | `PUT` | `/api/v1/shows/{showId}/favourite-songs/{performanceId}` | Thả tim; `GET /api/v1/shows/{showId}/favourite-songs` cho biết đêm này khách thích bài nào |
+| `GET`, `PUT`, `DELETE` | `/api/v1/listening-diary` | Các bài đã nghe, công tắc ghi, xóa hết. `DELETE …/songs/{heardSongId}` bỏ một bài, `PUT …/songs/{heardSongId}/favourite` thả tim |
 | `GET` | `/api/v1/push` | Khóa công khai để trình duyệt nhận tin đẩy; `PUT …/device`, `POST …/device/removal` để bật, tắt một máy |
 | `GET` | `/api/v1/backstage` | Số liệu cho trang Hậu trường |
 
@@ -469,7 +470,7 @@ Bốn cách gộp, mỗi cách là một Strategy trong Rust:
 
 Khi một bài kết thúc, mỗi bản Realtime gửi danh sách khách đã nối ít nhất nửa bài, chia lô 500 người. Director thêm vào `attendances` với `ON CONFLICT DO NOTHING`, nên nhận trùng không sao.
 
-Phòng mở suốt không có đêm diễn để kỷ niệm nên không ghi. Danh sách khách và giờ nghe nằm sau cùng một khóa, nên người ra về đúng lúc đổi bài không bị tính nhầm sang bài sau.
+Cùng tin đó cũng được ghi vào [nhật ký nghe](listening-diary-design.md) của khách, từ cả đêm diễn lẫn phòng mở suốt. Phòng mở suốt không có đêm diễn để kỷ niệm nên không ghi vào `attendances`. Danh sách khách và giờ nghe nằm sau cùng một khóa, nên người ra về đúng lúc đổi bài không bị tính nhầm sang bài sau.
 
 Khách đổi bản đúng giữa bài có thể không đủ nửa bài ở bản nào, và cuống vé thiếu bài đó. Chấp nhận, vì cuống vé chỉ để kỷ niệm và cách sửa phức tạp hơn giá trị nó mang lại.
 
@@ -827,7 +828,7 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 
 | Bảng | Cột chính | Ràng buộc đáng chú ý |
 |---|---|---|
-| `shows` | `title`, `mode`, `status`, `starts_at`, `revision`, `timeline`, `retired_at` | `revision` chỉ tăng; `timeline` chứa cả khung cảnh, bài hát và ánh sáng đã dựng |
+| `shows` | `title`, `mode`, `status`, `starts_at`, `revision`, `timeline`, `ended_at`, `retired_at` | `revision` chỉ tăng; `timeline` chứa cả khung cảnh, bài hát và ánh sáng đã dựng |
 | `show_requestable_performances` | `show_id`, `performance_id`, `performance`, `rights_note` | Danh sách được xin trong đêm |
 | `show_events` | `show_id`, `revision`, `kind`, `timeline`, `created_at` | PK `(show_id, revision)`; chỉ thêm. Sau 30 ngày `timeline` được bỏ trống, dòng còn lại |
 | `show_table_counters` | `show_id`, `last_number` | Cấp số bàn liên tục mà không khóa cả show |
@@ -851,6 +852,7 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 | `devices` | `guest_id`, `endpoint`, `public_key`, `secret`, `time_zone` | Trình duyệt muốn nhận tin đẩy; tối đa 10 máy một khách |
 | `pushes` | `notice_id`, `device_id`, `attempts`, `next_attempt_at` | Hàng đợi tin đẩy, xong thì xóa dòng |
 | `favourite_songs` | `guest_id`, `song_key`, `title`, `artist` | Khách thích bài nào ([thiết kế](favourite-songs-design.md)), duy nhất `(guest_id, song_key)` |
+| `heard_songs` | `guest_id`, `song_key`, `show_title`, `heard_at`, `times` | [Nhật ký nghe](listening-diary-design.md): một dòng cho mỗi bài, duy nhất `(guest_id, song_key)` |
 | `show_songs` | `show_id`, `song_key` | Mục lục: bài nào có ở đêm chưa xong nào |
 | `show_wishes` | `show_id`, `guest_id`, `wish`, `told_at` | PK `(show_id, guest_id)` |
 | `notice_switches` | `kind`, `channel`, `is_on` | Chỉ có dòng khi khác mặc định |

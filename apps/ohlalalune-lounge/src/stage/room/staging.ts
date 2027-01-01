@@ -5,7 +5,7 @@ import type { StageArrangement } from "./layout";
 export type StagingMode = NonNullable<CueSegment["stagingMode"]>;
 
 /** One way of putting a song on stage. */
-export interface Staging {
+interface Staging {
   arrangement: StageArrangement;
   hasSinger: boolean;
   /** The recording fades into the room instead of hanging in a frame. */

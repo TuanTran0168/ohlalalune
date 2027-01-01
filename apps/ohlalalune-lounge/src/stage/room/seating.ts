@@ -75,7 +75,7 @@ const CHAIRS = {
   },
 } satisfies Record<string, Chair>;
 
-export type ChairKey = keyof typeof CHAIRS;
+type ChairKey = keyof typeof CHAIRS;
 
 export const seatsOn = (chair: ChairKey): number => CHAIRS[chair].seats;
 

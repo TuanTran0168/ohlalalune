@@ -1,0 +1,265 @@
+.dock {
+  grid-area: dock;
+  width: var(--dock-full);
+  padding: 12px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  transition: color 1.2s;
+}
+
+.dock > * {
+  animation: rise 0.3s ease-out;
+}
+
+.dock.isDim {
+  color: var(--faint);
+}
+
+/* Stays while the rest is scrolled: the way to close a long list is always there. */
+.dockHeader {
+  position: sticky;
+  /* Over the padding of the panel, where the lines would show again. */
+  top: -12px;
+  z-index: 1;
+  margin-top: -12px;
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--panel);
+}
+
+.dockHeader h2 {
+  font-size: 28px;
+}
+
+.dockHeader button,
+.dock li button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.dock ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dock :is(.songs, .chairs, .rooms) li {
+  min-height: 56px;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dock :is(.songs, .chairs, .rooms) li > :is(a, button) {
+  flex: none;
+}
+
+.themesToday {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.themesToday span {
+  opacity: 0.8;
+}
+
+.setList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setList > li {
+  min-height: 56px;
+  padding: 6px 0;
+  display: grid;
+  grid-template-columns: 62px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.setList .hour {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+
+.setList strong {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.setList small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+/* Heard already: still there to be liked, and set back behind what comes. */
+.setList [data-moment="sung"] strong {
+  font-weight: 400;
+  color: var(--soft);
+}
+
+.setList [data-moment="on_stage"] :is(.hour, strong) {
+  color: var(--candle);
+}
+
+.dock .setList .heart {
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+}
+
+.heart svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+.heart[aria-pressed="true"] svg {
+  fill: var(--candle);
+  stroke: var(--candle);
+}
+
+.today {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.today li {
+  padding: 7px 0;
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 10px;
+}
+
+.today span {
+  opacity: 0.75;
+}
+
+.today [aria-current] {
+  font-weight: 700;
+}
+
+.sound {
+  display: grid;
+  gap: 22px;
+}
+
+.sound > * {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+}
+
+.sound :is(input[type="range"], small) {
+  grid-column: 1 / -1;
+}
+
+.sound input {
+  accent-color: var(--candle);
+}
+
+.sound input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sound .sleep {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.sound .sleep h3 {
+  font: inherit;
+}
+
+.sound .choice {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.sound .choice input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--cream) 50%, transparent);
+  border-radius: 6px;
+  background: none;
+}
+
+.sound .choice input:checked {
+  border-color: var(--candle);
+  background: var(--candle);
+}
+
+.sound .choice input:checked::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  border: solid var(--night);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  translate: 0 -1px;
+}
+
+.dock small {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+}
+
+.chairs small {
+  display: inline;
+}
+
+.tag {
+  font-size: 14px;
+  color: var(--candle);
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+:is(.dock, .ticket, .voucher) :is(input, select) {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+}

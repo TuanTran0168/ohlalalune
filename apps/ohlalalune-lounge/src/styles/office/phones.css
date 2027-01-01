@@ -1,0 +1,179 @@
+@media (max-width: 1080px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .office:not(.doorway) {
+    grid-template: auto auto 1fr / minmax(0, 1fr) auto;
+  }
+
+  /* The work begins on the first screen: one line of tabs that is pushed along. */
+  .officeSide {
+    display: contents;
+  }
+
+  .officeSide h1 {
+    padding: 0 0 0 16px;
+    align-self: center;
+    /* On the narrowest phones it stands beside the way out. */
+    font-size: clamp(18px, 5.2vw, 24px);
+  }
+
+  .whoAmI {
+    grid-area: 1 / 2;
+    padding: 8px 16px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 0;
+  }
+
+  .whoAmI p,
+  .whoAmI .button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .whoAmI .button {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .whoAmI a {
+    min-height: 44px;
+    align-content: center;
+  }
+
+  .officeTabs {
+    grid-column: 1 / -1;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 8px 16px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--edge);
+    background: var(--night);
+  }
+
+  .tabGroup {
+    flex: none;
+    display: flex;
+    gap: 6px;
+  }
+
+  .tabGroup > span {
+    display: none;
+  }
+
+  .officeTabs button {
+    flex: none;
+    min-height: 44px;
+    gap: 8px;
+  }
+
+  .officeScreen {
+    grid-column: 1 / -1;
+    padding: 18px 16px 40px;
+    gap: 16px;
+  }
+
+  .office .screenTitle {
+    font-size: 24px;
+  }
+
+  .signIn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .signIn .poster {
+    height: 170px;
+    min-height: 0;
+  }
+
+  .signIn form {
+    padding: 24px 20px 28px;
+  }
+
+  .switches {
+    padding: 4px 16px;
+  }
+
+  .switches li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 8px;
+  }
+
+  .switches label {
+    flex: 1 1 0;
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .switches li > div {
+    flex-basis: 100%;
+  }
+
+  .sceneryChoice {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+
+  .sceneryChoice .sceneryPicture {
+    min-height: 96px;
+    height: 96px;
+  }
+
+  .songLine {
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  }
+
+  .songLine .quietWords {
+    display: none;
+  }
+
+  .voucherSlip {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .voucherSlip p {
+    grid-area: 2 / 1 / auto / span 2;
+  }
+}
+
+@media (max-width: 560px) {
+  .slip {
+    padding: 14px;
+  }
+
+  .showSlip:has(> .poster) {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .showSlip > .poster {
+    height: 88px;
+  }
+
+  .showSlip header {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .showSlip header .slipState {
+    grid-area: auto;
+    margin-top: 4px;
+  }
+}

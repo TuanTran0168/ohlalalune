@@ -14,9 +14,9 @@ const PLAYERS: Record<"youtube" | EmbeddedProvider, OpenTrackPlayer> = {
   vimeo: openVimeo,
 };
 
-export type PlayableProvider = keyof typeof PLAYERS;
+type PlayableProvider = keyof typeof PLAYERS;
 
-export const isPlayableProvider = (key: string): key is PlayableProvider => Object.hasOwn(PLAYERS, key);
+const isPlayableProvider = (key: string): key is PlayableProvider => Object.hasOwn(PLAYERS, key);
 
 export async function openTrackPlayer(provider: string, request: TrackRequest): Promise<TrackPlayer> {
   // A page that has been open for a day may not know the newest place.

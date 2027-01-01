@@ -38,6 +38,7 @@ type UseCases struct {
 	Mailboxes     application.Mailboxes
 	Devices       application.Devices
 	Favourites    application.Favourites
+	Diary         application.ListeningDiary
 	SongSearch    application.SongSearch
 	Seasons       application.Seasons
 	Themes        application.Themes
@@ -151,6 +152,11 @@ var routes = []route{
 	{http.MethodDelete, "/api/v1/favourite-songs/{favouriteSongId}", groupWrite, asGuest((*API).dropFavourite)},
 	{http.MethodGet, "/api/v1/shows/{showId}/favourite-songs", groupRead, asGuestOr(noFavourites, (*API).listFavouritesOfShow)},
 	{http.MethodPut, "/api/v1/shows/{showId}/favourite-songs/{performanceId}", groupWrite, asGuest((*API).likeSong)},
+	{http.MethodGet, "/api/v1/listening-diary", groupRead, asGuestOr(emptyDiary, (*API).readDiary)},
+	{http.MethodPut, "/api/v1/listening-diary", groupWrite, asGuest((*API).switchDiary)},
+	{http.MethodDelete, "/api/v1/listening-diary", groupWrite, asGuest((*API).clearDiary)},
+	{http.MethodDelete, "/api/v1/listening-diary/songs/{heardSongId}", groupWrite, asGuest((*API).removeHeardSong)},
+	{http.MethodPut, "/api/v1/listening-diary/songs/{heardSongId}/favourite", groupWrite, asGuest((*API).likeHeardSong)},
 	{http.MethodGet, "/api/v1/mailbox", groupRead, asGuestOr(noMailbox, (*API).readMailbox)},
 	{http.MethodPut, "/api/v1/mailbox", groupMail, asGuest((*API).putMailbox)},
 	{http.MethodDelete, "/api/v1/mailbox", groupWrite, asGuest((*API).removeMailbox)},

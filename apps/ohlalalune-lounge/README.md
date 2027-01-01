@@ -17,6 +17,9 @@ claps. The lounge never decides any of this. Two rules follow, and tests check b
 
 A cue also names the next segment, so the show goes on for a while without a connection.
 
+Pages outside the rooms can be pressed before anything is drawn. They know places and themes only by
+name, from `names.ts`, and get the code that draws through `withPictures`. The linter keeps it so.
+
 ## Find your way
 
 | Folder in `src` | What is there                                                                                                                                                                   |
@@ -27,6 +30,7 @@ A cue also names the next segment, so the show goes on for a while without a con
 | `live`          | The connection, the server's clock, the cue. `Evening` is what the room needs; a live visit and a memory both provide it                                                        |
 | `playback`      | One class per source: own recordings, house band, and one file in `providers` for YouTube, SoundCloud and Vimeo                                                                 |
 | `api`           | Requests to the Director                                                                                                                                                        |
+| `styles`        | Style sheets by subject. Their order is in `app/globals.css` and `app/admin/office.css`                                                                                         |
 | `text`          | All Vietnamese words on screen                                                                                                                                                  |
 
 A new season is one file in `stage/seasons`: it lies over every scenery, and the Director says when.

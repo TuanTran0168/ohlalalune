@@ -19,7 +19,7 @@ import { Vouchers } from "./Vouchers";
 export type ScreenKey = keyof typeof houseText.tabs;
 
 /** What the office lends to the screen that is open. */
-export interface OfficeDesk {
+interface OfficeDesk {
   may(permission: Permission): boolean;
   uploads: UploadDesk;
   draft: EveningDraft;

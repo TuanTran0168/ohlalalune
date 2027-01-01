@@ -11,8 +11,12 @@ type Attendance struct {
 	SegmentID string
 	// PerformanceID is kept because a request can change what a segment holds.
 	PerformanceID string
+	// HeardAt is when the song ended.
+	HeardAt time.Time
 }
 
+// AttendanceStore keeps the songs of evenings for the ticket stubs, and those of
+// every show for the diaries.
 type AttendanceStore interface {
 	// Record ignores attendances it already has, so a message may arrive twice.
 	Record(ctx context.Context, attendances []Attendance) error

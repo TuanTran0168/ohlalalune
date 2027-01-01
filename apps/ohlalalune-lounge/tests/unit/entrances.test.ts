@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { entranceDoor } from "@/stage/room/doorway";
 import { layOut } from "@/stage/room/layout";
-import { findScenery, SCENERY_KEYS } from "@/stage/sceneries";
+import { findScenery } from "@/stage/sceneries";
+import { SCENERY_KEYS } from "@/stage/sceneries/names";
 
 const WINDOWS = [
   [1440, 900],

@@ -79,8 +79,9 @@ func (store showStore) Find(ctx context.Context, showID string) (show.Timeline, 
 
 func (store showStore) Save(ctx context.Context, changed show.Timeline, event application.ShowEventKind) error {
 	result, err := store.connection.Exec(ctx,
-		`UPDATE shows SET revision = $3, status = $4, timeline = $5 WHERE id = $1 AND revision = $2`,
-		changed.ShowID, changed.Revision-1, changed.Revision, changed.Status, contractmapping.Timeline(changed))
+		`UPDATE shows SET revision = $3, status = $4, timeline = $5, ended_at = CASE WHEN $6 THEN coalesce(ended_at, now()) END
+		 WHERE id = $1 AND revision = $2`,
+		changed.ShowID, changed.Revision-1, changed.Revision, changed.Status, contractmapping.Timeline(changed), changed.Status != show.StatusScheduled)
 	if err != nil {
 		return err
 	}
@@ -185,8 +186,7 @@ func (store showStore) ListConducted(ctx context.Context, startingBefore, endedB
 	rows, err := store.connection.Query(ctx,
 		`SELECT id::text, revision FROM shows WHERE status = 'scheduled' AND mode = 'once' AND starts_at < $1
 		 UNION ALL
-		 SELECT id::text, shows.revision FROM shows JOIN show_events ON show_events.show_id = shows.id AND show_events.revision = shows.revision
-		 WHERE retired_at IS NULL AND status <> 'scheduled' AND show_events.created_at < $2`, startingBefore, endedBefore)
+		 SELECT id::text, revision FROM shows WHERE retired_at IS NULL AND ended_at < $2`, startingBefore, endedBefore)
 	if err != nil {
 		return nil, err
 	}

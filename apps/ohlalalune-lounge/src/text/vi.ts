@@ -24,6 +24,7 @@ export const text = {
         paragraphs: [
           "Bạn không cần tài khoản. Trình duyệt giữ một cookie ngẫu nhiên để nhận ra bạn khi quay lại. Chúng tôi không hỏi số điện thoại hay vị trí.",
           "Bài bạn thả tim chỉ mình bạn thấy. Chúng tôi dùng nó để báo khi có đêm diễn hát bài đó. Bỏ tim là xóa.",
+          "Bài bạn nghe từ nửa bài trở lên được ghi vào nhật ký nghe, chỉ mình bạn thấy. Bạn tắt được, bỏ từng bài hoặc xóa hết ở trang Nhật ký nghe. Bài nào 90 ngày không nghe lại thì tự xóa.",
           "Muốn được nhắc lịch qua thư thì bạn tự nhập địa chỉ email. Chúng tôi chỉ dùng nó để gửi thư nhắc, không đưa cho ai ngoài dịch vụ chuyển thư. Tắt thư là địa chỉ bị xóa ngay, và thư nào cũng có link để tắt.",
           "Bật báo trên máy thì trình duyệt cho chúng tôi một địa chỉ để gửi tin tới đúng máy đó, qua dịch vụ của hãng làm trình duyệt. Tin được mã hóa nên hãng không đọc được. Tắt là địa chỉ bị xóa.",
           "Chúng tôi giữ tên bạn tự đặt, bàn bạn ngồi, bài bạn xin và những bài bạn đã nghe, để làm cuống vé. Chúng tôi cũng giữ số điểm và vé bạn đã mua. Phòng ghi lại nhịp chung như tiếng vỗ tay hay số khách bật đèn để nghe lại đêm cũ, không ghi ai đã làm gì. Khách không quay lại trong 12 tháng thì các thông tin này bị xóa.",
@@ -117,6 +118,30 @@ export const text = {
     onStage: (show: string) => `Đang hát ở “${show}”`,
     inRoom: (show: string, at: string) => `Tới lượt lúc ${at} ở “${show}”`,
     inEvening: (show: string, at: string) => `Trong đêm “${show}”, ${at}`,
+    nowhere: "Lúc này chưa có nơi nào hát bài này.",
+  },
+  days: { today: "Hôm nay", yesterday: "Hôm qua" },
+  mySongs: { label: "Bài của bạn", favourites: "Yêu thích", diary: "Đã nghe" },
+  diary: {
+    title: "Nhật ký nghe",
+    loading: "Đang mở nhật ký…",
+    unavailable: "Chưa mở được nhật ký. Trang sẽ tự thử lại.",
+    none: "Chưa có bài nào. Nghe được nửa bài trở lên là bài đó tự có ở đây.",
+    empty: "Nhật ký đang trống.",
+    heard: (at: string, show: string, times: number) =>
+      times === 1 ? `Nghe lúc ${at} ở “${show}”` : `Nghe ${times} lần, lần cuối lúc ${at} ở “${show}”`,
+    remove: "Bỏ",
+    confirmRemove: "Bỏ nhé?",
+    choice: "Ghi nhật ký",
+    states: {
+      on: "Đang bật. Chỉ mình bạn thấy, và bài nào 90 ngày không nghe lại thì tự xóa.",
+      off: "Đang tắt. Những bài bạn nghe từ giờ không được ghi lại.",
+    },
+    notOffered: "Nhà đang tắt nhật ký nên không ghi bài nào.",
+    turnOff: "Tắt ghi nhật ký",
+    turnOn: "Bật ghi nhật ký",
+    clear: "Xóa hết",
+    confirmClear: "Bấm lần nữa để xóa hết",
   },
   songSearch: {
     label: "Tìm bài hát",
@@ -139,7 +164,6 @@ export const text = {
     dropped: (title: string) => `Đã bỏ “${title}” khỏi Bài yêu thích.`,
     drop: "Bỏ",
     confirmDrop: "Bấm lần nữa để bỏ",
-    nowhere: "Lúc này chưa có nơi nào hát bài này.",
   },
   pushes: {
     title: "Báo trên máy này",
@@ -227,7 +251,6 @@ export const text = {
     notFound: "Không tìm thấy đêm diễn này.",
     failed: "Chưa vào được phòng. Phòng trà đang tự thử lại.",
     tryAgain: "Thử lại ngay",
-    invitationGone: "Link mời bàn không còn dùng được. Bạn vẫn vào phòng nghe được.",
   },
   room: {
     canvas: "Khung cảnh phòng trà nhìn từ bàn của bạn",

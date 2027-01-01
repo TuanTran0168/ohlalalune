@@ -1,5 +1,5 @@
 import type { GuestSound } from "@/playback/guestSounds";
-import type { SceneryKey } from "@/stage/sceneries";
+import type { SceneryKey } from "@/stage/sceneries/names";
 
 /** What a guest hears when the way in of a place opens. */
 export const DOOR_SOUNDS: Record<SceneryKey, GuestSound> = {

@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import type { ArrangementKey, GenreKey, Mood, Recording } from "@/api/staff";
 import { SceneryPicture } from "@/components/common/SceneryPicture";
-import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/stage/sceneries";
+import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/stage/sceneries/names";
 import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";
 

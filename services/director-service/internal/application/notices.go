@@ -126,18 +126,11 @@ type Herald struct {
 }
 
 func (herald Herald) Run(ctx context.Context) error {
-	ticker := time.NewTicker(heraldEvery)
-	defer ticker.Stop()
-	for {
+	return inRounds(ctx, heraldEvery, func() {
 		if err := herald.Announce(ctx); err != nil && ctx.Err() == nil {
 			herald.Logger.Warn("some notices wait for the next round", "error", err)
 		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-		}
-	}
+	})
 }
 
 func (herald Herald) Announce(ctx context.Context) error {

@@ -10,24 +10,51 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 )
 
-type History struct{ Pool *pgxpool.Pool }
+// History keeps what guests have heard.
+type History struct {
+	Pool *pgxpool.Pool
+	// KeepsDiaries is false in a house that only wants ticket stubs.
+	KeepsDiaries bool
+}
 
-// Record joins the guests and shows that still exist, so one forgotten guest
-// cannot make a whole batch fail.
+// heardByGuests joins the guests and shows that still exist, so one forgotten
+// guest cannot make a whole batch fail.
+const heardByGuests = `unnest($1::uuid[], $2::uuid[], $3::text[], $4::uuid[], $5::timestamptz[]) AS heard (show_id, guest_id, segment_id, performance_id, heard_at)
+	JOIN shows ON shows.id = heard.show_id JOIN guests ON guests.id = heard.guest_id`
+
+const recordForStubs = `INSERT INTO attendances (show_id, guest_id, segment_id, performance_id)
+	SELECT heard.show_id, heard.guest_id, heard.segment_id, heard.performance_id FROM ` + heardByGuests + `
+	WHERE shows.mode = 'once' ON CONFLICT DO NOTHING`
+
+// A message may arrive twice, so only what is newer than the last time counts.
+// The order of the rows keeps two Directors from waiting for each other.
+const recordForDiaries = `INSERT INTO heard_songs AS known (guest_id, song_key, title, artist, show_title, heard_at, times)
+	SELECT DISTINCT ON (guest_id, song_key) guest_id, song_key, song.title, song.artist, shows.title, heard.heard_at,
+	    count(*) OVER (PARTITION BY guest_id, song_key)
+	FROM ` + heardByGuests + `
+	JOIN performed_songs AS song USING (show_id, performance_id)
+	LEFT JOIN heard_songs AS before USING (guest_id, song_key)
+	WHERE guests.keeps_diary AND (before.heard_at IS NULL OR heard.heard_at > before.heard_at)
+	ORDER BY guest_id, song_key, heard.heard_at DESC
+	ON CONFLICT (guest_id, song_key) DO UPDATE SET title = EXCLUDED.title, artist = EXCLUDED.artist,
+	    show_title = EXCLUDED.show_title, heard_at = EXCLUDED.heard_at, times = known.times + EXCLUDED.times
+	WHERE known.heard_at < EXCLUDED.heard_at`
+
 func (history History) Record(ctx context.Context, attendances []application.Attendance) error {
-	columns := [4][]string{}
-	for _, attendance := range attendances {
+	columns, heardAt := [4][]string{}, make([]time.Time, len(attendances))
+	for position, attendance := range attendances {
 		for index, value := range []string{attendance.ShowID, attendance.GuestID, attendance.SegmentID, attendance.PerformanceID} {
 			columns[index] = append(columns[index], value)
 		}
+		heardAt[position] = attendance.HeardAt
 	}
-	_, err := history.Pool.Exec(ctx,
-		`INSERT INTO attendances (show_id, guest_id, segment_id, performance_id)
-		 SELECT heard.show_id, heard.guest_id, heard.segment_id, heard.performance_id
-		 FROM unnest($1::uuid[], $2::uuid[], $3::text[], $4::uuid[]) AS heard (show_id, guest_id, segment_id, performance_id)
-		 JOIN shows ON shows.id = heard.show_id JOIN guests ON guests.id = heard.guest_id
-		 ON CONFLICT DO NOTHING`, columns[0], columns[1], columns[2], columns[3])
-	return err
+	// A batch is one transaction.
+	batch := &pgx.Batch{}
+	batch.Queue(recordForStubs, columns[0], columns[1], columns[2], columns[3], heardAt)
+	if history.KeepsDiaries {
+		batch.Queue(recordForDiaries, columns[0], columns[1], columns[2], columns[3], heardAt)
+	}
+	return history.Pool.SendBatch(ctx, batch).Close()
 }
 
 func (history History) HasAttended(ctx context.Context, showID, guestID string) (hasAttended bool, err error) {

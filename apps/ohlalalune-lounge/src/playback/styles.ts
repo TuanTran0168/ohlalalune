@@ -1,7 +1,7 @@
 import type { DrumPart } from "./instruments/drums";
 
 /** What the instruments of the band can be asked for, counted from the start of the bar. */
-export interface Bar {
+interface Bar {
   /** The bass note of the chord, in a comfortable place on the instrument. */
   low: number;
   /** The fifth above the bass note, or below it when that would be too high. */

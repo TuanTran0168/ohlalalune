@@ -40,20 +40,3 @@ func (store favouriteStore) ListFor(ctx context.Context, guestID string) ([]appl
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[application.FavouriteSong])
 }
-
-// An evening that has just ended may still be listed for a few seconds, so the
-// one after it is asked for as well.
-const eveningsPerSong = 2
-
-func (store favouriteStore) ListWhereabouts(ctx context.Context, guestID string) ([]application.Whereabouts, error) {
-	rows, err := store.connection.Query(ctx,
-		`SELECT song_key, show_id::text FROM (
-		     SELECT song_key, show_id, mode, row_number() OVER (PARTITION BY song_key, mode ORDER BY starts_at, show_id) AS position
-		     FROM favourite_songs JOIN show_songs USING (song_key) JOIN shows ON shows.id = show_id
-		     WHERE guest_id = $1 AND status = 'scheduled'
-		 ) AS places WHERE mode = 'loop' OR position <= $2`, guestID, eveningsPerSong)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[application.Whereabouts])
-}

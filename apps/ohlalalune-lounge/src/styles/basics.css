@@ -1,0 +1,141 @@
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--night);
+  color: var(--cream);
+  font:
+    16px/1.5 "Be Vietnam Pro",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+
+/* Every press is answered at once, before anything else happens. A second quick tap is a press too, and no zoom. */
+:is(button, .button, .status a) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    border-color 0.18s,
+    scale 0.14s ease-out;
+}
+
+:is(button, .button, .status a):active:not(:disabled) {
+  scale: 0.95;
+}
+
+/* One page gives way to the next instead of being cut off. */
+main {
+  animation: appear 0.35s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+:is(a, button, input, select, summary, textarea):focus-visible {
+  outline: 3px solid var(--candle);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: var(--title-weight);
+  font-family: var(--title);
+  font-size-adjust: var(--title-letters);
+  line-height: 1.15;
+}
+
+p {
+  margin: 0;
+}
+
+.button,
+.choices button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .button:hover,
+  .choices button:hover {
+    background: var(--touched);
+  }
+}
+
+.primary,
+.choices .primary {
+  border-color: transparent;
+  background: var(--lamplight) border-box;
+  color: var(--on-light);
+  font-weight: 600;
+  box-shadow: var(--lamp-glow);
+}
+
+@media (hover: hover) {
+  .primary:hover,
+  .choices .primary:hover {
+    background: var(--lamplight-touched) border-box;
+  }
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

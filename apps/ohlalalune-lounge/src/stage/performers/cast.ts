@@ -12,7 +12,7 @@ import { drawWoman, type WomanStyle } from "./woman";
 import { WOMAN_HAIR } from "./womanHair";
 
 /** Somebody invented by the house. Nobody here is drawn after a real person. */
-export interface Character extends Complexion {
+interface Character extends Complexion {
   /** Shares of the usual height and width. */
   height: number;
   breadth: number;

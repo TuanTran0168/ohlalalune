@@ -27,7 +27,7 @@ func TestDecodeAttendance(t *testing.T) {
 		t.Fatal(err)
 	}
 	attendances, err := decodeAttendance(body)
-	if err != nil || len(attendances) != 2 || attendances[1].SegmentID != "s3" {
+	if err != nil || len(attendances) != 2 || attendances[1].SegmentID != "s3" || attendances[1].HeardAt.UnixMilli() != 1_800_106_200_000 {
 		t.Errorf("%+v, %v", attendances, err)
 	}
 	for _, broken := range []string{`{`, `{"messageId":"m","schemaVersion":1,"data":{"showId":"no","performanceId":"no","guestIds":[]}}`} {

@@ -14,7 +14,7 @@ const ROUNDING = [
   [0.38, 0.125, 0.86],
   [0.2, 0.15, 1],
 ] as const;
-export interface Limb {
+interface Limb {
   /** How wide it is where it starts, at the joint and where it ends. */
   widths: readonly [number, number, number];
   bright: Color;

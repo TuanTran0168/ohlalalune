@@ -137,19 +137,11 @@ func (api *API) askForSong(response http.ResponseWriter, request *http.Request, 
 }
 
 func (api *API) takeBackSong(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
-	if err := api.useCases.GuestSongs.TakeBack(request.Context(), visitor, request.PathValue("showId"), request.PathValue("requestId")); err != nil {
-		return err
-	}
-	writeNothing(response)
-	return nil
+	return answerNothing(response, api.useCases.GuestSongs.TakeBack(request.Context(), visitor, request.PathValue("showId"), request.PathValue("requestId")))
 }
 
 func (api *API) removeGuestSong(response http.ResponseWriter, request *http.Request, member staff.Member) error {
-	if err := api.useCases.GuestSongs.Remove(request.Context(), member, request.PathValue("showId"), request.PathValue("requestId")); err != nil {
-		return err
-	}
-	writeNothing(response)
-	return nil
+	return answerNothing(response, api.useCases.GuestSongs.Remove(request.Context(), member, request.PathValue("showId"), request.PathValue("requestId")))
 }
 
 func (api *API) switchGuestSongs(response http.ResponseWriter, request *http.Request, member staff.Member) error {
@@ -157,9 +149,5 @@ func (api *API) switchGuestSongs(response http.ResponseWriter, request *http.Req
 	if err != nil {
 		return err
 	}
-	if err := api.useCases.GuestSongs.Switch(request.Context(), member, request.PathValue("showId"), application.GuestSongSwitches(body)); err != nil {
-		return err
-	}
-	writeNothing(response)
-	return nil
+	return answerNothing(response, api.useCases.GuestSongs.Switch(request.Context(), member, request.PathValue("showId"), application.GuestSongSwitches(body)))
 }

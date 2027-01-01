@@ -7,7 +7,7 @@ import type { ThemeChange } from "@/api/director";
 import { lamplightOf } from "@/components/room/lamplight";
 import { ThemeCalendar } from "@/live/themeCalendar";
 import { type Color, contrastOf, parseColor } from "@/stage/drawing/color";
-import { isKnownTheme, USUAL_THEME } from "@/stage/themes";
+import { isKnownTheme, USUAL_THEME } from "@/stage/themes/names";
 import { houseText } from "@/text/house";
 
 const CHANGES: ThemeChange[] = [
@@ -72,7 +72,7 @@ describe("the themes of the contract", () => {
 });
 
 const EASY_TO_READ = 4.5;
-const styles = readFileSync("src/app/globals.css", "utf8");
+const styles = readFileSync("src/styles/colours.css", "utf8");
 
 /** The colours that a theme gives to the pages, on top of the usual ones. */
 function inksOf(themeKey: string): (name: string) => Color[] {

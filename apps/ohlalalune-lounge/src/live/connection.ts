@@ -7,7 +7,7 @@ import { SAMPLES_PER_ROUND, type ServerClock } from "./serverClock";
 
 export type ConnectionState = "connecting" | "open" | "lost" | "refused";
 
-export interface ConnectionListener {
+interface ConnectionListener {
   onAdmission(admission: Admission): void;
   onState(state: ConnectionState, reason?: string): void;
   onMessage(message: ServerMessage): void;

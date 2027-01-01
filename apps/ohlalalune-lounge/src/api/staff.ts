@@ -2,7 +2,7 @@ import type { Performance } from "@ohlalalune/contracts";
 
 import type { UploadPart } from "@/live/uploadDesk";
 import type { SingerKey } from "@/stage/performers/singerKey";
-import type { SceneryKey } from "@/stage/sceneries";
+import type { SceneryKey } from "@/stage/sceneries/names";
 import type { StageLook } from "@/stage/stageLook";
 
 import { call } from "./call";
@@ -80,7 +80,7 @@ export interface Recording {
   playableUrl?: string;
 }
 
-export interface RecordingArchive {
+interface RecordingArchive {
   recordings: Recording[];
   usedBytes: number;
   limitBytes: number;
@@ -88,7 +88,7 @@ export interface RecordingArchive {
   maximumBytes: number;
 }
 
-export interface RecordingDetails {
+interface RecordingDetails {
   title: string;
   artist: string;
   rightsNote: string;
@@ -101,7 +101,7 @@ export type Mood = "warm" | "melancholy" | "dreamy" | "lively";
 /** How a video can be shown. A song without one is always sung on stage. */
 export type StagingMode = "big_screen" | "singer_beside_screen" | "blended_video";
 
-export type Tempo = "slower" | "faster";
+type Tempo = "slower" | "faster";
 export type GenreKey = NonNullable<Performance["genreKey"]>;
 
 export interface DraftSong {
@@ -124,7 +124,7 @@ export interface DraftSong {
   captionAfter?: string;
 }
 
-export interface ProgrammeDraft {
+interface ProgrammeDraft {
   title: string;
   sceneryKeys: SceneryKey[];
   look?: StageLook;
@@ -135,7 +135,7 @@ export interface ProgrammeDraft {
   encore?: DraftSong;
 }
 
-export interface RoomDraft {
+interface RoomDraft {
   title: string;
   sceneryKeys: SceneryKey[];
   look?: StageLook;
@@ -177,7 +177,7 @@ export interface MusicRoom {
   room?: RoomDraft;
 }
 
-export interface Voucher {
+interface Voucher {
   code: string;
   points: number;
   maximumUses: number;
@@ -193,7 +193,7 @@ export interface NoticeSwitch {
   isOn: boolean;
 }
 
-export interface NoticeSwitches {
+interface NoticeSwitches {
   hasMailServer: boolean;
   /** False where the house has no key for push services. */
   isPushOn: boolean;
@@ -205,7 +205,7 @@ export interface SeasonSwitch extends Season {
   isOn: boolean;
 }
 
-export interface ThemeSwitch {
+interface ThemeSwitch {
   themeKey: string;
   isOn: boolean;
 }

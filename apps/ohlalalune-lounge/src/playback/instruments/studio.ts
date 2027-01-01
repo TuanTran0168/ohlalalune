@@ -7,7 +7,7 @@ export interface Studio {
   out: AudioNode;
 }
 
-export interface PlayedNote {
+interface PlayedNote {
   time: number;
   midi: number;
   seconds: number;
@@ -19,7 +19,7 @@ export interface PlayedNote {
 export type Play = (studio: Studio, note: PlayedNote) => void;
 
 /** Something exponential never reaches zero. */
-export const SILENCE = 0.0004;
+const SILENCE = 0.0004;
 /** An instrument rings a little longer than its envelope, so that nothing clicks. */
 const TAIL_SECONDS = 0.05;
 
@@ -42,7 +42,7 @@ function waveOf(context: BaseAudioContext, harmonics: Harmonics): PeriodicWave {
   return wave;
 }
 
-export interface Tone {
+interface Tone {
   /** A plain shape, or the harmonics of a richer one. */
   shape: OscillatorType | Harmonics;
   midi: number;

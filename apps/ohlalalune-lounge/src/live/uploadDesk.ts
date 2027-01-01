@@ -10,7 +10,7 @@ export interface UploadPart {
 }
 
 /** The part of the Director that knows what has arrived. */
-export interface UploadBook {
+interface UploadBook {
   /** Only the parts that are missing, with addresses that work for an hour. */
   signUploadParts(recordingId: string): Promise<{ parts: UploadPart[] }>;
   completeUpload(recordingId: string): Promise<unknown>;
@@ -23,7 +23,7 @@ export interface SendingOptions {
 
 export type SendPart = (url: string, bytes: Blob, options: SendingOptions) => Promise<void>;
 
-export interface Upload {
+interface Upload {
   /** A stopped upload can go on: the desk still has the file. */
   status: "sending" | "stopped" | "sent";
   sentBytes: number;

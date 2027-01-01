@@ -4,17 +4,20 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 
 import type { ShowSummary, TicketOrder } from "@/api/director";
-import { LONGEST_NAME, recallName, rememberName } from "@/components/common/guestName";
+import { recallName, rememberName } from "@/components/common/guestName";
 import { SceneryPicture } from "@/components/common/SceneryPicture";
+import { useAttempt } from "@/components/common/useAttempt";
 import { useStore } from "@/components/common/useStore";
 import { useWish } from "@/components/common/useWish";
 import { VoucherForm } from "@/components/common/VoucherForm";
 import { WishButton } from "@/components/common/WishButton";
 import type { TicketCounter } from "@/live/ticketCounter";
 import type { Wallet } from "@/live/wallet";
-import { nameOfScenery } from "@/stage/sceneries";
-import { explain, formatDate, formatTime } from "@/text/format";
+import { nameOfScenery } from "@/stage/sceneries/names";
+import { formatDate, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
+
+import { NameField } from "./NameField";
 
 interface TicketDeskProps {
   counter: TicketCounter;
@@ -38,8 +41,7 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
   const { sale } = useStore(counter.store);
   const { hasWelcomeGift, isKnown, isStranger, points } = useStore(wallet.store);
   const [name, setName] = useState(recallName);
-  const [isBusy, setIsBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { attempt, isBusy, problem } = useAttempt();
   const { isWished, setIsWished } = useWish(counter.showId);
 
   useEffect(() => {
@@ -60,12 +62,6 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
     };
   }, [counter, onIssued, wallet]);
 
-  const attempt = async (work: () => Promise<void>) => {
-    setIsBusy(true);
-    setProblem(null);
-    await work().catch((error: unknown) => setProblem(explain(error)));
-    setIsBusy(false);
-  };
   const welcome = () =>
     attempt(async () => {
       const displayName = name.trim() || text.ticket.defaultName;
@@ -85,21 +81,15 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
   const isShort = isKnown && !needsWelcome && points < price;
   const isPrinting = status === "awaiting_payment";
   const isRefunding = status === "refunding";
-  const label = isPrinting
-    ? words.printing
-    : isRefunding
-      ? words.refunding
-      : show === undefined
-        ? text.ticket.loading
-        : !show
-          ? words.gone
-          : needsWelcome
-            ? text.wallet.welcome
-            : sale?.isOpen === false
-              ? words.closed
-              : remaining === 0
-                ? words.soldOut
-                : words.buy;
+  const label = (() => {
+    if (isPrinting) return words.printing;
+    if (isRefunding) return words.refunding;
+    if (show === undefined) return text.ticket.loading;
+    if (!show) return words.gone;
+    if (needsWelcome) return text.wallet.welcome;
+    if (sale?.isOpen === false) return words.closed;
+    return remaining === 0 ? words.soldOut : words.buy;
+  })();
   const canPress = needsWelcome || (sale?.isOpen === true && remaining > 0 && points >= price);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -137,18 +127,7 @@ export function TicketDesk({ counter, onIssued, show, wallet }: TicketDeskProps)
               )}
             </dl>
             {show && <p>{text.home.remaining(remaining)}</p>}
-            {isStranger && (
-              <label>
-                {text.ticket.yourName}
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  maxLength={LONGEST_NAME}
-                  placeholder={text.ticket.defaultName}
-                  autoComplete="nickname"
-                />
-              </label>
-            )}
+            {isStranger && <NameField name={name} onChange={setName} />}
           </div>
           <button className="ticketStub" type="submit" disabled={isBusy || isPrinting || isRefunding || !show || !canPress}>
             {label}

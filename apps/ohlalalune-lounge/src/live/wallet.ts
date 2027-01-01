@@ -3,7 +3,7 @@ import { type Director, RefusedError, type WalletBalance } from "@/api/director"
 import { askUntil } from "./polling";
 import { Store } from "./store";
 
-export interface WalletState extends WalletBalance {
+interface WalletState extends WalletBalance {
   isKnown: boolean;
   /** Nobody has told their name in this browser yet, so there is no wallet. */
   isStranger: boolean;

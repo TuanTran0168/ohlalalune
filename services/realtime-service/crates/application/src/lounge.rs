@@ -9,7 +9,7 @@ use realtime_domain::chat::ModerationChain;
 use realtime_domain::gestures::GestureDefinition;
 use realtime_domain::playback::CorrectionPolicy;
 use realtime_domain::room::{Moderation, Seating, Table};
-use realtime_domain::timeline::{Cue, ShowMode, Timeline};
+use realtime_domain::timeline::{Cue, Timeline};
 use realtime_domain::{Identifier, Milliseconds};
 use tokio::sync::watch;
 use tokio::time::Instant;
@@ -304,11 +304,7 @@ impl Lounge {
                 cue,
             }),
         };
-        // An always-open room has no evening to remember, and no ticket stubs.
-        let attendance = match state.timeline.mode {
-            ShowMode::Once => AttendanceTracker::new(latest.cue.cue.current.song_started_at()),
-            ShowMode::Loop => AttendanceTracker::default(),
-        };
+        let attendance = AttendanceTracker::new(latest.cue.cue.current.song_started_at());
         Room::new(show_id.clone(), latest, attendance, self.services.gestures.len())
     }
 

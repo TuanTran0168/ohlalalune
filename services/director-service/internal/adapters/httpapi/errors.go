@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -125,6 +124,7 @@ var problems = []problem{
 	{application.ErrNotPermitted, http.StatusForbidden, "not_permitted"},
 	{application.ErrShowNotFound, http.StatusNotFound, "show_not_found"},
 	{application.ErrSongNotFound, http.StatusNotFound, "song_not_found"},
+	{application.ErrNotInDiary, http.StatusNotFound, "song_not_found"},
 	{application.ErrTooManyFavourites, http.StatusConflict, "too_many_favourites"},
 	{application.ErrNotRemembered, http.StatusNotFound, "memory_not_found"},
 	{application.ErrNotAttended, http.StatusForbidden, "not_attended"},
@@ -166,30 +166,4 @@ func writeProblem(response http.ResponseWriter, status int, code, message string
 		Code    string `json:"code"`
 		Message string `json:"message"`
 	}{code, message})
-}
-
-func writeJSON(response http.ResponseWriter, status int, body any) error {
-	encoded, err := json.Marshal(body)
-	if err != nil {
-		return err
-	}
-	response.Header().Set("Content-Type", "application/json")
-	response.WriteHeader(status)
-	_, _ = response.Write(encoded) // a failed write means the guest left
-	return nil
-}
-
-func writeNothing(response http.ResponseWriter) { response.WriteHeader(http.StatusNoContent) }
-
-func readJSON[Body any](request *http.Request) (Body, error) {
-	var body Body
-	decoder := json.NewDecoder(request.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&body); err != nil {
-		return body, errInvalidBody
-	}
-	if decoder.More() {
-		return body, errInvalidBody
-	}
-	return body, nil
 }

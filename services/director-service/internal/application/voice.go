@@ -57,18 +57,11 @@ func (voice Voice) IssueAccess(ctx context.Context, visitor guest.Guest, tableID
 // is what guarantees that nobody keeps listening to a table they left, however
 // many earlier calls to the voice server failed.
 func (voice Voice) Run(ctx context.Context) error {
-	ticker := time.NewTicker(voiceReconcileEvery)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-			if err := voice.Reconcile(ctx); err != nil && ctx.Err() == nil {
-				voice.Logger.Warn("voice rooms could not be checked", "error", err)
-			}
+	return inRounds(ctx, voiceReconcileEvery, func() {
+		if err := voice.Reconcile(ctx); err != nil && ctx.Err() == nil {
+			voice.Logger.Warn("voice rooms could not be checked", "error", err)
 		}
-	}
+	})
 }
 
 func (voice Voice) Reconcile(ctx context.Context) error {

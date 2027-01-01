@@ -78,4 +78,21 @@ export default typescript.config(
     ["home", "room", "ticket", "my", "admin"].map((page) => `components/${page}`),
     "What every page uses knows none of them.",
   ),
+  {
+    files: ["home", "my", "common", "ticket"].map((page) => `src/components/${page}/**/*.{ts,tsx}`),
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^@/(playback|stage)/(?!\\w+/names$)",
+              allowTypeImports: true,
+              message: "These pages can be pressed before anything is drawn: use withPictures.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

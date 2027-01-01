@@ -9,7 +9,7 @@ import { type Answer, answersTo, handoverOf, hasInterlude, leaderOf, onlyBefore,
 import { STYLES } from "./styles";
 import { VOICES } from "./voices";
 
-export const INTRO_BARS = 2;
+const INTRO_BARS = 2;
 /** Of the tune, before the singer comes in. */
 const HINT_NOTES = 4;
 /** How loud each part is next to the others. Measured, so that nobody drowns the singer. */

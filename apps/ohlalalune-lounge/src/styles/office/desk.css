@@ -1,0 +1,217 @@
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  align-items: start;
+  gap: 24px;
+}
+
+.composer {
+  grid-template-columns: minmax(0, 1fr) 310px;
+}
+
+.pile,
+.fieldStack {
+  display: grid;
+  align-content: start;
+}
+
+.pile {
+  gap: 28px;
+}
+
+.fieldStack {
+  gap: 14px;
+}
+
+/* The pad stays at hand while a long list goes by. */
+@media (min-width: 1081px) and (min-height: 860px) {
+  .desk > form:last-child {
+    position: sticky;
+    top: 24px;
+  }
+}
+
+.office summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  color: var(--quiet);
+}
+
+.slip {
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--panel);
+}
+
+.slip .poster {
+  border-radius: 9px;
+}
+
+.slip header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 16px;
+}
+
+.slip header p:not(.slipState) {
+  grid-column: 1;
+}
+
+.slip h3 {
+  overflow-wrap: anywhere;
+}
+
+/* A word and a colour, so that the state is read without counting. */
+.slipState {
+  grid-area: 1 / 2;
+  align-self: start;
+  padding: 2px 11px;
+  border-radius: 12px;
+  background: #f7e3cf14;
+  color: var(--quiet);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.slipState:is([data-state="open"], [data-state="ready"]) {
+  background: #a8dcae21;
+  color: var(--good);
+}
+
+.slipState:is([data-state="processing"], [data-state="uploading"], [data-state="closed"]) {
+  background: #ffb56b21;
+  color: var(--candle);
+}
+
+.slipState:is([data-state="failed"], [data-state="cancelled"]) {
+  background: #ffb4a01f;
+  color: #ffb4a0;
+}
+
+.showSlip:has(> .poster) {
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: start;
+}
+
+.showSlip[data-is-over="true"] {
+  padding: 14px 18px;
+}
+
+.showSlip .choices:empty {
+  display: none;
+}
+
+.openRooms {
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+}
+
+.openRooms > :is(h2, p) {
+  grid-column: 1 / -1;
+}
+
+.roomSlip {
+  display: flex;
+  flex-direction: column;
+}
+
+.roomSlip .choices {
+  margin-top: auto;
+}
+
+.nowPlaying::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 9px;
+  border-radius: 4px;
+  background: var(--good);
+}
+
+.office .field {
+  gap: 6px;
+  font-size: 15px;
+  color: var(--quiet);
+}
+
+.slip :is(input, select, textarea):not([type="checkbox"]),
+.signIn input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #180a10;
+  color: var(--cream);
+  font-size: 16px;
+}
+
+:is(.slip, .signIn) :is(input, select, textarea):hover:not(:disabled) {
+  border-color: #f7e3cf59;
+}
+
+.slip form,
+.slip .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  align-items: end;
+  gap: 14px;
+}
+
+.check {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--candle);
+}
+
+/* What is on or off looks like a switch. */
+.office [role="switch"] {
+  flex: none;
+  position: relative;
+  appearance: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 13px;
+  background: #4a303a;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.office [role="switch"]::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--quiet);
+  transition: translate 0.2s ease-out;
+}
+
+.office [role="switch"]:checked {
+  background: var(--candle);
+}
+
+.office [role="switch"]:checked::before {
+  translate: 18px 0;
+  background: #2b0f17;
+}
+
+.office [role="switch"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

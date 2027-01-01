@@ -7,13 +7,13 @@ import { dot, paintCloud, paintFlowerBank, paintSlope, paintStreaks } from "./op
 import { drawBorder, drawScreenLight, fillRectangle, fillSky, halo, paintStars } from "./pieces";
 import type { Canvas, Scenery } from "./scenery";
 
-export const DUSK = ["#2b2a5c", "#5f4f8f", "#b07a9e", "#f0b29a"] as const;
-export const DUSK_CLOUDS: readonly Color[] = [
+const DUSK = ["#2b2a5c", "#5f4f8f", "#b07a9e", "#f0b29a"] as const;
+const DUSK_CLOUDS: readonly Color[] = [
   [250, 190, 180],
   [196, 140, 190],
   [134, 112, 176],
 ];
-export const MIST: Color = [226, 206, 232];
+const MIST: Color = [226, 206, 232];
 const TOWN_LIGHT: Color = [255, 216, 160];
 const BULB: Color = [255, 224, 178];
 const LEAVES: readonly Color[] = [
