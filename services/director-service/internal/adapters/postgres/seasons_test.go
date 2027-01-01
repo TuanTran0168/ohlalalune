@@ -37,7 +37,35 @@ func TestASeasonThatIsTurnedOffIsNotShown(t *testing.T) {
 	if err := house().SwitchSeason(t.Context(), manager, season.Christmas, true); err != nil || !isShown(season.Christmas) {
 		t.Errorf("on again: %v", err)
 	}
-	if err := house().SwitchSeason(t.Context(), manager, "summer", true); !errors.Is(err, application.ErrUnknownSwitch) {
+	if err := house().SwitchSeason(t.Context(), manager, "monsoon", true); !errors.Is(err, application.ErrUnknownSwitch) {
 		t.Errorf("%v", err)
+	}
+}
+
+func TestValentineIsWholeAgainWhenTetIsTurnedOff(t *testing.T) {
+	manager := newManager(t)
+	// Tet of 2026 covers all of Valentine.
+	seasons := application.Seasons{Switches: work().Direct().Seasons, Clock: stubClock{time.Date(2025, 12, 25, 12, 0, 0, 0, time.UTC)}}
+	hasValentineIn2026 := func() bool {
+		t.Helper()
+		found, err := seasons.List(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(found, func(shown season.Season) bool {
+			return shown.Key == season.Valentine && shown.StartsAt.Year() == 2026
+		})
+	}
+	if hasValentineIn2026() {
+		t.Error("Valentine is shown during Tet")
+	}
+	if err := house().SwitchSeason(t.Context(), manager, season.Tet, false); err != nil {
+		t.Fatal(err)
+	}
+	if !hasValentineIn2026() {
+		t.Error("Tet is off, and Valentine is still hidden")
+	}
+	if err := house().SwitchSeason(t.Context(), manager, season.Tet, true); err != nil {
+		t.Fatal(err)
 	}
 }
