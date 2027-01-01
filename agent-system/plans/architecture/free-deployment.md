@@ -15,7 +15,24 @@ Ràng buộc: không tốn tiền, **không có thẻ để xác minh** (nên kh
 | Bạn cùng bàn nói chuyện | Có đường cho voice (UDP hoặc dịch vụ riêng) |
 | Nén video, âm thanh tải lên | Có CPU và ổ đĩa trong vài phút |
 
-Bộ nhớ lúc vắng khách, hai bản mỗi service: khoảng **1,1 GB** (Kafka 490 MB, PostgreSQL 245 MB, còn lại dưới 400 MB).
+### Máy cần mạnh cỡ nào
+
+| | Tối thiểu | Tiêu chuẩn |
+|---|---|---|
+| Dùng khi | Chạy thử, mời bạn bè, một hai phòng | Mở cho khách thật, nhiều phòng cùng lúc |
+| Khách cùng lúc | Khoảng 200 | Khoảng 1.000 |
+| CPU | 2 nhân | 4 nhân |
+| RAM | 4 GB, thêm 4 GB swap | 8 GB |
+| Ổ đĩa | SSD 40 GB | SSD 100 GB |
+| Mạng, khi phát bài dán link | 100 Mbit/s | 200 Mbit/s |
+| Bản thu tự tải lên | Chỉ âm thanh | Âm thanh, và video cho phòng nhỏ |
+| Hệ điều hành | Ubuntu 24.04 LTS hoặc Debian 12 | Như bên trái |
+
+Máy tối thiểu phải giảm bộ nhớ của PostgreSQL và Kafka. Các dòng cần thêm nằm trong [hướng dẫn chạy](../../../infra/production/README.md#which-machine).
+
+**Số này từ đâu:** đo ngày 01/01/2027 trên máy cá nhân, tất cả container dùng 2,2 GB khi vắng, 2,3 GB với 200 khách và 2,6 GB với 1.000 khách trong một phòng. Cộng thêm phần cho hệ điều hành, cho database và cho lúc nén bản thu (tới 1,5 GB) thì ra bảng trên. Bảng là **ước tính**, chưa thử trên máy thuê. Chạy `make load-test` trên máy đó trước khi bán nhiều vé.
+
+**Mạng tốn vào đâu:** mỗi khách chỉ cần khoảng 2 kbit/s cho đêm diễn. Bài dán link phát thẳng từ nơi có bài, không tốn mạng của mình. Bản thu tự tải lên thì tốn 160 kbit/s cho âm thanh và khoảng 2 Mbit/s cho video, **nhân với số khách**: 200 khách xem video là 400 Mbit/s.
 
 ## 2. Ba cách
 
