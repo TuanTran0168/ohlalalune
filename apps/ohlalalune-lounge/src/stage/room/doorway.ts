@@ -47,7 +47,11 @@ export class FrontDoor {
   private behind: HTMLCanvasElement | null = null;
   private leaves: HTMLCanvasElement | null = null;
 
-  constructor(private readonly scenery: Scenery) {}
+  constructor(
+    private readonly scenery: Scenery,
+    /** Gives what was painted the material of the theme. */
+    private readonly finish: (canvas: HTMLCanvasElement) => void = () => {},
+  ) {}
 
   /** Paints everything that stands still, with closed doors. */
   paint(canvas: Canvas, pixelRatio: number): void {
@@ -57,8 +61,11 @@ export class FrontDoor {
     this.place = place;
     entrance.paintStreet(canvas, place);
     entrance.paintGate(canvas, place);
-    if (entrance.doorway.opens === "open") return;
-    if (!entrance.doorway.isOpenAir) paintInside(paint, place, entrance.doorway, () => paintHallway(paint, place, houseLight));
+    const isOpen = entrance.doorway.opens === "open";
+    if (!isOpen && !entrance.doorway.isOpenAir)
+      paintInside(paint, place, entrance.doorway, () => paintHallway(paint, place, houseLight));
+    this.finish(paint.canvas);
+    if (isOpen) return;
     const { height, top, width, x } = place;
     const left = x - width / 2;
     const leaves = closeDoors(this.scenery, place, pixelRatio);
@@ -76,6 +83,7 @@ export class FrontDoor {
       height,
     );
     if (!leaves) return;
+    this.finish(leaves);
     paint.drawImage(leaves, left, top, width, height);
     this.behind = behind.canvas;
     this.leaves = leaves;

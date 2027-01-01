@@ -5,14 +5,17 @@ import { useEffect, useRef, useState } from "react";
 
 import { director, type ShowSummary } from "@/api/director";
 import { SongProgress } from "@/components/common/SongProgress";
-import { seasonCalendar } from "@/components/common/useSeason";
 import { useStore } from "@/components/common/useStore";
+import { lookOf } from "@/components/common/useTheme";
 import { OpenStage } from "@/live/openStage";
 import { RoomWindow } from "@/stage/room/roomWindow";
 import { nameOfScenery } from "@/stage/sceneries";
 import { text } from "@/text/vi";
 
 import { ThemesToday } from "./ThemesToday";
+
+/** Seen from the street, every room looks like the house. */
+const HOUSE_LOOK = lookOf(null);
 
 interface Seen {
   stage: OpenStage;
@@ -27,7 +30,7 @@ export function OpenWindow({ show }: { show: ShowSummary }) {
   useEffect(() => {
     if (!canvas.current) return;
     const stage = new OpenStage(() => director.readStage(showId));
-    const room = new RoomWindow(canvas.current, stage, seasonCalendar.keyAt);
+    const room = new RoomWindow(canvas.current, stage, HOUSE_LOOK);
     setSeen({ stage, room });
     return () => {
       room.dispose();

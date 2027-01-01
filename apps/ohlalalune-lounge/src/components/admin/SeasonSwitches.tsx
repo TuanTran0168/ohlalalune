@@ -3,6 +3,7 @@
 import { house, type SeasonSwitch } from "@/api/staff";
 import { PlacePoster } from "@/components/common/PlacePoster";
 import type { SceneryKey } from "@/stage/sceneries";
+import { USUAL_THEME } from "@/stage/themes";
 import { formatDate } from "@/text/format";
 import { houseText } from "@/text/house";
 
@@ -41,7 +42,12 @@ export function SeasonSwitches({ onSignedOut }: { onSignedOut(): void }) {
       <div className="seasons">
         {answer?.switches.map(({ endsAtMilliseconds, isOn, seasonKey, startsAtMilliseconds }) => (
           <article className="slip seasonSlip" key={seasonKey}>
-            <PlacePoster sceneryKey={SHOWN_IN[seasonKey]} accentColor={HOUSE_ACCENT} seasonKey={seasonKey} />
+            <PlacePoster
+              sceneryKey={SHOWN_IN[seasonKey]}
+              accentColor={HOUSE_ACCENT}
+              seasonKey={seasonKey}
+              themeKey={USUAL_THEME}
+            />
             <div className="fieldStack">
               <h3>{words.names[seasonKey]}</h3>
               <p>{words.lasts(formatDate(startsAtMilliseconds), formatDate(endsAtMilliseconds - ONE_MILLISECOND))}</p>

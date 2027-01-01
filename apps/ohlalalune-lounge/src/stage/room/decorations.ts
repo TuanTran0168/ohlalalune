@@ -23,6 +23,9 @@ const SIDES = [
   ["right", 1],
 ] as const;
 
+/** Gives what was painted the material of the theme. */
+type Finish = (canvas: HTMLCanvasElement) => void;
+
 interface Layer {
   canvas: HTMLCanvasElement;
   bulbs: Bulb[];
@@ -36,9 +39,11 @@ export class Decorations {
   private doorBulbs: Bulb[] = [];
   /** The measures it was put up for; for a moment the window may already have others. */
   private hung = { width: 1, stageY: 1 };
+  private finish: Finish = () => {};
 
   /** Paints everything that stands still. */
-  putUp(key: SeasonKey | null, layout: Layout, pixelRatio: number, seed: number): void {
+  putUp(key: SeasonKey | null, layout: Layout, pixelRatio: number, seed: number, finish: Finish): void {
+    this.finish = finish;
     this.art = key && findSeason(key);
     this.props = null;
     this.garland = null;
@@ -49,7 +54,9 @@ export class Decorations {
     const { centerX, halfStage, singerSize, stageY, width } = layout;
     const paintLayer = (draw: (paint: Paint) => Bulb[]): Layer => {
       const { canvas, paint } = createLayer(width, stageY + singerSize * 0.1, pixelRatio);
-      return { bulbs: draw(paint), canvas };
+      const bulbs = draw(paint);
+      finish(canvas);
+      return { bulbs, canvas };
     };
     const height = singerSize * PROP_HEIGHT;
     const innerEdge = singerSize * BAND_REACH;
@@ -64,11 +71,14 @@ export class Decorations {
   }
 
   /** One on each side of the door, on the layer of the entrance. */
-  paintEntrance(paint: Paint, layout: Layout, ground: number, seed: number): void {
+  paintEntrance(target: Paint, layout: Layout, ground: number, pixelRatio: number, seed: number): void {
     if (!this.art) return;
     const door = doorHeight(layout.width, layout.height);
     const spot = { x: layout.centerX, ground, height: door * PROP_HEIGHT_AT_DOOR };
+    const { canvas, paint } = createLayer(layout.width, ground, pixelRatio);
     this.doorBulbs = paintPair(this.art, paint, createRandom(seed), spot, door * DOOR_DISTANCE);
+    this.finish(canvas);
+    target.drawImage(canvas, 0, 0, layout.width, ground);
   }
 
   /** Behind the band. A screen needs the whole stage. */

@@ -10,7 +10,7 @@ import type {
 } from "@ohlalalune/contracts";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
-import type { FoundSong, GuestSongBook, Season, SetList, ShowMemory, ShowSummary } from "@/api/director";
+import type { FoundSong, GuestSongBook, Season, SetList, ShowMemory, ShowSummary, ThemeChange } from "@/api/director";
 
 export const SHOW_ID = "show-1";
 export const GUEST_ID = "guest-1";
@@ -40,6 +40,7 @@ export interface Evening {
   calendar?: ShowSummary[][];
   tickets?: ShowSummary[];
   seasons?: Season[];
+  themes?: ThemeChange[];
   setList?: SetList;
   /** What a search for these words finds. */
   songsFor?(words: string): FoundSong[];
@@ -168,6 +169,7 @@ export class PretendedBackend {
       if (path.endsWith("/stage")) return json({ serverTimeMilliseconds: Date.now(), cue: this.cue, content: this.content });
       if (path.endsWith("/set-list")) return json(this.evening.setList ?? { songs: [], dayParts: [] });
       if (path === "/seasons") return json({ serverTimeMilliseconds: Date.now(), seasons: this.evening.seasons ?? [] });
+      if (path === "/themes") return json({ serverTimeMilliseconds: Date.now(), changes: this.evening.themes ?? [] });
       if (path === "/guest-sessions")
         return json({ guestId: GUEST_ID, displayName: "An", canChat: this.evening.canChat ?? true });
       if (path.endsWith("/admissions")) {

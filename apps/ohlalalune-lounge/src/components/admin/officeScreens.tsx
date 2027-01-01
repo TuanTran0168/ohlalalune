@@ -13,6 +13,7 @@ import { Recordings } from "./Recordings";
 import { type RoomInHand, Rooms } from "./Rooms";
 import { SeasonSwitches } from "./SeasonSwitches";
 import { Statistics } from "./Statistics";
+import { Themes } from "./Themes";
 import { Vouchers } from "./Vouchers";
 
 export type ScreenKey = keyof typeof houseText.tabs;
@@ -82,6 +83,12 @@ export const SCREEN_GROUPS: ScreenGroup[] = [
         icon: "notices",
         needs: "switch_notices",
         open: ({ onSignedOut }) => <NoticeSwitches onSignedOut={onSignedOut} />,
+      },
+      {
+        key: "themes",
+        icon: "themes",
+        needs: "decorate_house",
+        open: ({ onSignedOut }) => <Themes onSignedOut={onSignedOut} />,
       },
       {
         key: "seasons",

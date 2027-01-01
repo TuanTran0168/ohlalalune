@@ -3,6 +3,7 @@ import Link from "next/link";
 import { director, type ShowSummary, type ShowWish } from "@/api/director";
 import { PlacePoster } from "@/components/common/PlacePoster";
 import { useSeason } from "@/components/common/useSeason";
+import { useHouseTheme } from "@/components/common/useTheme";
 import { WishButton } from "@/components/common/WishButton";
 import { isOpen } from "@/live/otherRooms";
 import { nameOfScenery } from "@/stage/sceneries";
@@ -27,9 +28,10 @@ export function ShowCard({ hasTicket = false, isWished = false, onWish, show }: 
   const wish = wishFor(show);
   const isEvening = show.mode === "once";
   const seasonKey = useSeason(isEvening ? show.startsAtMilliseconds : undefined);
+  const themeKey = useHouseTheme();
   return (
     <article className="showCard">
-      <PlacePoster sceneryKey={show.sceneryKey} accentColor={show.accentColor} seasonKey={seasonKey} />
+      <PlacePoster sceneryKey={show.sceneryKey} accentColor={show.accentColor} seasonKey={seasonKey} themeKey={themeKey} />
       <div className="showDetails">
         <h3>{show.title}</h3>
         <p>

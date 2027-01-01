@@ -125,7 +125,7 @@ export class Band {
       const lamp = { color: mood.light, strength: mood.stage, rim: own * RIM_SIZE, floor: own * TALLEST };
       paint.save();
       paint.globalAlpha = presence * arrived;
-      spotlight.light(paint, box, lamp, (people) => {
+      spotlight.light(paint, box, lamp, frame.theme.band, (people) => {
         people.translate(footX, footY);
         people.scale(own, own);
         // Not all of them to the same side at the same time.

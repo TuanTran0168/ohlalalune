@@ -1,0 +1,112 @@
+import { expect, type Page, test } from "@playwright/test";
+
+import type { ThemeChange } from "@/api/director";
+import type { Wardrobe } from "@/api/staff";
+
+import { goIn, listed, openEvening, SHOW_ID } from "./pretendedBackend";
+
+const MINUTE = 60_000;
+const SETTLES = 1_200;
+const IN_LACQUER: ThemeChange = { themeKey: "lacquer", startsAtMilliseconds: Date.now() - 60 * MINUTE };
+const colorOf = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const themeOfRoom = (page: Page) => page.locator(".visit");
+
+test("the whole house wears the theme that the staff chose", async ({ page }) => {
+  const themes: ThemeChange[] = [];
+  await openEvening(page, { calendar: [[listed("one", "Đêm nhạc xưa")]], themes });
+  await page.goto("/");
+  await expect(page.locator(".foyer")).toHaveAttribute("data-theme", "lounge_night");
+  const usual = await colorOf(page);
+  themes.push(IN_LACQUER);
+  await page.reload();
+  await expect(page.locator(".foyer")).toHaveAttribute("data-theme", "lacquer");
+  expect(await colorOf(page)).not.toBe(usual);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.waitForTimeout(SETTLES);
+  await page.screenshot({ path: `test-results/theme-home-${test.info().project.name}.png`, fullPage: true });
+});
+
+test("a room changes its theme with the next song", async ({ page }) => {
+  // It starts while the song that is on is still sung.
+  const backend = await openEvening(page, {
+    themes: [{ showId: SHOW_ID, themeKey: "lacquer", startsAtMilliseconds: Date.now() }],
+  });
+  await goIn(page);
+  await expect(themeOfRoom(page)).toHaveAttribute("data-theme", "lounge_night");
+  const now = Date.now();
+  backend.change({
+    segmentId: "next",
+    kind: "song",
+    performanceId: "house",
+    stagingMode: "singer_solo",
+    startsAtMilliseconds: now,
+    endsAtMilliseconds: now + MINUTE,
+  });
+  await expect(themeOfRoom(page)).toHaveAttribute("data-theme", "lacquer");
+  await page.waitForTimeout(2 * SETTLES);
+  await page.screenshot({ path: `test-results/theme-room-${test.info().project.name}.png` });
+});
+
+test("a page that is too old for a theme keeps the usual one", async ({ page }) => {
+  await openEvening(page, { themes: [{ ...IN_LACQUER, themeKey: "from_the_future" }] });
+  await page.goto("/");
+  await expect(page.locator(".foyer")).toHaveAttribute("data-theme", "lounge_night");
+});
+
+test("without an answer there is the usual theme", async ({ page }) => {
+  await openEvening(page, {});
+  await page.route("**/api/v1/themes", (route) => route.fulfill({ status: 503, json: { code: "busy", message: "" } }));
+  await goIn(page);
+  await expect(themeOfRoom(page)).toHaveAttribute("data-theme", "lounge_night");
+});
+
+test("the staff tries a theme on, chooses it, and gives one room another", async ({ page }) => {
+  const wardrobe: Omit<Wardrobe, "serverTimeMilliseconds"> = {
+    switches: [
+      { themeKey: "lounge_night", isOn: true },
+      { themeKey: "lacquer", isOn: true },
+    ],
+    changes: [],
+  };
+  await openEvening(page, {});
+  const answer = (path: string, json: unknown) => page.route(`**/api/v1/staff/${path}`, (route) => route.fulfill({ json }));
+  await answer("session", { username: "lan", role: "manager", permissions: ["view_house", "decorate_house"] });
+  await answer("shows", { serverTimeMilliseconds: Date.now(), shows: [] });
+  const jazz = { showId: "jazz", title: "Hầm nhạc jazz", songCount: 3, roundMilliseconds: MINUTE, companySeats: 0, queue: [] };
+  await answer("rooms", { rooms: [jazz], offersCompany: false });
+  await page.route("**/api/v1/staff/themes", (route) =>
+    route.fulfill({ json: { serverTimeMilliseconds: Date.now(), ...wardrobe } }),
+  );
+  await page.route("**/api/v1/staff/themes/*", (route) => {
+    const sent = route.request().postDataJSON() as Partial<ThemeChange> & { isOn?: boolean };
+    if (sent.isOn !== undefined) {
+      wardrobe.switches[1] = { themeKey: "lacquer", isOn: sent.isOn };
+      return route.fulfill({ status: 204 });
+    }
+    const startsAtMilliseconds = Date.now() + 10 * MINUTE;
+    wardrobe.changes.push({ ...sent, startsAtMilliseconds });
+    return route.fulfill({ json: { startsAtMilliseconds } });
+  });
+  await page.goto("/admin");
+  await page.getByRole("tab", { name: "Theme" }).click();
+  const [usual, lacquer] = ["Đêm phòng trà", "Sơn mài"].map((name) => page.getByRole("article", { name }));
+  await expect(usual as NonNullable<typeof usual>).toContainText("Đang dùng");
+
+  await page.getByRole("button", { name: "Xem thử Sơn mài" }).click();
+  await page.getByLabel("Sơn mài ở").selectOption("moonlit_wharf");
+  await page.screenshot({ path: `test-results/theme-office-${test.info().project.name}.png`, fullPage: true });
+  await page.getByRole("button", { name: "Đóng" }).click();
+
+  await page.getByRole("button", { name: "Dùng theme Sơn mài" }).click();
+  await expect(lacquer as NonNullable<typeof lacquer>).toContainText("Đổi từ");
+  await page.getByLabel("Hầm nhạc jazz").selectOption("lounge_night");
+  await expect
+    .poll(() => wardrobe.changes.map(({ showId, themeKey }) => [showId, themeKey]))
+    .toEqual([
+      [undefined, "lacquer"],
+      ["jazz", "lounge_night"],
+    ]);
+  await page.getByRole("switch", { name: "Cho chọn theme Sơn mài" }).click();
+  await expect(page.getByLabel("Hầm nhạc jazz").locator("option")).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

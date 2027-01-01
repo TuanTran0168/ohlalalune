@@ -63,13 +63,15 @@ export function MemoryVisit({
   useEffect(() => {
     if (!evening || !canvas.current || !screen.current || !stage.current) return;
     const memory = new Memory(evening);
-    const { close, room } = openRoom({ canvas: canvas.current, screen: screen.current, stage: stage.current }, memory);
+    const { close, room } = openRoom({ canvas: canvas.current, screen: screen.current, stage: stage.current }, memory, {
+      showId,
+    });
     setStay({ memory, room });
     return () => {
       close();
       memory.leave();
     };
-  }, [evening]);
+  }, [evening, showId]);
 
   return (
     <main className="visit">
