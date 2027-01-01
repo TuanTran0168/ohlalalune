@@ -1,6 +1,8 @@
 {
   "themes": [
     { "key": "lounge_night", "name": "Đêm phòng trà" },
-    { "key": "lacquer", "name": "Sơn mài" }
+    { "key": "lacquer", "name": "Sơn mài" },
+    { "key": "old_print", "name": "In xưa" },
+    { "key": "woodcut", "name": "Khắc gỗ" }
   ]
 }

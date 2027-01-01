@@ -915,7 +915,7 @@ components:
         - type: object
           required: [showId, title, mode, status, startsAtMilliseconds, sceneryKey, guests, ticketsSold]
           properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, status: { enum: [scheduled, finished, cancelled] }, startsAtMilliseconds: { type: integer }, sceneryKey: { type: string }, guests: { type: integer }, ticketsSold: { type: integer } }
-    ThemeKey: { type: string, description: A key of themes.json, enum: [lounge_night, lacquer] }
+    ThemeKey: { type: string, description: A key of themes.json, enum: [lounge_night, lacquer, old_print, woodcut] }
     ThemeChange:
       type: object
       required: [startsAtMilliseconds]

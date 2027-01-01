@@ -12,10 +12,12 @@ const (
 	// LoungeNight is how the lounge has always looked. It cannot be turned off.
 	LoungeNight Key = "lounge_night"
 	Lacquer     Key = "lacquer"
+	OldPrint    Key = "old_print"
+	Woodcut     Key = "woodcut"
 )
 
 // EveryKey is that of contracts/themes.json, the usual look first.
-var EveryKey = []Key{LoungeNight, Lacquer}
+var EveryKey = []Key{LoungeNight, Lacquer, OldPrint, Woodcut}
 
 func (key Key) IsKnown() bool { return slices.Contains(EveryKey, key) }
 
