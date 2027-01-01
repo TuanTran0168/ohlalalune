@@ -15,6 +15,7 @@ export const rainyRooftop: Scenery = {
   ground: "#0d0c18",
   backdropGlow: 0.4,
   lineUp: "modern",
+  seating: { chair: "stool", color: [134, 138, 168], hasTables: true },
   paintBackdrop: paintCity,
   paintForeground: paintAwning,
   drawProps(frame) {

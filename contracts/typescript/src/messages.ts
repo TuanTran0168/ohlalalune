@@ -235,7 +235,17 @@ export interface Scene {
   /**
    * Who plays. Missing where the usual band of the scenery does.
    */
-  bandKey?: "lounge" | "acoustic" | "full" | "piano_solo" | "jazz_trio" | "guitar_duo" | "modern" | "brass" | "strings";
+  bandKey?:
+    | "lounge"
+    | "acoustic"
+    | "full"
+    | "piano_solo"
+    | "jazz_trio"
+    | "guitar_duo"
+    | "modern"
+    | "brass"
+    | "strings"
+    | "hillside";
   costumeKey: "ivory_ao_dai" | "crimson_ao_dai" | "midnight_gown" | "emerald_gown" | "champagne_gown" | "linen_casual";
   flowerKey: "white_lotus" | "red_rose" | "yellow_daisy" | "lavender";
   ambienceKey:

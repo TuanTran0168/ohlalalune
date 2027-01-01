@@ -106,7 +106,7 @@ export class RoomPainter {
       return;
     }
     // While a panel slides in the size changes with every frame. The old layers are stretched until it rests.
-    this.audience.seat(this.layout, this.place.scene.crowdSeed);
+    this.audience.seat(this.layout, this.place.scene.crowdSeed, findScenery(this.place.sceneryKey).seating);
     clearTimeout(this.restTimer);
     this.restTimer = setTimeout(() => this.paintLayers(), REST_MILLISECONDS);
   }
@@ -344,7 +344,7 @@ export class RoomPainter {
       }),
       vignette: this.paintVignette(),
     };
-    this.audience.seat(this.layout, scene.crowdSeed);
+    this.audience.seat(this.layout, scene.crowdSeed, scenery.seating);
   }
 
   private paintLayer(height: number, draw: (canvas: Canvas) => void): HTMLCanvasElement {

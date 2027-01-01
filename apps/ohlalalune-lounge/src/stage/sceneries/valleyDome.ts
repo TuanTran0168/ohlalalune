@@ -38,6 +38,7 @@ export const valleyDome: Scenery = {
   backdropGlow: 0.58,
   daylight: 0.4,
   lineUp: "modern",
+  seating: { chair: "crossback", color: [250, 246, 250], hasTables: false, curve: 0.045 },
   paintBackdrop(canvas) {
     paintValley(canvas);
     paintRoof(canvas);

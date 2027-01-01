@@ -34,6 +34,7 @@ export const beachEvening: Scenery = {
   backdropGlow: 0.58,
   daylight: 0.45,
   lineUp: "acoustic",
+  seating: { chair: "deck", color: [222, 150, 104], hasTables: false },
   paintBackdrop: paintSea,
   drawProps(frame) {
     drawWaves(frame);

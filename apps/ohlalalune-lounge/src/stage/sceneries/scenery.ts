@@ -6,6 +6,7 @@ import type { Random } from "@/stage/drawing/random";
 import type { LineUpKey } from "@/stage/performers/band/lineUps";
 import type { Frame } from "@/stage/room/frame";
 import type { Layout, Rectangle } from "@/stage/room/layout";
+import type { Seating } from "@/stage/room/seating";
 import type { FloorColors } from "@/stage/room/stageFloor";
 
 /** What a scenery needs to paint a layer that does not move. */
@@ -84,6 +85,8 @@ export interface Scenery {
   daylight?: number;
   /** Who plays here when nobody chose another band. */
   lineUp: LineUpKey;
+  /** What the guests sit on. */
+  seating: Seating;
   /** What hangs in front of the stage, painted once. */
   paintForeground?(canvas: Canvas): void;
   /** Things that move, between the backdrop and the band. */

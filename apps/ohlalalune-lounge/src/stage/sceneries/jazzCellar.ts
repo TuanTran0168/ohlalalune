@@ -13,6 +13,7 @@ export const jazzCellar: Scenery = {
   ground: "#0c0a12",
   backdropGlow: 0.14,
   lineUp: "brass",
+  seating: { chair: "bentwood", color: [128, 78, 56], hasTables: true },
   paintBackdrop({ layout: { centerX, halfStage, stageY, width }, paint, random }) {
     paintBricks(paint, random, width, stageY + 4);
     for (const side of [-1, 0, 1])

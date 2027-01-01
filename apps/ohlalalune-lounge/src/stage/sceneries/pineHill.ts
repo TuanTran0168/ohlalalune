@@ -13,7 +13,8 @@ export const pineHill: Scenery = {
   floor: { back: [24, 24, 20], front: [58, 46, 32], lip: [44, 34, 24] },
   ground: "#0a1412",
   backdropGlow: 0.42,
-  lineUp: "modern",
+  lineUp: "hillside",
+  seating: { chair: "bench", color: [150, 104, 68], hasTables: false },
   paintBackdrop: paintForest,
   drawProps(frame) {
     drawStringLights(frame, frame.layout.stageY * 0.05, 34, [255, 196, 116], 3);

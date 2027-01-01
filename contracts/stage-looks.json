@@ -8,7 +8,8 @@
     { "key": "guitar_duo", "name": "Ghi-ta và cajon" },
     { "key": "modern", "name": "Ban hiện đại: trống, ghi-ta điện, keyboard" },
     { "key": "brass", "name": "Ban kèn: saxophone, trumpet, trống" },
-    { "key": "strings", "name": "Piano, violin, ghi-ta" }
+    { "key": "strings", "name": "Piano, violin, ghi-ta" },
+    { "key": "hillside", "name": "Ban trên đồi: trống, violin, ghi-ta mộc" }
   ],
   "costumes": [
     { "key": "ivory_ao_dai", "name": "Áo dài ngà" },

@@ -21,6 +21,7 @@ export const neonClub: Scenery = {
   ground: "#0a0816",
   backdropGlow: 0.3,
   lineUp: "modern",
+  seating: { chair: "stool", color: [122, 92, 196], hasTables: true },
   paintBackdrop: paintClub,
   paintForeground: paintTruss,
   drawProps: drawWallOfLight,

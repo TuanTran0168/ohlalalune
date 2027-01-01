@@ -24,6 +24,7 @@ export const moonlitWharf: Scenery = {
   ground: "#0a1020",
   backdropGlow: 0.45,
   lineUp: "strings",
+  seating: { chair: "rattan", color: [150, 112, 70], hasTables: true },
   paintBackdrop: paintRiver,
   drawProps(frame) {
     drawRipples(frame);
