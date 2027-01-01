@@ -97,8 +97,22 @@ export function drawFace(paint: Paint, head: Head, look: Look, turn: -1 | 0 | 1 
   paint.restore();
 }
 
-/** Drawn before the clothes, whose collar lies around it. */
-export function drawNeck(paint: Paint, { skin, skinShade }: Head, { neck }: Look): void {
+/** Where a neck goes into the clothes, from the top of the neck. */
+export interface NeckBase {
+  x: number;
+  half: number;
+}
+
+/**
+ * Drawn before the clothes, whose collar lies around it. Without a collar it widens into the shoulders. With one it has
+ * to end inside, also when the head is not above the middle of the shoulders.
+ */
+export function drawNeck(
+  paint: Paint,
+  { skin, skinShade }: Head,
+  { neck }: Look,
+  base: NeckBase = { x: 0, half: neck * 2 },
+): void {
   const tone = paint.createLinearGradient(0, -0.02, 0, 0.05);
   tone.addColorStop(0, css(mix(skin, skinShade, 0.9), 1));
   tone.addColorStop(0.45, css(mix(skin, skinShade, 0.5), 1));
@@ -107,12 +121,12 @@ export function drawNeck(paint: Paint, { skin, skinShade }: Head, { neck }: Look
   paint.beginPath();
   paint.moveTo(-neck, -0.045);
   paint.lineTo(neck, -0.045);
-  paint.quadraticCurveTo(neck * 0.94, 0.012, neck * 2, 0.05);
-  paint.lineTo(-neck * 2, 0.05);
-  paint.quadraticCurveTo(-neck * 0.94, 0.012, -neck, -0.045);
+  paint.quadraticCurveTo(base.x + neck * 0.94, 0.012, base.x + base.half, 0.05);
+  paint.lineTo(base.x - base.half, 0.05);
+  paint.quadraticCurveTo(base.x - neck * 0.94, 0.012, -neck, -0.045);
   paint.fill();
   // The two sinews that meet between the collar bones.
-  for (const side of [-1, 1]) soft(paint, side * neck * 0.5, 0.016, neck * 0.24, 0.022, skin, 0.35);
+  for (const side of [-1, 1]) soft(paint, base.x * 0.7 + side * neck * 0.5, 0.016, neck * 0.24, 0.022, skin, 0.35);
 }
 
 /** Cheeks, eye sockets, the nose and the chin, made of light and shade only. */
