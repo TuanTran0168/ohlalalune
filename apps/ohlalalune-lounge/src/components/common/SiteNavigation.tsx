@@ -13,10 +13,11 @@ import { NewsCount } from "./NewsCount";
 
 const words = text.navigation;
 const NOTICES = "/notices";
-const PLACES: { href: string; icon: IconName; label: string }[] = [
+/** `within` is a page that is reached from this one. */
+const PLACES: { href: string; icon: IconName; label: string; within?: string }[] = [
   { href: "/", icon: "home", label: words.home },
   { href: "/ticket-stubs", icon: "stub", label: words.stubs },
-  { href: "/favourite-songs", icon: "favourite", label: words.favourites },
+  { href: "/favourite-songs", icon: "favourite", label: words.favourites, within: "/listening-diary" },
   { href: "/wallet", icon: "wallet", label: words.wallet },
   { href: NOTICES, icon: "notices", label: words.notices },
 ];
@@ -29,13 +30,13 @@ export function SiteNavigation() {
   return (
     <nav className="siteNavigation" aria-label={words.label}>
       <ul>
-        {PLACES.map(({ href, icon, label }) => {
+        {PLACES.map(({ href, icon, label, within }) => {
           const newsCount = href === NOTICES ? unseen : 0;
           return (
             <li key={href}>
               <Link
                 href={href}
-                aria-current={path === href ? "page" : undefined}
+                aria-current={path === href ? "page" : path === within ? "true" : undefined}
                 aria-label={newsCount > 0 ? `${label}, ${words.unseen(newsCount)}` : undefined}
               >
                 <Icon name={icon} />

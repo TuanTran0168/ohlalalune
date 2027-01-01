@@ -125,6 +125,7 @@ var problems = []problem{
 	{application.ErrNotPermitted, http.StatusForbidden, "not_permitted"},
 	{application.ErrShowNotFound, http.StatusNotFound, "show_not_found"},
 	{application.ErrSongNotFound, http.StatusNotFound, "song_not_found"},
+	{application.ErrNotInDiary, http.StatusNotFound, "song_not_found"},
 	{application.ErrTooManyFavourites, http.StatusConflict, "too_many_favourites"},
 	{application.ErrNotRemembered, http.StatusNotFound, "memory_not_found"},
 	{application.ErrNotAttended, http.StatusForbidden, "not_attended"},

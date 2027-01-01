@@ -591,6 +591,46 @@ paths:
       responses:
         "200": { description: The song is kept, content: { application/json: { schema: { type: object, required: [favouriteSongId], properties: { favouriteSongId: { type: string } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/listening-diary:
+    get:
+      operationId: readListeningDiary
+      summary: The songs this guest has heard, the last one first
+      description: Somebody without a session gets an empty diary. At most 200 songs.
+      security: [{ guestSession: [] }, {}]
+      responses:
+        "200": { description: The diary, content: { application/json: { schema: { $ref: "#/components/schemas/ListeningDiary" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: switchListeningDiary
+      summary: Write down what I hear, or stop
+      description: What is written down already stays until it is removed.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [isKept], properties: { isKept: { type: boolean } } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: clearListeningDiary
+      summary: Forget everything I have heard
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/listening-diary/songs/{heardSongId}:
+    delete:
+      operationId: removeHeardSong
+      summary: Forget that I heard this song
+      parameters: [{ name: heardSongId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/listening-diary/songs/{heardSongId}/favourite:
+    put:
+      operationId: likeHeardSong
+      summary: Like a song of the diary, whether it is still played or not
+      description: Liking it twice changes nothing. A guest keeps 100 songs.
+      parameters: [{ name: heardSongId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: The song is kept, content: { application/json: { schema: { type: object, required: [favouriteSongId], properties: { favouriteSongId: { type: string } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/mailbox:
     get:
       operationId: readMailbox
@@ -877,6 +917,15 @@ components:
       type: object
       required: [favouriteSongId, title, artist]
       properties: { favouriteSongId: { type: string }, title: { type: string }, artist: { type: string }, hearing: { $ref: "#/components/schemas/SongHearing" } }
+    ListeningDiary:
+      type: object
+      required: [isOffered, isKept, songs]
+      properties: { isOffered: { type: boolean, description: False while the house keeps no diaries }, isKept: { type: boolean, description: What this guest wants }, songs: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/HeardSong" } } }
+    HeardSong:
+      type: object
+      description: A song the guest was there for, for at least half of it
+      required: [heardSongId, title, artist, showTitle, heardAtMilliseconds, times]
+      properties: { heardSongId: { type: string }, title: { type: string }, artist: { type: string }, showTitle: { type: string, description: The room or evening where it was heard last }, heardAtMilliseconds: { type: integer, description: When it ended the last time }, times: { type: integer, minimum: 1 }, favouriteSongId: { type: string, description: Only when the guest likes it }, hearing: { $ref: "#/components/schemas/SongHearing" } }
     FoundSong:
       type: object
       required: [title, artist, hearings]

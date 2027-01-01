@@ -147,6 +147,15 @@ heard next, and at most one notice a day about an evening that has it. An encore
 not in it until the room has asked for it. Reasons:
 [design of favourite songs](../../agent-system/plans/architecture/favourite-songs-design.md).
 
+## Listening diary
+
+At the end of every song Realtime tells who was there for at least half of it. From it
+come the ticket stubs of an evening, and a diary for each guest: one row for a song,
+however often they hear it. A guest can stop it, remove a song or clear it all, and a
+song that is not heard for 90 days is removed. `LISTENING_DIARY=false` keeps none.
+Where a song is heard next comes from the same place as for the favourite songs. Reasons:
+[design of the listening diary](../../agent-system/plans/architecture/listening-diary-design.md).
+
 ## The office of the staff
 
 At <http://localhost:42300/admin> recordings are uploaded, evenings composed and

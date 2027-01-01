@@ -79,6 +79,7 @@ always on top; the requirements and the system design say why.
 | [Buttons in the light of the lamps](../architecture/theme-design.md#vẽ) of the room | Done | `feat/fe/room-lights` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
+| [Listening diary](../architecture/listening-diary-design.md): every song a guest was there for, by day, with a heart and the way to where it is sung next. One row for a song, a switch for the guest and one for the house | Done | PR 137 |
 
 ## Next
 
@@ -88,6 +89,7 @@ Ideas that were looked at and left for later, with the reason:
 |---|---|
 | Own singers and own lounges, set up by the staff | Listening comes first. Programmes are kept as `jsonb`, so new fields need no migration |
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
+| Music goes on in the foyer, quieter, as if through the door | An iPhone does not let a page turn a video down, so it would be right on some machines only |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |
 
 Pull requests go into `staging`, and from there into `main` when everything passes: [Git convention](../../rules/git-convention.md).

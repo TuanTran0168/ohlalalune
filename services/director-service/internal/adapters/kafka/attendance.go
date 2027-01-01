@@ -65,9 +65,10 @@ func decodeAttendance(body []byte) ([]application.Attendance, error) {
 			return nil, err
 		}
 	}
+	heardAt := time.UnixMilli(message.OccurredAtMilliseconds)
 	attendances := make([]application.Attendance, len(recorded.GuestIDs))
 	for index, guestID := range recorded.GuestIDs {
-		attendances[index] = application.Attendance{ShowID: recorded.ShowID, GuestID: guestID, SegmentID: recorded.SegmentID, PerformanceID: recorded.PerformanceID}
+		attendances[index] = application.Attendance{ShowID: recorded.ShowID, GuestID: guestID, SegmentID: recorded.SegmentID, PerformanceID: recorded.PerformanceID, HeardAt: heardAt}
 	}
 	return attendances, nil
 }

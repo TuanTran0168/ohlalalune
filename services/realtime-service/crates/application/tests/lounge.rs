@@ -378,6 +378,34 @@ async fn cues_arrive_on_time_and_attendance_is_written_down() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_room_that_never_closes_writes_down_every_round() {
+    let world = Arc::<World>::default();
+    let lounge = instance("one", &world, Instant::now());
+    let open_around_the_clock = |revision| {
+        let mut room = show(revision, 1);
+        room.timeline.mode = ShowMode::Loop;
+        room
+    };
+    lounge.apply_show(&"show".into(), Some(open_around_the_clock(2)));
+    let mut anna = join(&lounge, "anna");
+    let _simulated = lounge.join(companion("simulated")).unwrap().0;
+    expect(&mut anna, "order: [2, 0, 0]").await;
+
+    // The staff changes the room in the middle of a song, which goes on.
+    tokio::time::sleep(Duration::from_secs(40)).await;
+    lounge.apply_show(&"show".into(), Some(open_around_the_clock(3)));
+    expect(&mut anna, "order: [3, 0, 0]").await;
+    assert!(world.attendance.lock().unwrap().is_empty());
+
+    expect(&mut anna, "order: [3, 1, 0]").await;
+    expect(&mut anna, "order: [3, 2, 0]").await;
+    assert_eq!(
+        *world.attendance.lock().unwrap(),
+        [("song-0".into(), 1), ("song-0".into(), 1)]
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_new_revision_reaches_everybody_and_an_old_one_nobody() {
     let world = Arc::<World>::default();
     let lounge = instance("one", &world, Instant::now());

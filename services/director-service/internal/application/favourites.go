@@ -24,28 +24,12 @@ type FavouriteSong struct {
 	Artist string
 }
 
-// Whereabouts is a show that has not ended and plays the song.
-type Whereabouts struct {
-	SongKey string
-	ShowID  string
-}
-
 type FavouriteStore interface {
 	// Put returns ErrTooManyFavourites when the guest has that many others.
 	Put(ctx context.Context, guestID string, song FavouriteSong, now time.Time, most int) (favouriteID string, err error)
 	Remove(ctx context.Context, guestID, favouriteID string) error
 	// ListFor returns the newest first.
 	ListFor(ctx context.Context, guestID string) ([]FavouriteSong, error)
-	// ListWhereabouts names, for each song, every always-open room and the first evenings.
-	ListWhereabouts(ctx context.Context, guestID string) ([]Whereabouts, error)
-}
-
-// Hearing is a chance to hear a song.
-type Hearing struct {
-	ShowID    string
-	ShowTitle string
-	Mode      show.Mode
-	At        time.Time // is over while the song is on stage
 }
 
 type ListedFavourite struct {
@@ -62,46 +46,24 @@ type Favourites struct {
 }
 
 func (favourites Favourites) List(ctx context.Context, visitor guest.Guest) ([]ListedFavourite, error) {
-	store := favourites.Work.Direct().Favourites
-	songs, err := store.ListFor(ctx, visitor.ID)
+	stores := favourites.Work.Direct()
+	songs, err := stores.Favourites.ListFor(ctx, visitor.ID)
 	if err != nil {
 		return nil, err
 	}
-	whereabouts, err := store.ListWhereabouts(ctx, visitor.ID)
-	if err != nil {
-		return nil, err
+	keys := make([]string, len(songs))
+	for index, song := range songs {
+		keys[index] = song.Key
 	}
-	next, err := favourites.nextHearings(ctx, whereabouts)
+	next, err := nextHearings(ctx, stores.Songs, favourites.Shows, keys, favourites.Clock.Now())
 	if err != nil {
 		return nil, err
 	}
 	listed := make([]ListedFavourite, len(songs))
 	for index, song := range songs {
-		listed[index].FavouriteSong = song
-		if hearing, isPlayed := next[song.Key]; isPlayed {
-			listed[index].Next = &hearing
-		}
+		listed[index] = ListedFavourite{song, next[song.Key]}
 	}
 	return listed, nil
-}
-
-func (favourites Favourites) nextHearings(ctx context.Context, whereabouts []Whereabouts) (map[string]Hearing, error) {
-	now, timelines, next := favourites.Clock.Now(), map[string]show.Timeline{}, map[string]Hearing{}
-	for _, place := range whereabouts {
-		timeline, isRead := timelines[place.ShowID]
-		if !isRead {
-			var err error
-			if timeline, err = favourites.Shows.Find(ctx, place.ShowID); err != nil {
-				return nil, err
-			}
-			timelines[place.ShowID] = timeline
-		}
-		at, isPlayed := timeline.NextHearing(place.SongKey, now)
-		if best, isKnown := next[place.SongKey]; isPlayed && (!isKnown || at.Before(best.At)) {
-			next[place.SongKey] = Hearing{timeline.ShowID, timeline.Title, timeline.Mode, at}
-		}
-	}
-	return next, nil
 }
 
 // InShow finds the favourites of a guest among the songs of one show, as they

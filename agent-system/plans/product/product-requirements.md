@@ -327,6 +327,19 @@ Thiết kế của ROM-10 tới ROM-13: [nhạc theo giờ](../architecture/musi
 | FAV-4 | Bài hát thêm không bị lộ | P1 | Trước khi cả phòng xin được, không tin nào và không trang nào nhắc tới bài đó |
 | FAV-5 | Tim là chuyện riêng | P1 | Không ai khác thấy; khách bị quên thì tim bị xóa theo |
 
+### Nhật ký nghe
+
+Nghe được bài hay mà quên tên thì vẫn tìm lại được ([thiết kế](../architecture/listening-diary-design.md)).
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| DIA-1 | Xem lại các bài đã nghe, ở cả phòng nhạc và đêm diễn | P1 | Có mặt ít nhất nửa bài thì có trong nhật ký, gom theo ngày, kèm phòng đã nghe |
+| DIA-2 | Từ nhật ký vào được nơi sắp hát bài đó | P1 | Cùng câu trả lời với Bài yêu thích |
+| DIA-3 | Thả tim muộn | P1 | Thả được cả khi phòng đã đóng hay đổi bài |
+| DIA-4 | Khách tắt, bỏ từng bài, xóa hết | P1 | Tắt là bài sau không được ghi; xóa là mất hẳn |
+| DIA-5 | Nhật ký là chuyện riêng và không giữ mãi | P1 | Không ai khác thấy; bài 90 ngày không nghe lại thì bị xóa |
+| DIA-6 | Chủ nhà tắt được cả cơ chế | P2 | Tắt là không ghi gì nữa, trang nói rõ là đang tắt |
+
 ### Danh sách bài trong phòng
 
 | Mã | Yêu cầu | Ưu tiên | Xong khi |
