@@ -20,6 +20,10 @@ import (
 	"github.com/TuanTran0168/ohlalalune/shared/go/broker"
 	"github.com/TuanTran0168/ohlalalune/shared/go/configuration"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
+	"github.com/TuanTran0168/ohlalalune/shared/go/housekeeping"
+	"github.com/TuanTran0168/ohlalalune/shared/go/housekeeping/files"
+	records "github.com/TuanTran0168/ohlalalune/shared/go/housekeeping/kafka"
+	rows "github.com/TuanTran0168/ohlalalune/shared/go/housekeeping/postgres"
 	"github.com/TuanTran0168/ohlalalune/shared/go/lifecycle"
 	"github.com/TuanTran0168/ohlalalune/shared/go/operations"
 	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
@@ -30,8 +34,6 @@ const (
 	defaultDatabaseConnections = 24
 	toolConnections            = 2
 	shutdownTimeout            = 15 * time.Second
-	tidyEvery                  = time.Hour
-	outboxKeptFor              = 24 * time.Hour
 )
 
 type Configuration struct {
@@ -42,6 +44,8 @@ type Configuration struct {
 	DatabaseConnections int
 	KafkaBrokers        []string
 	KafkaReplication    int
+	// HousekeepingFile says what is forgotten and when.
+	HousekeepingFile string
 }
 
 func ReadConfiguration() (Configuration, error) {
@@ -55,6 +59,7 @@ func ReadConfiguration() (Configuration, error) {
 		DatabaseConnections: reader.Integer("DATABASE_CONNECTIONS", defaultDatabaseConnections),
 		KafkaBrokers:        reader.List("KAFKA_BROKERS"),
 		KafkaReplication:    reader.Integer("KAFKA_REPLICATION_FACTOR", 1),
+		HousekeepingFile:    reader.Text("HOUSEKEEPING_FILE", "/housekeeping.yaml"),
 	}
 	if len(loaded.KafkaBrokers) == 0 {
 		reader.Reject(errors.New("KAFKA_BROKERS is required"))
@@ -85,30 +90,15 @@ func RunService(ctx context.Context, settings Configuration, logger *slog.Logger
 	tasks := []lifecycle.Task{
 		{Name: "commands", Run: commands.Run},
 		{Name: "outbox", Run: outbox.Delivery{Pool: pool, Publisher: broker.Publisher{Client: producer}, Logger: logger, Bell: bell}.Run},
-		{Name: "tidy", Run: tidy(outbox.Cleaner{Pool: pool}, logger)},
+		{Name: "housekeeping", Run: housekeeping.Worker{Path: settings.HousekeepingFile, Logger: logger, Kinds: housekeeping.Join(
+			rows.Kinds(pool), records.Kinds(producer), files.Kinds(),
+		)}.Run},
 	}
 	handler := operations.Handler(promhttp.HandlerFor(registry, promhttp.HandlerOpts{ErrorHandling: promhttp.ContinueOnError}),
 		map[string]operations.Check{"database": pool.Ping})
 	tasks = append(tasks, lifecycle.Task{Name: "operations", Run: operations.Serve(operations.NewServer(settings.OperationsAddress, handler))})
 	logger.Info("the wallet is ready")
 	return lifecycle.Run(ctx, logger, shutdownTimeout, tasks...)
-}
-
-func tidy(cleaner outbox.Cleaner, logger *slog.Logger) func(context.Context) error {
-	return func(ctx context.Context) error {
-		ticker := time.NewTicker(tidyEvery)
-		defer ticker.Stop()
-		for {
-			if _, err := cleaner.DeletePublished(ctx, time.Now().Add(-outboxKeptFor)); err != nil && ctx.Err() == nil {
-				logger.Warn("old messages were not removed", "error", err)
-			}
-			select {
-			case <-ctx.Done():
-				return nil
-			case <-ticker.C:
-			}
-		}
-	}
 }
 
 // Prepare brings the database and the topics up to date before a new version

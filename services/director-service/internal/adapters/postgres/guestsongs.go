@@ -26,8 +26,3 @@ func (store guestSongStore) ListOwn(ctx context.Context, showID, guestID string)
 	own, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	return own, orNotFound(err, application.ErrRoomNotFound)
 }
-
-func (store guestSongStore) Forget(ctx context.Context, before time.Time) error {
-	_, err := store.connection.Exec(ctx, `DELETE FROM guest_songs WHERE requested_at < $1`, before)
-	return err
-}

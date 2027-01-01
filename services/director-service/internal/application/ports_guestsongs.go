@@ -51,7 +51,6 @@ type GuestSongStore interface {
 	Insert(ctx context.Context, owner GuestSongOwner, now time.Time) error
 	// ListOwn returns the request identifiers of one guest.
 	ListOwn(ctx context.Context, showID, guestID string) ([]string, error)
-	Forget(ctx context.Context, before time.Time) error
 }
 
 // GuestSongSwitches are turned for each room.

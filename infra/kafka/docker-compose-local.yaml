@@ -1,5 +1,6 @@
 services:
   kafka:
+    extends: { file: ../logging.yaml, service: limited-log }
     container_name: ohlalalune-kafka-broker
     image: apache/kafka:4.1.0
     environment:

@@ -32,11 +32,30 @@ all are back within 6 s after losing the network ([how it was measured](tools/lo
 You need Docker. The first start compiles everything and takes a few minutes.
 
 ```sh
-./run.sh local-up      # PowerShell: .\run local-up
+./run.sh local-up-detached
 ```
 
-Then open <http://localhost:42300>. [More commands](infra/README.md) ·
-[On a server](infra/production/README.md)
+In PowerShell write `.\run` instead of `./run.sh`, here and below.
+
+### After it has started
+
+Nine music rooms are open from the first start, so there is something to hear at once:
+ballads, songs of masked singers, Bùi Anh Tuấn, jazz, and a room that follows the hour.
+
+| To do | Where |
+|---|---|
+| Hear music | <http://localhost:42300>: choose a room, a name and a seat. A second browser is a second guest |
+| Run the house | <http://localhost:42300/admin>, as the manager named under `LOCAL_STAFF_USERNAME` in [`.env.local`](.env.local). Songs, rooms, looks, seasons and statistics are here |
+| Sell tickets | Put an evening on the calendar with the command below, then press **Bán vé** next to it in the office. Every guest gets 100 points to begin with; **Phiếu điểm** makes vouchers for more |
+| Read the letters | <http://localhost:42025>. None of them leaves your machine |
+| Bring the rooms back | `./run.sh seed`, after you closed one or changed a file in [`programmes`](programmes/README.md) |
+| Stop | `./run.sh local-down`. Rooms, points and recordings stay |
+
+```sh
+docker exec ohlalalune-director-1 go run ./cmd/stage-manager import-programme --starts-in 30m ../../programmes/velvet-night.yaml
+```
+
+[More commands](infra/README.md) · [On a server](infra/production/README.md)
 
 ## Find your way
 

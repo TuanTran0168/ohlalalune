@@ -154,9 +154,7 @@ func TestOnlyTheDetailsOfRoomsAreForgotten(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := moments.ForgetRooms(t.Context(), now.Add(-48*time.Hour)); err != nil {
-		t.Fatal(err)
-	}
+	tidy(t, now, "Moments of rooms")
 	ofRoom, _ := moments.List(t.Context(), room.ShowID)
 	ofEvening, _ := moments.List(t.Context(), evening.ShowID)
 	var hours int

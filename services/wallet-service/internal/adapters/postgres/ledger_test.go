@@ -18,6 +18,8 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/wallet-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/wallet-service/internal/domain/wallet"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
+	"github.com/TuanTran0168/ohlalalune/shared/go/housekeeping"
+	rows "github.com/TuanTran0168/ohlalalune/shared/go/housekeeping/postgres"
 	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
 )
 
@@ -156,5 +158,27 @@ func TestTheLedgerIsFinalAndAudited(t *testing.T) {
 	}
 	if audit, err := ReadAudit(t.Context(), pool); err != nil || len(audit.Differences) != 1 || audit.Differences[0] != guestID {
 		t.Errorf("a wallet that was tampered with was not found: %+v, %v", audit, err)
+	}
+}
+
+func TestTheRulesOfTheWalletRemoveOnlySentMessages(t *testing.T) {
+	guestID := uuid.NewString()
+	gift(t, guestID, 100)
+	if _, err := pool.Exec(t.Context(), `UPDATE outbox_messages SET published_at = now() - interval '2 days'`); err != nil {
+		t.Fatal(err)
+	}
+	gift(t, guestID, 50)
+	plan, err := housekeeping.Read("../../../housekeeping.yaml", rows.Kinds(pool))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, chore := range plan.Chores {
+		if _, err := chore.Do(t.Context(), time.Now()); err != nil {
+			t.Errorf("%s: %v", chore.Name, err)
+		}
+	}
+	var messages, entries int
+	if err := pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM outbox_messages), (SELECT count(*) FROM ledger_entries WHERE guest_id = $1)`, guestID).Scan(&messages, &entries); err != nil || messages != 1 || entries != 2 {
+		t.Errorf("%d messages and %d entries are left, %v", messages, entries, err)
 	}
 }

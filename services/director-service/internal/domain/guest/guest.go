@@ -4,7 +4,6 @@ package guest
 import (
 	"errors"
 	"strings"
-	"time"
 	"unicode"
 	"unicode/utf8"
 )
@@ -41,9 +40,6 @@ func CleanDisplayName(raw string) (string, error) {
 	}
 	return name, nil
 }
-
-// ForgetAfter is how long a guest who never returns is remembered.
-const ForgetAfter = 365 * 24 * time.Hour
 
 // ChatEligibility decides who may talk. Watching a show never depends on it.
 type ChatEligibility interface{ MayTalk(guest Guest) bool }

@@ -64,6 +64,7 @@ docker exec ohlalalune-wallet-1 go run ./cmd/ledger-audit
 
 Every setting is in [`.env.local`](.env.local), and for a server in
 [`.env.production.example`](.env.production.example). Port 9090 has `/readyz` and `/metrics`.
+What is forgotten, and after how long: [`housekeeping.yaml`](housekeeping.yaml).
 
 ```sh
 go test ./...

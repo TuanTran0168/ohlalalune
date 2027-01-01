@@ -535,7 +535,7 @@ func TestForgettingAGuestRemovesEverythingAboutThem(t *testing.T) {
 	if _, err := tables().Open(t.Context(), visitor, timeline.ShowID, "middle"); err != nil {
 		t.Fatal(err)
 	}
-	longAgo := time.Now().Add(-2 * guest.ForgetAfter)
+	longAgo := time.Now().AddDate(-2, 0, 0)
 	stores := work().Direct()
 	if err := errors.Join(
 		stores.Guests.MarkSeen(t.Context(), visitor.ID, longAgo),
@@ -543,14 +543,29 @@ func TestForgettingAGuestRemovesEverythingAboutThem(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	maintenance := application.Maintenance{Work: work(), Tables: tables(), Outbox: outbox.Cleaner{Pool: pool}, Songs: guestSongs(time.Now()), Clock: system.Clock{}, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
-	if err := maintenance.Tidy(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	tidy(t, time.Now())
 	var left int
 	if err := pool.QueryRow(t.Context(),
 		`SELECT (SELECT count(*) FROM guests WHERE id = $1) + (SELECT count(*) FROM seat_assignments WHERE guest_id = $1) + (SELECT count(*) FROM attendances WHERE guest_id = $1)`, visitor.ID).Scan(&left); err != nil || left != 0 {
 		t.Errorf("%d rows are left, %v", left, err)
+	}
+}
+
+func TestOldEventsForgetTheirTimelineAndNothingElse(t *testing.T) {
+	recent, _ := newShow(t, show.ModeOnce)
+	old, _ := newShow(t, show.ModeOnce)
+	if _, err := pool.Exec(t.Context(), `UPDATE show_events SET created_at = now() - interval '31 days' WHERE show_id = $1`, old.ShowID); err != nil {
+		t.Fatal(err)
+	}
+	tidy(t, time.Now())
+	for showID, expected := range map[string]int{old.ShowID: 0, recent.ShowID: 1} {
+		var events, copies int
+		if err := pool.QueryRow(t.Context(), `SELECT count(*), count(timeline) FROM show_events WHERE show_id = $1`, showID).Scan(&events, &copies); err != nil || events != 1 || copies != expected {
+			t.Errorf("%d events with %d copies instead of %d, %v", events, copies, expected, err)
+		}
+	}
+	if timeline, err := work().Direct().Shows.Find(t.Context(), old.ShowID); err != nil || timeline.Revision != old.Revision || len(timeline.Performances) != len(old.Performances) {
+		t.Errorf("the show itself is as before: %v", err)
 	}
 }
 

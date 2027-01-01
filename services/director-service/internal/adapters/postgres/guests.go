@@ -46,16 +46,6 @@ func (store guestStore) Lock(ctx context.Context, guestID string) error {
 	return orNotFound(err, application.ErrGuestUnknown)
 }
 
-const forgetBatch = 1000
-
-func (store guestStore) Forget(ctx context.Context, lastSeenBefore time.Time) (int64, error) {
-	result, err := store.connection.Exec(ctx,
-		`DELETE FROM guests WHERE id IN (
-		     SELECT id FROM guests WHERE last_seen_at < $1
-		     AND NOT EXISTS (SELECT FROM ticket_orders WHERE guest_id = guests.id AND created_at >= $1) LIMIT $2)`, lastSeenBefore, forgetBatch)
-	return result.RowsAffected(), err
-}
-
 type songRequestStore struct{ connection database.Queryer }
 
 func (store songRequestStore) Put(ctx context.Context, request application.SongRequest, now time.Time) error {

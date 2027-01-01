@@ -38,9 +38,6 @@ type MomentStore interface {
 	List(ctx context.Context, showID string) ([]Moment, error)
 	// LargestShare is 0 when nobody has made the gesture.
 	LargestShare(ctx context.Context, showID, gesture string, since time.Time) (float64, error)
-	// ForgetRooms drops the details of rooms that never close. What was added up
-	// for each hour stays.
-	ForgetRooms(ctx context.Context, before time.Time) error
 }
 
 type AttendanceReader interface {
