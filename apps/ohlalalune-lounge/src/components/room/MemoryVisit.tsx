@@ -14,7 +14,7 @@ import { text } from "@/text/vi";
 import { Caption } from "./Caption";
 import { openRoom } from "./openRoom";
 import { PlaybackHint } from "./PlaybackHint";
-import { SoundPanel } from "./SoundPanel";
+import { playsYouTube, SoundPanel } from "./SoundPanel";
 import { useAwakeScreen } from "./useAwakeScreen";
 
 const CURVE_COLUMNS = 160;
@@ -155,7 +155,7 @@ function Interior({ stay: { memory, room }, wayBack }: { stay: Stay; wayBack: Wa
               {text.room.closePanel}
             </button>
           </div>
-          <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} />
+          <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} hasYouTube={playsYouTube(memory.evening.content)} />
         </aside>
       )}
     </>

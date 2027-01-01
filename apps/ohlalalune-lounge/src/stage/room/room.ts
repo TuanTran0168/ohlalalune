@@ -34,6 +34,8 @@ export interface RoomView {
   theme: string | undefined;
   /** The singer and the band take the stage, and a video only its corner, until this guest turns to the video. */
   isSingerFirst: boolean;
+  /** This guest wants to press the buttons of the player, and sees them whenever the mouse is on it. */
+  isVideoPressable: boolean;
   /** Where the player is, relative to the canvas. */
   screen: Rectangle | null;
   /** On a very low window the player ends where the actions begin. */
@@ -111,6 +113,7 @@ export class Room {
     stagingMode: undefined,
     theme: undefined,
     isSingerFirst: true,
+    isVideoPressable: false,
     screen: null,
     hasRoomForWords: true,
     isWaitingForGuest: false,
@@ -249,6 +252,11 @@ export class Room {
     this.arrangeStage();
   }
 
+  setVideoPressable(isVideoPressable: boolean): void {
+    this.view.change({ isVideoPressable });
+    this.letMousePass();
+  }
+
   returnToShow(): void {
     this.performer?.returnToShow();
   }
@@ -303,11 +311,18 @@ export class Room {
   private look(): void {
     this.follow();
     this.fallAsleep();
+    this.letMousePass();
     const { reportIntervalMilliseconds } = this.evening.store.read();
     const now = performance.now();
     if (!this.performer || now - this.reportedAt < reportIntervalMilliseconds) return;
     this.reportedAt = now;
     this.performer.report();
+  }
+
+  /** Nothing may lie over the player, so the player itself lets the mouse through. */
+  private letMousePass(): void {
+    const isPassing = !this.view.read().isVideoPressable && (this.performer?.canMissMouse ?? false);
+    this.screen.toggleAttribute("data-mouse-passes", isPassing);
   }
 
   private fallAsleep(): void {

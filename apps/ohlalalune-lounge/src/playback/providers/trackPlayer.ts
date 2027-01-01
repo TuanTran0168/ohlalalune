@@ -20,6 +20,8 @@ export interface TrackPlayer {
   readonly duration: number;
   /** What the player calls the track, for a page that did not ask the backend. */
   readonly names?: { title: string; artist: string };
+  /** It lays its buttons over the picture as soon as a mouse moves across it. */
+  readonly hasButtonsUnderMouse?: boolean;
   play(): void;
   seekTo(position: number): void;
   /** From 0, which is silent, to 1. */
