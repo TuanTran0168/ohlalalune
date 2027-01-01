@@ -1,66 +1,16 @@
 import { clamp } from "@/stage/drawing/numbers";
-import type { SingerKey } from "@/stage/performers/singerKey";
 
-import { type Arrangement, CHORDS, type Note } from "./arrangements";
+import { type Ensemble, gather } from "./ensemble";
+import type { Studio } from "./instruments/studio";
 import type { PlaybackSource, PlayerState } from "./playbackSource";
+import { type Event, type HouseBandSong, Round, secondsPerRound } from "./round";
 import type { SoundDesk } from "./soundDesk";
-import { STYLES } from "./styles";
-import { type Voice, VOICES } from "./voices";
 
-const INTRO_BARS = 2;
-/** Of the tune, before the singer comes in. */
-const HINT_NOTES = 4;
 const PUMP_MILLISECONDS = 120;
 /** Longer than one second, the slowest that browsers run a hidden tab. */
 const HORIZON_SECONDS = 1.6;
 const START_DELAY_SECONDS = 0.12;
 const FADE_OUT_SECONDS = 4;
-const VOWELS = [
-  [850, 1250, 2800],
-  [560, 1450, 2700],
-  [430, 980, 2650],
-  [620, 1100, 2750],
-] as const;
-const FORMANT_LOUDNESS = [1, 0.55, 0.22] as const;
-const FORMANT_SHARPNESS = [6, 9, 11] as const;
-/** Above this note the bass moves down an octave. */
-const HIGHEST_BASS = 47;
-const OCTAVE = 12;
-const FIFTH = 7;
-const FLAT_FIFTH = 6;
-/** Up to this note the fifth is played above it. */
-const LOWEST_BASS = 40;
-
-/** A chord that has a flat fifth would clash with a bass that plays a pure one. */
-function fifthOf(root: number, upper: readonly number[]): number {
-  const intervals = upper.map((midi) => (midi - root) % OCTAVE);
-  return intervals.includes(FLAT_FIFTH) ? FLAT_FIFTH : FIFTH;
-}
-
-/** The same note where a bass plays it. */
-function toBass(midi: number): number {
-  let low = midi;
-  while (low > HIGHEST_BASS) low -= OCTAVE;
-  return low;
-}
-
-const frequencyOf = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
-
-interface Event {
-  time: number;
-  play(time: number): void;
-}
-
-export interface HouseBandSong {
-  arrangement: Arrangement;
-  beatsPerMinute: number;
-  durationMilliseconds: number;
-  /** Without a singer the band plays on its own. */
-  singer: SingerKey | null;
-}
-
-export const secondsPerRound = ({ arrangement, beatsPerMinute }: HouseBandSong) =>
-  ((arrangement.chords.length + INTRO_BARS) * arrangement.beatsPerBar * 60) / beatsPerMinute;
 
 /**
  * Plays a written arrangement with oscillators, repeating it until the song is
@@ -70,9 +20,10 @@ export class HouseBand implements PlaybackSource {
   readonly state: PlayerState = "playing";
   readonly isFollowingShow = true;
   readonly isWaitingForGuest = false;
+  readonly isStarved = false;
 
   private readonly context: AudioContext;
-  private readonly wave: PeriodicWave;
+  private readonly ensemble: Ensemble;
   private readonly analyser: AnalyserNode;
   private readonly samples = new Float32Array(1024);
   private readonly pump = setInterval(() => this.playDue(), PUMP_MILLISECONDS);
@@ -86,10 +37,7 @@ export class HouseBand implements PlaybackSource {
     private readonly song: HouseBandSong,
   ) {
     this.context = desk.context;
-    this.wave = this.context.createPeriodicWave(
-      new Float32Array(8),
-      new Float32Array([0, 1, 0.46, 0.26, 0.13, 0.08, 0.05, 0.03]),
-    );
+    this.ensemble = gather(song.lineUp);
     this.analyser = this.context.createAnalyser();
     this.analyser.fftSize = this.samples.length;
   }
@@ -107,7 +55,7 @@ export class HouseBand implements PlaybackSource {
 
   playFrom(position: number): void {
     this.silence(0.05);
-    const { context, desk, song } = this;
+    const { context, desk, ensemble, song } = this;
     const now = context.currentTime;
     this.startedAt = now - position / 1000;
     const bus = context.createGain();
@@ -121,12 +69,17 @@ export class HouseBand implements PlaybackSource {
     bus.connect(desk.stage);
     this.bus = bus;
 
-    const round = secondsPerRound(song);
-    this.events = [];
-    for (let start = this.startedAt; start < endsAt; start += round) {
-      if (start + round > now) this.writeRound(start, now, bus);
+    const studio: Studio = { context, noise: desk.noise, out: bus };
+    const seconds = secondsPerRound(song);
+    const events: Event[] = [];
+    for (let number = 0; this.startedAt + number * seconds < endsAt; number += 1) {
+      const start = this.startedAt + number * seconds;
+      if (start + seconds > now)
+        events.push(...new Round({ song, ensemble, studio, number, start, meter: this.analyser }).events);
     }
-    this.events = this.events.filter((event) => event.time >= now).sort((first, second) => first.time - second.time);
+    this.events = events
+      .filter(({ hasLateEntry, time }) => hasLateEntry || time >= now)
+      .sort((first, second) => first.time - second.time);
     this.playDue();
   }
 
@@ -154,204 +107,6 @@ export class HouseBand implements PlaybackSource {
     while (this.events[0] && this.events[0].time < horizon) {
       const event = this.events.shift();
       event?.play(Math.max(event.time, this.context.currentTime));
-    }
-  }
-
-  private writeRound(start: number, now: number, bus: GainNode): void {
-    const { arrangement, beatsPerMinute, singer } = this.song;
-    const beat = 60 / beatsPerMinute;
-    const bar = beat * arrangement.beatsPerBar;
-    const { chords, melody, style } = arrangement;
-    const at = (time: number, play: Event["play"]) => this.events.push({ time, play });
-    const bars = [chords[0], chords.at(-2), ...chords];
-
-    bars.forEach((name, index) => {
-      if (!name) return;
-      const [root, ...upper] = CHORDS[name];
-      const barStart = start + index * bar;
-      const fullness = index < INTRO_BARS ? 0.8 : 1;
-      const lowest = root - OCTAVE * (root > HIGHEST_BASS ? 1 : 0);
-      const when = (beats: number, play: Event["play"]) => at(barStart + beats * beat, play);
-      STYLES[style]({
-        low: lowest,
-        fifth: root + fifthOf(root, upper) - (root > LOWEST_BASS ? OCTAVE : 0),
-        tones: upper.length,
-        isSecondHalf: index >= INTRO_BARS + chords.length / 2,
-        bass: (beats, midi, length) => when(beats, (time) => this.bass(time, midi, length * beat, bus)),
-        pluck: (beats, tone, seconds, loudness, brightness) =>
-          when(beats, (time) => this.pluck(time, upper[tone] ?? root, seconds, loudness * fullness, brightness, bus)),
-        brush: (beats, loudness, seconds) => when(beats, (time) => this.brush(time, loudness, seconds, bus)),
-        strings: () => when(0, (time) => this.strings(time, upper, bar, bus)),
-        lowTone: (tone) => toBass(upper[tone] ?? root),
-        sparkle: (tone, seconds, loudness) =>
-          when(0, (time) => this.pluck(time, (upper[tone] ?? root) + OCTAVE, seconds, loudness, 3200, bus)),
-      });
-    });
-
-    // Two bars hint at the tune before the singer comes in.
-    let hint = start;
-    for (const { beats, midi } of melody.slice(0, HINT_NOTES)) {
-      if (midi !== null) at(hint, (time) => this.pluck(time, midi + OCTAVE, 1.8, 0.06, 3600, bus));
-      hint += beats * beat;
-    }
-    const firstNote = start + INTRO_BARS * bar;
-    if (singer) {
-      const time = Math.max(firstNote, now);
-      at(time, () => this.sing(VOICES[singer], melody, firstNote, beat, bus));
-      return;
-    }
-    let time = firstNote;
-    for (const { beats, midi } of melody) {
-      if (midi !== null) at(time, (when) => this.pluck(when, midi, beats * beat + 0.6, 0.11, 3400, bus));
-      time += beats * beat;
-    }
-  }
-
-  private pluck(time: number, midi: number, seconds: number, loudness: number, brightness: number, destination: AudioNode): void {
-    const { context } = this;
-    const envelope = context.createGain();
-    const tone = context.createBiquadFilter();
-    tone.type = "lowpass";
-    tone.frequency.setValueAtTime(brightness, time);
-    tone.frequency.exponentialRampToValueAtTime(Math.max(300, brightness * 0.22), time + seconds);
-    envelope.gain.setValueAtTime(0, time);
-    envelope.gain.linearRampToValueAtTime(loudness, time + 0.006);
-    envelope.gain.exponentialRampToValueAtTime(0.0004, time + seconds);
-    for (const cents of [-4, 4]) {
-      const string = context.createOscillator();
-      string.setPeriodicWave(this.wave);
-      string.frequency.value = frequencyOf(midi);
-      string.detune.value = cents;
-      string.connect(tone);
-      string.start(time);
-      string.stop(time + seconds + 0.05);
-    }
-    tone.connect(envelope).connect(destination);
-  }
-
-  private bass(time: number, midi: number, seconds: number, destination: AudioNode): void {
-    const { context } = this;
-    const string = context.createOscillator();
-    const envelope = context.createGain();
-    const tone = context.createBiquadFilter();
-    string.type = "triangle";
-    string.frequency.value = frequencyOf(midi);
-    tone.type = "lowpass";
-    tone.frequency.value = 520;
-    envelope.gain.setValueAtTime(0, time);
-    envelope.gain.linearRampToValueAtTime(0.36, time + 0.015);
-    envelope.gain.exponentialRampToValueAtTime(0.001, time + seconds);
-    string.connect(tone).connect(envelope).connect(destination);
-    string.start(time);
-    string.stop(time + seconds + 0.05);
-  }
-
-  private brush(time: number, loudness: number, seconds: number, destination: AudioNode): void {
-    const { context } = this;
-    const source = context.createBufferSource();
-    const tone = context.createBiquadFilter();
-    const envelope = context.createGain();
-    source.buffer = this.desk.noise;
-    tone.type = "bandpass";
-    tone.frequency.value = 5200;
-    tone.Q.value = 0.7;
-    envelope.gain.setValueAtTime(0, time);
-    envelope.gain.linearRampToValueAtTime(loudness, time + seconds * 0.25);
-    envelope.gain.exponentialRampToValueAtTime(0.0005, time + seconds);
-    source.connect(tone).connect(envelope).connect(destination);
-    source.start(time, time % 1);
-    source.stop(time + seconds + 0.05);
-  }
-
-  private strings(time: number, chord: readonly number[], seconds: number, destination: AudioNode): void {
-    const { context } = this;
-    const envelope = context.createGain();
-    const tone = context.createBiquadFilter();
-    tone.type = "lowpass";
-    tone.frequency.value = 1300;
-    envelope.gain.setValueAtTime(0, time);
-    envelope.gain.linearRampToValueAtTime(0.022, time + seconds * 0.4);
-    envelope.gain.linearRampToValueAtTime(0, time + seconds * 1.15);
-    for (const midi of chord) {
-      for (const cents of [-7, 6]) {
-        const string = context.createOscillator();
-        string.type = "sawtooth";
-        string.frequency.value = frequencyOf(midi);
-        string.detune.value = cents;
-        string.connect(tone);
-        string.start(time);
-        string.stop(time + seconds * 1.2);
-      }
-    }
-    tone.connect(envelope).connect(destination);
-  }
-
-  /** One hummed line: a buzzing source, three formants and a late vibrato. */
-  private sing(voice: Voice, melody: readonly Note[], firstNote: number, beat: number, destination: AudioNode): void {
-    const { context } = this;
-    const now = context.currentTime;
-    const glottis = context.createOscillator();
-    const breath = context.createBufferSource();
-    const breathLevel = context.createGain();
-    const throat = context.createBiquadFilter();
-    const envelope = context.createGain();
-    const vibrato = context.createOscillator();
-    const vibratoDepth = context.createGain();
-    glottis.type = "sawtooth";
-    throat.type = "lowpass";
-    throat.frequency.value = 2100;
-    breath.buffer = this.desk.noise;
-    breath.loop = true;
-    breathLevel.gain.value = voice.breath;
-    vibrato.frequency.value = 5.2;
-    vibratoDepth.gain.value = 0;
-    envelope.gain.value = 0;
-    vibrato.connect(vibratoDepth).connect(glottis.detune);
-    glottis.connect(throat);
-    breath.connect(breathLevel).connect(throat);
-    const formants = FORMANT_LOUDNESS.map((loudness, index) => {
-      const filter = context.createBiquadFilter();
-      const level = context.createGain();
-      filter.type = "bandpass";
-      filter.Q.value = FORMANT_SHARPNESS[index] ?? 9;
-      filter.frequency.value = VOWELS[0][index] ?? 1000;
-      level.gain.value = loudness;
-      throat.connect(filter).connect(level).connect(envelope);
-      return filter;
-    });
-
-    let time = firstNote;
-    melody.forEach((note, index) => {
-      const seconds = note.beats * beat;
-      const start = Math.max(time, now);
-      const end = time + seconds;
-      time = end;
-      // A late guest comes in on the note being sung.
-      if (end <= now) return;
-      if (note.midi === null) {
-        envelope.gain.setTargetAtTime(0, start, 0.05);
-        return;
-      }
-      const pitch = frequencyOf(note.midi + voice.transpose);
-      glottis.frequency.setTargetAtTime(pitch, start, 0.038);
-      const vowel = VOWELS[(index * 5 + note.midi) % VOWELS.length] ?? VOWELS[0];
-      formants.forEach((filter, formant) => {
-        const lowest = formant ? 0 : pitch * 1.05;
-        filter.frequency.setTargetAtTime(Math.max((vowel[formant] ?? 0) * voice.resonance, lowest), start, 0.06);
-      });
-      const loudness = 0.34 + clamp((note.midi - 64) / 40, 0, 0.22);
-      envelope.gain.setTargetAtTime(loudness, start, 0.05);
-      vibratoDepth.gain.setTargetAtTime(0, start, 0.03);
-      if (seconds > 0.7) vibratoDepth.gain.setTargetAtTime(voice.vibrato, start + 0.32, 0.22);
-      const isPhraseEnd = note.beats >= 1.9 || !melody[index + 1]?.midi;
-      const release = Math.max(start, end - (isPhraseEnd ? 0.34 : 0.07));
-      envelope.gain.setTargetAtTime(isPhraseEnd ? 0 : loudness * 0.72, release, isPhraseEnd ? 0.12 : 0.03);
-    });
-    envelope.connect(destination);
-    envelope.connect(this.analyser);
-    for (const source of [glottis, breath, vibrato]) {
-      source.start(Math.max(firstNote, now));
-      source.stop(time + 1.5);
     }
   }
 }

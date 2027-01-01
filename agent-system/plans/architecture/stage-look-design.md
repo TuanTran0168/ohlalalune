@@ -37,7 +37,7 @@ Cần:
 
 ## 5. Thêm một ban nhạc mới
 
-Một dòng trong `stage-looks.json`, khóa của nó trong `scene.schema.json` và `domain/scene/look.go`, một mục trong `LINE_UPS` của phòng trà. Test so các danh sách này với nhau, còn TypeScript không biên dịch nếu thiếu hình.
+Một dòng trong `stage-looks.json`, khóa của nó trong `scene.schema.json` và `domain/scene/look.go`, một mục trong `LINE_UPS` của phòng trà (`band/lineUps.ts`). Tiếng của ban đó có ngay, vì được chia từ [những người trong đội hình](band-sound-design.md). Test so các danh sách này với nhau, còn TypeScript không biên dịch nếu thiếu hình.
 
 ## 6. Dàn ca sĩ của nhà
 
@@ -82,3 +82,17 @@ Vẽ bằng mã thay cho ảnh chụp hay mô hình 3D, vì cử động phải 
 - `tests/unit/limbs.test.ts` giữ độ dài xương ở mọi hướng và mọi cử chỉ.
 
 **Giữ cho mượt.** Ai cũng được vẽ lại ở mọi khung hình. Trước đây mỗi khung hình chỉ vẽ nửa ban nhạc cho nhẹ: trang vẫn chạy 60 hình một giây nhưng nhạc công chỉ có 30, nhìn thấy giật. Mọi động tác (`band/strokes.ts`) là hàm liên tục theo nhịp: tay, đầu và cần đàn không nhảy chỗ giữa hai khung hình, và tay chạm đàn đúng phách. Một bài thử giới hạn quãng đi được trong một khung hình ở bài nhanh nhất.
+
+**Nhạc đi trước hình.** Trình duyệt giải mã bản thu và vẽ sân khấu trong cùng một tiến trình. Sân khấu vẽ quá nhiều thì bản thu không tới lượt: nhạc và hình đứng lại dù file đã tải đủ. `room/framePace.ts` giữ hai điều:
+
+- **Vẽ đủ, không vẽ thừa.** Màn hình 60 Hz vẽ mọi lần làm mới; 120, 144 và 165 Hz vẽ cách một lần. Không bao giờ dưới 60 hình/giây, và nhịp luôn đều. Trên màn hình 165 Hz, việc của tiến trình đồ họa giảm một nửa.
+- **Nhường khi máy quá tải.** Bản thu đã tải sẵn phía trước mà vẫn đứng quá nửa giây thì sân khấu vẽ 30 hình/giây, vẫn chưa đủ thì 15, tới hết bài. Nhạc chạy lại, và Realtime kéo khách về đúng chỗ cả phòng đang nghe.
+
+Trình duyệt tự quyết được việc này vì nó chỉ là vẽ bao nhiêu, không phải phát gì. Với trình phát của YouTube, SoundCloud và Vimeo thì chỉ có điều thứ nhất: chúng không nói đang chờ mạng hay chờ máy.
+
+Đã đo với nhiều tab cùng xem một bản thu trong một trình duyệt, trên màn hình 165 Hz:
+
+| | Trước | Sau |
+|---|---|---|
+| Ba tab | Đứng ở mọi bài, không tự chạy lại | Không đứng |
+| Sáu tab | Đứng ở mọi bài, không tự chạy lại | Đứng rồi chạy lại sau khoảng 1,7 giây |

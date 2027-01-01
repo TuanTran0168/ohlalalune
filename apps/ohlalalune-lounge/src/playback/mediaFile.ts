@@ -6,6 +6,9 @@ interface VoiceTrack {
   levels: number[];
 }
 
+/** With this much loaded ahead, the network is not what a recording waits for. */
+const LOADED_AHEAD_SECONDS = 1;
+
 /** A licensed recording from our own server, with or without a picture. */
 export class MediaFile implements PlaybackSource {
   state: PlayerState = "buffering";
@@ -44,6 +47,15 @@ export class MediaFile implements PlaybackSource {
 
   get position(): number {
     return this.element.currentTime * 1000;
+  }
+
+  get isStarved(): boolean {
+    if (this.state !== "buffering") return false;
+    const { buffered, currentTime } = this.element;
+    for (let index = 0; index < buffered.length; index += 1) {
+      if (buffered.start(index) <= currentTime && buffered.end(index) > currentTime + LOADED_AHEAD_SECONDS) return true;
+    }
+    return false;
   }
 
   get energy(): number {

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { createLayer } from "@/stage/drawing/brush";
-import { Band, type LineUpKey } from "@/stage/performers/band";
+import { Band } from "@/stage/performers/band";
+import type { LineUpKey } from "@/stage/performers/band/lineUps";
 import type { Frame } from "@/stage/room/frame";
 
 const seen = vi.hoisted(() => ({ people: 0 }));

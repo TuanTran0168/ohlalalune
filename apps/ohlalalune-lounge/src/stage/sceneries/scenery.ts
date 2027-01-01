@@ -3,7 +3,7 @@ import type { Scene } from "@ohlalalune/contracts";
 import type { Paint } from "@/stage/drawing/brush";
 import type { Color } from "@/stage/drawing/color";
 import type { Random } from "@/stage/drawing/random";
-import type { LineUpKey } from "@/stage/performers/band";
+import type { LineUpKey } from "@/stage/performers/band/lineUps";
 import type { Frame } from "@/stage/room/frame";
 import type { Layout, Rectangle } from "@/stage/room/layout";
 import type { FloorColors } from "@/stage/room/stageFloor";

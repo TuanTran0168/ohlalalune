@@ -4,6 +4,7 @@ import { segmentAt } from "@/live/cue";
 import { Store } from "@/live/store";
 import type { SeasonKey } from "@/stage/seasons";
 
+import { FramePace } from "./framePace";
 import { NOBODY_MOVES } from "./otherGuests";
 import { RoomCamera } from "./roomCamera";
 import { findStaging, type StagingMode } from "./staging";
@@ -34,6 +35,7 @@ export class RoomWindow {
   private readonly sight: IntersectionObserver;
   private isInSight = false;
   private frameRequest = 0;
+  private readonly framePace = new FramePace();
   private previousFrameAt = 0;
 
   constructor(
@@ -64,7 +66,7 @@ export class RoomWindow {
   private frame(now: number): void {
     this.frameRequest = requestAnimationFrame((next) => this.frame(next));
     const elapsed = now - this.previousFrameAt;
-    if (!this.isInSight) return;
+    if (!this.isInSight || !this.framePace.isDue(now, false)) return;
     this.previousFrameAt = now;
     this.draw(Math.min(elapsed / 1000, LONGEST_FRAME_SECONDS));
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ARRANGEMENTS, CHORDS, LONG_SWING_NOTE, readNote, swing } from "@/playback/arrangements";
-import { secondsPerRound } from "@/playback/houseBand";
+import { secondsPerRound } from "@/playback/round";
 import { isGuestJump } from "@/playback/embeddedSource";
 import { volumeBeforeSleep } from "@/playback/sleepTimer";
 
@@ -57,7 +57,7 @@ describe("arrangements", () => {
   });
 
   it("knows how long one round takes", () => {
-    const song = { arrangement: ARRANGEMENTS.moon_bolero, beatsPerMinute: 60, durationMilliseconds: 0, singer: "woman" as const };
+    const song = { arrangement: ARRANGEMENTS.moon_bolero, beatsPerMinute: 60 };
     expect(secondsPerRound(song)).toBe((16 + 2) * 4);
   });
 });
