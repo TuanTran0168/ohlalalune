@@ -12,6 +12,7 @@ import { clamp } from "@/stage/drawing/numbers";
 import { isOutdoor, lineUpOf } from "@/stage/sceneries";
 import type { SeasonKey } from "@/stage/seasons";
 
+import { FramePace } from "./framePace";
 import { hasRoomForWords, type Layout, type Rectangle } from "./layout";
 import { isMove } from "./moves";
 import { type OthersPart, Pace, withoutOwnPart } from "./otherGuests";
@@ -133,6 +134,7 @@ export class Room {
   private walkSeconds = WALK_SECONDS;
   private pulse: RoomPulse = { gestures: {} };
   private readonly ownPaces: Partial<Record<GestureKey, Pace>> = { clap: new Pace(), cheer: new Pace() };
+  private readonly framePace = new FramePace();
   private previousFrameAt = performance.now();
   private frameRequest = 0;
   private reportedAt = 0;
@@ -288,12 +290,13 @@ export class Room {
   }
 
   private frame(): void {
+    this.frameRequest = requestAnimationFrame(() => this.frame());
     const now = performance.now();
+    if (!this.framePace.isDue(now, this.performer?.isStarved ?? false)) return;
     const deltaSeconds = clamp((now - this.previousFrameAt) / 1000, 0, LONGEST_FRAME_SECONDS);
     this.previousFrameAt = now;
     this.follow();
     this.draw(now, deltaSeconds);
-    this.frameRequest = requestAnimationFrame(() => this.frame());
   }
 
   /** What has to happen whether or not anybody is looking. */
@@ -357,6 +360,7 @@ export class Room {
   }
 
   private beginSegment(segment: CueSegment, performance: Performance | null): void {
+    this.framePace.startAgain();
     const crowd = CROWD[segment.kind];
     this.desk?.setCrowd(crowd.level, crowd.seconds);
     const applause = APPLAUDED[segment.kind];

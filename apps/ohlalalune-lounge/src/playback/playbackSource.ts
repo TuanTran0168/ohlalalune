@@ -15,6 +15,8 @@ export interface PlaybackSource {
   readonly isFollowingShow: boolean;
   /** The browser refused to start by itself: the guest has to press play. */
   readonly isWaitingForGuest: boolean;
+  /** It has all it needs and still stands still: this computer has too much to do. */
+  readonly isStarved: boolean;
   /** How loudly somebody sings, from 0 to 1. */
   readonly energy: number;
   playFrom(position: number): void;
