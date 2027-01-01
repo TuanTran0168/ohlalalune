@@ -5,8 +5,7 @@ import { inside, soft } from "@/stage/performers/modelling";
 import { oval, rod, strings } from "./gear";
 import { clothOf } from "./light";
 import { drawArm, drawHand, drawPerson, drawStandingLegs } from "./musician";
-import { VIOLINIST } from "./people";
-import type { Body, Playing } from "./playing";
+import type { Body, Musician, Playing } from "./playing";
 
 const BODY: Body = { hips: [0, -0.4], shoulders: [0, -0.735], half: 0.09, facing: 1 };
 /** Under the chin, pointing to the side and a little down. */
@@ -18,13 +17,13 @@ const BOW = { towardsHand: [-0.8, 0.6], length: 0.37, nearest: 0.1, farthest: 0.
 const BEATS_IN_BOW = 2;
 
 /** Stands with a violin, and draws long bows. */
-export function drawViolinist(playing: Playing): void {
+export function drawViolinist(playing: Playing, musician: Musician): void {
   const { beat, colors, groove, nod, paint } = playing;
   drawStandingLegs(playing, BODY.hips, 0.042);
-  drawPerson(playing, BODY, VIOLINIST);
-  const holding = drawArm(playing, BODY, VIOLINIST, 1, [0.222, -0.74 + nod * 0.4]);
+  drawPerson(playing, BODY, musician);
+  const holding = drawArm(playing, BODY, musician, 1, [0.222, -0.74 + nod * 0.4]);
   drawViolin(playing);
-  drawHand(playing, VIOLINIST, holding);
+  drawHand(playing, musician, holding);
 
   const drawn = (0.5 - 0.5 * Math.cos((beat / BEATS_IN_BOW / 2) * FULL_TURN)) * groove;
   const away = BOW.nearest + (BOW.farthest - BOW.nearest) * drawn;
@@ -34,7 +33,7 @@ export function drawViolinist(playing: Playing): void {
   rod(paint, [frog, tip], 0.0026, colors.ivory);
   const lifted = (point: Point, by: number): Point => [point[0] - alongY * by, point[1] + alongX * by];
   rod(paint, [lifted(frog, 0.011), lifted(tip, 0.006)], 0.0052, colors.wood);
-  drawArm(playing, BODY, VIOLINIST, -1, [frog[0] - 0.012, frog[1] + 0.004], { elbow: "out", seen: 0.94 });
+  drawArm(playing, BODY, musician, -1, [frog[0] - 0.012, frog[1] + 0.004], { elbow: "out", seen: 0.94 });
 }
 
 function drawViolin({ colors, nod, paint }: Playing): void {

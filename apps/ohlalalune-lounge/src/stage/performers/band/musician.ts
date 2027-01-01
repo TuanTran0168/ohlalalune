@@ -76,7 +76,16 @@ export const shoulderOf = (body: Body, nod: number, side: -1 | 1): Point => [
 ];
 
 /** How far down each sleeve reaches: 1 is the wrist. */
-const SLEEVES: Record<Outfit, number> = { jacket: 0.97, waistcoat: 0.98, shirt: 0.62, tee: 0.4 };
+const SLEEVES: Record<Outfit, number> = {
+  jacket: 0.97,
+  waistcoat: 0.98,
+  shirt: 0.62,
+  tee: 0.4,
+  turtleneck: 0.97,
+  open_jacket: 0.97,
+  sleeveless: 0,
+  ao_dai: 0.98,
+};
 const LONG_SLEEVE = 0.9;
 
 /** Where a hand is, and where it points. */
@@ -118,6 +127,7 @@ export function drawArm(
     const cuff = ARM_WIDTH * 0.72;
     roundLimb(paint, joints, { ...colors.linen, widths: [cuff, cuff, cuff] });
   }
+  if (sleeve === 0) return held;
   roundLimb(paint, cutOff(joints, musician.outfit === "jacket" ? sleeve - 0.04 : sleeve), {
     ...sleeveOf(colors, musician),
     widths: [ARM_WIDTH * 1.08, ARM_WIDTH * 0.96, ARM_WIDTH * (isLong ? 0.78 : 0.98)],

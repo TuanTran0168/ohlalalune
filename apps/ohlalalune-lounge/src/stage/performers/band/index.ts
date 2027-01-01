@@ -4,19 +4,25 @@ import type { Frame } from "@/stage/room/frame";
 import { hidesFace } from "@/stage/room/layout";
 import { SWAY_BEATS } from "@/stage/room/mood";
 
+import { drawAccordionist } from "./accordionist";
 import { drawBassist } from "./bassist";
 import { drawCajonist } from "./cajonist";
+import { drawCellist } from "./cellist";
 import { drawDrummer } from "./drummer";
 import { drawElectricBassist } from "./electricBassist";
 import { drawElectricGuitarist } from "./electricGuitarist";
+import { drawFlutist } from "./flutist";
 import { drawGuitarist } from "./guitarist";
 import { drawKeyboardist } from "./keyboardist";
-import { LINE_UPS, type LineUpKey, type MusicianKey, type Stand } from "./lineUps";
+import { clothOf } from "./light";
+import { LINE_UPS, type LineUpKey, type MusicianKey, OCCASIONS, type Stand } from "./lineUps";
+import { dressed } from "./people";
 import { drawPianist } from "./pianist";
 import { type DrawMusician, playingOf } from "./playing";
 import { drawSaxophonist } from "./saxophonist";
 import { drawTrumpeter } from "./trumpeter";
 import { drawViolinist } from "./violinist";
+import { drawZitherPlayer } from "./zitherPlayer";
 
 interface Presence {
   draw: DrawMusician;
@@ -38,6 +44,10 @@ const MUSICIANS: Record<MusicianKey, Presence> = {
   saxophonist: { draw: drawSaxophonist, reach: 0.4, isStanding: true },
   trumpeter: { draw: drawTrumpeter, reach: 0.2, isStanding: true },
   violinist: { draw: drawViolinist, reach: 0.33, isStanding: true },
+  cellist: { draw: drawCellist, reach: 0.3 },
+  accordionist: { draw: drawAccordionist, reach: 0.24, isStanding: true },
+  zither_player: { draw: drawZitherPlayer, reach: 0.38 },
+  flutist: { draw: drawFlutist, reach: 0.33, isStanding: true },
 };
 
 /** A stage narrower than this many singer sizes, from the middle to its edge, is a tight fit. */
@@ -85,7 +95,7 @@ export class Band {
     const stands: readonly Stand[] = LINE_UPS[lineUp];
     let hasNewcomer = false;
     for (const { depth, distance, musician, needs = 0, scale, share } of stands) {
-      const { draw, isStanding, reach } = MUSICIANS[musician];
+      const { draw, isStanding = false, reach } = MUSICIANS[musician];
       const edge = width / 2 - EDGE_PIXELS - size * scale * reach;
       const x = Math.sign(share) * Math.min(halfStage * Math.abs(share), size * distance, edge);
       const own = size * scale;
@@ -94,7 +104,7 @@ export class Band {
       const isHidden =
         (singer !== null && Math.abs(centerX + x - singer.x) < singer.size * HIDDEN_WITHIN) ||
         // The band is sized so that those who sit fit under the player.
-        (isStanding === true && hidesFace(screen, { x: centerX + x, y: footY }, own));
+        (isStanding && hidesFace(screen, { x: centerX + x, y: footY }, own));
       const target = Number(halfStage >= singerSize * needs && !isHidden);
       const presence = approach(this.presence.get(musician) ?? target, target, ARRIVAL_SPEED, deltaSeconds);
       this.presence.set(musician, presence);
@@ -120,7 +130,9 @@ export class Band {
         people.scale(own, own);
         // Not all of them to the same side at the same time.
         if (isStanding) people.rotate(Math.sin((playing.beat / SWAY_BEATS + share) * FULL_TURN) * LEAN_SIZE * playing.groove);
-        draw({ ...playing, paint: people });
+        const person = dressed(musician, OCCASIONS[lineUp]);
+        const trousers = person.trousers ? clothOf(playing.colors, person.trousers) : playing.colors.trousers;
+        draw({ ...playing, paint: people, isStanding, colors: { ...playing.colors, trousers } }, person);
       });
       paint.restore();
     }

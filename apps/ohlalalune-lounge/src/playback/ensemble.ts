@@ -1,7 +1,7 @@
 import { LINE_UPS, type LineUpKey, type MusicianKey } from "@/stage/performers/band/lineUps";
 
 import { CAJON, type Drums, KIT } from "./instruments/drums";
-import { electricPiano, lowKeys, pad, piano } from "./instruments/keys";
+import { accordion, electricPiano, lowKeys, pad, piano } from "./instruments/keys";
 import {
   acousticGuitar,
   doubleBass,
@@ -9,8 +9,9 @@ import {
   electricGuitar,
   electricLead,
   guitarThumb,
+  zither,
 } from "./instruments/pluckedStrings";
-import { saxophone, trumpet, violin } from "./instruments/singingLines";
+import { bambooFlute, cello, saxophone, trumpet, violin } from "./instruments/singingLines";
 import type { Play } from "./instruments/studio";
 
 interface Accompanist {
@@ -52,6 +53,10 @@ const SKILLS: Record<MusicianKey, Skills> = {
   saxophonist: { solo: { play: saxophone, tuneAt: -12, answersAt: 0, canHold: true } },
   trumpeter: { solo: { play: trumpet, tuneAt: 0, answersAt: 0, canHold: true } },
   violinist: { solo: { play: violin, tuneAt: 0, answersAt: 12, canHold: true } },
+  cellist: { solo: { play: cello, tuneAt: -12, answersAt: 0, canHold: true } },
+  accordionist: { chords: { kind: "keys", play: accordion } },
+  zither_player: { solo: { play: zither, tuneAt: 0, answersAt: 12, canHold: false } },
+  flutist: { solo: { play: bambooFlute, tuneAt: 0, answersAt: 12, canHold: true } },
 };
 
 export interface Ensemble {

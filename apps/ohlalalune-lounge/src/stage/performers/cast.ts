@@ -33,7 +33,13 @@ const man = (body: Body, style: ManStyle): Character => ({
   draw: (paint, posture, costume) => drawMan(paint, posture, costume, style),
 });
 
-const always = <Hair>(hair: Hair): Record<Cut, Hair> => ({ ao_dai: hair, formal: hair, casual: hair });
+const always = <Hair>(hair: Hair): Record<Cut, Hair> => ({
+  ao_dai: hair,
+  formal: hair,
+  casual: hair,
+  silk: hair,
+  street: hair,
+});
 /** The turban belongs to the ao dai. */
 const withTurban = (hair: DrawManHair): Record<Cut, DrawManHair> => ({ ...always(hair), ao_dai: MAN_HAIR.turban });
 
@@ -52,7 +58,13 @@ export const CAST: Record<SingerKey, Character> = {
     {
       face: WOMAN_FACE,
       formal: "gown",
-      hair: { ao_dai: WOMAN_HAIR.straight, formal: WOMAN_HAIR.swept, casual: WOMAN_HAIR.wavy },
+      hair: {
+        ao_dai: WOMAN_HAIR.straight,
+        formal: WOMAN_HAIR.swept,
+        casual: WOMAN_HAIR.wavy,
+        silk: WOMAN_HAIR.wavy,
+        street: WOMAN_HAIR.straight,
+      },
     },
   ),
   woman_bob: woman(

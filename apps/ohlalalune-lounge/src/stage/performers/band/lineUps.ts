@@ -13,7 +13,11 @@ export type MusicianKey =
   | "drummer"
   | "saxophonist"
   | "trumpeter"
-  | "violinist";
+  | "violinist"
+  | "cellist"
+  | "accordionist"
+  | "zither_player"
+  | "flutist";
 
 /** Where one musician stands, from the middle of the stage. */
 export interface Stand {
@@ -30,6 +34,25 @@ export interface Stand {
 
 /** Adding a band to the contracts without placing it does not compile. */
 export type LineUpKey = NonNullable<Scene["bandKey"]>;
+
+/** What kind of evening it is, which decides what the band wears. */
+export type Occasion = "house" | "evening" | "street" | "heritage";
+
+export const OCCASIONS: Record<LineUpKey, Occasion> = {
+  lounge: "evening",
+  acoustic: "street",
+  full: "evening",
+  modern: "street",
+  hillside: "house",
+  brass: "house",
+  strings: "evening",
+  piano_solo: "evening",
+  jazz_trio: "house",
+  guitar_duo: "house",
+  folk: "heritage",
+  cafe: "house",
+  salon: "evening",
+};
 
 /** Whoever stands behind comes first. */
 export const LINE_UPS = {
@@ -93,5 +116,26 @@ export const LINE_UPS = {
   guitar_duo: [
     { musician: "cajonist", share: -0.5, distance: 0.7, depth: 0.04, scale: 1 },
     { musician: "guitarist", share: 0.46, distance: 0.66, depth: 0.03, scale: 1 },
+  ],
+  /** The old instruments of the country with a guitar: for lanterns and tiled roofs. */
+  folk: [
+    { musician: "zither_player", share: -0.56, distance: 0.84, depth: 0.05, scale: 1 },
+    { musician: "guitarist", share: 0.92, distance: 1.22, depth: 0.03, scale: 0.97, needs: 1.15 },
+    { musician: "flutist", share: 0.5, distance: 0.62, depth: 0.04, scale: 0.97 },
+    { musician: "bassist", share: -1.1, distance: 1.66, depth: 0.05, scale: 0.97, needs: 2 },
+  ],
+  /** What plays on a square with a fountain. */
+  cafe: [
+    { musician: "guitarist", share: 0.48, distance: 0.68, depth: 0.04, scale: 0.98 },
+    { musician: "accordionist", share: -0.44, distance: 0.6, depth: 0.03, scale: 0.97 },
+    { musician: "violinist", share: 0.94, distance: 1.28, depth: 0.03, scale: 0.96, needs: 1.25 },
+    { musician: "bassist", share: -0.96, distance: 1.26, depth: 0.05, scale: 0.98, needs: 1.25 },
+  ],
+  /** A chamber orchestra of four, for a hall with chandeliers. */
+  salon: [
+    { musician: "bassist", share: 1.1, distance: 1.78, depth: 0.06, scale: 0.97, needs: 2 },
+    { musician: "pianist", share: -0.66, distance: 1.16, depth: 0.04, scale: 1 },
+    { musician: "violinist", share: 0.9, distance: 1.26, depth: 0.04, scale: 0.97, needs: 1.15 },
+    { musician: "cellist", share: 0.5, distance: 0.64, depth: 0.03, scale: 1 },
   ],
 } satisfies Record<LineUpKey, readonly Stand[]>;

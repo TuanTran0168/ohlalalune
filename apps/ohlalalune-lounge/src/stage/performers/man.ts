@@ -28,7 +28,9 @@ const WAIST = -0.56;
 
 const BELT = "#6b4028";
 const BUCKLE = "#e3c07a";
+const ZIP = "#d9d2cf";
 const KNIT: Color = [34, 28, 38];
+const NIGHT: Color = [10, 5, 12];
 const DENIM: Color = [66, 82, 118];
 
 /** What one man of the house wears of every cut, and what tells him from the others. */
@@ -75,18 +77,41 @@ const suitWith = (neckwear: ManStyle["neckwear"]): Outfit => ({
   arms: { shoulder: 0.1, width: 0.052, sleeve: 0.95 },
 });
 
+const SILK: Outfit = {
+  trousers: ({ shadow }) => mix(shadow, NIGHT, 0.55),
+  drawBody: (paint, posture, cloth) => drawOpenShirt(paint, posture, cloth, { opensTo: -0.68, hasBelt: false }),
+  arms: { shoulder: 0.1, width: 0.054, sleeve: 0.97 },
+};
+const STREET: Outfit = {
+  trousers: (_, light) => mix(KNIT, light, 0.08),
+  drawBody: (paint, posture, cloth) => drawJacket(paint, posture, cloth, { tee: SHIRT, hasZip: true }),
+  arms: { shoulder: 0.102, width: 0.054, sleeve: 0.96 },
+};
+
 const denim: Outfit["trousers"] = (_, light) => mix(DENIM, light, 0.12);
 const CASUAL: Record<ManStyle["casual"], Outfit> = {
-  open_shirt: { trousers: denim, drawBody: drawOpenShirt, arms: { shoulder: 0.1, width: 0.052, sleeve: 0.42 } },
-  jacket: { trousers: denim, drawBody: drawJacket, arms: { shoulder: 0.102, width: 0.054, sleeve: 0.96 } },
+  open_shirt: {
+    trousers: denim,
+    drawBody: (paint, posture, cloth) => drawOpenShirt(paint, posture, cloth, { opensTo: -0.735, hasBelt: true }),
+    arms: { shoulder: 0.1, width: 0.052, sleeve: 0.42 },
+  },
+  jacket: {
+    trousers: denim,
+    drawBody: (paint, posture, cloth) => drawJacket(paint, posture, cloth, { tee: KNIT, hasZip: false }),
+    arms: { shoulder: 0.102, width: 0.054, sleeve: 0.96 },
+  },
 };
 
 function outfitOf(cut: Cut, { casual, neckwear }: ManStyle): Outfit {
-  if (cut === "ao_dai") return AO_DAI;
-  return cut === "formal" ? suitWith(neckwear) : CASUAL[casual];
+  const outfits: Record<Cut, Outfit> = {
+    ao_dai: AO_DAI,
+    formal: suitWith(neckwear),
+    casual: CASUAL[casual],
+    silk: SILK,
+    street: STREET,
+  };
+  return outfits[cut];
 }
-
-const NIGHT: Color = [10, 5, 12];
 
 /** The feet stand still, and the legs reach up into whatever is worn above them. */
 function drawLegs(paint: Paint, posture: Posture, color: Color): void {
@@ -240,8 +265,14 @@ function drawSuit(paint: Paint, { flower, light, skin, skinShade }: Posture, clo
   drawBlossom(paint, -0.074, -0.722, 0.011, flower);
 }
 
-/** Two buttons open, and tucked into the trousers. */
-function drawOpenShirt(paint: Paint, { skin, skinShade }: Posture, cloth: Cloth): void {
+interface ShirtStyle {
+  /** How far down the buttons are open. */
+  opensTo: number;
+  hasBelt: boolean;
+}
+
+/** Some buttons open, and tucked into the trousers. */
+function drawOpenShirt(paint: Paint, { skin, skinShade }: Posture, cloth: Cloth, { hasBelt, opensTo }: ShirtStyle): void {
   outlineBody(paint, HIP - 0.01, -0.006, 0);
   paint.fillStyle = drape(paint, cloth);
   paint.fill();
@@ -250,7 +281,7 @@ function drawOpenShirt(paint: Paint, { skin, skinShade }: Posture, cloth: Cloth)
   paint.beginPath();
   paint.moveTo(-0.03, -0.842);
   paint.quadraticCurveTo(0, -0.82, 0.03, -0.842);
-  paint.lineTo(0, -0.735);
+  paint.lineTo(0, opensTo);
   paint.closePath();
   paint.fill();
   // The collar lies open on both sides.
@@ -265,24 +296,29 @@ function drawOpenShirt(paint: Paint, { skin, skinShade }: Posture, cloth: Cloth)
     paint.fill();
   }
   fold(paint, cloth.shadow, 0.0045, 0.9, () => {
-    paint.moveTo(0.001, -0.735);
+    paint.moveTo(0.001, opensTo);
     paint.lineTo(0.003, HIP - 0.01);
     paint.moveTo(-0.07, -0.66);
     paint.quadraticCurveTo(-0.055, -0.58, -0.062, -0.49);
     paint.moveTo(0.07, -0.66);
     paint.quadraticCurveTo(0.055, -0.58, 0.062, -0.49);
   });
-  drawBelt(paint);
+  if (hasBelt) drawBelt(paint);
 }
 
-/** Open over a dark tee, and a little longer than it. */
-function drawJacket(paint: Paint, { light }: Posture, cloth: Cloth): void {
+interface JacketStyle {
+  tee: Color;
+  hasZip: boolean;
+}
+
+/** Open over a tee, and a little longer than it. */
+function drawJacket(paint: Paint, { light }: Posture, cloth: Cloth, { hasZip, tee }: JacketStyle): void {
   outlineBody(paint, HIP - 0.01, -0.006, 0);
-  paint.fillStyle = css(mix(KNIT, light, 0.1), 1);
+  paint.fillStyle = css(mix(tee, light, 0.1), 1);
   paint.fill();
   modelBody(
     paint,
-    { bright: mix(KNIT, light, 0.2), middle: KNIT, shadow: [12, 8, 14] },
+    { bright: mix(tee, light, 0.2), middle: mix(tee, NIGHT, 0.12), shadow: mix(tee, NIGHT, 0.62) },
     { half: 0.1, top: -0.82, waist: -0.52, bottom: HIP },
   );
   drawBelt(paint);
@@ -296,6 +332,15 @@ function drawJacket(paint: Paint, { light }: Posture, cloth: Cloth): void {
     paint.quadraticCurveTo(side * 0.07, HIP + 0.032, side * 0.042, HIP + 0.022);
     paint.bezierCurveTo(side * 0.046, -0.6, side * 0.03, -0.72, side * 0.036, -0.842);
     paint.fill();
+    if (hasZip) {
+      modelBody(paint, cloth, { half: 0.118, top: -0.81, waist: -0.6, bottom: HIP });
+      paint.strokeStyle = ZIP;
+      paint.lineWidth = 0.003;
+      paint.beginPath();
+      paint.moveTo(side * 0.039, -0.72);
+      paint.quadraticCurveTo(side * 0.045, -0.6, side * 0.043, HIP + 0.02);
+      paint.stroke();
+    }
     // The collar folds outwards.
     paint.fillStyle = css(mix(cloth.shadow, cloth.middle, 0.45), 1);
     paint.beginPath();
