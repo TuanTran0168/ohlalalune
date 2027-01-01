@@ -2,28 +2,28 @@ import { FULL_TURN, type Point } from "@/stage/drawing/numbers";
 
 /** Where the free arm of the singer goes. Lengths are shares of their height. */
 export interface FreeArm {
-  /** From the shoulder: how far out, and at which height. */
+  /** Where the elbow is: how far out from the shoulder, and at which height. */
   elbow: Point;
   hand: Point;
 }
 
-export const AT_THE_SIDE: FreeArm = { elbow: [0.065, -0.63], hand: [-0.15, -0.52] };
+export const AT_THE_SIDE: FreeArm = { elbow: [0.045, -0.617], hand: [-0.146, -0.47] };
 
 /** What the free arm does during a phrase. A new gesture is one entry here, and one place in `PHRASES`. */
 const GESTURES = {
   rest: AT_THE_SIDE,
-  open: { elbow: [0.095, -0.68], hand: [-0.27, -0.7] },
-  heart: { elbow: [0.085, -0.6], hand: [-0.025, -0.69] },
+  open: { elbow: [0.105, -0.66], hand: [-0.335, -0.71] },
+  heart: { elbow: [0.062, -0.63], hand: [-0.024, -0.69] },
   /** Both hands on the microphone, for the quiet lines. */
-  microphone: { elbow: [0.05, -0.61], hand: [0.024, -0.775] },
-  offer: { elbow: [0.06, -0.62], hand: [-0.21, -0.605] },
-  high: { elbow: [0.125, -0.79], hand: [-0.25, -0.945] },
+  microphone: { elbow: [0.012, -0.668], hand: [0.006, -0.77] },
+  offer: { elbow: [0.06, -0.63], hand: [-0.3, -0.61] },
+  high: { elbow: [0.14, -0.79], hand: [-0.28, -0.935] },
   /** To somebody at the tables. */
-  point: { elbow: [0.07, -0.66], hand: [-0.255, -0.76] },
-  hip: { elbow: [0.12, -0.63], hand: [-0.088, -0.49] },
+  point: { elbow: [0.1, -0.68], hand: [-0.32, -0.77] },
+  hip: { elbow: [0.1, -0.655], hand: [-0.1, -0.53] },
   /** The hand that holds back a tear, or a lock of hair. */
-  cheek: { elbow: [0.1, -0.63], hand: [-0.075, -0.84] },
-  low: { elbow: [0.085, -0.62], hand: [-0.215, -0.5] },
+  cheek: { elbow: [0.065, -0.7], hand: [-0.072, -0.835] },
+  low: { elbow: [0.065, -0.628], hand: [-0.235, -0.5] },
 } satisfies Record<string, FreeArm>;
 
 type GestureName = keyof typeof GESTURES;

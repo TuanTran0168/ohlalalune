@@ -1,15 +1,26 @@
-import { clothed, drawPerson, hand, limb, oval, type Playing, shoe, sleeve } from "./musician";
+import { type Color, css, mix, WHITE } from "@/stage/drawing/color";
+import { FULL_TURN } from "@/stage/drawing/numbers";
+
+import { fretboard, oval, rod, strings } from "./gear";
+import { clothOf } from "./light";
+import { drawArm, drawHand, drawLap, drawLeg, drawPerson } from "./musician";
 import { GUITARIST } from "./people";
+import { type Body, mirrored, type Playing } from "./playing";
 import { strokeAt } from "./strokes";
 
+/** How far the hand goes over the strings. */
+const STRUM = 0.055;
+const SPRUCE: Color = [222, 158, 88];
+const BODY: Body = { hips: [0.015, -0.31], shoulders: [0.02, -0.65], half: 0.1, facing: 1 };
+
 /** Sits on a high stool with an acoustic guitar. */
-export function drawGuitarist(playing: Playing): void {
+export const drawGuitarist = mirrored((playing: Playing): void => {
   const { beat, colors, groove, nod, paint } = playing;
   paint.fillStyle = colors.wood;
   paint.beginPath();
   paint.roundRect(-0.08, -0.3, 0.19, 0.03, 0.012);
   paint.fill();
-  limb(
+  rod(
     paint,
     [
       [-0.05, -0.28],
@@ -18,7 +29,7 @@ export function drawGuitarist(playing: Playing): void {
     0.016,
     colors.darkWood,
   );
-  limb(
+  rod(
     paint,
     [
       [0.08, -0.28],
@@ -27,7 +38,7 @@ export function drawGuitarist(playing: Playing): void {
     0.016,
     colors.darkWood,
   );
-  limb(
+  rod(
     paint,
     [
       [-0.07, -0.12],
@@ -36,84 +47,83 @@ export function drawGuitarist(playing: Playing): void {
     0.012,
     colors.darkWood,
   );
-  clothed(
-    paint,
-    [
-      [0.06, -0.31],
-      [0.07, -0.2],
-      [0.03, -0.125],
-    ],
-    0.062,
-    colors.trousers,
-  );
-  shoe(paint, 0.02, -0.115, -1, colors);
-  drawPerson(
+  drawLeg(
     playing,
-    { hips: [0.015, -0.29], shoulders: [0.02, -0.63], half: 0.088, head: [0.012, -0.735], facing: -1 },
-    "waistcoat",
-    GUITARIST,
-  );
-  clothed(
-    paint,
     [
-      [-0.01, -0.31],
-      [-0.15, -0.31],
-      [-0.145, -0.03],
+      [0.05, -0.31],
+      [0.1, -0.225],
+      [0.045, -0.13],
     ],
-    0.064,
-    colors.trousers,
+    -1,
   );
-  shoe(paint, -0.155, -0.012, -1, colors);
-
-  const strum = strokeAt(beat, 0.5) * 0.055 * groove;
-  clothed(
-    paint,
+  drawPerson(playing, BODY, GUITARIST);
+  drawLap(playing, BODY);
+  drawLeg(
+    playing,
     [
-      [-0.055, -0.58],
-      [-0.165, -0.47],
-      [-0.235, -0.43 + nod],
+      [-0.02, -0.315],
+      [-0.145, -0.31],
+      [-0.14, -0.026],
     ],
-    0.044,
-    sleeve(colors, "waistcoat"),
+    -1,
   );
+  const fretting = drawArm(playing, BODY, GUITARIST, -1, [-0.215, -0.432 + nod]);
   paint.save();
   paint.translate(0.01, -0.39);
   paint.rotate(0.2 + nod);
-  paint.fillStyle = colors.wood;
-  paint.strokeStyle = colors.edge;
+  drawGuitar(playing);
+  paint.restore();
+  // The fingers close around the neck.
+  drawHand(playing, GUITARIST, fretting);
+  drawArm(playing, BODY, GUITARIST, 1, [0.032, -0.425 + strokeAt(beat, 0.5) * STRUM * groove]);
+});
+
+/** Spruce in front, with a rosette around the sound hole. */
+function drawGuitar({ colors, paint }: Playing): void {
+  const { bright, shade } = clothOf(colors, SPRUCE);
+  fretboard(paint, colors, 0, -0.33, 0.0125, colors.darkWood);
+  paint.fillStyle = colors.darkWood;
+  paint.beginPath();
+  paint.roundRect(-0.4, -0.02, 0.074, 0.04, 0.006);
+  paint.fill();
+  paint.fillStyle = colors.chrome;
+  paint.beginPath();
+  for (const x of [-0.386, -0.366, -0.346]) {
+    for (const y of [-0.024, 0.024]) {
+      paint.moveTo(x + 0.004, y);
+      paint.arc(x, y, 0.004, 0, FULL_TURN);
+    }
+  }
+  paint.fill();
+  const top = paint.createRadialGradient(0.02, -0.03, 0.01, 0.04, 0, 0.14);
+  top.addColorStop(0, css(mix(bright, WHITE, 0.2 * colors.brightness)));
+  top.addColorStop(0.55, css(bright));
+  top.addColorStop(1, css(mix(shade, bright, 0.35)));
+  paint.fillStyle = top;
+  paint.strokeStyle = colors.darkWood;
   paint.lineWidth = 0.007;
   paint.beginPath();
-  paint.moveTo(0.15, 0);
-  paint.bezierCurveTo(0.15, -0.1, 0.03, -0.11, 0.005, -0.058);
-  paint.bezierCurveTo(-0.03, -0.08, -0.1, -0.07, -0.1, 0);
-  paint.bezierCurveTo(-0.1, 0.07, -0.03, 0.08, 0.005, 0.058);
-  paint.bezierCurveTo(0.03, 0.11, 0.15, 0.1, 0.15, 0);
+  paint.moveTo(0.16, 0);
+  paint.bezierCurveTo(0.16, -0.106, 0.034, -0.116, 0.006, -0.06);
+  paint.bezierCurveTo(-0.03, -0.088, -0.104, -0.078, -0.104, 0);
+  paint.bezierCurveTo(-0.104, 0.078, -0.03, 0.088, 0.006, 0.06);
+  paint.bezierCurveTo(0.034, 0.116, 0.16, 0.106, 0.16, 0);
+  paint.stroke();
   paint.fill();
-  paint.stroke();
-  oval(paint, -0.022, 0, 0.027, 0.027, colors.black);
   paint.fillStyle = colors.darkWood;
-  paint.fillRect(-0.36, -0.013, 0.33, 0.026);
-  paint.fillRect(-0.41, -0.021, 0.055, 0.042);
-  paint.fillRect(0.07, -0.028, 0.013, 0.056);
-  paint.strokeStyle = colors.chrome;
-  paint.lineWidth = 0.0025;
+  paint.fillRect(-0.1, -0.0125, 0.066, 0.025);
+  oval(paint, -0.018, 0, 0.0325, 0.0325, colors.brassShade);
+  oval(paint, -0.018, 0, 0.027, 0.027, colors.black);
+  paint.fillStyle = colors.black;
   paint.beginPath();
-  for (const string of [-0.007, 0, 0.007]) {
-    paint.moveTo(-0.36, string);
-    paint.lineTo(0.076, string);
-  }
-  paint.stroke();
-  paint.restore();
-  hand(paint, -0.24, -0.415 + nod, colors);
-  clothed(
-    paint,
-    [
-      [0.095, -0.58],
-      [0.165, -0.44],
-      [0.02, -0.4 + strum],
-    ],
-    0.046,
-    sleeve(colors, "waistcoat"),
-  );
-  hand(paint, 0, -0.395 + strum, colors);
+  paint.moveTo(0.012, 0.02);
+  paint.bezierCurveTo(0.03, 0.03, 0.05, 0.05, 0.036, 0.062);
+  paint.bezierCurveTo(0.01, 0.07, -0.01, 0.05, -0.008, 0.033);
+  paint.closePath();
+  paint.fill();
+  paint.fillStyle = colors.darkWood;
+  paint.beginPath();
+  paint.roundRect(0.078, -0.033, 0.015, 0.066, 0.005);
+  paint.fill();
+  strings(paint, colors, -0.33, 0.084, 6, 0.0105);
 }

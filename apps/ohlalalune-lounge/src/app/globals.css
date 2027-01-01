@@ -35,6 +35,7 @@ body {
 
 button,
 input,
+textarea,
 select {
   font: inherit;
   color: inherit;
@@ -89,7 +90,7 @@ a {
   text-underline-offset: 3px;
 }
 
-:is(a, button, input, select, summary):focus-visible {
+:is(a, button, input, select, summary, textarea):focus-visible {
   outline: 3px solid var(--candle);
   outline-offset: 2px;
 }

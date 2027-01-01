@@ -18,7 +18,7 @@ export const goldenHall: Scenery = {
   floor: { back: [70, 24, 22], front: [122, 38, 34], lip: [86, 50, 28] },
   ground: "#1a0b0a",
   backdropGlow: 0.2,
-  lineUp: "lounge",
+  lineUp: "full",
   paintBackdrop: paintHall,
   paintForeground: paintDrapes,
   drawProps: drawChandeliers,

@@ -1,43 +1,37 @@
-import { clothed, drawPerson, hand, oval, type Playing, shoe, sleeve } from "./musician";
+import { type Color, css, mix, WHITE } from "@/stage/drawing/color";
+
+import { oval } from "./gear";
+import { clothOf } from "./light";
+import { drawArm, drawPerson, drawStandingLegs } from "./musician";
 import { BASSIST } from "./people";
+import { type Body, mirrored, type Playing } from "./playing";
 import { strokeAt } from "./strokes";
 
+const VARNISH: Color = [170, 74, 32];
+/** On which side each peg is, and how high. */
+const PEGS = [
+  [-1, -0.965],
+  [1, -0.955],
+  [-1, -0.94],
+  [1, -0.93],
+] as const;
+const BODY: Body = { hips: [0.115, -0.4], shoulders: [0.105, -0.75], half: 0.102, facing: 1 };
+
 /** A double bass, plucked. */
-export function drawBassist(playing: Playing): void {
+export const drawBassist = mirrored((playing: Playing): void => {
   const { beat, colors, groove, nod, paint } = playing;
-  clothed(
-    paint,
-    [
-      [0.11, -0.42],
-      [0.08, -0.02],
-    ],
-    0.066,
-    colors.trousers,
-  );
-  clothed(
-    paint,
-    [
-      [0.18, -0.42],
-      [0.2, -0.02],
-    ],
-    0.066,
-    colors.trousers,
-  );
-  shoe(paint, 0.07, -0.01, -1, colors);
-  shoe(paint, 0.205, -0.01, 1, colors);
-  drawPerson(
-    playing,
-    { hips: [0.145, -0.38], shoulders: [0.135, -0.75], half: 0.096, head: [0.125, -0.855], facing: -1 },
-    "jacket",
-    BASSIST,
-  );
+  drawStandingLegs(playing, BODY.hips);
+  drawPerson(playing, BODY, BASSIST);
 
   paint.save();
   paint.rotate(-0.07);
+  const { bright, shade } = clothOf(colors, VARNISH);
   const shine = paint.createLinearGradient(-0.16, 0, 0.16, 0);
-  shine.addColorStop(0, colors.darkWood);
-  shine.addColorStop(0.4, colors.wood);
-  shine.addColorStop(1, colors.darkWood);
+  shine.addColorStop(0, css(mix(shade, bright, 0.3)));
+  shine.addColorStop(0.28, css(bright));
+  shine.addColorStop(0.36, css(mix(bright, WHITE, 0.3 * colors.brightness)));
+  shine.addColorStop(0.5, css(bright));
+  shine.addColorStop(1, css(shade));
   paint.fillStyle = shine;
   paint.strokeStyle = colors.edge;
   paint.lineWidth = 0.008;
@@ -61,8 +55,32 @@ export function drawBassist(playing: Playing): void {
   paint.stroke();
   paint.fillStyle = colors.black;
   paint.fillRect(-0.016, -0.97, 0.032, 0.62);
-  paint.fillRect(-0.05, -0.285, 0.1, 0.012);
-  oval(paint, 0, -0.985, 0.028, 0.026, colors.darkWood);
+  paint.beginPath();
+  paint.moveTo(-0.018, -0.19);
+  paint.lineTo(0.018, -0.19);
+  paint.lineTo(0.009, -0.09);
+  paint.lineTo(-0.009, -0.09);
+  paint.closePath();
+  paint.fill();
+  paint.fillStyle = colors.ivory;
+  paint.fillRect(-0.032, -0.287, 0.064, 0.013);
+  paint.fillStyle = colors.black;
+  // The scroll, and the pegs of four strings.
+  paint.lineWidth = 0.0075;
+  paint.strokeStyle = colors.brassShade;
+  paint.beginPath();
+  for (const [side, y] of PEGS) {
+    paint.moveTo(0, y);
+    paint.lineTo(side * 0.042, y - 0.004);
+  }
+  paint.stroke();
+  paint.fillStyle = colors.darkWood;
+  paint.beginPath();
+  paint.roundRect(-0.015, -1.0, 0.03, 0.08, 0.012);
+  paint.fill();
+  oval(paint, 0.006, -0.998, 0.023, 0.022, colors.darkWood);
+  oval(paint, 0.008, -0.998, 0.009, 0.0085, css(shade));
+  paint.fillStyle = colors.black;
   paint.fillRect(-0.006, -0.08, 0.012, 0.09);
   paint.strokeStyle = colors.chrome;
   paint.lineWidth = 0.003;
@@ -74,28 +92,6 @@ export function drawBassist(playing: Playing): void {
   paint.stroke();
   paint.restore();
 
-  const arms = sleeve(colors, "jacket");
-  const pluck = strokeAt(beat, 1) * 0.03 * groove;
-  clothed(
-    paint,
-    [
-      [0.06, -0.71],
-      [-0.02, -0.64],
-      [-0.055, -0.79 + nod],
-    ],
-    0.046,
-    arms,
-  );
-  hand(paint, -0.06, -0.805 + nod, colors);
-  clothed(
-    paint,
-    [
-      [0.21, -0.7],
-      [0.225, -0.5],
-      [0.04 + pluck, -0.4],
-    ],
-    0.048,
-    arms,
-  );
-  hand(paint, 0.018 + pluck, -0.392, colors);
-}
+  drawArm(playing, BODY, BASSIST, -1, [-0.03, -0.775 + nod]);
+  drawArm(playing, BODY, BASSIST, 1, [0.04 + strokeAt(beat, 1) * 0.02 * groove, -0.465]);
+});

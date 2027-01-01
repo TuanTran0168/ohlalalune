@@ -2,10 +2,13 @@
   "bands": [
     { "key": "lounge", "name": "Piano, ghi-ta, contrabass" },
     { "key": "acoustic", "name": "Keyboard, ghi-ta, cajon" },
-    { "key": "full", "name": "Đủ ban, có trống và saxophone" },
+    { "key": "full", "name": "Đủ ban: trống, piano, saxophone" },
     { "key": "piano_solo", "name": "Một cây piano" },
     { "key": "jazz_trio", "name": "Tam tấu piano, bass, trống" },
-    { "key": "guitar_duo", "name": "Ghi-ta và cajon" }
+    { "key": "guitar_duo", "name": "Ghi-ta và cajon" },
+    { "key": "modern", "name": "Ban hiện đại: trống, ghi-ta điện, keyboard" },
+    { "key": "brass", "name": "Ban kèn: saxophone, trumpet, trống" },
+    { "key": "strings", "name": "Piano, violin, ghi-ta" }
   ],
   "costumes": [
     { "key": "ivory_ao_dai", "name": "Áo dài ngà" },

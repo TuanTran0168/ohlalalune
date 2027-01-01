@@ -14,11 +14,11 @@ Tham khảo ảnh các phòng trà và sân khấu ngoài trời thật ở TP.H
 
 | Khóa | Tên | Nét chính lấy từ ngoài đời | Ban nhạc |
 |---|---|---|---|
-| `sunset_terrace` | Đồi hoàng hôn | Sàn gỗ trên đồi, thung lũng đầy đèn nhà, trời cam tím, hoa trắng dọc sân khấu | Mộc |
-| `cloud_garden` | Vườn mây | Ban ngày, biển mây, cây thông đứng một mình, ghế và dù trắng, bụi cẩm tú cầu | Mộc |
-| `moon_ring_rooftop` | Sân thượng vầng trăng | Vòng sáng lớn sau lưng ca sĩ, cây quấn đèn, thành phố phía xa | Đầy đủ |
-| `neon_club` | Phòng đèn màu | Tường LED xanh tím, giàn đèn, sàn bóng, trống trên bục | Đầy đủ |
-| `golden_hall` | Nhà hát xưa | Phông tia nắng, vòm vàng, đèn chùm, màn đỏ hai bên | Phòng trà |
+| `sunset_terrace` | Đồi hoàng hôn | Sàn gỗ trên đồi, thung lũng đầy đèn nhà, trời cam tím, hoa trắng dọc sân khấu | Hiện đại |
+| `cloud_garden` | Vườn mây | Ban ngày, biển mây, cây thông đứng một mình, ghế và dù trắng, bụi cẩm tú cầu | Hiện đại |
+| `moon_ring_rooftop` | Sân thượng vầng trăng | Vòng sáng lớn sau lưng ca sĩ, cây quấn đèn, thành phố phía xa | Hiện đại |
+| `neon_club` | Phòng đèn màu | Tường LED xanh tím, giàn đèn, sàn bóng, trống trên bục | Hiện đại |
+| `golden_hall` | Nhà hát xưa | Phông tia nắng, vòm vàng, đèn chùm, màn đỏ hai bên | Đầy đủ |
 
 Mỗi cảnh vẫn là **một file** theo cùng giao diện `Scenery`. Thêm khóa vào hợp đồng mà quên vẽ thì không biên dịch được.
 
@@ -26,9 +26,27 @@ Cảnh ban ngày khai báo `daylight`: đèn sân khấu và viền tối quanh 
 
 ## 3. Ban nhạc là danh mục, không phải một hình
 
-Mỗi nhạc công là một hàm vẽ riêng: piano, đàn phím, guitar mộc, contrabass, trống, saxophone, cajón. Một **đội hình** là danh sách nhạc công và chỗ đứng của họ; khung cảnh chọn đội hình bằng khóa. Thêm một nhạc cụ không phải sửa nhạc cụ khác.
+**Cần gì.** Dàn nhạc đầu tiên chỉ có piano, guitar mộc và contrabass ở phần lớn các nơi, nên phòng nào cũng cũ kỹ như nhau. Xem ảnh sân khấu thật thì thấy khác:
 
-Sân khấu hẹp (điện thoại) không đủ chỗ cho năm người. Mỗi chỗ đứng khai báo bề ngang tối thiểu, ai không đủ chỗ thì không ra sân khấu.
+| Loại nơi diễn | Trên sân khấu thường có |
+|---|---|
+| Phòng trà trong nhà, màn nhung | Bộ trống đầy đủ trên bục, đàn phím màu đỏ hoặc trắng, guitar điện, đại dương cầm ở mép, saxophone đứng cạnh ca sĩ |
+| Câu lạc bộ nhỏ | Trống ở giữa phía sau, guitar điện và bass điện đứng hai bên, kèn lên solo |
+| Sân khấu ngoài trời | Trống nhỏ, đàn phím, guitar có loa riêng, micro đứng, đèn dây và hoa |
+
+Từ đó có ba đội hình mới, và trống có mặt ở 9 trong 11 nơi:
+
+| Khóa | Ai chơi | Nơi dùng mặc định |
+|---|---|---|
+| `modern` | Trống, đàn phím, guitar điện, saxophone, bass điện | Vườn mây, đồi hoàng hôn, đồi thông, hai sân thượng, phòng đèn màu |
+| `brass` | Saxophone, trumpet, trống, piano, contrabass | Hầm jazz |
+| `strings` | Piano, violin, guitar mộc | Bến trăng |
+| `full` | Trống, piano, contrabass, saxophone, guitar điện | Phòng nhung, nhà hát xưa |
+| `acoustic` | Đàn phím, guitar mộc, cajón | Hiên đèn lồng |
+
+Mỗi nhạc công là một hàm vẽ riêng. Guitar cầm cần đàn bên tay trái của người chơi, nên nhìn từ bàn khách thì cần đàn chĩa sang phải. Một **đội hình** là danh sách nhạc công và chỗ đứng của họ; khung cảnh chọn đội hình bằng khóa. Thêm một nhạc cụ không phải sửa nhạc cụ khác.
+
+Sân khấu hẹp (điện thoại) không đủ chỗ cho năm người. Mỗi chỗ đứng khai báo bề ngang tối thiểu, ai không đủ chỗ thì không ra sân khấu. Trống và piano hoặc đàn phím luôn được giữ lại.
 
 Hình vẽ là minh họa: người chơi saxophone xuất hiện không có nghĩa bản thu có saxophone.
 

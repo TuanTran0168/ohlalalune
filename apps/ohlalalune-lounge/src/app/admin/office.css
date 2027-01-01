@@ -337,7 +337,7 @@
   color: var(--quiet);
 }
 
-.slip :is(input, select):not([type="checkbox"]),
+.slip :is(input, select, textarea):not([type="checkbox"]),
 .signIn input {
   width: 100%;
   min-height: 44px;
@@ -349,7 +349,7 @@
   font-size: 16px;
 }
 
-:is(.slip, .signIn) :is(input, select):hover:not(:disabled) {
+:is(.slip, .signIn) :is(input, select, textarea):hover:not(:disabled) {
   border-color: #f7e3cf59;
 }
 
@@ -786,9 +786,48 @@ video.preview {
   color: var(--candle);
 }
 
-.musicLink {
+.musicLinks {
   display: grid;
   gap: 10px;
+}
+
+.slip .musicLinks textarea {
+  display: block;
+  padding-block: 9px;
+  resize: none;
+}
+
+.pastedLinks {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  list-style: none;
+}
+
+.pastedLinks li {
+  padding: 12px 0;
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.pastedLinks strong {
+  overflow-wrap: anywhere;
+}
+
+.pastedLinks p {
+  margin: 0;
+}
+
+.linkActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.linkActions .quietWords {
+  margin-right: auto;
 }
 
 .linkTrial {
@@ -806,7 +845,7 @@ video.preview {
   border: 0;
 }
 
-.linkToLookUp,
+.linksToLookUp,
 .songPicker {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -17,6 +17,8 @@ export interface Frame {
   /** Seconds that stand still for people who asked for less motion. */
   drift: number;
   isMotionReduced: boolean;
+  /** A picture that no other follows, so everything must be in it. */
+  isStill: boolean;
 }
 
 /** Large times lose precision in `Math.sin`; an hour is long enough to repeat. */

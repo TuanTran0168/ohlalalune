@@ -86,6 +86,20 @@ Người quản lý chọn nhạc cho cả phòng, nên cần đúng những ngu
 
 Đêm có bài từ bất kỳ nguồn nào ở đây đều **không bán vé được**: trình phát là của người khác, nhà không thu tiền ở cửa vào đó.
 
+#### Dán cả loạt
+
+Lập phòng 24/7 cần vài chục bài. Dán từng link thì mỗi bài phải chờ, sửa tên, bấm thêm, nên ô dán nhận nhiều dòng.
+
+| Việc | Cách làm | Vì sao |
+|---|---|---|
+| Đọc chữ dán vào | Lấy ra các địa chỉ, bỏ chữ xen giữa và link trùng | Danh sách thường chép từ tin nhắn, có số thứ tự và tên bài |
+| Hỏi máy chủ | Lần lượt từng link, qua `POST /staff/links` sẵn có | Không cần API mới, và giới hạn 60 lần mỗi phút vẫn đúng cho từng link |
+| Thử phát | Một trình phát, lần lượt từng bài, luôn nhìn thấy được | YouTube không cho trình phát ẩn; mở 50 trình phát một lúc thì máy đứng |
+| Bài chưa chịu báo độ dài | Chờ 12 giây rồi xem bài sau, cuối cùng mới quay lại | Một bài chậm không giữ cả loạt |
+| Thêm | Một nút cho mọi bài dùng được. Bài hỏng ở lại kèm lý do | Người quản lý biết cần tìm link khác cho bài nào |
+
+Chỉ nhận tới số chỗ còn trống: phòng 50 bài, đêm diễn 20 bài. Link danh sách phát (playlist) vẫn chưa nhận.
+
 ### An toàn khi nhận một địa chỉ lạ
 
 - Máy chủ **không bao giờ mở địa chỉ khách dán**. Nó chỉ tách mã bài rồi hỏi địa chỉ oEmbed cố định của nguồn đó. Nhờ vậy không ai dùng được máy chủ để dò mạng bên trong.

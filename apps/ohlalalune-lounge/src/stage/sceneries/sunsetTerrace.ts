@@ -40,7 +40,7 @@ export const sunsetTerrace: Scenery = {
   ground: "#1a1016",
   backdropGlow: 0.55,
   daylight: 0.35,
-  lineUp: "acoustic",
+  lineUp: "modern",
   paintBackdrop: paintValley,
   paintForeground({ layout: { height, width }, paint, random }) {
     paintPergola(paint, random, width, height * 0.085, ["#7a5238", "#3a241a"], LEAVES);

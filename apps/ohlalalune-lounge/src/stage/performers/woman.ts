@@ -12,6 +12,7 @@ import {
   drawArms,
   drawBlossom,
   atHead,
+  hipsOf,
   modelBody,
   NECK_TILT,
   type Posture,
@@ -28,6 +29,9 @@ const EMBROIDERY = [
   [0.045, -0.72, 0.012],
   [0.06, -0.69, 0.009],
 ] as const;
+/** How far a hem swings with the sway. Further than this, it would leave the legs behind. */
+const HEM_SWAY = 1.05;
+const SHOE = "#2a1a20";
 const SEQUINS = 46;
 const GOLDEN_ANGLE = 2.4;
 
@@ -46,7 +50,7 @@ const AO_DAI: Outfit = {
 const CASUAL: Outfit = {
   drawBehind: drawSandals,
   drawFront: drawBlouse,
-  arms: { shoulder: 0.084, width: 0.048, sleeve: 0.56 },
+  arms: { shoulder: 0.084, width: 0.048, sleeve: 0.42 },
 };
 const FORMAL = {
   gown: { drawBehind: drawTrain, drawFront: drawGown, arms: { shoulder: 0.082, width: 0.04, sleeve: 0 } },
@@ -67,13 +71,14 @@ function outfitOf(cut: Cut, { formal }: WomanStyle): Outfit {
 
 export function drawWoman(paint: Paint, posture: Posture, costume: Costume, style: WomanStyle): void {
   const { headTilt, step, sway } = posture;
+  const hips = hipsOf(posture);
   const cloth = underLight(costume, posture.light);
   const { arms, drawBehind, drawFront } = outfitOf(costume.cut, style);
   const hair = style.hair[costume.cut];
-  const hem = sway * 1.7 + step * 0.012;
+  const hem = sway * HEM_SWAY + step * 0.012;
   drawBehind(paint, posture, cloth, hem);
   paint.save();
-  paint.translate(sway * 0.5, 0);
+  paint.translate(hips, 0);
   atHead(paint, headTilt, () => hair.drawBehind(paint, posture));
   atHead(paint, headTilt * NECK_TILT, () => drawNeck(paint, posture, style.face));
   drawFront(paint, posture, cloth, hem);
@@ -86,25 +91,42 @@ export function drawWoman(paint: Paint, posture: Posture, costume: Costume, styl
   paint.restore();
 }
 
-function drawTrousers(paint: Paint, { step }: Posture, { bright, shadow }: Cloth, hem: number): void {
-  paint.fillStyle = css(mix(shadow, bright, 0.42), 1);
-  paint.beginPath();
-  paint.moveTo(-0.07, -0.5);
-  paint.bezierCurveTo(-0.1, -0.3, -0.115 + step * 0.02, -0.14, -0.12 + step * 0.03, 0);
-  paint.lineTo(-0.012 + step * 0.02, 0);
-  paint.lineTo(0, -0.36);
-  paint.lineTo(0.02 - step * 0.02, 0);
-  paint.lineTo(0.115 - step * 0.03, 0);
-  paint.bezierCurveTo(0.115, -0.14, 0.1, -0.3, 0.07, -0.5);
-  paint.closePath();
-  paint.fill();
+/** Silk trousers that fall over the shoes, and the panel at the back. */
+function drawTrousers(paint: Paint, posture: Posture, { bright, shadow }: Cloth, hem: number): void {
+  const { step } = posture;
+  const hips = hipsOf(posture);
+  const silk = mix(shadow, bright, 0.62);
+  for (const side of [-1, 1]) {
+    const foot = side * 0.058 - step * side * 0.024 + hem * 0.25;
+    paint.fillStyle = SHOE;
+    paint.beginPath();
+    paint.ellipse(foot + side * 0.012, -0.005, 0.03, 0.01, 0, 0, FULL_TURN);
+    paint.fill();
+    paint.fillStyle = css(silk, 1);
+    paint.beginPath();
+    paint.moveTo(hips, -0.56);
+    paint.lineTo(hips + side * 0.05, -0.56);
+    paint.bezierCurveTo(hips + side * 0.09, -0.42, foot + side * 0.044, -0.18, foot + side * 0.048, -0.006);
+    paint.quadraticCurveTo(foot, 0.002, foot - side * 0.046, -0.006);
+    paint.bezierCurveTo(foot - side * 0.036, -0.18, hips * 0.7 + side * 0.004, -0.3, hips - side * 0.004, -0.42);
+    paint.closePath();
+    paint.fill();
+    inside(paint, () => {
+      soft(paint, foot + 0.05, -0.16, 0.034, 0.26, shadow, 0.8);
+      soft(paint, foot - 0.05, -0.16, 0.02, 0.26, shadow, 0.5);
+      fold(paint, shadow, 0.004, 0.6, () => {
+        paint.moveTo(foot - side * 0.008, -0.2);
+        paint.quadraticCurveTo(foot + side * 0.01, -0.1, foot + side * 0.002, -0.008);
+      });
+    });
+  }
   // The panel at the back.
   paint.fillStyle = css(shadow, 1);
   paint.beginPath();
-  paint.moveTo(-0.076, -0.54);
-  paint.bezierCurveTo(-0.12, -0.34, -0.16 + hem, -0.18, -0.15 + hem * 1.5, -0.05);
-  paint.lineTo(0.13 + hem, -0.05);
-  paint.bezierCurveTo(0.12, -0.2, 0.1, -0.36, 0.076, -0.54);
+  paint.moveTo(hips - 0.05, -0.56);
+  paint.bezierCurveTo(hips - 0.12, -0.4, -0.122 + hem, -0.18, -0.126 + hem * 1.5, -0.05);
+  paint.lineTo(0.118 + hem * 1.5, -0.05);
+  paint.bezierCurveTo(0.112 + hem, -0.2, hips + 0.1, -0.4, hips + 0.05, -0.56);
   paint.closePath();
   paint.fill();
 }
@@ -149,13 +171,14 @@ function drawAoDai(paint: Paint, posture: Posture, cloth: Cloth, hem: number): v
 }
 
 /** The back of the skirt lies on the floor. */
-function drawTrain(paint: Paint, _: Posture, { middle, shadow }: Cloth, hem: number): void {
+function drawTrain(paint: Paint, posture: Posture, { middle, shadow }: Cloth, hem: number): void {
+  const hips = hipsOf(posture);
   paint.fillStyle = css(mix(shadow, middle, 0.35), 1);
   paint.beginPath();
-  paint.moveTo(-0.05, -0.34);
-  paint.bezierCurveTo(-0.1, -0.16, -0.2 + hem, -0.06, -0.23 + hem * 1.4, -0.002);
+  paint.moveTo(hips - 0.05, -0.36);
+  paint.bezierCurveTo(hips - 0.1, -0.16, -0.2 + hem, -0.06, -0.23 + hem * 1.4, -0.002);
   paint.quadraticCurveTo(0, 0.014, 0.2 + hem * 1.4, -0.002);
-  paint.bezierCurveTo(0.16 + hem, -0.06, 0.1, -0.16, 0.05, -0.34);
+  paint.bezierCurveTo(0.16 + hem, -0.06, hips + 0.1, -0.16, hips + 0.05, -0.36);
   paint.closePath();
   paint.fill();
 }
@@ -223,15 +246,18 @@ function drawGown(paint: Paint, posture: Posture, cloth: Cloth, hem: number): vo
 }
 
 /** Wide legs that fall straight from the waist. */
-function drawWideTrousers(paint: Paint, { step }: Posture, cloth: Cloth, hem: number): void {
+function drawWideTrousers(paint: Paint, posture: Posture, cloth: Cloth, hem: number): void {
+  const { step } = posture;
+  const hips = hipsOf(posture);
   paint.fillStyle = drape(paint, { bright: mix(cloth.bright, cloth.middle, 0.55), middle: cloth.middle, shadow: cloth.shadow });
   for (const side of [-1, 1]) {
     const foot = side * 0.06 - step * side * 0.026 + hem * 0.4;
     paint.beginPath();
-    paint.moveTo(side * 0.082, -0.5);
-    paint.bezierCurveTo(side * 0.094, -0.34, foot + side * 0.05, -0.16, foot + side * 0.052, -0.004);
+    paint.moveTo(hips, -0.54);
+    paint.lineTo(hips + side * 0.06, -0.54);
+    paint.bezierCurveTo(hips + side * 0.1, -0.4, foot + side * 0.05, -0.16, foot + side * 0.052, -0.004);
     paint.lineTo(foot - side * 0.05, -0.004);
-    paint.bezierCurveTo(foot - side * 0.04, -0.2, side * 0.004, -0.34, -side * 0.006, -0.48);
+    paint.bezierCurveTo(foot - side * 0.04, -0.2, hips * 0.7 + side * 0.004, -0.34, hips - side * 0.006, -0.46);
     paint.closePath();
     paint.fill();
     inside(paint, () => {

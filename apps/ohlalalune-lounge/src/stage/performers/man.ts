@@ -13,6 +13,7 @@ import {
   drawArms,
   drawBlossom,
   atHead,
+  hipsOf,
   modelBody,
   NECK_TILT,
   type Posture,
@@ -23,6 +24,7 @@ const SHIRT: Color = [244, 238, 230];
 const BOW_TIE = "#1d1418";
 const SHOE = "#160e12";
 const HIP = -0.46;
+const WAIST = -0.56;
 
 const BELT = "#6b4028";
 const BUCKLE = "#e3c07a";
@@ -39,12 +41,12 @@ export interface ManStyle {
 
 /** A men's ao dai, a suit, or what one wears in a garden. */
 export function drawMan(paint: Paint, posture: Posture, costume: Costume, style: ManStyle): void {
-  const { headTilt, light, step, sway } = posture;
+  const { headTilt, light } = posture;
   const cloth = underLight(costume, light);
   const { arms, drawBody, trousers } = outfitOf(costume.cut, style);
-  drawLegs(paint, step, trousers(cloth, light));
+  drawLegs(paint, posture, trousers(cloth, light));
   paint.save();
-  paint.translate(sway * 0.5, 0);
+  paint.translate(hipsOf(posture), 0);
   atHead(paint, headTilt * NECK_TILT, () => drawNeck(paint, posture, style.face));
   drawBody(paint, posture, cloth);
   atHead(paint, headTilt, () => {
@@ -63,7 +65,7 @@ interface Outfit {
 
 const AO_DAI: Outfit = {
   trousers: ({ shadow }, light) => mix(mix(SHIRT, light, 0.3), shadow, 0.25),
-  drawBody: (paint, { step, sway }, cloth) => drawLongTunic(paint, cloth, sway * 1.4 + step * 0.01),
+  drawBody: (paint, { step, sway }, cloth) => drawLongTunic(paint, cloth, sway * 0.9 + step * 0.01),
   arms: { shoulder: 0.1, width: 0.05, sleeve: 1 },
 };
 
@@ -75,7 +77,7 @@ const suitWith = (neckwear: ManStyle["neckwear"]): Outfit => ({
 
 const denim: Outfit["trousers"] = (_, light) => mix(DENIM, light, 0.12);
 const CASUAL: Record<ManStyle["casual"], Outfit> = {
-  open_shirt: { trousers: denim, drawBody: drawOpenShirt, arms: { shoulder: 0.1, width: 0.052, sleeve: 0.58 } },
+  open_shirt: { trousers: denim, drawBody: drawOpenShirt, arms: { shoulder: 0.1, width: 0.052, sleeve: 0.42 } },
   jacket: { trousers: denim, drawBody: drawJacket, arms: { shoulder: 0.102, width: 0.054, sleeve: 0.96 } },
 };
 
@@ -86,24 +88,29 @@ function outfitOf(cut: Cut, { casual, neckwear }: ManStyle): Outfit {
 
 const NIGHT: Color = [10, 5, 12];
 
-function drawLegs(paint: Paint, step: number, color: Color): void {
+/** The feet stand still, and the legs reach up into whatever is worn above them. */
+function drawLegs(paint: Paint, posture: Posture, color: Color): void {
+  const { step } = posture;
+  const hips = hipsOf(posture);
   const shade = mix(color, NIGHT, 0.62);
   for (const side of [-1, 1]) {
     const foot = side * 0.05 - step * side * 0.028;
     paint.fillStyle = css(color, 1);
     paint.beginPath();
-    paint.moveTo(side * 0.086, HIP - 0.04);
-    paint.bezierCurveTo(side * 0.09, -0.3, foot + side * 0.032, -0.16, foot + side * 0.027, -0.014);
+    paint.moveTo(hips, WAIST);
+    paint.lineTo(hips + side * 0.06, WAIST);
+    paint.quadraticCurveTo(hips + side * 0.08, HIP - 0.04, hips + side * 0.082, HIP);
+    paint.bezierCurveTo(hips * 0.7 + side * 0.086, -0.3, foot + side * 0.034, -0.16, foot + side * 0.027, -0.014);
     paint.quadraticCurveTo(foot, -0.006, foot - side * 0.023, -0.014);
-    paint.bezierCurveTo(foot - side * 0.024, -0.2, side * 0.008, -0.34, -side * 0.004, HIP);
+    paint.bezierCurveTo(foot - side * 0.024, -0.2, hips * 0.7 + side * 0.008, -0.34, hips - side * 0.004, HIP + 0.02);
     paint.closePath();
     paint.fill();
     inside(paint, () => {
-      const middle = side * 0.046;
+      const middle = hips * 0.6 + side * 0.046;
       soft(paint, middle + 0.04, -0.24, 0.03, 0.26, shade, 0.9);
       soft(paint, middle - 0.042, -0.24, 0.016, 0.26, shade, 0.6);
       soft(paint, middle - 0.012, -0.28, 0.014, 0.2, mix(color, WHITE, 0.3), 0.3);
-      soft(paint, 0, HIP + 0.03, 0.11, 0.07, shade, 0.8);
+      soft(paint, hips, HIP + 0.03, 0.11, 0.07, shade, 0.8);
       fold(paint, shade, 0.004, 0.45, () => {
         paint.moveTo(middle - 0.022, -0.225);
         paint.quadraticCurveTo(middle, -0.212, middle + 0.024, -0.226);

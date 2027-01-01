@@ -135,7 +135,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | SCN-3 | Biến tấu theo show: thời tiết, hoa, màu rèm, trang phục | P1 | Mọi khách trong cùng show thấy giống nhau |
 | SCN-4 | Bên ngoài, tấm vé và cách tắt đèn đổi theo khung cảnh | P1 | Có đủ ở mọi khung cảnh |
 | SCN-6 | Chuyển cảnh không giật | P1 | Ca sĩ đi tới chỗ mới, màn hình hạ từ trên xuống, bảng trượt ra; không lần nào hình đứng quá 50 ms (`make measure-room`), trừ lúc trình duyệt mở loa lần đầu |
-| SCN-7 | Mỗi khung cảnh có ban nhạc hợp với nó | P1 | Trống và saxophone ở sân khấu lớn, bộ mộc ở ngoài trời; sân khấu hẹp thì bớt người chứ không chồng lên nhau |
+| SCN-7 | Mỗi khung cảnh có ban nhạc hợp với nó | P1 | Trống, guitar điện và kèn ở phần lớn các nơi; bộ mộc ở hiên phố, đàn dây ở bến trăng; sân khấu hẹp thì bớt người chứ không chồng lên nhau |
 | SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu; tự vào mùa theo giờ Việt Nam, mỗi mùa có công tắc và xem trước được ở `/admin` |
 
 ### Cùng nhau
@@ -375,6 +375,7 @@ Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-de
 | REC-5 | Xử lý file không ảnh hưởng đêm đang diễn | P1, bắt buộc | Tắt service xử lý giữa đêm: khách không nhận ra |
 | REC-6 | Ghép bản thu và nhạc nhà thành chương trình ngay trong `/admin` | P1 | Lên lịch và bán vé được như chương trình có sẵn |
 | REC-9 | Dán link từ YouTube, SoundCloud, Vimeo vào chương trình hoặc phòng nhạc | P1 | Tên bài tự hiện, độ dài hiện khi trình phát mở; bài bị chặn nhúng được báo ngay lúc dán; link từ nơi không cho phát chung được nói rõ vì sao; đêm có bài từ link không bán vé được |
+| REC-10 | Dán nhiều link cùng lúc | P1 | Chép cả danh sách, kể cả lẫn chữ, thì mỗi link thành một dòng; bài phát được thêm hết bằng một nút; bài không dùng được ở lại kèm lý do, không chặn bài khác |
 | REC-7 | Người tải lên xác nhận quyền dùng bản thu | P1, bắt buộc | Có dòng nhật ký; không xác nhận thì không tải được |
 | REC-8 | Kho file không vượt trần đã đặt | P1 | Vượt trần thì từ chối trước khi tải |
 
