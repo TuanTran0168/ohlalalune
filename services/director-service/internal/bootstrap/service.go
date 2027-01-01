@@ -178,6 +178,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Favourites:  application.Favourites{Work: work, Shows: shows, Limiter: limiter, Clock: clock},
 		SongSearch:  application.SongSearch{Index: work.Direct().Songs, Shows: shows, Clock: clock},
 		Seasons:     application.Seasons{Switches: cache.NewSeasons(work.Direct().Seasons), Clock: clock},
+		Themes:      application.Themes{Reader: cache.NewThemes(work.Direct().Themes), Clock: clock},
 		Statistics:  application.Statistics{Reader: postgres.Statistics{Pool: pool}, Shows: shows, Clock: clock},
 		Mailboxes:   mailboxes,
 		Devices:     devices,

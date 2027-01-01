@@ -50,8 +50,9 @@ nhà vẫn như thường. Phòng không chọn thì theo nhà. Trang ngoài lu�
 **4. Director giữ danh mục khóa, trang giữ cách vẽ.** Khóa nằm trong `contracts/`. Trang gặp khóa
 chưa biết thì dùng mặc định, nên đưa backend lên trước trang cũng không hỏng.
 
-**5. Mỗi theme một công tắc,** như mùa. Tắt theme đang dùng thì nhà trở về mặc định. Không tắt được
-mặc định.
+**5. Mỗi theme một công tắc.** Theme đã tắt thì không chọn được nữa. Nơi nào đang dùng nó thì Director
+ghi thêm một lần đổi: nhà trở về mặc định, phòng trở về theo nhà, cũng sau 10 phút như mọi lần đổi
+khác. Đêm cũ không bị đổi theo. Không tắt được mặc định.
 
 ## Dữ liệu và API
 
@@ -59,8 +60,8 @@ mặc định.
 |---|---|
 | Bảng `theme_changes` | `id`, `show_id` (trống là cả nhà), `theme_key` (trống là theo nhà), `starts_at`, `changed_by` |
 | Bảng `theme_switches` | `theme_key`, `is_on` |
-| `GET /api/v1/themes` | Các lần đổi của nhà, từ một năm trước; giữ trong bộ nhớ một giây như mùa |
-| `GET /api/v1/shows/{showId}` | Thêm `themes`, các lần đổi của phòng đó |
+| `GET /api/v1/themes` | Các lần đổi của nhà và của từng phòng, từ một năm trước; giữ trong bộ nhớ một giây như mùa. Gộp một chỗ vì cả hai rất ngắn, và trang chỉ phải hỏi một lần |
+| `GET /api/v1/staff/themes` | Theme nào đang bật, nhà và phòng đang dùng gì |
 | `PUT /api/v1/staff/themes/current` | Đặt theme cho nhà hoặc cho một phòng |
 | `PUT /api/v1/staff/themes/{themeKey}` | Bật tắt |
 

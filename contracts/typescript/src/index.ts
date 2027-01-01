@@ -4,6 +4,7 @@ import musicProviderCatalogue from "../../music-providers.json" with { type: "js
 import sceneryCatalogue from "../../sceneries.json" with { type: "json" };
 import singerCatalogue from "../../singers.json" with { type: "json" };
 import stageLookCatalogue from "../../stage-looks.json" with { type: "json" };
+import themeCatalogue from "../../themes.json" with { type: "json" };
 import type { ServerMessage } from "./messages";
 
 export type * from "./messages";
@@ -19,4 +20,6 @@ export const MUSIC_PROVIDERS = musicProviderCatalogue.musicProviders;
 export const SINGERS = singerCatalogue.singers;
 /** What a person can decide about the stage of an evening or a room. */
 export const STAGE_LOOKS = stageLookCatalogue;
+/** What the house can be drawn with. The first one is the usual look. */
+export const THEMES = themeCatalogue.themes;
 export const SCENERIES = sceneryCatalogue.sceneries;
