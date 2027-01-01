@@ -142,7 +142,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | SCN-7 | Mỗi khung cảnh có ban nhạc hợp với nó | P1 | Trống, guitar điện và kèn ở phần lớn các nơi; đàn tranh và sáo trúc ở hiên phố, accordion ở vườn mây, cello ở nhà hát xưa, bộ mộc ở bãi biển, đàn dây ở bến trăng, violin trên đồi; nhạc công mặc theo dịp diễn; sân khấu hẹp thì bớt người chứ không chồng lên nhau |
 | SCN-8 | Đổi phòng là bước ra khỏi nơi này rồi bước vào nơi khác | P1 | Mỗi khung cảnh có cổng, cách mở và tiếng cửa của riêng nó; ai giảm chuyển động thì không có đoạn đi bộ |
 | SCN-9 | Chỗ ngồi hợp với nơi diễn | P2 | Ghế và cách xếp hàng khác nhau giữa phòng trà, hầm nhạc, đồi và bãi biển |
-| SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu; tự vào mùa theo giờ Việt Nam, mỗi mùa có công tắc và xem trước được ở `/admin` |
+| SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu, Valentine, 8/3, mùa sen và phượng, Halloween, mùa cúc họa mi; tự vào mùa theo giờ Việt Nam, một lúc chỉ một mùa, mỗi mùa có công tắc và xem trước được ở `/admin` |
 
 ### Cùng nhau
 

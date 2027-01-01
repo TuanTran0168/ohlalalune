@@ -1,6 +1,7 @@
 package season
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -47,7 +48,7 @@ func TestBetweenFindsWhatIsOnAndWhatComes(t *testing.T) {
 		keys = append(keys, season.Key)
 	}
 	// The Christmas of the old year is still up on the first of January.
-	expected := []Key{Christmas, Tet, MidAutumn, Christmas}
+	expected := []Key{Christmas, Tet, Valentine, WomensDay, Summer, MidAutumn, Halloween, Daisies, Christmas}
 	if len(keys) != len(expected) {
 		t.Fatalf("%v", keys)
 	}
@@ -58,6 +59,49 @@ func TestBetweenFindsWhatIsOnAndWhatComes(t *testing.T) {
 	}
 	if found := Between(day(2027, time.January, 2), day(2027, time.January, 20)); len(found) != 0 {
 		t.Errorf("%v", found)
+	}
+}
+
+func TestOnlyOneSeasonAtATime(t *testing.T) {
+	for year := range feasts {
+		newYear := day(year, time.January, 1)
+		between := Between(newYear, newYear.AddDate(1, 0, 0))
+		shown := OneAtATime(between)
+		for index, season := range shown {
+			if !season.StartsAt.Before(season.EndsAt) {
+				t.Errorf("%d: %s ends before it starts", year, season.Key)
+			}
+			if index > 0 && season.StartsAt.Before(shown[index-1].EndsAt) {
+				t.Errorf("%d: %s starts during %s", year, season.Key, shown[index-1].Key)
+			}
+			if season.Key == Tet && season != calendar[Tet](year) {
+				t.Errorf("%d: Tet was shortened", year)
+			}
+		}
+	}
+}
+
+func TestValentineMakesRoomForTet(t *testing.T) {
+	for _, checked := range []struct {
+		year     int
+		expected []Season
+	}{
+		// Tet on the 6th of February is over on the 13th.
+		{2027, []Season{{Valentine, day(2027, time.February, 13), day(2027, time.February, 15)}}},
+		// Tet on the 26th of January is long over.
+		{2028, []Season{{Valentine, day(2028, time.February, 7), day(2028, time.February, 15)}}},
+		// Tet on the 13th of February covers all of it.
+		{2029, nil},
+	} {
+		var found []Season
+		for _, season := range OneAtATime([]Season{calendar[Valentine](checked.year), calendar[Tet](checked.year)}) {
+			if season.Key == Valentine {
+				found = append(found, season)
+			}
+		}
+		if !slices.Equal(found, checked.expected) {
+			t.Errorf("%d: %v instead of %v", checked.year, found, checked.expected)
+		}
 	}
 }
 

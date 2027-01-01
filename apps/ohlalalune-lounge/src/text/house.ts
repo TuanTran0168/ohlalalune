@@ -130,7 +130,16 @@ const STATISTICS = {
 
 /** The words of the staff pages. Guests never download them. */
 type SeasonKey = SeasonSwitch["seasonKey"];
-const SEASON_NAMES: Record<SeasonKey, string> = { christmas: "Giáng sinh", tet: "Tết", mid_autumn: "Trung thu" };
+const SEASON_NAMES: Record<SeasonKey, string> = {
+  christmas: "Giáng sinh",
+  tet: "Tết",
+  mid_autumn: "Trung thu",
+  valentine: "Valentine",
+  womens_day: "Ngày 8/3",
+  summer: "Mùa sen và phượng",
+  halloween: "Halloween",
+  daisies: "Mùa cúc họa mi",
+};
 
 export const houseText = {
   title: "Quản lý phòng trà",

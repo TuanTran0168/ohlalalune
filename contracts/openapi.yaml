@@ -877,7 +877,7 @@ components:
         - type: object
           required: [showId, title, mode, status, startsAtMilliseconds, sceneryKey, guests, ticketsSold]
           properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, status: { enum: [scheduled, finished, cancelled] }, startsAtMilliseconds: { type: integer }, sceneryKey: { type: string }, guests: { type: integer }, ticketsSold: { type: integer } }
-    SeasonKey: { type: string, enum: [christmas, tet, mid_autumn] }
+    SeasonKey: { type: string, enum: [christmas, tet, mid_autumn, valentine, womens_day, summer, halloween, daisies] }
     Season:
       type: object
       required: [seasonKey, startsAtMilliseconds, endsAtMilliseconds]

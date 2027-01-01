@@ -1,11 +1,13 @@
 # Khung cảnh theo mùa
 
 Yêu cầu: SCN-5 trong [PRD](../product/product-requirements.md). Người ở xa nhớ nhà
-nhất vào ngày lễ, nên phòng trà cũng vào mùa: Giáng sinh, Tết, Trung thu.
+nhất vào ngày lễ, nên phòng trà cũng vào mùa: Giáng sinh, Tết, Trung thu. Giữa các ngày lễ
+có những mùa nhỏ hơn mà ai xa quê cũng nhận ra: sen và phượng của mùa hè, cúc họa mi chở
+trên xe đạp ở Hà Nội. Thêm Valentine, 8/3 và Halloween, là những đêm phòng trà ngoài đời hay đông khách.
 
 ## Quyết định
 
-**Mùa là của cả nhà, không phải của đêm diễn.** Trang trí nằm chồng lên cả sáu khung
+**Mùa là của cả nhà, không phải của đêm diễn.** Trang trí nằm chồng lên mọi khung
 cảnh. Phòng 24/7 mở nhiều tháng với một timeline duy nhất, nên mùa không thể nằm
 trong timeline: timeline đó được tính một lần, lúc mở phòng.
 
@@ -27,14 +29,24 @@ trước đó hơn một tuần nên không ai nhận ra. Test so với ngày th
 | Giáng sinh | 10/12 | 1/1 |
 | Tết | 10 ngày trước mùng một | mùng 7 |
 | Trung thu | 10 ngày trước rằm tháng tám | ngày sau rằm |
+| Valentine | 7/2 | 14/2 |
+| Ngày 8/3 | 1/3 | 8/3 |
+| Mùa sen và phượng | 1/6 | 31/7 |
+| Halloween | 22/10 | 31/10 |
+| Mùa cúc họa mi | 5/11 | 30/11 |
 
 - Mùng một là trăng non đầu tiên từ 21/1.
 - Rằm tháng tám là trăng tròn đầu tiên từ 7/9.
 
+**Một lúc chỉ một mùa.** Tết và Trung thu dời theo trăng nên có năm Tết trùng Valentine.
+Director bỏ phần trùng của mùa kém quan trọng hơn, theo thứ tự trong `season.EveryKey`; Tết đứng
+đầu. Trùng hết thì năm đó không có Valentine. Quản lý tắt Tết thì Valentine lại đủ ngày, vì
+mùa đã tắt được bỏ ra trước khi so. Trang chỉ nhận lịch đã gỡ xong, không phải tự chọn.
+
 ## Công tắc
 
 Mỗi mùa một công tắc ở `/admin`, thẻ **Theo mùa**, mặc định bật. Cùng chỗ đó xem trước
-được từng mùa, không phải đợi tới ngày. Đổi công tắc thì có dòng nhật ký. Khách đang
+được từng mùa, không phải đợi tới ngày; mùa đang có hoặc sắp tới nằm trên cùng. Đổi công tắc thì có dòng nhật ký. Khách đang
 mở trang thấy thay đổi trong mười phút.
 
 ## Vẽ
@@ -44,5 +56,5 @@ sân khấu, dây treo phía trên, và thứ bay trong không khí nếu có. P
 lần; mỗi file trả về vị trí các bóng đèn để phòng tự cho lấp lánh.
 
 - Vật đặt hai bên chỉ xuất hiện khi sân khấu còn chỗ và không có màn hình.
-- Tuyết và cánh đào chỉ rơi ngoài trời, và không rơi khi đang mưa.
+- Tuyết, cánh hoa, lá và đàn dơi chỉ có ngoài trời, và không có khi đang mưa.
 - Ở lối vào, hai vật đó đứng hai bên cửa.

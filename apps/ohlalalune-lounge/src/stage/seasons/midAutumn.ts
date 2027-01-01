@@ -3,7 +3,7 @@ import type { Color } from "@/stage/drawing/color";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 import { halo } from "@/stage/sceneries/pieces";
 
-import { scaleOf, traceStar } from "./pieces";
+import { hangAlong, scaleOf, traceStar } from "./pieces";
 import type { Bulb, SeasonArt } from "./season";
 
 interface Film {
@@ -22,8 +22,7 @@ const RED: Film = { tip: "#c81f2e", middle: "#ffb65c", light: [255, 120, 80] };
 const FRAME = "#e8c98a";
 const STICK = "#6b4426";
 const LANTERN_DISTANCE = 120;
-/** Nothing hangs over the middle, where the screen is. */
-const FREE_MIDDLE = 0.34;
+const LANTERN_SIZE = 15;
 
 export const midAutumn: SeasonArt = {
   /** The two lanterns that every child carries: a star and a carp. */
@@ -46,22 +45,13 @@ export const midAutumn: SeasonArt = {
   },
 
   paintGarland(paint, layout, random) {
-    const { headerHeight, height, width } = layout;
-    const scale = scaleOf(layout);
     const bulbs: Bulb[] = [];
-    const count = Math.max(4, Math.round(width / (LANTERN_DISTANCE * scale)));
-    for (let index = 0; index < count; index += 1) {
-      const share = (index + 0.5) / count;
-      if (Math.abs(share - 0.5) < FREE_MIDDLE / 2) continue;
+    const look = { distance: LANTERN_DISTANCE, size: LANTERN_SIZE, scale: scaleOf(layout) };
+    hangAlong(paint, layout, random, look, (x, y, size, index) => {
       const film = FILMS[index % FILMS.length] ?? RED;
-      const size = (15 + random() * 6) * scale;
-      const x = share * width;
-      const y = headerHeight * scale + height * 0.06 * random() + size * 0.4;
-      paint.fillStyle = "#1c100c";
-      paint.fillRect(x - 0.75, 0, 1.5, y - size);
       paintStarLantern(paint, x, y, size, film);
       bulbs.push({ x, y, radius: size * 0.42, color: film.light });
-    }
+    });
     return bulbs;
   },
 };

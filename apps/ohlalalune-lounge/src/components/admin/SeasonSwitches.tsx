@@ -17,6 +17,11 @@ const SHOWN_IN: Record<SeasonSwitch["seasonKey"], SceneryKey> = {
   christmas: "pine_hill",
   tet: "lantern_porch",
   mid_autumn: "moonlit_wharf",
+  valentine: "sunset_terrace",
+  womens_day: "cloud_garden",
+  summer: "beach_evening",
+  halloween: "jazz_cellar",
+  daisies: "lantern_porch",
 };
 
 /** One switch for each season, with a picture, so that nobody has to wait for the day. */
