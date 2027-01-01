@@ -55,6 +55,6 @@ Thêm một mùa là thêm một file trong `apps/ohlalalune-lounge/src/stage/se
 sân khấu, dây treo phía trên, và thứ bay trong không khí nếu có. Phần đứng yên vẽ một
 lần; mỗi file trả về vị trí các bóng đèn để phòng tự cho lấp lánh.
 
-- Vật đặt hai bên chỉ xuất hiện khi sân khấu còn chỗ và không có màn hình.
+- Vật đặt hai bên đứng ở hai góc trước sân khấu, thấp hơn nhạc công, chỉ khi sân khấu còn chỗ và không có màn hình.
 - Tuyết, cánh hoa, lá và đàn dơi chỉ có ngoài trời, và không có khi đang mưa.
 - Ở lối vào, hai vật đó đứng hai bên cửa.

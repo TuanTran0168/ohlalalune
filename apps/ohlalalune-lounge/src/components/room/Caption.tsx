@@ -62,12 +62,16 @@ export function Caption(props: CaptionProps) {
   const isHidden = (!title && !line) || (!isLasting && hiddenKey === key);
   const { screen, segment } = view;
   const staysInHeader = screen !== null || (isHidden && title !== "");
+  const progress = segment?.kind === "song" && serverNow && (
+    <SongProgress key={segment.startsAtMilliseconds} segment={segment} serverNow={serverNow} />
+  );
   return (
     <>
       {!screen && (
         <div className="caption" aria-live="polite" data-hidden={isHidden}>
           {title && <h2>{title}</h2>}
           {line && <p>{line}</p>}
+          {progress}
         </div>
       )}
       {staysInHeader && (
@@ -75,9 +79,7 @@ export function Caption(props: CaptionProps) {
           {title && <h2>{title}</h2>}
           {line && <p>{line}</p>}
           {/* A player has a line of its own, and this header ends where the player begins. */}
-          {!screen && segment?.kind === "song" && serverNow && (
-            <SongProgress key={segment.startsAtMilliseconds} segment={segment} serverNow={serverNow} />
-          )}
+          {!screen && progress}
         </div>
       )}
     </>

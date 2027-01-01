@@ -108,3 +108,22 @@ Trình duyệt tự quyết được việc này vì nó chỉ là vẽ bao nhi�
 |---|---|---|
 | Ba tab | Đứng ở mọi bài, không tự chạy lại | Không đứng |
 | Sáu tab | Đứng ở mọi bài, không tự chạy lại | Đứng rồi chạy lại sau khoảng 1,7 giây |
+
+## 8. Ánh sáng và chiều sâu
+
+**Cần gì.** Chủ nhà xem ba vẻ vẽ lại từ đầu và vẫn thích vẻ hiện có, nhưng thấy nó còn phẳng: đèn là những tam giác có cạnh, phông nền rõ ngang với ca sĩ, sàn không có chất liệu. Ngoài đời, mắt nhìn vào ca sĩ vì mọi thứ quanh họ tối và mờ hơn.
+
+| Phần | Cách làm | Vì sao |
+|---|---|---|
+| Luồng đèn | Một hình mờ vẽ sẵn, kéo theo hướng đèn | Cạnh mềm như đèn qua khói; không phải làm mờ ở mỗi khung hình |
+| Phông nền | Làm mờ một lần lúc vẽ lớp đứng yên, tối thêm sau lưng ca sĩ | Ca sĩ tách khỏi nền |
+| Trăng của nhà | Đĩa sáng trên tường sau ca sĩ, chỉ ở trong nhà và khi không có màn hình | Trùng với tên và logo; ngoài trời đã có trăng thật, sân khấu màn LED đã có ánh sáng riêng |
+| Sàn | Bóng, soi lại người đứng trên đó; mép sân khấu là một vạch sáng mảnh | Người có chỗ đứng, không lơ lửng |
+| Ca sĩ và ban nhạc | Ca sĩ lớn hơn và đứng trước; ban nhạc lùi lại một chút | Biết ngay ai là chính |
+| Hàng ghế | Tối hơn sân khấu, vẽ ít điểm ảnh hơn | Gần như là bóng đen, không ai cần thấy rõ từng nếp áo |
+
+Không dùng `filter` của canvas: có trình duyệt không hỗ trợ, và nơi có thì tốn sức ở mỗi khung hình. Làm mờ bằng cách thu nhỏ rồi phóng to, một lần.
+
+Mỗi khung cảnh khai báo màu không khí của nó (`air` trong `scenery.ts`), để khói và đèn phụ hợp với nơi đó.
+
+**Nút bấm và chữ.** Nút chính có màu đèn như vạch sáng ở mép sân khấu. Thanh thao tác là hai mảng kính tối nổi trên bàn. Tên bài ở góc trên bên trái, đúng chỗ nó thu nhỏ lại sau bảy giây, nên không đè lên đầu ca sĩ. Kính không làm mờ phía sau, vì sân khấu luôn chuyển động và như vậy tốn sức ở mỗi khung hình.
