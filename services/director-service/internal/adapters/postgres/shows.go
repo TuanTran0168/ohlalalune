@@ -90,6 +90,9 @@ func (store showStore) Save(ctx context.Context, changed show.Timeline, event ap
 	if err := store.indexSongs(ctx, changed); err != nil {
 		return err
 	}
+	if event == application.EventGuestSongs {
+		return nil
+	}
 	return store.recordEvent(ctx, changed, event)
 }
 

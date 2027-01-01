@@ -1,0 +1,11 @@
+{
+  "musicProviders": [
+    { "key": "youtube", "name": "YouTube", "isPlayable": true },
+    { "key": "soundcloud", "name": "SoundCloud", "isPlayable": true },
+    { "key": "vimeo", "name": "Vimeo", "isPlayable": true },
+    { "key": "spotify", "name": "Spotify", "isPlayable": false },
+    { "key": "zing_mp3", "name": "Zing MP3", "isPlayable": false },
+    { "key": "nhaccuatui", "name": "NhacCuaTui", "isPlayable": false },
+    { "key": "apple_music", "name": "Apple Music", "isPlayable": false }
+  ]
+}

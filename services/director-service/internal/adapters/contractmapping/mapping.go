@@ -22,7 +22,7 @@ func Timeline(timeline show.Timeline) contracts.Timeline {
 			ID: segment.ID, Kind: string(segment.Kind),
 			OffsetMilliseconds: milliseconds(segment.Offset), DurationMilliseconds: milliseconds(segment.Duration),
 			PerformanceID: segment.PerformanceID, StagingMode: string(segment.StagingMode), SingerKey: string(segment.Singer),
-			IsRequestSlot: segment.IsRequestSlot, Caption: segment.Caption, EncoreShare: segment.EncoreShare,
+			IsRequestSlot: segment.IsRequestSlot, Caption: segment.Caption, EncoreShare: segment.EncoreShare, RequestID: segment.RequestID,
 		}
 	}
 	return contracts.Timeline{
@@ -45,7 +45,7 @@ func ToTimeline(timeline contracts.Timeline) show.Timeline {
 			ID: segment.ID, Kind: show.SegmentKind(segment.Kind),
 			Offset: fromMilliseconds(segment.OffsetMilliseconds), Duration: fromMilliseconds(segment.DurationMilliseconds),
 			PerformanceID: segment.PerformanceID, StagingMode: show.StagingMode(segment.StagingMode), Singer: show.Singer(segment.SingerKey),
-			IsRequestSlot: segment.IsRequestSlot, Caption: segment.Caption, EncoreShare: segment.EncoreShare,
+			IsRequestSlot: segment.IsRequestSlot, Caption: segment.Caption, EncoreShare: segment.EncoreShare, RequestID: segment.RequestID,
 		}
 	}
 	return show.Timeline{
@@ -82,6 +82,7 @@ func Performance(performance show.Performance) contracts.Performance {
 	source := contracts.Source{
 		Kind: string(performance.Source.Kind), VideoID: performance.Source.VideoID, URL: performance.Source.URL,
 		VoiceTrackURL: performance.Source.VoiceTrackURL, ArrangementKey: performance.Source.ArrangementKey,
+		Provider: performance.Source.Provider, TrackID: performance.Source.TrackID,
 	}
 	if performance.Source.Kind == show.SourceYouTube {
 		start := milliseconds(performance.Source.StartAt)
@@ -101,6 +102,7 @@ func ToPerformance(performance contracts.Performance) show.Performance {
 	source := show.Source{
 		Kind: show.SourceKind(performance.Source.Kind), VideoID: performance.Source.VideoID, URL: performance.Source.URL,
 		VoiceTrackURL: performance.Source.VoiceTrackURL, ArrangementKey: performance.Source.ArrangementKey,
+		Provider: performance.Source.Provider, TrackID: performance.Source.TrackID,
 	}
 	if performance.Source.StartMilliseconds != nil {
 		source.StartAt = fromMilliseconds(*performance.Source.StartMilliseconds)

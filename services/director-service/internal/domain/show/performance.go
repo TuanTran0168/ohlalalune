@@ -27,6 +27,8 @@ const (
 	SourceLicensedAudio SourceKind = "licensed_audio"
 	SourceLicensedVideo SourceKind = "licensed_video"
 	SourceSynthesized   SourceKind = "synthesized"
+	// SourceEmbedded plays in the player of the place it comes from, like YouTube.
+	SourceEmbedded SourceKind = "embedded"
 )
 
 type Performance struct {
@@ -48,6 +50,8 @@ type Source struct {
 	URL            string
 	VoiceTrackURL  string
 	ArrangementKey string
+	Provider       string
+	TrackID        string
 }
 
 // SongKey names a song wherever it is played: in another evening, or in a room
@@ -59,6 +63,8 @@ func (source Source) SongKey() string {
 		return fmt.Sprintf("%s:%s:%d", source.Kind, source.VideoID, source.StartAt.Milliseconds())
 	case SourceSynthesized:
 		return fmt.Sprintf("%s:%s", source.Kind, source.ArrangementKey)
+	case SourceEmbedded:
+		return fmt.Sprintf("%s:%s", source.Provider, source.TrackID)
 	default:
 		return fmt.Sprintf("%s:%s", source.Kind, source.URL)
 	}
@@ -98,6 +104,7 @@ var sourcePolicies = map[SourceKind]SourcePolicy{
 	SourceLicensedAudio: licensedAudioPolicy{},
 	SourceLicensedVideo: licensedVideoPolicy{},
 	SourceSynthesized:   synthesizedPolicy{},
+	SourceEmbedded:      embeddedPolicy{},
 }
 
 var (
@@ -159,6 +166,27 @@ func (youTubePolicy) Validate(source Source) error {
 func (youTubePolicy) Stagings() []StagingMode {
 	return []StagingMode{StagingBigScreen, StagingSingerBesideScreen}
 }
+
+// EmbeddedProviders have a player that a page can steer. YouTube is not among
+// them, because it came first and has a kind of its own.
+var EmbeddedProviders = []string{"soundcloud", "vimeo"}
+
+var embeddedTrackID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+// embeddedPolicy treats every player of somebody else as YouTube wants its own
+// to be treated: whole, visible, and with nothing over it.
+type embeddedPolicy struct{}
+
+func (embeddedPolicy) Validate(source Source) error {
+	if !slices.Contains(EmbeddedProviders, source.Provider) {
+		return fmt.Errorf("nobody can play music from %q", source.Provider)
+	}
+	if !embeddedTrackID.MatchString(source.TrackID) {
+		return fmt.Errorf("%q is not a track", source.TrackID)
+	}
+	return nil
+}
+func (embeddedPolicy) Stagings() []StagingMode { return youTubePolicy{}.Stagings() }
 
 type licensedAudioPolicy struct{}
 

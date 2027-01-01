@@ -17,6 +17,9 @@ type roomBody struct {
 	CurrentSongTitle  string `json:"currentSongTitle,omitempty"`
 	CurrentTheme      string `json:"currentTheme,omitempty"`
 	CompanySeats      int    `json:"companySeats"`
+	guestSongSwitchesBody
+	// Queue are the songs that guests asked for, on stage or still to come.
+	Queue []queuedSongBody `json:"queue"`
 	// Room is missing when the room was opened from a file.
 	Room *draftdocument.Room `json:"room,omitempty"`
 }
@@ -29,13 +32,20 @@ func (api *API) listRooms(response http.ResponseWriter, request *http.Request, _
 	now := api.useCases.Clock.Now()
 	rooms := make([]roomBody, len(open))
 	for index, room := range open {
-		timeline := room.Timeline
+		timeline, revision := room.Timeline, room.Revision
+		if room.IsFromFile {
+			revision = timeline.Revision
+		}
 		cue := timeline.Resolve(now)
 		rooms[index] = roomBody{
 			ShowID: room.ShowID, Title: timeline.Title, SceneryKey: cue.SceneryKey, CurrentTheme: cue.Theme,
 			SongCount: len(songTitles(timeline)),
-			Revision:  timeline.Revision, RoundMilliseconds: timeline.TotalDuration().Milliseconds(),
+			Revision:  revision, RoundMilliseconds: timeline.TotalDuration().Milliseconds(),
 			CurrentSongTitle: currentSongTitle(timeline, now), CompanySeats: room.CompanySeats,
+			guestSongSwitchesBody: guestSongSwitchesBody(room.Switches), Queue: []queuedSongBody{},
+		}
+		for _, song := range timeline.GuestSongsAhead(now) {
+			rooms[index].Queue = append(rooms[index].Queue, queuedSongBodyOf(song, false))
 		}
 		if !room.IsFromFile {
 			document := draftdocument.OfRoom(room.Draft)

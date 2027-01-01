@@ -283,6 +283,11 @@ export interface Performance {
           | "amazing_grace"
           | "aura_lea"
           | "saints_march";
+      }
+    | {
+        kind: "embedded";
+        provider: "soundcloud" | "vimeo";
+        trackId: string;
       };
   beatsPerMinute: number;
   fallbackStagingMode: "band_interlude";

@@ -31,6 +31,9 @@ type StoredRoom struct {
 	ShowID string
 	Seed   int64
 	Draft  programme.RoomDraft
+	// Revision counts the changes of the staff. The timeline also changes when a
+	// guest asks for a song.
+	Revision int64
 }
 
 type OpenRoom struct {
@@ -40,15 +43,31 @@ type OpenRoom struct {
 	Timeline   show.Timeline
 	// CompanySeats is up to how many guests simulated ones fill the room.
 	CompanySeats int
+	Switches     GuestSongSwitches
+	// House is the round without the songs of the guests. It is nil while there are none.
+	House *show.Timeline
+}
+
+func (room OpenRoom) house() show.Timeline {
+	if room.House != nil {
+		return *room.House
+	}
+	return room.Timeline
 }
 
 type RoomStore interface {
 	Insert(ctx context.Context, room StoredRoom) error
+	// Save raises the revision, and returns ErrRevisionConflict when it is not the stored one.
 	Save(ctx context.Context, room StoredRoom) error
+	// Lock holds the room until the transaction ends.
+	Lock(ctx context.Context, showID string) error
 	// Find returns ErrRoomNotFound also for a room that was closed.
 	Find(ctx context.Context, showID string) (OpenRoom, error)
 	List(ctx context.Context) ([]OpenRoom, error)
 	SaveCompany(ctx context.Context, showID string, seats int) error
+	SaveGuestSongSwitches(ctx context.Context, showID string, switches GuestSongSwitches) error
+	// SaveHouse forgets the round of the house when there is none.
+	SaveHouse(ctx context.Context, showID string, house *show.Timeline) error
 	// ListWithCompany returns the rooms to fill, with the seats as their version.
 	ListWithCompany(ctx context.Context) ([]ConductedShow, error)
 }
@@ -95,6 +114,9 @@ func (rooms Rooms) Open(ctx context.Context, member staff.Member, draft programm
 func (rooms Rooms) Change(ctx context.Context, member staff.Member, showID string, seenRevision int64, draft programme.RoomDraft) (show.Timeline, error) {
 	var changed show.Timeline
 	err := rooms.Work.Run(ctx, func(ctx context.Context, stores Stores) error {
+		if err := stores.Rooms.Lock(ctx, showID); err != nil {
+			return err
+		}
 		room, err := stores.Rooms.Find(ctx, showID)
 		if err != nil {
 			return err
@@ -102,7 +124,7 @@ func (rooms Rooms) Change(ctx context.Context, member staff.Member, showID strin
 		if room.IsFromFile {
 			return ErrRoomFromFile
 		}
-		if room.Timeline.Revision != seenRevision {
+		if room.Revision != seenRevision {
 			return ErrRevisionConflict
 		}
 		if err := stores.Recordings.Hold(ctx, draft.RecordingIDs()); err != nil {
@@ -121,11 +143,23 @@ func (rooms Rooms) Change(ctx context.Context, member staff.Member, showID strin
 		if changed, err = room.Timeline.PlayOn(round.Timeline, now); err != nil {
 			return err
 		}
+		if len(room.Timeline.GuestSongsAhead(now)) > 0 {
+			house := changed
+			if changed, err = room.Timeline.ServeGuests(house, room.Timeline.WaitingGuestSongs(now), now); err != nil {
+				return err
+			}
+			room.House = &house
+		} else {
+			room.House = nil
+		}
 		// Refuses when somebody else changed the room since it was read.
 		if err := stores.Shows.Save(ctx, changed, EventRoomChanged); err != nil {
 			return err
 		}
 		if err := stores.Rooms.Save(ctx, room.StoredRoom); err != nil {
+			return err
+		}
+		if err := stores.Rooms.SaveHouse(ctx, showID, room.House); err != nil {
 			return err
 		}
 		if err := stores.Recordings.KeepForShow(ctx, showID, draft.RecordingIDs()); err != nil {

@@ -18,6 +18,7 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/kafka"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/livekit"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/mail"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/musicproviders"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/postgres"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/programmefile"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/push"
@@ -45,6 +46,7 @@ const (
 	entranceConcurrency = 128
 	staffConcurrency    = 8
 	mailConcurrency     = 8
+	linkConcurrency     = 16
 )
 
 func RunService(ctx context.Context, configuration Configuration, logger *slog.Logger) error {
@@ -137,6 +139,14 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		logger.Info("messages are not kept: CHAT_HISTORY is off")
 	}
 
+	links, err := musicproviders.New(configuration.MusicProviders)
+	if err != nil {
+		return err
+	}
+	guestSongs := application.GuestSongs{
+		Work: work, Rooms: cache.NewRooms(work.Direct().Rooms.Find), Door: door, Links: links, Identifiers: identifiers, Limiter: limiter, Clock: clock,
+	}
+
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}), totals)
 
@@ -146,6 +156,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Admissions:    application.AdmitGuest{Work: work, Shows: shows, Areas: areas, Door: door, Signer: signer, Eligibility: configuration.Eligibility, Limiter: limiter, Clock: clock},
 		Tables:        tables,
 		Requests:      application.SongRequests{Work: work, Shows: shows, Door: door, Limiter: limiter, Clock: clock},
+		GuestSongs:    guestSongs,
 		Moderation:    application.Moderation{Work: work, Archive: archives, Limiter: limiter, Clock: clock},
 		ChatHistory:   chatHistory,
 		BoxOffice:     office,
@@ -180,7 +191,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		{Name: "archivist", Run: application.Archivist{Recordings: recordings, Logger: logger}.Run},
 		{Name: "ticket sweeper", Run: application.Sweeper{Office: office, Logger: logger}.Run},
 		{Name: "herald", Run: application.Herald{Work: work, Clock: clock, Logger: logger}.Run},
-		{Name: "maintenance", Run: application.Maintenance{Work: work, Tables: tables, Outbox: outbox.Cleaner{Pool: pool}, Clock: clock, Logger: logger}.Run},
+		{Name: "maintenance", Run: application.Maintenance{Work: work, Tables: tables, Outbox: outbox.Cleaner{Pool: pool}, Songs: guestSongs, Clock: clock, Logger: logger}.Run},
 	}
 	for shard := range outbox.Shards {
 		relay := outbox.Relay{Pool: pool, Publisher: broker.Publisher{Client: producer}, Logger: logger, Shard: shard}
@@ -221,7 +232,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 
 	api := httpapi.NewHandler(useCases, httpapi.Settings{
 		IsSecure: configuration.IsSecure, TrustsProxyHeaders: configuration.TrustsProxyHeaders,
-		ReadConcurrency: readConcurrency, WriteConcurrency: writeConcurrency, EntranceConcurrency: entranceConcurrency, StaffConcurrency: staffConcurrency, MailConcurrency: mailConcurrency,
+		ReadConcurrency: readConcurrency, WriteConcurrency: writeConcurrency, EntranceConcurrency: entranceConcurrency, StaffConcurrency: staffConcurrency, MailConcurrency: mailConcurrency, LinkConcurrency: linkConcurrency,
 	}, logger, httpapi.NewMetrics(registry))
 	operationsHandler := operations.Handler(promhttp.HandlerFor(registry, promhttp.HandlerOpts{ErrorHandling: promhttp.ContinueOnError}),
 		map[string]operations.Check{"database": pool.Ping})

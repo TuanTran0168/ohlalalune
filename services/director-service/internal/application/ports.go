@@ -66,6 +66,7 @@ type Stores struct {
 	Devices      DeviceStore
 	Favourites   FavouriteStore
 	Seasons      SeasonStore
+	GuestSongs   GuestSongStore
 }
 
 type UnitOfWork interface {
@@ -82,8 +83,11 @@ const (
 	EventRequestChosen ShowEventKind = "request_chosen"
 	EventEncoreAdded   ShowEventKind = "encore_added"
 	EventRoomChanged   ShowEventKind = "room_changed"
-	EventFinished      ShowEventKind = "finished"
-	EventCancelled     ShowEventKind = "cancelled"
+	// EventGuestSongs is not kept: a room is open for months, and every event
+	// remembers a whole timeline.
+	EventGuestSongs ShowEventKind = "guest_songs"
+	EventFinished   ShowEventKind = "finished"
+	EventCancelled  ShowEventKind = "cancelled"
 )
 
 type RequestableSong struct {

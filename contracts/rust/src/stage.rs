@@ -65,6 +65,9 @@ pub struct Segment {
     pub caption: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encore_share: Option<f64>,
+    /// Names the wish of a guest for which a music room plays this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -99,6 +102,11 @@ pub enum Source {
     },
     Synthesized {
         arrangement_key: String,
+    },
+    /// A track that plays in the player of the place it comes from.
+    Embedded {
+        provider: String,
+        track_id: String,
     },
 }
 

@@ -20,6 +20,7 @@ type UseCases struct {
 	Admissions    application.AdmitGuest
 	Tables        application.Tables
 	Requests      application.SongRequests
+	GuestSongs    application.GuestSongs
 	Moderation    application.Moderation
 	ChatHistory   application.ChatHistory
 	Voice         *application.Voice // nil when no voice server is configured
@@ -51,6 +52,7 @@ type Settings struct {
 	EntranceConcurrency int
 	StaffConcurrency    int
 	MailConcurrency     int
+	LinkConcurrency     int
 }
 
 const (
@@ -83,6 +85,8 @@ const (
 	groupStaff    group = "staff"
 	// groupMail waits for another server, and must not keep places others need.
 	groupMail group = "mail"
+	// groupLinks waits for the places that have music.
+	groupLinks group = "links"
 )
 
 func (group group) maximumBodyBytes() int64 {
@@ -115,6 +119,10 @@ var routes = []route{
 	{http.MethodPost, "/api/v1/tables/{tableId}/voice-access", groupWrite, asGuest((*API).openVoice)},
 	{http.MethodGet, "/api/v1/shows/{showId}/song-request", groupRead, asGuest((*API).readRequestBook)},
 	{http.MethodPut, "/api/v1/shows/{showId}/song-request", groupWrite, asGuest((*API).requestSong)},
+	{http.MethodGet, "/api/v1/shows/{showId}/guest-songs", groupRead, asGuest((*API).readGuestSongs)},
+	{http.MethodPost, "/api/v1/shows/{showId}/guest-songs", groupLinks, asGuest((*API).askForSong)},
+	{http.MethodPost, "/api/v1/shows/{showId}/guest-songs/links", groupLinks, asGuest((*API).lookUpLink)},
+	{http.MethodDelete, "/api/v1/shows/{showId}/guest-songs/{requestId}", groupWrite, asGuest((*API).takeBackSong)},
 	{http.MethodPut, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).blockGuest)},
 	{http.MethodDelete, "/api/v1/blocked-guests/{guestId}", groupWrite, asGuest((*API).unblockGuest)},
 	{http.MethodPost, "/api/v1/chat-reports", groupWrite, asGuest((*API).reportMessage)},
@@ -163,6 +171,8 @@ var routes = []route{
 	{http.MethodPost, "/api/v1/staff/rooms", groupStaff, asStaff(staff.ScheduleShows, (*API).openRoom)},
 	{http.MethodPut, "/api/v1/staff/rooms/{showId}", groupStaff, asStaff(staff.ScheduleShows, (*API).changeRoom)},
 	{http.MethodPut, "/api/v1/staff/rooms/{showId}/company", groupStaff, asStaff(staff.ScheduleShows, (*API).inviteCompany)},
+	{http.MethodPut, "/api/v1/staff/rooms/{showId}/guest-song-switches", groupStaff, asStaff(staff.ScheduleShows, (*API).switchGuestSongs)},
+	{http.MethodDelete, "/api/v1/staff/rooms/{showId}/guest-songs/{requestId}", groupStaff, asStaff(staff.ScheduleShows, (*API).removeGuestSong)},
 	{http.MethodGet, "/api/v1/staff/recordings", groupStaff, asStaff(staff.ManageRecordings, (*API).listRecordings)},
 	{http.MethodPost, "/api/v1/staff/recordings", groupStaff, asStaff(staff.ManageRecordings, (*API).beginRecording)},
 	{http.MethodDelete, "/api/v1/staff/recordings/{recordingId}", groupStaff, asStaff(staff.ManageRecordings, (*API).removeRecording)},
@@ -187,6 +197,7 @@ func NewHandler(useCases UseCases, settings Settings, logger *slog.Logger, metri
 		groupEntrance: resilience.NewBulkhead(settings.EntranceConcurrency, bulkheadWait),
 		groupStaff:    resilience.NewBulkhead(settings.StaffConcurrency, bulkheadWait),
 		groupMail:     resilience.NewBulkhead(settings.MailConcurrency, bulkheadWait),
+		groupLinks:    resilience.NewBulkhead(settings.LinkConcurrency, bulkheadWait),
 	}
 	mux := http.NewServeMux()
 	for _, route := range routes {
