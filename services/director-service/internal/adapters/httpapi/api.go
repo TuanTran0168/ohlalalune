@@ -40,6 +40,7 @@ type UseCases struct {
 	Favourites    application.Favourites
 	SongSearch    application.SongSearch
 	Seasons       application.Seasons
+	Themes        application.Themes
 	Statistics    application.Statistics
 	Backstage     application.BackstageReader
 	Eligibility   guest.ChatEligibility
@@ -110,6 +111,7 @@ var routes = []route{
 	{http.MethodGet, "/api/v1/shows", groupRead, (*API).listShows},
 	{http.MethodGet, "/api/v1/shows/{showId}", groupRead, (*API).readShow},
 	{http.MethodGet, "/api/v1/seasons", groupRead, (*API).listSeasons},
+	{http.MethodGet, "/api/v1/themes", groupRead, (*API).listThemes},
 	{http.MethodGet, "/api/v1/shows/{showId}/stage", groupRead, (*API).readStage},
 	{http.MethodGet, "/api/v1/shows/{showId}/set-list", groupRead, (*API).readSetList},
 	{http.MethodGet, "/api/v1/shows/{showId}/calendar.ics", groupRead, (*API).downloadCalendar},
@@ -189,6 +191,9 @@ var routes = []route{
 	{http.MethodPut, "/api/v1/staff/notice-switches", groupStaff, asStaff(staff.SwitchNotices, (*API).putNoticeSwitch)},
 	{http.MethodGet, "/api/v1/staff/season-switches", groupStaff, asStaff(staff.DecorateHouse, (*API).listSeasonSwitches)},
 	{http.MethodPut, "/api/v1/staff/season-switches", groupStaff, asStaff(staff.DecorateHouse, (*API).putSeasonSwitch)},
+	{http.MethodGet, "/api/v1/staff/themes", groupStaff, asStaff(staff.DecorateHouse, (*API).readWardrobe)},
+	{http.MethodPut, "/api/v1/staff/themes/current", groupStaff, asStaff(staff.DecorateHouse, (*API).chooseTheme)},
+	{http.MethodPut, "/api/v1/staff/themes/{themeKey}", groupStaff, asStaff(staff.DecorateHouse, (*API).switchTheme)},
 	{http.MethodGet, "/api/v1/staff/actions", groupStaff, asStaff(staff.ViewHouse, (*API).listActions)},
 	{http.MethodGet, "/api/v1/backstage", groupRead, (*API).readBackstage},
 }

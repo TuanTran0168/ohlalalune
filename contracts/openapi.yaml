@@ -56,6 +56,15 @@ paths:
       responses:
         "200": { description: The seasons in order, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, seasons], properties: { serverTimeMilliseconds: { type: integer }, seasons: { type: array, items: { $ref: "#/components/schemas/Season" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/themes:
+    get:
+      operationId: listThemes
+      summary: What the house and its rooms are drawn with, for a year back
+      description: A song wears the newest change that started before the song did. A room without a theme of its own follows the house, and a house without any change wears lounge_night. A page asks again within ten minutes, which is how long a change is known before it starts.
+      security: []
+      responses:
+        "200": { description: The changes in the order they start, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, changes], properties: { serverTimeMilliseconds: { type: integer }, changes: { type: array, items: { $ref: "#/components/schemas/ThemeChange" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/shows/{showId}/stage:
     get:
       operationId: readStage
@@ -681,6 +690,35 @@ paths:
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/themes:
+    get:
+      operationId: readWardrobe
+      summary: The themes the staff can choose from, and which are worn
+      security: [{ staffSession: [] }]
+      responses:
+        "200": { description: Every switch with the changes that hold or will, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, switches, changes], properties: { serverTimeMilliseconds: { type: integer }, switches: { type: array, items: { type: object, required: [themeKey, isOn], properties: { themeKey: { $ref: "#/components/schemas/ThemeKey" }, isOn: { type: boolean } } } }, changes: { type: array, items: { $ref: "#/components/schemas/ThemeChange" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/themes/current:
+    put:
+      operationId: chooseTheme
+      summary: Choose the theme of the house, or of one room
+      description: Starts ten minutes later, with the next song of each room.
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { showId: { type: string, description: Missing for the whole house }, themeKey: { description: Missing for a room that follows the house again, allOf: [{ $ref: "#/components/schemas/ThemeKey" }] } } } } } }
+      responses:
+        "200": { description: When it starts, content: { application/json: { schema: { type: object, required: [startsAtMilliseconds], properties: { startsAtMilliseconds: { type: integer } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/themes/{themeKey}:
+    parameters: [{ name: themeKey, in: path, required: true, schema: { $ref: "#/components/schemas/ThemeKey" } }]
+    put:
+      operationId: switchTheme
+      summary: Offer a theme, or stop offering it
+      description: Where a theme that is turned off is worn, the house goes back to lounge_night and a room follows the house. lounge_night itself cannot be turned off.
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [isOn], properties: { isOn: { type: boolean } } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/statistics:
     get:
       operationId: readStatistics
@@ -877,6 +915,11 @@ components:
         - type: object
           required: [showId, title, mode, status, startsAtMilliseconds, sceneryKey, guests, ticketsSold]
           properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, status: { enum: [scheduled, finished, cancelled] }, startsAtMilliseconds: { type: integer }, sceneryKey: { type: string }, guests: { type: integer }, ticketsSold: { type: integer } }
+    ThemeKey: { type: string, description: A key of themes.json, enum: [lounge_night, lacquer] }
+    ThemeChange:
+      type: object
+      required: [startsAtMilliseconds]
+      properties: { showId: { type: string, description: Missing when the change is about the whole house }, themeKey: { description: Missing when a room follows the house again, allOf: [{ $ref: "#/components/schemas/ThemeKey" }] }, startsAtMilliseconds: { type: integer } }
     SeasonKey: { type: string, enum: [christmas, tet, mid_autumn, valentine, womens_day, summer, halloween, daisies] }
     Season:
       type: object

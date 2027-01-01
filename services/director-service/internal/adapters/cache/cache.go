@@ -13,6 +13,7 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/season"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/theme"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/ticketing"
 )
 
@@ -155,6 +156,24 @@ func NewSeasons(source application.SeasonSwitchReader) Seasons {
 
 func (seasons Seasons) ReadSwitches(ctx context.Context) (season.Switches, error) {
 	return seasons.switches.Get(ctx, "")
+}
+
+// Themes holds the other answer that every page asks for.
+type Themes struct{ changes *Loader[theme.Changes] }
+
+func NewThemes(source application.ThemeReader) Themes {
+	return Themes{NewLoader(func(ctx context.Context, since string) (theme.Changes, error) {
+		from, err := time.Parse(time.RFC3339, since)
+		if err != nil {
+			return nil, err
+		}
+		return source.ReadChanges(ctx, from)
+	})}
+}
+
+// ReadChanges rounds down to the hour, because every caller asks from another moment.
+func (themes Themes) ReadChanges(ctx context.Context, since time.Time) (theme.Changes, error) {
+	return themes.changes.Get(ctx, since.Truncate(time.Hour).Format(time.RFC3339))
 }
 
 // ShowSource is the part of application.ShowStore that is read through the cache.

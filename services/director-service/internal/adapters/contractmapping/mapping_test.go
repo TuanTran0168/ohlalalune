@@ -17,6 +17,7 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/programme"
 	moods "github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/scene"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
+	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/theme"
 )
 
 // The Rust realtime service runs the same cases. Together they prove that both
@@ -100,6 +101,24 @@ func TestTheSingersAreThoseOfTheContracts(t *testing.T) {
 	}
 	if !slices.Equal(keys, show.Singers) {
 		t.Errorf("the contracts have %v, the domain has %v", keys, show.Singers)
+	}
+}
+
+func TestTheThemesAreThoseOfTheContracts(t *testing.T) {
+	body, err := os.ReadFile("../../../../../contracts/themes.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var catalogue struct{ Themes []struct{ Key theme.Key } }
+	if err := json.Unmarshal(body, &catalogue); err != nil {
+		t.Fatal(err)
+	}
+	keys := make([]theme.Key, len(catalogue.Themes))
+	for index, offered := range catalogue.Themes {
+		keys[index] = offered.Key
+	}
+	if !slices.Equal(keys, theme.EveryKey) {
+		t.Errorf("the contracts have %v, the domain has %v", keys, theme.EveryKey)
 	}
 }
 
