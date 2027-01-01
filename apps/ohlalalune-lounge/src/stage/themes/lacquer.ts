@@ -4,7 +4,7 @@ import { GRAIN_SIZE, type Ink, printWith } from "@/stage/drawing/inks";
 import { houseMoonAt } from "@/stage/room/houseMoon";
 import type { Canvas } from "@/stage/sceneries/scenery";
 
-import { drawTray, drawWarmth, paintDisc } from "./parts";
+import { drawTray, drawWarmth, PAINTED_MOON, paintDisc } from "./parts";
 import type { StageTheme, StillLayer } from "./theme";
 
 const BLACK: Color = [18, 7, 9];
@@ -58,7 +58,7 @@ export const lacquer: StageTheme = {
   finishFront: finish,
   wallAtNight: COCKROACH_BROWN,
   audienceShade: { color: [30, 9, 10], strength: 0.62 },
-  moon: { isEverywhere: true, brightness: 1, paint: paintGoldenMoon },
+  moon: { isEverywhere: true, brightness: PAINTED_MOON, paint: paintGoldenMoon },
   drawFloor: drawTray({ top: VERMILION, rim: DEEP_VERMILION, spot: GOLD, dark: [26, 8, 10] }),
   drawLamps: drawWarmth(VERMILION, 0.24),
   haze: 0,

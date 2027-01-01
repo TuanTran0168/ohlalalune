@@ -4,7 +4,7 @@ import { type Ink, printWith } from "@/stage/drawing/inks";
 import { createRandom } from "@/stage/drawing/random";
 import type { Canvas } from "@/stage/sceneries/scenery";
 
-import { drawTray, drawWarmth, paintDisc } from "./parts";
+import { drawTray, drawWarmth, PAINTED_MOON, paintDisc } from "./parts";
 import type { StageTheme, StillLayer } from "./theme";
 
 const BLACK: Color = [10, 20, 23];
@@ -62,7 +62,7 @@ export const woodcut: StageTheme = {
   finishFront: finish,
   wallAtNight: [84, 38, 30],
   audienceShade: { color: [16, 34, 38], strength: 0.66 },
-  moon: { isEverywhere: true, brightness: 1, paint: paintCarvedMoon },
+  moon: { isEverywhere: true, brightness: PAINTED_MOON, paint: paintCarvedMoon },
   drawFloor: drawTray({ top: TEAL, rim: DEEP_TEAL, spot: CREAM, dark: BLACK }),
   drawLamps: drawWarmth(TEAL, 0.16),
   haze: 0,

@@ -1,3 +1,4 @@
+import { THEMES } from "@ohlalalune/contracts";
 import { expect, type Page, test } from "@playwright/test";
 
 import type { ThemeChange } from "@/api/director";
@@ -7,48 +8,50 @@ import { goIn, listed, openEvening, SHOW_ID } from "./pretendedBackend";
 
 const MINUTE = 60_000;
 const SETTLES = 1_200;
-const IN_LACQUER: ThemeChange = { themeKey: "lacquer", startsAtMilliseconds: Date.now() - 60 * MINUTE };
+const LONG_AGO: ThemeChange = { startsAtMilliseconds: Date.now() - 60 * MINUTE };
 const colorOf = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const themeOfRoom = (page: Page) => page.locator(".visit");
 
-test("the whole house wears the theme that the staff chose", async ({ page }) => {
-  const themes: ThemeChange[] = [];
-  await openEvening(page, { calendar: [[listed("one", "Đêm nhạc xưa")]], themes });
-  await page.goto("/");
-  await expect(page.locator(".foyer")).toHaveAttribute("data-theme", "lounge_night");
-  const usual = await colorOf(page);
-  themes.push(IN_LACQUER);
-  await page.reload();
-  await expect(page.locator(".foyer")).toHaveAttribute("data-theme", "lacquer");
-  expect(await colorOf(page)).not.toBe(usual);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.waitForTimeout(SETTLES);
-  await page.screenshot({ path: `test-results/theme-home-${test.info().project.name}.png`, fullPage: true });
-});
+for (const { key: themeKey } of THEMES.slice(1)) {
+  test(`the whole house wears ${themeKey}`, async ({ page }) => {
+    const themes: ThemeChange[] = [];
+    await openEvening(page, { calendar: [[listed("one", "Đêm nhạc xưa")]], themes });
+    await page.goto("/");
+    await expect(page.locator(".foyer")).toHaveAttribute("data-theme", "lounge_night");
+    const usual = await colorOf(page);
+    themes.push({ ...LONG_AGO, themeKey });
+    await page.reload();
+    await expect(page.locator(".foyer")).toHaveAttribute("data-theme", themeKey);
+    expect(await colorOf(page)).not.toBe(usual);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.waitForTimeout(SETTLES);
+    await page.screenshot({ path: `test-results/theme-${themeKey}-home-${test.info().project.name}.png`, fullPage: true });
+  });
 
-test("a room changes its theme with the next song", async ({ page }) => {
-  // It starts while the song that is on is still sung.
-  const backend = await openEvening(page, {
-    themes: [{ showId: SHOW_ID, themeKey: "lacquer", startsAtMilliseconds: Date.now() }],
+  test(`a room changes to ${themeKey} with the next song`, async ({ page }) => {
+    // It starts while the song that is on is still sung.
+    const backend = await openEvening(page, {
+      themes: [{ showId: SHOW_ID, themeKey, startsAtMilliseconds: Date.now() }],
+    });
+    await goIn(page);
+    await expect(themeOfRoom(page)).toHaveAttribute("data-theme", "lounge_night");
+    const now = Date.now();
+    backend.change({
+      segmentId: "next",
+      kind: "song",
+      performanceId: "house",
+      stagingMode: "singer_solo",
+      startsAtMilliseconds: now,
+      endsAtMilliseconds: now + MINUTE,
+    });
+    await expect(themeOfRoom(page)).toHaveAttribute("data-theme", themeKey);
+    await page.waitForTimeout(2 * SETTLES);
+    await page.screenshot({ path: `test-results/theme-${themeKey}-room-${test.info().project.name}.png` });
   });
-  await goIn(page);
-  await expect(themeOfRoom(page)).toHaveAttribute("data-theme", "lounge_night");
-  const now = Date.now();
-  backend.change({
-    segmentId: "next",
-    kind: "song",
-    performanceId: "house",
-    stagingMode: "singer_solo",
-    startsAtMilliseconds: now,
-    endsAtMilliseconds: now + MINUTE,
-  });
-  await expect(themeOfRoom(page)).toHaveAttribute("data-theme", "lacquer");
-  await page.waitForTimeout(2 * SETTLES);
-  await page.screenshot({ path: `test-results/theme-room-${test.info().project.name}.png` });
-});
+}
 
 test("a page that is too old for a theme keeps the usual one", async ({ page }) => {
-  await openEvening(page, { themes: [{ ...IN_LACQUER, themeKey: "from_the_future" }] });
+  await openEvening(page, { themes: [{ ...LONG_AGO, themeKey: "from_the_future" }] });
   await page.goto("/");
   await expect(page.locator(".foyer")).toHaveAttribute("data-theme", "lounge_night");
 });

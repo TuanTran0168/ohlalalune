@@ -4,7 +4,7 @@ import { type Ink, printWith } from "@/stage/drawing/inks";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 import type { Canvas } from "@/stage/sceneries/scenery";
 
-import { drawTray, drawWarmth, paintDisc } from "./parts";
+import { drawTray, drawWarmth, PAINTED_MOON, paintDisc } from "./parts";
 import type { StageTheme, StillLayer } from "./theme";
 
 const NIGHT: Color = [24, 17, 50];
@@ -62,7 +62,7 @@ export const oldPrint: StageTheme = {
   finishFront: finish,
   wallAtNight: PLUM,
   audienceShade: { color: [28, 20, 60], strength: 0.66 },
-  moon: { isEverywhere: true, brightness: 1, paint: paintDottedMoon },
+  moon: { isEverywhere: true, brightness: PAINTED_MOON, paint: paintDottedMoon },
   drawFloor: drawTray({ top: ORANGE, rim: RUST, spot: YELLOW, dark: [34, 20, 52] }),
   drawLamps: drawWarmth(ORANGE, 0.14),
   haze: 0,

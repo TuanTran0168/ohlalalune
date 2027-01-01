@@ -56,6 +56,9 @@ export const drawWarmth =
       brush.glow(centerX, stageY - singerSize * 0.6, singerSize * 1.9, singerSize * 1.5, color, strength * mood.stage),
     );
 
+/** A painted moon is opaque, already while the last lamps come on. */
+export const PAINTED_MOON = 1.7;
+
 /** Fills the moon of the house, and then draws on it and nowhere else. */
 export function paintDisc(
   { layout, paint }: Canvas,

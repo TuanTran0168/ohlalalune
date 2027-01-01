@@ -57,7 +57,7 @@ export function drawHouseMoon({ brush, layout, mood, theme }: Frame, moon: HTMLC
     brush.glow(x, y, radius * GLOW_RADIUS, radius * GLOW_RADIUS, mix(GLOW, mix(mood.light, CANDLE, 0.5), 0.35), 0.5 * light),
   );
   const { paint } = brush;
-  paint.globalAlpha = theme.moon.brightness * light;
+  paint.globalAlpha = Math.min(1, theme.moon.brightness * light);
   paint.drawImage(moon, 0, 0, layout.width, layout.stageY);
   paint.globalAlpha = 1;
 }
