@@ -1,0 +1,83 @@
+.songTabs {
+  display: flex;
+  gap: 4px;
+}
+
+.songTabs a {
+  min-height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 22px;
+  text-decoration: none;
+}
+
+.songTabs a[aria-current] {
+  background: var(--cream);
+  color: var(--print);
+}
+
+.diaryDay + .diaryDay {
+  margin-top: 28px;
+}
+
+.notices .heardSong {
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+
+  a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 14px;
+  }
+
+  button {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 14px;
+    color: var(--soft);
+  }
+
+  /* What is done to the song stands below each other, out of the way of its name. */
+  > :last-child {
+    display: grid;
+    align-content: space-between;
+    justify-items: end;
+  }
+
+  .heart {
+    display: grid;
+    place-items: center;
+    color: var(--cream);
+  }
+}
+
+.heardWhen {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.noticeFoot {
+  min-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+/* Also when the words before it fill a line of their own. */
+.noticeFoot button {
+  margin-left: auto;
+}
+
+.noticeFoot a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--cream);
+}

@@ -1,0 +1,81 @@
+@media (max-width: 480px) {
+  /* The picture stands beside the words, so that two or three shows fit on the screen. */
+  .showCard {
+    grid-template: "poster details" 1fr "choices choices" auto / 116px 1fr;
+  }
+
+  /* With one button only, the picture reaches down to it. */
+  .showCard:has(.choices > :only-child) {
+    grid-template: "poster details" 1fr "poster choices" auto / 116px 1fr;
+  }
+
+  .showCard .poster {
+    grid-area: poster;
+    /* As high as the words beside it. A height of its own would push them apart. */
+    height: 0;
+    min-height: 100%;
+    aspect-ratio: auto;
+    object-position: center;
+    mask-image: linear-gradient(to right, #000 62%, #0000);
+  }
+
+  .showDetails {
+    grid-area: details;
+    padding: 14px 16px 12px;
+    gap: 6px;
+    font-size: 15px;
+  }
+
+  .showDetails h3 {
+    font-size: 24px;
+  }
+
+  .showCard .choices {
+    grid-area: choices;
+    padding: 0 16px 14px;
+    gap: 8px;
+  }
+
+  .showCard .choices:not(:has(> :only-child)) {
+    padding-top: 12px;
+  }
+
+  .showCard .choices > * {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 12px;
+  }
+
+  /* The title of the song matters more than how many people are here. */
+  .roomHeader:has(.inHeader) .count {
+    display: none;
+  }
+
+  /* An old evening has one button more than the room of tonight. */
+  .status:has(.count ~ button ~ button) {
+    gap: 4px;
+    font-size: 13px;
+
+    > * {
+      padding: 0 9px;
+    }
+  }
+
+  .ticketStub {
+    width: 100px;
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .songProgress {
+    display: none;
+  }
+
+  *,
+  .torn * {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01s !important;
+  }
+}

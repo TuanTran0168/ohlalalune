@@ -72,7 +72,7 @@ describe("the themes of the contract", () => {
 });
 
 const EASY_TO_READ = 4.5;
-const styles = readFileSync("src/app/globals.css", "utf8");
+const styles = readFileSync("src/styles/colours.css", "utf8");
 
 /** The colours that a theme gives to the pages, on top of the usual ones. */
 function inksOf(themeKey: string): (name: string) => Color[] {

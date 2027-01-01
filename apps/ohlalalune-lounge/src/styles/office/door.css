@@ -1,0 +1,31 @@
+.doorway {
+  padding: 24px 16px;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  align-content: center;
+}
+
+.signIn {
+  width: min(880px, 100%);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.signIn .poster {
+  height: 100%;
+  min-height: 480px;
+  object-position: center;
+}
+
+.signIn form {
+  padding: 40px 34px;
+  align-content: center;
+}
+
+.signIn h1 {
+  font-size: 38px;
+}
