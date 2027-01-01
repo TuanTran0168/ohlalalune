@@ -87,6 +87,33 @@ func TestAVideoFromYouTubeIsShownOnTheScreen(t *testing.T) {
 	}
 }
 
+func TestATrackFromElsewherePlaysInItsOwnPlayer(t *testing.T) {
+	track := DraftSong{Provider: "soundcloud", TrackID: "293", Title: "Flickermood", Artist: "Forss", Duration: 213 * time.Second, Mood: scene.MoodWarm}
+	room := RoomDraft{Title: "A room", SceneryKeys: []string{"velvet_room"}, Songs: []DraftSong{track}}
+	plan, err := room.Plan(7, archive, Opening{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if source := plan.Performances[0].Source; source != (show.Source{Kind: show.SourceEmbedded, Provider: "soundcloud", TrackID: "293"}) {
+		t.Errorf("%+v", source)
+	}
+	for name, spoil := range map[string]func(*DraftSong){
+		"a place nobody can play from": func(song *DraftSong) { song.Provider = "spotify" },
+		"no place":                     func(song *DraftSong) { song.Provider = "" },
+		"no track":                     func(song *DraftSong) { song.TrackID = "" },
+		"an address":                   func(song *DraftSong) { song.TrackID = "../admin" },
+		"no length":                    func(song *DraftSong) { song.Duration = 0 },
+		"also a video":                 func(song *DraftSong) { song.VideoID = "aqz-KE-bpKQ" },
+	} {
+		spoiled := track
+		spoil(&spoiled)
+		room.Songs = []DraftSong{spoiled}
+		if _, err := room.Plan(7, archive, Opening{}); !errors.Is(err, ErrInvalidDraft) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
 func TestARoomTakesEveryVideoOnce(t *testing.T) {
 	video := func(key string) DraftSong {
 		return DraftSong{VideoID: key, Title: key, Artist: "a", Duration: time.Minute, Mood: scene.MoodWarm}

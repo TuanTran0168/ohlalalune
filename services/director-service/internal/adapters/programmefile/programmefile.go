@@ -67,6 +67,8 @@ type song struct {
 	Source         struct {
 		Kind        string        `yaml:"kind"`
 		VideoID     string        `yaml:"videoId"`
+		Provider    string        `yaml:"provider"`
+		TrackID     string        `yaml:"trackId"`
 		StartAt     time.Duration `yaml:"startAt"`
 		URL         string        `yaml:"url"`
 		Arrangement string        `yaml:"arrangement"`
@@ -107,7 +109,7 @@ func Read(source io.Reader) (programme.Programme, error) {
 		planned := programme.PlannedPerformance{Key: item.Key, Mood: scene.Mood(item.Mood), Performance: show.Performance{
 			Title: item.Title, Artist: item.Artist, Singer: show.Singer(item.Singer), Genre: genreOf(item), Duration: item.Duration, BeatsPerMinute: item.BeatsPerMinute, RightsNote: item.RightsNote,
 			Source: show.Source{
-				Kind: show.SourceKind(item.Source.Kind), VideoID: item.Source.VideoID, StartAt: item.Source.StartAt,
+				Kind: show.SourceKind(item.Source.Kind), VideoID: item.Source.VideoID, Provider: item.Source.Provider, TrackID: item.Source.TrackID, StartAt: item.Source.StartAt,
 				URL: item.Source.URL, ArrangementKey: item.Source.Arrangement,
 			},
 		}}

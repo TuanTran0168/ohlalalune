@@ -65,10 +65,30 @@ func (api *API) readGuestSongs(response http.ResponseWriter, request *http.Reque
 	}{guestSongSwitchesBody(book.GuestSongSwitches), roomSongBodies(book.Songs), queue, show.MaximumWaiting})
 }
 
+type linkBody struct {
+	Link string `json:"link"`
+}
+
+type linkedTrackBody struct {
+	Provider             string         `json:"provider"`
+	IsPlayable           bool           `json:"isPlayable"`
+	TrackID              string         `json:"trackId,omitempty"`
+	Title                string         `json:"title"`
+	Artist               string         `json:"artist,omitempty"`
+	DurationMilliseconds int64          `json:"durationMilliseconds,omitempty"`
+	Similar              []roomSongBody `json:"similar"`
+}
+
+func linkedTrackBodyOf(track application.LinkedTrack, similar []application.RoomSong) linkedTrackBody {
+	trackID := track.Source.TrackID
+	if track.Source.Kind == show.SourceYouTube {
+		trackID = track.Source.VideoID
+	}
+	return linkedTrackBody{track.Provider, track.IsPlayable(), trackID, track.Title, track.Artist, track.Duration.Milliseconds(), roomSongBodies(similar)}
+}
+
 func (api *API) lookUpLink(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {
-	body, err := readJSON[struct {
-		Link string `json:"link"`
-	}](request)
+	body, err := readJSON[linkBody](request)
 	if err != nil {
 		return err
 	}
@@ -76,19 +96,19 @@ func (api *API) lookUpLink(response http.ResponseWriter, request *http.Request, 
 	if err != nil {
 		return err
 	}
-	trackID := found.Source.TrackID
-	if found.Source.Kind == show.SourceYouTube {
-		trackID = found.Source.VideoID
+	return writeJSON(response, http.StatusOK, linkedTrackBodyOf(found.LinkedTrack, found.Similar))
+}
+
+func (api *API) lookUpLinkForStaff(response http.ResponseWriter, request *http.Request, member staff.Member) error {
+	body, err := readJSON[linkBody](request)
+	if err != nil {
+		return err
 	}
-	return writeJSON(response, http.StatusOK, struct {
-		Provider             string         `json:"provider"`
-		IsPlayable           bool           `json:"isPlayable"`
-		TrackID              string         `json:"trackId,omitempty"`
-		Title                string         `json:"title"`
-		Artist               string         `json:"artist,omitempty"`
-		DurationMilliseconds int64          `json:"durationMilliseconds,omitempty"`
-		Similar              []roomSongBody `json:"similar"`
-	}{found.Provider, found.IsPlayable(), trackID, found.Title, found.Artist, found.Duration.Milliseconds(), roomSongBodies(found.Similar)})
+	track, err := api.useCases.MusicLinks.LookUp(request.Context(), member, body.Link)
+	if err != nil {
+		return err
+	}
+	return writeJSON(response, http.StatusOK, linkedTrackBodyOf(track, nil))
 }
 
 func (api *API) askForSong(response http.ResponseWriter, request *http.Request, visitor guest.Guest) error {

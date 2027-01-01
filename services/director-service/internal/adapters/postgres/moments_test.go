@@ -105,11 +105,16 @@ func TestOnlyThoseWhoWereThereReliveTheEvening(t *testing.T) {
 	}
 }
 
-func TestTheOfficeKnowsOfAHiddenVideo(t *testing.T) {
-	video := band("video")
-	video.Source = show.Source{Kind: show.SourceYouTube, VideoID: "abcdefghijk"}
+func TestTheOfficeKnowsOfAHiddenSongOfOthers(t *testing.T) {
 	startsAt := moment().Add(time.Hour)
-	withVideo, without := eveningEndingWith(t, startsAt, video), eveningWithEncore(t, startsAt)
+	endingWith := func(source show.Source) string {
+		encore := band("encore")
+		encore.Source = source
+		return eveningEndingWith(t, startsAt, encore).ShowID
+	}
+	video := endingWith(show.Source{Kind: show.SourceYouTube, VideoID: "abcdefghijk"})
+	track := endingWith(show.Source{Kind: show.SourceEmbedded, Provider: "soundcloud", TrackID: "293"})
+	without := eveningWithEncore(t, startsAt).ShowID
 	items, err := House{Pool: pool}.ListHouse(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -118,7 +123,7 @@ func TestTheOfficeKnowsOfAHiddenVideo(t *testing.T) {
 	for _, item := range items {
 		found[item.Timeline.ShowID] = item.HasHiddenVideo
 	}
-	if hasVideo, isListed := found[without.ShowID]; !found[withVideo.ShowID] || hasVideo || !isListed {
+	if hasVideo, isListed := found[without]; !found[video] || !found[track] || hasVideo || !isListed {
 		t.Errorf("%v", found)
 	}
 }

@@ -31,9 +31,11 @@ type DraftSong struct {
 	RecordingID    string
 	ArrangementKey string
 	VideoID        string // on YouTube
+	Provider       string // of a track that plays in the player of another place
+	TrackID        string
 	Title          string // a recording has its own
 	Artist         string
-	Duration       time.Duration // of a video, or how long the band plays; a recording has its own
+	Duration       time.Duration // of a video or a track, or how long the band plays; a recording has its own
 	Tempo          show.Tempo    // of a tune of the house band
 	Singer         show.Singer
 	Genre          show.Genre // a tune of the house band has its own

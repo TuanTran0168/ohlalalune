@@ -13,11 +13,11 @@ import { houseText } from "@/text/house";
 import { ByHour, canFollow } from "./ByHour";
 import { type ChosenSong, chosenSong, recallSong, sourceKeyOf, toDraftSong } from "./chosenSong";
 import { LONGEST_TITLE } from "./Composer";
+import { MusicLink } from "./MusicLink";
 import { PlacePicture } from "./PlacePicture";
 import { SceneryChoice, SongPicker, SongSlip } from "./SongFields";
 import { lookIn, StageLookFields } from "./StageLookFields";
 import { useChange, useFresh } from "./useHouse";
-import { VideoLink } from "./VideoLink";
 
 const words = houseText.rooms;
 /** Often enough to follow which song is on. */
@@ -300,7 +300,7 @@ function RoomForm({ onChanged, onRoom, onSignedOut, recordings, ref, room }: Roo
           onPick={(song) => edit({ songs: [...songs, song] })}
         />
       )}
-      {space > 0 && <VideoLink isTaken={isChosen} onPick={(song) => edit({ songs: [...songs, song] })} />}
+      {space > 0 && <MusicLink isTaken={isChosen} onPick={(song) => edit({ songs: [...songs, song] })} />}
       {space > 0 && missing.length > 1 && (
         <button className="button" type="button" onClick={addAll}>
           {words.addAll(Math.min(space, missing.length))}

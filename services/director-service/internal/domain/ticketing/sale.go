@@ -23,7 +23,7 @@ var (
 	ErrCapacityTooSmall = errors.New("more tickets than that are already taken")
 	ErrLoopIsFree       = errors.New("an always-open room does not sell tickets")
 	ErrSaleTooLate      = errors.New("a sale has to begin well before the doors open")
-	ErrYouTubeIsFree    = errors.New("a show with YouTube videos must not sell tickets")
+	ErrLinkedIsFree     = errors.New("a show with songs from YouTube, SoundCloud or Vimeo must not sell tickets")
 )
 
 type Sale struct {
@@ -70,15 +70,15 @@ func CheckBeginning(timeline show.Timeline, now time.Time) error {
 	return nil
 }
 
-// CheckSellable refuses shows with YouTube videos: its rules do not allow
-// putting anything a guest must do or pay in front of the player.
+// CheckSellable refuses shows with songs in the player of somebody else: their
+// rules do not allow putting anything a guest must do or pay in front of it.
 func CheckSellable(timeline show.Timeline, requestable []show.Performance) error {
 	if timeline.Mode == show.ModeLoop {
 		return ErrLoopIsFree
 	}
 	all := slices.Concat(slices.Collect(maps.Values(timeline.Performances)), requestable)
-	if slices.ContainsFunc(all, func(performance show.Performance) bool { return performance.Source.Kind == show.SourceYouTube }) {
-		return ErrYouTubeIsFree
+	if slices.ContainsFunc(all, func(performance show.Performance) bool { return performance.Source.Kind.IsPlayerOfOthers() }) {
+		return ErrLinkedIsFree
 	}
 	return nil
 }

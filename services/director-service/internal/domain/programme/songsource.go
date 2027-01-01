@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	shortestVideo = 10 * time.Second
-	longestVideo  = 20 * time.Minute
+	shortestLinkedSong = 10 * time.Second
+	longestLinkedSong  = 20 * time.Minute
 	// The band repeats a tune until its time is over.
 	shortestHouseSong = time.Minute
 	longestHouseSong  = 10 * time.Minute
@@ -26,9 +26,9 @@ type songSource interface {
 }
 
 // songSources are all of them. A new one is one more entry and its field in DraftSong.
-var songSources = []songSource{fromRecording{}, fromHouseBand{}, fromYouTube{}}
+var songSources = []songSource{fromRecording{}, fromHouseBand{}, fromYouTube{}, fromElsewhere{}}
 
-var errOneSource = errors.New("it needs exactly one of a recording, an arrangement and a video")
+var errOneSource = errors.New("it needs exactly one of a recording, an arrangement, a video and a track")
 
 func (song DraftSong) source() (songSource, error) {
 	var chosen songSource
@@ -104,17 +104,33 @@ type fromYouTube struct{}
 
 func (fromYouTube) key(song DraftSong) string { return song.VideoID }
 
-// The length is what YouTube's player told the person who chose the video. A
-// broadcast that is still going on has none.
 func (fromYouTube) perform(song DraftSong, _ map[string]recording.Recording) (show.Performance, error) {
-	if song.Duration < shortestVideo || song.Duration > longestVideo {
-		return show.Performance{}, fmt.Errorf("a video lasts from %s to %s", shortestVideo, longestVideo)
+	return song.linkedTo(show.Source{Kind: show.SourceYouTube, VideoID: song.VideoID})
+}
+
+// fromElsewhere is every other place whose player a page can steer.
+type fromElsewhere struct{}
+
+func (fromElsewhere) key(song DraftSong) string {
+	if song.Provider == "" && song.TrackID == "" {
+		return ""
+	}
+	return song.Provider + ":" + song.TrackID
+}
+
+func (fromElsewhere) perform(song DraftSong, _ map[string]recording.Recording) (show.Performance, error) {
+	return song.linkedTo(show.Source{Kind: show.SourceEmbedded, Provider: song.Provider, TrackID: song.TrackID})
+}
+
+// linkedTo takes the length from the person who chose the song, because only the
+// player knows it. A broadcast that is still going on has none.
+func (song DraftSong) linkedTo(source show.Source) (show.Performance, error) {
+	if song.Duration < shortestLinkedSong || song.Duration > longestLinkedSong {
+		return show.Performance{}, fmt.Errorf("a linked song lasts from %s to %s", shortestLinkedSong, longestLinkedSong)
 	}
 	if strings.TrimSpace(song.Title) == "" || strings.TrimSpace(song.Artist) == "" {
-		return show.Performance{}, errors.New("a video needs its title and whose channel it is on")
+		return show.Performance{}, errors.New("a linked song needs its title and whose it is")
 	}
-	return show.Performance{
-		Title: song.Title, Artist: song.Artist, Singer: song.Singer, Genre: song.Genre, Duration: song.Duration,
-		Source: show.Source{Kind: show.SourceYouTube, VideoID: song.VideoID},
-	}, nil
+	performance := show.Performance{Title: song.Title, Artist: song.Artist, Singer: song.Singer, Genre: song.Genre, Duration: song.Duration, Source: source}
+	return performance, performance.Validate()
 }

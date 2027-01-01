@@ -140,7 +140,7 @@ type HouseShow struct {
 	Issued    int
 	Admitted  int
 	Refunding int
-	// HasHiddenVideo is about YouTube videos that are not in the running order:
+	// HasHiddenVideo is about players of others that are not in the running order:
 	// songs that can be requested, and the encore.
 	HasHiddenVideo bool
 }

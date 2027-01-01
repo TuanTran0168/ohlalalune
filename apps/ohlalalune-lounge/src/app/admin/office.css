@@ -668,7 +668,7 @@ video.preview {
 .singerChoice {
   grid-column: 1 / -1;
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   gap: 10px;
 }
 
@@ -786,12 +786,12 @@ video.preview {
   color: var(--candle);
 }
 
-.videoLink {
+.musicLink {
   display: grid;
   gap: 10px;
 }
 
-.videoTrial {
+.linkTrial {
   width: min(480px, 100%);
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -799,11 +799,14 @@ video.preview {
   background: #000;
 }
 
-.videoTrial iframe {
+.linkTrial iframe {
   display: block;
+  width: 100%;
+  height: 100%;
   border: 0;
 }
 
+.linkToLookUp,
 .songPicker {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

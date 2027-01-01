@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/recording"
@@ -105,7 +106,7 @@ func (draft RoomDraft) check() error {
 	}
 	known := map[string]bool{}
 	for _, song := range draft.Songs {
-		source := song.RecordingID + "/" + song.ArrangementKey + "/" + song.VideoID
+		source := strings.Join([]string{song.RecordingID, song.ArrangementKey, song.VideoID, song.Provider, song.TrackID}, "/")
 		if known[source] {
 			return ErrSongTwice
 		}
