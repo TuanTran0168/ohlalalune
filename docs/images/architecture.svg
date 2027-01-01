@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 774" role="img" aria-labelledby="title description" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 934" role="img" aria-labelledby="title description" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif">
   <title id="title">The layers of ohlalalune</title>
-  <desc id="description">Five layers from top to bottom. App: the guest lounge and the staff office, with the YouTube player. Entry: Caddy. Service: Director, Realtime, Wallet, Media, with LiveKit beside them. Message: Kafka topics between the services. Database: a PostgreSQL for the Director, Redis for Realtime, a second PostgreSQL for the Wallet and an object store for Media.</desc>
+  <desc id="description">Five layers from top to bottom. App: the guest lounge and the staff office, with the YouTube player. Entry: Caddy. Service: Director, Realtime, Wallet, Media, with LiveKit beside them. Message: Kafka topics between the services. Database: a PostgreSQL for the Director, Redis for Realtime, a second PostgreSQL for the Wallet and an object store for Media. Inside, every service has four layers, each around the next: bootstrap, adapters, application, domain. A layer knows only those further inside.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0.8 L9 5 L0 9.2 Z" fill="#6b5a5e" /></marker>
     <style>
@@ -23,7 +23,7 @@
       .outside { fill: #ffffff; stroke: #8a777b; }
     </style>
   </defs>
-  <rect width="1240" height="774" rx="18" fill="#fffaf5" />
+  <rect width="1240" height="934" rx="18" fill="#fffaf5" />
   <rect class="band" x="16" y="16" width="1208" height="128" rx="16" />
   <text class="layer" x="34" y="50">App layer</text>
   <text class="hint" x="34" y="76">what people</text>
@@ -130,4 +130,22 @@
   <path class="line both data" d="M765 436 V656" />
   <path class="line both" d="M877.0 436 V510" />
   <path class="line both data" d="M975 436 V656" />
+  <rect class="band" x="16" y="802" width="1208" height="116" rx="16" />
+  <text class="layer" x="34" y="836">Each service</text>
+  <text class="hint" x="34" y="862">is built of the</text>
+  <text class="hint" x="34" y="883">same four layers</text>
+  <rect x="176" y="816" width="826" height="88" rx="12" fill="#ffffff" stroke="#8a777b" />
+  <text x="196" y="856" font-size="20" font-weight="700" fill="#2b1a1d">bootstrap</text>
+  <text class="label" x="196" y="880">starts and connects</text>
+  <rect x="392" y="822" width="602" height="76" rx="12" fill="#eaeff5" stroke="#475569" />
+  <text x="412" y="856" font-size="20" font-weight="700" fill="#2b1a1d">adapters</text>
+  <text class="label" x="412" y="880">HTTP, SQL, Kafka</text>
+  <rect x="606" y="828" width="380" height="64" rx="12" fill="#e2f3f1" stroke="#0f766e" />
+  <text x="626" y="856" font-size="20" font-weight="700" fill="#2b1a1d">application</text>
+  <text class="label" x="626" y="880">use cases</text>
+  <rect x="800" y="834" width="178" height="52" rx="12" fill="#fdeaee" stroke="#9f1239" />
+  <text x="820" y="856" font-size="20" font-weight="700" fill="#2b1a1d">domain</text>
+  <text class="label" x="820" y="880">rules only</text>
+  <text class="hint" x="1016" y="856">A layer knows only</text>
+  <text class="hint" x="1016" y="880">those further inside</text>
 </svg>
