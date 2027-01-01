@@ -1,6 +1,7 @@
 services:
   # Takes every letter and sends none: they are read in the browser.
   mailbox:
+    extends: { file: ../logging.yaml, service: limited-log }
     container_name: ohlalalune-mailpit-mailbox
     image: axllent/mailpit:v1.27
     environment:
