@@ -1,0 +1,103 @@
+# Ballads that masked singers sang on television, from the channels of the producer
+# (Vie Channel, Vie Channel - MUSIC). Artists are named as they were announced then.
+# Nothing is copied: YouTube's own player shows the videos, and views and
+# advertisements stay with the channel. When one is taken down, the house band plays
+# a tune of its own in that place. A room with videos can never sell tickets.
+# Every video was played inside the lounge on 2027-01-01.
+title: Những chuyện tình chưa kể
+mode: loop
+sceneries: [valley_dome, sunset_terrace, moonlit_wharf]
+seed: 2702
+startsAt: 2026-01-01T00:09:00+07:00
+
+songs:
+  - key: roi_em_se_gap_mot_chang_trai_khac
+    title: Rồi em sẽ gặp một chàng trai khác
+    artist: HippoHappy
+    singer: man
+    genre: ballad
+    duration: 5m34s
+    mood: melancholy
+    source: { kind: youtube, videoId: 5viCJm5lS-M }
+  - key: gia_nhu_co_ay_chua_xuat_hien
+    title: Giá như cô ấy chưa xuất hiện
+    artist: Ong Bây Bi
+    genre: ballad
+    duration: 6m22s
+    mood: melancholy
+    source: { kind: youtube, videoId: 9ousOuiAuj4 }
+  - key: khoa_ly_biet
+    title: Khóa ly biệt
+    artist: Voi Bản Đôn
+    singer: man
+    genre: ballad
+    duration: 5m39s
+    mood: melancholy
+    source: { kind: youtube, videoId: rJabgOChWiM }
+  - key: vung_ky_uc
+    title: Vùng ký ức
+    artist: HippoHappy
+    singer: man
+    genre: ballad
+    duration: 4m55s
+    mood: dreamy
+    source: { kind: youtube, videoId: gJgTAIKWDgM }
+  - key: buoc_qua_doi_nhau
+    title: Bước qua đời nhau
+    artist: Cừu Bông
+    genre: ballad
+    duration: 4m53s
+    mood: melancholy
+    source: { kind: youtube, videoId: a1Ig016xYHs }
+  - key: duyen_do_troi_phan_tai_ta
+    title: Duyên do trời, phận tại ta
+    artist: Voi Bản Đôn
+    singer: man
+    genre: ballad
+    duration: 5m38s
+    mood: warm
+    source: { kind: youtube, videoId: 92DUQDDU3UU }
+  - key: gap_lai_nam_ta_60
+    title: Gặp lại năm ta 60
+    artist: Ong Bây Bi
+    genre: ballad
+    duration: 6m5s
+    mood: warm
+    source: { kind: youtube, videoId: R_zMKRuQbM0 }
+  - key: da_sai_tu_luc_dau
+    title: Đã sai từ lúc đầu
+    artist: Bố Gấu
+    singer: man
+    genre: ballad
+    duration: 5m41s
+    mood: melancholy
+    source: { kind: youtube, videoId: lHGLV97JMVo }
+  - key: roi_bo
+    title: Rời bỏ
+    artist: Voi Bản Đôn
+    singer: man
+    genre: ballad
+    duration: 5m14s
+    mood: melancholy
+    source: { kind: youtube, videoId: Nuy-vXGHGkA }
+
+runningOrder:
+  - { kind: walk_on }
+  - { kind: song, song: roi_em_se_gap_mot_chang_trai_khac, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: gia_nhu_co_ay_chua_xuat_hien, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: khoa_ly_biet, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: vung_ky_uc, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: buoc_qua_doi_nhau, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: duyen_do_troi_phan_tai_ta, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: gap_lai_nam_ta_60, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: da_sai_tu_luc_dau, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: roi_bo, staging: big_screen }
+  - { kind: finale }
