@@ -39,7 +39,7 @@ export interface ShowSummary {
 
 /** The lounge is decorated from the first moment until just before the last. */
 export interface Season {
-  seasonKey: "christmas" | "tet" | "mid_autumn";
+  seasonKey: "christmas" | "tet" | "mid_autumn" | "valentine" | "womens_day" | "summer" | "halloween" | "daisies";
   startsAtMilliseconds: number;
   endsAtMilliseconds: number;
 }
