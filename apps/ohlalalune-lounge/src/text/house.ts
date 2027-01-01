@@ -285,7 +285,7 @@ export const houseText = {
     length: "Độ dài",
     genre: "Dòng nhạc",
     noGenre: "Chưa chọn",
-    singers: { woman: "Nữ", man: "Nam" },
+    singerByHouse: "Nhà chọn giọng hợp bài",
     captionAfter: "Lời dẫn trước bài kế tiếp",
     earlier: (title: string) => `Đưa “${title}” lên trước`,
     later: (title: string) => `Đưa “${title}” ra sau`,

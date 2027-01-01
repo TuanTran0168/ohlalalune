@@ -1,16 +1,12 @@
 import { clamp } from "@/stage/drawing/numbers";
-import type { SingerKey } from "@/stage/performers/singer";
+import type { SingerKey } from "@/stage/performers/cast";
 
 import { type Arrangement, CHORDS, type Note } from "./arrangements";
 import type { PlaybackSource, PlayerState } from "./playbackSource";
 import type { SoundDesk } from "./soundDesk";
 import { STYLES } from "./styles";
+import { type Voice, VOICES } from "./voices";
 
-/** A man hums an octave lower, and a longer throat resonates lower as well. */
-const VOICES: Record<SingerKey, { transpose: number; resonance: number }> = {
-  woman: { transpose: 0, resonance: 1 },
-  man: { transpose: -12, resonance: 0.84 },
-};
 const INTRO_BARS = 2;
 /** Of the tune, before the singer comes in. */
 const HINT_NOTES = 4;
@@ -291,13 +287,7 @@ export class HouseBand implements PlaybackSource {
   }
 
   /** One hummed line: a buzzing source, three formants and a late vibrato. */
-  private sing(
-    { resonance, transpose }: (typeof VOICES)[SingerKey],
-    melody: readonly Note[],
-    firstNote: number,
-    beat: number,
-    destination: AudioNode,
-  ): void {
+  private sing(voice: Voice, melody: readonly Note[], firstNote: number, beat: number, destination: AudioNode): void {
     const { context } = this;
     const now = context.currentTime;
     const glottis = context.createOscillator();
@@ -312,7 +302,7 @@ export class HouseBand implements PlaybackSource {
     throat.frequency.value = 2100;
     breath.buffer = this.desk.noise;
     breath.loop = true;
-    breathLevel.gain.value = 0.035;
+    breathLevel.gain.value = voice.breath;
     vibrato.frequency.value = 5.2;
     vibratoDepth.gain.value = 0;
     envelope.gain.value = 0;
@@ -342,17 +332,17 @@ export class HouseBand implements PlaybackSource {
         envelope.gain.setTargetAtTime(0, start, 0.05);
         return;
       }
-      const pitch = frequencyOf(note.midi + transpose);
+      const pitch = frequencyOf(note.midi + voice.transpose);
       glottis.frequency.setTargetAtTime(pitch, start, 0.038);
       const vowel = VOWELS[(index * 5 + note.midi) % VOWELS.length] ?? VOWELS[0];
       formants.forEach((filter, formant) => {
         const lowest = formant ? 0 : pitch * 1.05;
-        filter.frequency.setTargetAtTime(Math.max((vowel[formant] ?? 0) * resonance, lowest), start, 0.06);
+        filter.frequency.setTargetAtTime(Math.max((vowel[formant] ?? 0) * voice.resonance, lowest), start, 0.06);
       });
       const loudness = 0.34 + clamp((note.midi - 64) / 40, 0, 0.22);
       envelope.gain.setTargetAtTime(loudness, start, 0.05);
       vibratoDepth.gain.setTargetAtTime(0, start, 0.03);
-      if (seconds > 0.7) vibratoDepth.gain.setTargetAtTime(26, start + 0.32, 0.22);
+      if (seconds > 0.7) vibratoDepth.gain.setTargetAtTime(voice.vibrato, start + 0.32, 0.22);
       const isPhraseEnd = note.beats >= 1.9 || !melody[index + 1]?.midi;
       const release = Math.max(start, end - (isPhraseEnd ? 0.34 : 0.07));
       envelope.gain.setTargetAtTime(isPhraseEnd ? 0 : loudness * 0.72, release, isPhraseEnd ? 0.12 : 0.03);

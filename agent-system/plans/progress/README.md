@@ -47,6 +47,7 @@ always on top; the requirements and the system design say why.
 | The singer has gestures, one for each phrase, and the band sways. A new gesture is one entry in `singingGestures.ts` | Done, [pull request 55](https://github.com/TuanTran0168/ohlalalune/pull/55) | `feat/fe/singing-gestures` |
 | [The guest finds the songs](../architecture/guest-experience-design.md#2-bài-hát-trong-phòng): what was sung, what is sung and what comes, each with a heart | Done | PR 59 |
 | [Finding a room](../architecture/guest-experience-design.md#4-tìm-phòng-ở-trang-chủ): low cards, a filter by kind of music, and one way to everything a guest owns | Done | PR 61 |
+| [A cast of nine fictional singers](../architecture/stage-look-design.md#6-dàn-ca-sĩ-của-nhà): looks, clothes and voices of their own, cast by kind of music | Done | PR 63 |
 | [A closed chat is not a silent room](../architecture/guest-experience-design.md#3-biết-có-người-đang-nói): unread count, the newest words above the actions, and phrases for whoever has not spoken | Done | PR 60 |
 | A film of a visit in the README, and new pictures of all eleven places | Done | `feat/docs/visit-film` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |

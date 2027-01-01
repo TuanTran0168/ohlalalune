@@ -3,8 +3,7 @@ import type { Scene } from "@ohlalalune/contracts";
 import type { Paint } from "@/stage/drawing/brush";
 import { type Color, css, mix, WHITE } from "@/stage/drawing/color";
 import { FULL_TURN, type Point } from "@/stage/drawing/numbers";
-import type { Frame } from "@/stage/room/frame";
-import { SWAY_BEATS } from "@/stage/room/mood";
+import { type Mood, SWAY_BEATS } from "@/stage/room/mood";
 
 import type { FreeArm } from "./singingGestures";
 
@@ -20,15 +19,19 @@ const FLOWER_COLORS: Record<Scene["flowerKey"], Color> = {
   yellow_daisy: [250, 200, 78],
   lavender: [178, 146, 224],
 };
-const SKIN: Color = [236, 184, 152];
-const SKIN_SHADE: Color = [150, 82, 70];
 const BLUSH: Color = [226, 104, 96];
-const HAIR_COLOR: Color = [30, 14, 18];
-export const HAIR = css(HAIR_COLOR);
 const FEATURES = "#33141a";
 export const NECK_HEIGHT = -0.83;
 const SHOULDER_HEIGHT = -0.775;
 const MICROPHONE_HAND = { x: 0.052, y: -0.79 } as const;
+
+/** What a posture depends on. A portrait has no room around it. */
+interface Moment {
+  isMotionReduced: boolean;
+  seconds: number;
+  mood: Pick<Mood, "beat" | "energy" | "groove" | "light" | "walk">;
+  scene: Pick<Scene, "flowerKey">;
+}
 
 /** How a singer stands at this moment. Lengths are shares of their height. */
 export interface Posture {
@@ -48,13 +51,27 @@ export interface Posture {
   /** Skin that the lamps do not reach. */
   skinShade: Color;
   flower: Color;
+  hair: Color;
+}
+
+/** The colours that somebody is born with, before any lamp shines on them. */
+export interface Complexion {
+  skin: Color;
+  skinShade: Color;
+  hair: Color;
 }
 
 const SWAY_SIZE = 0.03;
+/** Hair takes little of the colour of the lamps; its shine takes the rest. */
+const HAIR_UNDER_LIGHT = 0.03;
 const LEAN_SIZE = 0.022;
 const DIP_SIZE = 0.006;
 
-export function postureOf({ isMotionReduced, mood, scene, seconds }: Frame, freeArm: FreeArm): Posture {
+export function postureOf(
+  { isMotionReduced, mood, scene, seconds }: Moment,
+  freeArm: FreeArm,
+  { hair, skin, skinShade }: Complexion,
+): Posture {
   const { beat, energy, groove, light, walk } = mood;
   const music = isMotionReduced ? 0 : groove;
   const side = Math.sin((beat / SWAY_BEATS) * FULL_TURN);
@@ -68,9 +85,10 @@ export function postureOf({ isMotionReduced, mood, scene, seconds }: Frame, free
     freeArm,
     energy,
     light,
-    skin: mix(SKIN, light, 0.18),
-    skinShade: mix(SKIN_SHADE, light, 0.14),
+    skin: mix(skin, light, 0.18),
+    skinShade: mix(skinShade, light, 0.14),
     flower: mix(FLOWER_COLORS[scene.flowerKey], light, 0.15),
+    hair: mix(hair, light, HAIR_UNDER_LIGHT),
   };
 }
 
@@ -108,11 +126,19 @@ export interface Look {
   lashes: number;
   /** Painted lips, and lashes that turn up at the end. */
   hasMakeUp: boolean;
+  /** Drawn on the skin, under the mouth. */
+  beard?: DrawOnFace;
+  /** Drawn last. */
+  glasses?: DrawOnFace;
 }
 
+/** From the top of the neck, like the face itself. */
+export type DrawOnFace = (paint: Paint, posture: Posture) => void;
+
 /** Neck, face, eyes and a mouth that sings. The hair belongs to each singer. */
-export function drawFace(paint: Paint, posture: Posture, { brow, hasMakeUp, jaw, lashes, lips, neck }: Look): void {
-  const { energy, skin, skinShade } = posture;
+export function drawFace(paint: Paint, posture: Posture, look: Look): void {
+  const { beard, brow, glasses, hasMakeUp, jaw, lashes, lips, neck } = look;
+  const { energy, hair, skin, skinShade } = posture;
   paint.fillStyle = css(mix(skin, skinShade, 0.55), 1);
   paint.beginPath();
   paint.moveTo(-neck, -0.045);
@@ -164,7 +190,7 @@ export function drawFace(paint: Paint, posture: Posture, { brow, hasMakeUp, jaw,
   paint.quadraticCurveTo(0.009, -0.054, 0.006, -0.05);
   paint.quadraticCurveTo(0.001, -0.047, -0.004, -0.05);
   paint.stroke();
-  paint.strokeStyle = HAIR;
+  paint.strokeStyle = css(hair, 1);
   paint.lineWidth = brow;
   paint.beginPath();
   for (const side of [-1, 1]) {
@@ -173,6 +199,7 @@ export function drawFace(paint: Paint, posture: Posture, { brow, hasMakeUp, jaw,
   }
   paint.stroke();
 
+  beard?.(paint, posture);
   const open = 0.0035 + energy * 0.012;
   paint.fillStyle = lips;
   paint.beginPath();
@@ -182,11 +209,12 @@ export function drawFace(paint: Paint, posture: Posture, { brow, hasMakeUp, jaw,
   paint.beginPath();
   paint.ellipse(0, -0.031, 0.009, open * 0.7, 0, 0, FULL_TURN);
   paint.fill();
+  glasses?.(paint, posture);
 }
 
 /** The lamps shine on the crown of the head. */
-export function drawHairShine(paint: Paint, light: Color, y: number, width: number): void {
-  paint.strokeStyle = css(mix(HAIR_COLOR, light, 0.55), 0.75);
+export function drawHairShine(paint: Paint, { hair, light }: Posture, y: number, width: number): void {
+  paint.strokeStyle = css(mix(hair, light, 0.55), 0.75);
   paint.lineWidth = 0.004;
   paint.lineCap = "round";
   paint.beginPath();

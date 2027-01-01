@@ -85,6 +85,24 @@ func TestTheGenresAreThoseOfTheContracts(t *testing.T) {
 	}
 }
 
+func TestTheSingersAreThoseOfTheContracts(t *testing.T) {
+	body, err := os.ReadFile("../../../../../contracts/singers.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var catalogue struct{ Singers []struct{ Key show.Singer } }
+	if err := json.Unmarshal(body, &catalogue); err != nil {
+		t.Fatal(err)
+	}
+	keys := []show.Singer{}
+	for _, singer := range catalogue.Singers {
+		keys = append(keys, singer.Key)
+	}
+	if !slices.Equal(keys, show.Singers) {
+		t.Errorf("the contracts have %v, the domain has %v", keys, show.Singers)
+	}
+}
+
 func TestTheLooksOfTheStageAreThoseOfTheContracts(t *testing.T) {
 	body, err := os.ReadFile("../../../../../contracts/stage-looks.json")
 	if err != nil {

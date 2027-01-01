@@ -11,6 +11,7 @@ import { houseText } from "@/text/house";
 
 import { ARRANGEMENT_KEYS, type ChosenSong, chosenSong, HOUSE_SONG_LENGTHS } from "./chosenSong";
 import { HOUSE_ACCENT } from "./PlacePicture";
+import { SingerChoice } from "./SingerChoice";
 
 const words = houseText.composer;
 const LONGEST_CAPTION = 160;
@@ -162,15 +163,7 @@ export function SongSlip({ onChange, onRemove, place, song }: SongSlipProps) {
             onChange={(stagingMode) => onChange({ stagingMode })}
           />
         )}
-        {isSung && (
-          <Choice
-            label={words.singer}
-            options={words.singers}
-            keys={["woman", "man"]}
-            value={song.singer ?? "woman"}
-            onChange={(singer) => onChange({ singer })}
-          />
-        )}
+        {isSung && <SingerChoice value={song.singer} onChange={(singer) => onChange({ singer })} />}
       </div>
       {!place?.isLast && (
         <CaptionField

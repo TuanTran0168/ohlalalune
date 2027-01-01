@@ -10,16 +10,14 @@ import {
   drawArms,
   drawBlossom,
   drawFace,
-  drawHairShine,
-  HAIR,
   type Look,
   NECK_HEIGHT,
   type Posture,
   skinTone,
   underLight,
 } from "./singerParts";
+import type { WomanHair } from "./womanHair";
 
-const LOOK: Look = { jaw: 0.018, neck: 0.019, lips: "#b3263f", brow: 0.0045, lashes: 0.0065, hasMakeUp: true };
 const EMBROIDERY = [
   [-0.045, -0.2, 0.014],
   [-0.02, -0.25, 0.012],
@@ -31,24 +29,45 @@ const EMBROIDERY = [
 const SEQUINS = 46;
 const GOLDEN_ANGLE = 2.4;
 
-/** What a cut of clothes looks like behind and in front of the hair. */
 interface Outfit {
+  /** What is seen behind the hair, such as a train. */
   drawBehind(paint: Paint, posture: Posture, cloth: Cloth, hem: number): void;
   drawFront(paint: Paint, posture: Posture, cloth: Cloth, hem: number): void;
   arms: Arms;
-  hair: "straight" | "swept" | "wavy";
 }
 
-const OUTFITS: Record<Cut, Outfit> = {
-  ao_dai: { drawBehind: drawTrousers, drawFront: drawAoDai, arms: { shoulder: 0.085, width: 0.04, sleeve: 1 }, hair: "straight" },
-  formal: { drawBehind: drawTrain, drawFront: drawGown, arms: { shoulder: 0.082, width: 0.04, sleeve: 0 }, hair: "swept" },
-  casual: { drawBehind: drawSandals, drawFront: drawBlouse, arms: { shoulder: 0.088, width: 0.05, sleeve: 0.56 }, hair: "wavy" },
+const AO_DAI: Outfit = {
+  drawBehind: drawTrousers,
+  drawFront: drawAoDai,
+  arms: { shoulder: 0.085, width: 0.04, sleeve: 1 },
 };
+const CASUAL: Outfit = {
+  drawBehind: drawSandals,
+  drawFront: drawBlouse,
+  arms: { shoulder: 0.088, width: 0.05, sleeve: 0.56 },
+};
+const FORMAL = {
+  gown: { drawBehind: drawTrain, drawFront: drawGown, arms: { shoulder: 0.082, width: 0.04, sleeve: 0 } },
+  trouser_suit: { drawBehind: drawWideTrousers, drawFront: drawBlazer, arms: { shoulder: 0.094, width: 0.046, sleeve: 0.94 } },
+} satisfies Record<string, Outfit>;
 
-export function drawWoman(paint: Paint, posture: Posture, costume: Costume): void {
+/** What one woman of the house wears of every cut, and what tells her from the others. */
+export interface WomanStyle {
+  face: Look;
+  hair: Record<Cut, WomanHair>;
+  formal: keyof typeof FORMAL;
+}
+
+function outfitOf(cut: Cut, { formal }: WomanStyle): Outfit {
+  if (cut === "ao_dai") return AO_DAI;
+  return cut === "formal" ? FORMAL[formal] : CASUAL;
+}
+
+export function drawWoman(paint: Paint, posture: Posture, costume: Costume, style: WomanStyle): void {
   const { headTilt, step, sway } = posture;
   const cloth = underLight(costume, posture.light);
-  const { arms, drawBehind, drawFront, hair } = OUTFITS[costume.cut];
+  const { arms, drawBehind, drawFront } = outfitOf(costume.cut, style);
+  const hair = style.hair[costume.cut];
   const hem = sway * 1.7 + step * 0.012;
   drawBehind(paint, posture, cloth, hem);
   const atHead = (draw: () => void) => {
@@ -60,92 +79,14 @@ export function drawWoman(paint: Paint, posture: Posture, costume: Costume): voi
   };
   paint.save();
   paint.translate(sway * 0.5, 0);
-  atHead(() => HAIR_BEHIND[hair](paint));
+  atHead(() => hair.drawBehind(paint, posture));
   drawFront(paint, posture, cloth, hem);
   atHead(() => {
-    drawFace(paint, posture, LOOK);
-    HAIR_IN_FRONT[hair](paint, posture);
+    drawFace(paint, posture, style.face);
+    hair.drawInFront(paint, posture);
   });
   drawArms(paint, posture, cloth, arms);
   paint.restore();
-}
-
-const HAIR_BEHIND: Record<Outfit["hair"], (paint: Paint) => void> = {
-  straight(paint) {
-    paint.fillStyle = HAIR;
-    paint.beginPath();
-    paint.moveTo(-0.06, -0.07);
-    paint.bezierCurveTo(-0.078, -0.158, 0.078, -0.158, 0.06, -0.07);
-    paint.bezierCurveTo(0.07, 0.02, 0.092, 0.11, 0.078, 0.23);
-    paint.quadraticCurveTo(0.05, 0.19, 0.035, 0.05);
-    paint.lineTo(-0.035, 0.05);
-    paint.quadraticCurveTo(-0.045, 0.13, -0.068, 0.17);
-    paint.quadraticCurveTo(-0.078, 0.06, -0.06, -0.07);
-    paint.fill();
-  },
-  swept(paint) {
-    paint.fillStyle = HAIR;
-    paint.beginPath();
-    paint.ellipse(0, -0.088, 0.056, 0.06, 0, 0, FULL_TURN);
-    paint.ellipse(0.034, -0.152, 0.032, 0.029, 0.4, 0, FULL_TURN);
-    paint.fill();
-  },
-  wavy(paint) {
-    paint.fillStyle = HAIR;
-    paint.beginPath();
-    paint.moveTo(-0.058, -0.08);
-    paint.bezierCurveTo(-0.076, -0.158, 0.076, -0.158, 0.058, -0.08);
-    paint.bezierCurveTo(0.092, -0.03, 0.062, 0.02, 0.092, 0.06);
-    paint.bezierCurveTo(0.106, 0.1, 0.07, 0.13, 0.05, 0.115);
-    paint.lineTo(-0.05, 0.115);
-    paint.bezierCurveTo(-0.07, 0.13, -0.106, 0.1, -0.092, 0.06);
-    paint.bezierCurveTo(-0.062, 0.02, -0.092, -0.03, -0.058, -0.08);
-    paint.fill();
-  },
-};
-
-const HAIR_IN_FRONT: Record<Outfit["hair"], (paint: Paint, posture: Posture) => void> = {
-  straight(paint, { light }) {
-    paint.fillStyle = HAIR;
-    paint.beginPath();
-    paint.moveTo(-0.05, -0.055);
-    paint.bezierCurveTo(-0.064, -0.156, 0.064, -0.156, 0.052, -0.05);
-    paint.bezierCurveTo(0.046, -0.09, 0.022, -0.116, -0.014, -0.118);
-    paint.bezierCurveTo(-0.034, -0.108, -0.046, -0.088, -0.05, -0.055);
-    paint.fill();
-    drawHairShine(paint, light, -0.13, 0.034);
-  },
-  swept(paint, { flower, light }) {
-    paint.fillStyle = HAIR;
-    paint.beginPath();
-    paint.moveTo(-0.05, -0.066);
-    paint.bezierCurveTo(-0.062, -0.156, 0.062, -0.156, 0.05, -0.066);
-    paint.bezierCurveTo(0.044, -0.104, 0.01, -0.106, -0.02, -0.122);
-    paint.bezierCurveTo(-0.036, -0.11, -0.046, -0.09, -0.05, -0.066);
-    paint.fill();
-    drawHairShine(paint, light, -0.132, 0.034);
-    drawBlossom(paint, 0.046, -0.128, 0.014, flower);
-    drawEarrings(paint);
-  },
-  wavy(paint, { light }) {
-    paint.fillStyle = HAIR;
-    paint.beginPath();
-    paint.moveTo(-0.058, -0.034);
-    paint.bezierCurveTo(-0.074, -0.158, 0.072, -0.162, 0.058, -0.034);
-    paint.bezierCurveTo(0.052, -0.084, 0.034, -0.112, 0.014, -0.122);
-    paint.bezierCurveTo(-0.01, -0.106, -0.044, -0.098, -0.058, -0.034);
-    paint.fill();
-    drawHairShine(paint, light, -0.132, 0.036);
-  },
-};
-
-function drawEarrings(paint: Paint): void {
-  paint.fillStyle = "#fff4d6";
-  for (const side of [-1, 1]) {
-    paint.beginPath();
-    paint.ellipse(side * 0.049, -0.038, 0.0045, 0.011, 0, 0, FULL_TURN);
-    paint.fill();
-  }
 }
 
 function drawTrousers(paint: Paint, { step }: Posture, { bright, shadow }: Cloth, hem: number): void {
@@ -283,6 +224,61 @@ function drawGown(paint: Paint, posture: Posture, cloth: Cloth, hem: number): vo
     paint.moveTo(x + size, y);
     paint.arc(x, y, size, 0, FULL_TURN);
   }
+  paint.fill();
+  drawNecklace(paint);
+}
+
+/** Wide legs that fall straight from the waist. */
+function drawWideTrousers(paint: Paint, { step }: Posture, cloth: Cloth, hem: number): void {
+  paint.fillStyle = drape(paint, { bright: mix(cloth.bright, cloth.middle, 0.55), middle: cloth.middle, shadow: cloth.shadow });
+  for (const side of [-1, 1]) {
+    const foot = side * 0.06 - step * side * 0.026 + hem * 0.4;
+    paint.beginPath();
+    paint.moveTo(side * 0.082, -0.5);
+    paint.bezierCurveTo(side * 0.094, -0.34, foot + side * 0.05, -0.16, foot + side * 0.052, -0.004);
+    paint.lineTo(foot - side * 0.05, -0.004);
+    paint.bezierCurveTo(foot - side * 0.04, -0.2, side * 0.004, -0.34, -side * 0.006, -0.48);
+    paint.closePath();
+    paint.fill();
+  }
+}
+
+/** One button at the waist, and bare skin above it. */
+function drawBlazer(paint: Paint, posture: Posture, cloth: Cloth): void {
+  paint.fillStyle = skinTone(paint, posture, 0.08);
+  paint.beginPath();
+  paint.moveTo(-0.026, -0.845);
+  paint.lineTo(0.026, -0.845);
+  paint.lineTo(0.05, -0.76);
+  paint.lineTo(0, -0.63);
+  paint.lineTo(-0.05, -0.76);
+  paint.closePath();
+  paint.fill();
+  for (const side of [-1, 1]) {
+    paint.fillStyle = drape(paint, cloth);
+    paint.beginPath();
+    paint.moveTo(side * 0.028, -0.84);
+    paint.bezierCurveTo(side * 0.05, -0.816, side * 0.1, -0.812, side * 0.112, -0.775);
+    paint.bezierCurveTo(side * 0.104, -0.7, side * 0.07, -0.66, side * 0.062, -0.6);
+    paint.bezierCurveTo(side * 0.066, -0.54, side * 0.096, -0.5, side * 0.1, -0.42);
+    paint.quadraticCurveTo(side * 0.05, -0.402, -side * 0.004, -0.424);
+    paint.lineTo(-side * 0.004, -0.612);
+    paint.quadraticCurveTo(side * 0.036, -0.72, side * 0.028, -0.84);
+    paint.fill();
+    // Lapels.
+    paint.fillStyle = css(mix(cloth.shadow, cloth.middle, 0.35), 1);
+    paint.beginPath();
+    paint.moveTo(side * 0.028, -0.842);
+    paint.lineTo(side * 0.066, -0.768);
+    paint.lineTo(side * 0.05, -0.748);
+    paint.lineTo(side * 0.06, -0.73);
+    paint.lineTo(0, -0.606);
+    paint.quadraticCurveTo(side * 0.038, -0.72, side * 0.028, -0.842);
+    paint.fill();
+  }
+  paint.fillStyle = css(mix(cloth.bright, WHITE, 0.4), 1);
+  paint.beginPath();
+  paint.arc(0.004, -0.594, 0.006, 0, FULL_TURN);
   paint.fill();
   drawNecklace(paint);
 }

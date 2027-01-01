@@ -1,6 +1,7 @@
 import type { Performance } from "@ohlalalune/contracts";
 
 import type { UploadPart } from "@/live/uploadDesk";
+import type { SingerKey } from "@/stage/performers/cast";
 import type { SceneryKey } from "@/stage/sceneries";
 import type { StageLook } from "@/stage/stageLook";
 
@@ -111,7 +112,7 @@ export interface DraftSong {
   durationMilliseconds?: number;
   title?: string;
   artist?: string;
-  singer?: "woman" | "man";
+  singer?: SingerKey;
   genreKey?: GenreKey;
   /** Of a tune of the house band. Missing for the tempo in which it was written. */
   tempo?: Tempo;
