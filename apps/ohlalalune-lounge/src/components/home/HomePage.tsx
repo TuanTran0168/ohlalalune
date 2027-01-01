@@ -3,27 +3,22 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { director, type ShowSummary, type ShowWish } from "@/api/director";
-import { PlacePoster } from "@/components/common/PlacePoster";
+import { director, type ShowSummary } from "@/api/director";
 import { useSeason } from "@/components/common/useSeason";
-import { WishButton } from "@/components/common/WishButton";
-import { countUnseen } from "@/live/noticeBoard";
-import { isOpen } from "@/live/otherRooms";
-import { nameOfScenery } from "@/stage/sceneries";
-import { formatDate, formatTime, formatTimeZone } from "@/text/format";
+import { genresToChoose, plays } from "@/live/genreFilter";
 import { text } from "@/text/vi";
 
+import { GenreFilter } from "./GenreFilter";
 import { OpenWindow } from "./OpenWindow";
-import { ThemesToday } from "./ThemesToday";
+import { ShowCard } from "./ShowCard";
 
 const REFRESH_EVERY = 60_000;
-const SHOWN_SONGS = 6;
 
 export function HomePage() {
   const [calendar, setCalendar] = useState<Calendar | null>(null);
   const [tickets, setTickets] = useState<ShowSummary[]>([]);
   const [wishedIds, setWishedIds] = useState<ReadonlySet<string>>(new Set());
-  const [unseen, setUnseen] = useState(0);
+  const [wantedGenre, setWantedGenre] = useState<string | null>(null);
   const [pageCount, setPageCount] = useState(1);
   const [isUnavailable, setIsUnavailable] = useState(false);
 
@@ -32,10 +27,6 @@ export function HomePage() {
     const ask = () => {
       director.listTickets().then(
         ({ shows }) => !isGone && setTickets(shows),
-        () => {},
-      );
-      director.listNotices().then(
-        ({ notices }) => !isGone && setUnseen(countUnseen(notices)),
         () => {},
       );
       director.listShowWishes().then(
@@ -62,10 +53,16 @@ export function HomePage() {
   const seasonKey = useSeason();
   const shows = calendar?.shows;
   const heldIds = new Set(tickets.map((show) => show.showId));
-  const evenings = shows?.filter((show) => show.mode === "once" && !heldIds.has(show.showId)) ?? [];
+  const allEvenings = shows?.filter((show) => show.mode === "once" && !heldIds.has(show.showId)) ?? [];
   const openRooms = shows?.filter((show) => show.mode === "loop") ?? [];
   // Whoever comes to the street hears the first room, and finds the others below.
   const [shownRoom, ...otherRooms] = openRooms;
+  const genreKeys = genresToChoose([...openRooms, ...allEvenings]);
+  // The last show with that music may have ended.
+  const genre = wantedGenre !== null && genreKeys.includes(wantedGenre) ? wantedGenre : null;
+  // Whoever looks for one kind of music wants every room that has it, also the one in the window.
+  const rooms = genre === null ? otherRooms : openRooms.filter((show) => plays(show, genre));
+  const evenings = allEvenings.filter((show) => plays(show, genre));
   return (
     <>
       <header className="openWindow" data-is-empty={calendar !== null && !shownRoom}>
@@ -74,9 +71,6 @@ export function HomePage() {
             <h1>{text.siteName}</h1>
             <p>{seasonKey ? text.home.greetings[seasonKey] : text.tagline}</p>
           </div>
-          <Link className="button" href="/notices">
-            {text.notices.link(unseen)}
-          </Link>
         </div>
         {shownRoom && <OpenWindow key={shownRoom.showId} show={shownRoom} />}
       </header>
@@ -94,12 +88,13 @@ export function HomePage() {
                 </div>
               </section>
             )}
+            <GenreFilter genreKeys={genreKeys} chosen={genre} onChoose={setWantedGenre} />
             {/* What can be heard now comes before what is still to come. */}
-            {otherRooms.length > 0 && (
+            {rooms.length > 0 && (
               <section>
                 <h2>{text.home.alwaysOpen}</h2>
                 <div className="shows">
-                  {otherRooms.map((show) => (
+                  {rooms.map((show) => (
                     <ShowCard key={show.showId} show={show} />
                   ))}
                 </div>
@@ -107,7 +102,7 @@ export function HomePage() {
             )}
             <section>
               <h2>{text.home.upcoming}</h2>
-              {evenings.length === 0 && <p>{text.home.empty}</p>}
+              {evenings.length === 0 && <p>{genre === null ? text.home.empty : text.home.noneOfGenre}</p>}
               <div className="shows">
                 {evenings.map((show) => (
                   <ShowCard
@@ -127,9 +122,6 @@ export function HomePage() {
           </>
         )}
         <footer className="pageFooter">
-          <Link href="/wallet">{text.wallet.title}</Link>
-          <Link href="/favourite-songs">{text.favourites.title}</Link>
-          <Link href="/ticket-stubs">{text.home.ticketStubs}</Link>
           <Link href="/backstage">{text.home.backstage}</Link>
           <Link href="/privacy">{text.home.privacy}</Link>
         </footer>
@@ -160,66 +152,4 @@ function withOrWithout(ids: ReadonlySet<string>, id: string, isIn: boolean): Rea
   if (isIn) changed.add(id);
   else changed.delete(id);
   return changed;
-}
-
-interface ShowCardProps {
-  show: ShowSummary;
-  hasTicket?: boolean;
-  isWished?: boolean;
-  /** Missing where there is nothing to be told about. */
-  onWish?(isWished: boolean): void;
-}
-
-function ShowCard({ hasTicket = false, isWished = false, onWish, show }: ShowCardProps) {
-  const wish = wishFor(show);
-  const isEvening = show.mode === "once";
-  const seasonKey = useSeason(isEvening ? show.startsAtMilliseconds : undefined);
-  const hiddenSongs = show.songTitles.length - SHOWN_SONGS;
-  return (
-    <article className="showCard">
-      <PlacePoster sceneryKey={show.sceneryKey} accentColor={show.accentColor} seasonKey={seasonKey} />
-      <div className="showDetails">
-        <h3>{show.title}</h3>
-        <p>
-          {nameOfScenery(show.sceneryKey)}
-          {isEvening && (
-            <>
-              <br />
-              {formatDate(show.startsAtMilliseconds)}, {formatTime(show.startsAtMilliseconds)} ({formatTimeZone()})
-            </>
-          )}
-        </p>
-        <ThemesToday parts={show.dayParts} />
-        {show.currentSongTitle && <p className="tag">{text.home.playing(show.currentSongTitle)}</p>}
-        <p className="songTitles">
-          {show.songTitles.slice(0, SHOWN_SONGS).join(" · ")}
-          {hiddenSongs > 0 && ` ${text.home.moreSongs(hiddenSongs)}`}
-        </p>
-        {!hasTicket && show.ticketsRemaining !== undefined && <p className="tag">{text.home.remaining(show.ticketsRemaining)}</p>}
-        <div className="choices">
-          <Link className="button primary" href={`/shows/${show.showId}`}>
-            {callToAction(show, hasTicket)}
-          </Link>
-          {isEvening && (
-            <a className="button" href={director.calendarUrl(show.showId)}>
-              {text.home.addToCalendar}
-            </a>
-          )}
-          {onWish && wish && <WishButton showId={show.showId} wish={wish} isWished={isWished} onChange={onWish} />}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-/** A free evening can be forgotten, and a sold out one can get a place again. */
-function wishFor(show: ShowSummary): ShowWish | null {
-  if (show.ticketPricePoints === undefined) return isOpen(show, Date.now()) ? null : "reminder";
-  return show.ticketsRemaining === 0 ? "place" : null;
-}
-
-function callToAction(show: ShowSummary, hasTicket: boolean): string {
-  if (hasTicket) return text.home.haveTicket;
-  if (show.ticketsRemaining === 0) return text.home.desk;
-  return show.ticketPricePoints === undefined ? text.home.enter : text.home.buy(show.ticketPricePoints);
 }

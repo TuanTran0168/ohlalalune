@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { director } from "@/api/director";
@@ -33,11 +32,6 @@ export function WalletPage() {
       <header className="pageHeader">
         <h1>{words.title}</h1>
         <p>{words.intro}</p>
-        <p>
-          <Link className="wayBack" href="/">
-            {text.siteName}
-          </Link>
-        </p>
       </header>
       {problem && <p role="alert">{problem}</p>}
       {!isKnown && !isStranger && !problem && <p role="status">{words.loading}</p>}

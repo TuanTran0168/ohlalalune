@@ -18,6 +18,7 @@ const show = (details: Partial<ShowSummary>): ShowSummary => ({
   startsAtMilliseconds: 0,
   durationMilliseconds: SONG_LENGTH,
   songTitles: ["Điệu bolero dưới trăng"],
+  genreKeys: ["bolero"],
   ...details,
 });
 const song = () => ({

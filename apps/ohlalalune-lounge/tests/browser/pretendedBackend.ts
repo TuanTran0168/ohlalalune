@@ -10,7 +10,7 @@ import type {
 } from "@ohlalalune/contracts";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
-import type { Season, ShowMemory, ShowSummary } from "@/api/director";
+import type { Season, SetList, ShowMemory, ShowSummary } from "@/api/director";
 
 export const SHOW_ID = "show-1";
 export const GUEST_ID = "guest-1";
@@ -40,6 +40,7 @@ export interface Evening {
   calendar?: ShowSummary[][];
   tickets?: ShowSummary[];
   seasons?: Season[];
+  setList?: SetList;
   /** Makes the pretended browser refuse to play by itself. */
   isAutoplayBlocked?: boolean;
   /** The video loads and does not get to playing. */
@@ -159,6 +160,7 @@ export class PretendedBackend {
       this.requests.push(`${request.method()} ${path}`);
       const json = (body: unknown) => route.fulfill({ json: body });
       if (path.endsWith("/stage")) return json({ serverTimeMilliseconds: Date.now(), cue: this.cue, content: this.content });
+      if (path.endsWith("/set-list")) return json(this.evening.setList ?? { songs: [], dayParts: [] });
       if (path === "/seasons") return json({ serverTimeMilliseconds: Date.now(), seasons: this.evening.seasons ?? [] });
       if (path === "/guest-sessions")
         return json({ guestId: GUEST_ID, displayName: "An", canChat: this.evening.canChat ?? true });
@@ -273,6 +275,7 @@ export const listed = (showId: string, title: string, details: Partial<ShowSumma
   startsAtMilliseconds: Date.now() + 2 * HOUR,
   durationMilliseconds: HOUR,
   songTitles: ["Điệu bolero dưới trăng", "Khúc ballad khuya"],
+  genreKeys: ["bolero", "ballad"],
   ...details,
 });
 
@@ -362,3 +365,26 @@ export async function goIn(page: Page): Promise<void> {
   // Known only from the welcome. What is sent before it would be lost.
   await page.getByText("128 khách").waitFor({ state: "attached" });
 }
+
+/** Looks through the page at a grid of points inside the player. */
+export const coveredBy = (page: Page) =>
+  page.evaluate(() => {
+    const screen = document.querySelector(".screen");
+    const area = screen?.getBoundingClientRect();
+    if (!screen || !area || area.width < 200 || area.height < 200) return ["the player is missing or too small"];
+    if (area.left < 0 || area.top < 0 || area.right > innerWidth || area.bottom > innerHeight) return ["the player is cut off"];
+    const others = new Set<string>();
+    for (let row = 0; row <= 12; row += 1) {
+      for (let column = 0; column <= 12; column += 1) {
+        const x = area.left + 1 + ((area.width - 2) * column) / 12;
+        const y = area.top + 1 + ((area.height - 2) * row) / 12;
+        // Elements that ignore the pointer would be missed, so all are asked for.
+        for (const element of document.querySelectorAll<HTMLElement>("main *")) {
+          if (screen.contains(element) || element.contains(screen) || element.tagName === "CANVAS") continue;
+          const box = element.getBoundingClientRect();
+          if (x > box.left && x < box.right && y > box.top && y < box.bottom) others.add(element.className || element.tagName);
+        }
+      }
+    }
+    return [...others];
+  });

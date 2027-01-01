@@ -24,11 +24,6 @@ export function StubCollection() {
     <main className="page">
       <header className="pageHeader">
         <h1>{text.stub.collection}</h1>
-        <p>
-          <Link className="wayBack" href="/">
-            {text.siteName}
-          </Link>
-        </p>
       </header>
       {isUnavailable && <p role="alert">{text.stub.unavailable}</p>}
       {stubs?.length === 0 && (

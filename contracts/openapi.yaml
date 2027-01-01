@@ -65,6 +65,16 @@ paths:
       responses:
         "200": { description: The stage, content: { application/json: { schema: { type: object, required: [serverTimeMilliseconds, cue, content], properties: { serverTimeMilliseconds: { type: integer }, cue: { $ref: "./schemas/common/stage-cue.schema.json" }, content: { $ref: "./schemas/common/stage-content.schema.json" } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/set-list:
+    get:
+      operationId: readSetList
+      summary: The songs around this moment - what was sung, what is sung and what comes
+      description: Shown to the same people as the stage. An encore is missing until it is sung.
+      security: [{ guestSession: [] }, {}]
+      parameters: [{ $ref: "#/components/parameters/showId" }, { name: revision, in: query, required: false, description: The first number in the order of the cue the browser holds. The answer is about this revision or a later one, schema: { type: integer } }]
+      responses:
+        "200": { description: The songs in the order they are sung, content: { application/json: { schema: { type: object, required: [songs, dayParts], properties: { songs: { type: array, items: { $ref: "#/components/schemas/ListedSong" } }, dayParts: { type: array, description: Empty in a room whose music does not follow the hour, items: { $ref: "#/components/schemas/PartOfToday" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/shows/{showId}/memory:
     get:
       operationId: readMemory
@@ -720,8 +730,17 @@ components:
       properties: { guestId: { type: string }, displayName: { type: string }, canChat: { type: boolean } }
     ShowSummary:
       type: object
-      required: [showId, title, mode, sceneryKey, accentColor, doorsOpenAtMilliseconds, startsAtMilliseconds, durationMilliseconds, songTitles]
-      properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, sceneryKey: { type: string }, accentColor: { type: string }, doorsOpenAtMilliseconds: { type: integer }, startsAtMilliseconds: { type: integer }, durationMilliseconds: { type: integer }, songTitles: { type: array, items: { type: string }, description: Every song once }, currentSongTitle: { type: string, description: What an always-open room plays now }, dayParts: { type: array, description: Of a room whose music follows the hour; the one of this moment first, items: { type: object, required: [theme, sceneryKey, startsAtMilliseconds], properties: { theme: { type: string }, sceneryKey: { type: string }, startsAtMilliseconds: { type: integer } } } }, ticketPricePoints: { type: integer, description: Missing when the show is free }, ticketsRemaining: { type: integer, description: 0 also when the sale is closed } }
+      required: [showId, title, mode, sceneryKey, accentColor, doorsOpenAtMilliseconds, startsAtMilliseconds, durationMilliseconds, songTitles, genreKeys]
+      properties: { showId: { type: string }, title: { type: string }, mode: { enum: [once, loop] }, sceneryKey: { type: string }, accentColor: { type: string }, doorsOpenAtMilliseconds: { type: integer }, startsAtMilliseconds: { type: integer }, durationMilliseconds: { type: integer }, songTitles: { type: array, items: { type: string }, description: Every song once }, genreKeys: { type: array, items: { type: string }, description: "Keys of genres.json, what is sung most comes first. Of a room whose music follows the hour, those of this part of the day" }, currentSongTitle: { type: string, description: What an always-open room plays now }, dayParts: { type: array, description: Of a room whose music follows the hour; the one of this moment first, items: { $ref: "#/components/schemas/PartOfToday" } }, ticketPricePoints: { type: integer, description: Missing when the show is free }, ticketsRemaining: { type: integer, description: 0 also when the sale is closed } }
+    PartOfToday:
+      type: object
+      required: [theme, sceneryKey, startsAtMilliseconds]
+      properties: { theme: { type: string }, sceneryKey: { type: string }, startsAtMilliseconds: { type: integer } }
+    ListedSong:
+      type: object
+      description: One line of a set list. While guests still choose the song it has only its hour
+      required: [startsAtMilliseconds, endsAtMilliseconds]
+      properties: { performanceId: { type: string }, title: { type: string }, artist: { type: string }, genreKey: { type: string, description: A key of genres.json. Missing when nobody said what kind of music it is }, startsAtMilliseconds: { type: integer }, endsAtMilliseconds: { type: integer }, isOpenToRequests: { type: boolean, description: The room has not chosen this song yet } }
     Table:
       type: object
       required: [showId, tableId, tableNumber, position, inviteCode, seats]

@@ -164,6 +164,9 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | TLK-4 | Chặn, báo cáo, lọc nội dung, giới hạn tần suất | P1, bắt buộc có cùng lúc với TLK-2 | Người bị chặn không gửi được tin hay tiếng tới người chặn |
 | TLK-5 | Tắt chat và voice cho riêng mình | P1 | Một lần bấm, nhớ cho lần sau |
 | TLK-6 | Chat thu lại lúc đèn tắt, mờ đi trong bài | P1 | Không đè lên khung YouTube ở mọi cỡ màn hình |
+| TLK-8 | Chat đang đóng mà có người nói thì khách biết | P1 | Có số tin chưa đọc; câu mới nhất hiện một dòng, không quá một câu mỗi 4 giây, không hiện lúc tắt đèn, không đè lên player ở mọi cỡ màn hình |
+| TLK-9 | Tắt được dòng báo tin mới mà vẫn dùng chat | P1 | Nhớ cho lần sau |
+| TLK-10 | Có câu chào sẵn cho người chưa nói gì | P2 | Bấm một lần là gửi; nói rồi thì các câu này biến mất |
 | TLK-7 | Giơ tay xin nói với cả phòng, giữa các bài | P2 | Người vận hành duyệt trước khi mở mic |
 
 Chat được giữ lại, người vào sau đọc được; voice không ghi âm.
@@ -297,6 +300,28 @@ Thiết kế của ROM-10 tới ROM-13: [nhạc theo giờ](../architecture/musi
 | FAV-3 | Báo khi đêm diễn trong 7 ngày tới có bài khách thích | P1 | Mỗi khách nhiều nhất một tin trong 24 giờ; có vé rồi thì không báo |
 | FAV-4 | Bài hát thêm không bị lộ | P1 | Trước khi cả phòng xin được, không tin nào và không trang nào nhắc tới bài đó |
 | FAV-5 | Tim là chuyện riêng | P1 | Không ai khác thấy; khách bị quên thì tim bị xóa theo |
+
+### Danh sách bài trong phòng
+
+| Mã | Yêu cầu | Ưu tiên | Xong khi |
+|---|---|---|---|
+| SNG-1 | Xem bài đã hát, đang hát và sắp hát, kèm giờ | P1 | Mở ra là đứng ở bài đang hát; phòng đổi bài thì danh sách đổi cùng lúc |
+| SNG-2 | Thả tim được cả bài đã qua và bài sắp tới | P1 | Bài đó có trong trang Bài yêu thích |
+| SNG-3 | Danh sách không tiết lộ điều chưa tới lúc | P1 | Bài hát thêm và bài khách còn đang xin không hiện tên; đêm có bán vé thì chỉ người có vé xem được |
+| SNG-4 | Lúc nghỉ, phòng nhạc báo tên bài sắp hát | P2 | Đúng tên bài sẽ hát |
+
+Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-design.md).
+
+### Tìm phòng ở trang chủ
+
+| Mã | Yêu cầu | Ưu tiên | Xong khi |
+|---|---|---|---|
+| FND-1 | Biết phòng chơi dòng nhạc gì trước khi vào | P1 | Thẻ phòng ghi tối đa 3 dòng nhạc, dòng hát nhiều nhất đứng đầu; phòng đổi nhạc theo giờ thì ghi dòng nhạc của giờ này |
+| FND-2 | Lọc phòng và đêm diễn theo dòng nhạc | P1 | Có từ 4 phòng và đêm diễn trở lên thì mới hiện bộ lọc |
+| FND-3 | Thẻ phòng gọn trên điện thoại | P1 | Ba thẻ không cao hơn một màn hình 360 x 720; bấm chỗ nào trên thẻ cũng vào phòng, các nút khác vẫn bấm được |
+| FND-4 | Ví, cuống vé, bài yêu thích và thông báo cách một lần bấm | P1 | Có ở mọi trang ngoài phòng nhạc, có số tin mới; trong phòng không có thanh này |
+
+Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-design.md).
 
 ### Quầy vé
 
