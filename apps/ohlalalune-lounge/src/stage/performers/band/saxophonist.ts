@@ -1,4 +1,5 @@
-import { drawHead, drawTorso, hand, limb, oval, type Playing, shoe, sleeve } from "./musician";
+import { clothed, drawPerson, hand, limb, oval, type Playing, shoe, sleeve } from "./musician";
+import { SAXOPHONIST } from "./people";
 
 const PADS = [
   [-0.052, -0.53],
@@ -10,23 +11,23 @@ const PADS = [
 /** Leans back a little with an alto saxophone. */
 export function drawSaxophonist(playing: Playing): void {
   const { colors, nod, paint } = playing;
-  limb(
+  clothed(
     paint,
     [
       [-0.03, -0.42],
       [-0.055, -0.02],
     ],
     0.066,
-    colors.suitShade,
+    colors.trousers,
   );
-  limb(
+  clothed(
     paint,
     [
       [0.045, -0.42],
       [0.075, -0.02],
     ],
     0.066,
-    colors.suitShade,
+    colors.trousers,
   );
   shoe(paint, -0.065, -0.01, -1, colors);
   shoe(paint, 0.075, -0.01, 1, colors);
@@ -34,10 +35,14 @@ export function drawSaxophonist(playing: Playing): void {
   paint.translate(0, -0.4);
   paint.rotate(0.05 + nod * 4);
   paint.translate(0, 0.4);
-  drawTorso(playing, { hips: [0.01, -0.38], shoulders: [0.015, -0.74], half: 0.096 }, "jacket");
-  drawHead(playing, 0.005, -0.845, -1, "short");
+  drawPerson(
+    playing,
+    { hips: [0.01, -0.38], shoulders: [0.015, -0.74], half: 0.096, head: [0.005, -0.845], facing: -1 },
+    "jacket",
+    SAXOPHONIST,
+  );
   const arms = sleeve(colors, "jacket");
-  limb(
+  clothed(
     paint,
     [
       [0.1, -0.69],
@@ -84,7 +89,7 @@ export function drawSaxophonist(playing: Playing): void {
   oval(paint, -0.17, -0.499, 0.043, 0.011, colors.brassShade, 0.05);
   for (const [x, y] of PADS) oval(paint, x, y, 0.011, 0.011, colors.chrome);
   hand(paint, -0.055, -0.405, colors);
-  limb(
+  clothed(
     paint,
     [
       [-0.075, -0.69],

@@ -1,4 +1,5 @@
-import { drawHead, drawTorso, hand, limb, oval, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { clothed, drawPerson, hand, limb, oval, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { GUITARIST } from "./people";
 
 /** Sits on a high stool with an acoustic guitar. */
 export function drawGuitarist(playing: Playing): void {
@@ -34,7 +35,7 @@ export function drawGuitarist(playing: Playing): void {
     0.012,
     colors.darkWood,
   );
-  limb(
+  clothed(
     paint,
     [
       [0.06, -0.31],
@@ -42,11 +43,16 @@ export function drawGuitarist(playing: Playing): void {
       [0.03, -0.125],
     ],
     0.062,
-    colors.suitShade,
+    colors.trousers,
   );
   shoe(paint, 0.02, -0.115, -1, colors);
-  drawTorso(playing, { hips: [0.015, -0.29], shoulders: [0.02, -0.63], half: 0.088 }, "waistcoat");
-  limb(
+  drawPerson(
+    playing,
+    { hips: [0.015, -0.29], shoulders: [0.02, -0.63], half: 0.088, head: [0.012, -0.735], facing: -1 },
+    "waistcoat",
+    GUITARIST,
+  );
+  clothed(
     paint,
     [
       [-0.01, -0.31],
@@ -54,13 +60,12 @@ export function drawGuitarist(playing: Playing): void {
       [-0.145, -0.03],
     ],
     0.064,
-    colors.suit,
+    colors.trousers,
   );
   shoe(paint, -0.155, -0.012, -1, colors);
-  drawHead(playing, 0.012, -0.735, -1, "short");
 
   const strum = strokeAt(beat, 0.5) * 0.055 * groove;
-  limb(
+  clothed(
     paint,
     [
       [-0.055, -0.58],
@@ -72,7 +77,7 @@ export function drawGuitarist(playing: Playing): void {
   );
   paint.save();
   paint.translate(0.01, -0.39);
-  paint.rotate(-0.22 + nod);
+  paint.rotate(0.2 + nod);
   paint.fillStyle = colors.wood;
   paint.strokeStyle = colors.edge;
   paint.lineWidth = 0.007;
@@ -99,7 +104,7 @@ export function drawGuitarist(playing: Playing): void {
   paint.stroke();
   paint.restore();
   hand(paint, -0.24, -0.415 + nod, colors);
-  limb(
+  clothed(
     paint,
     [
       [0.095, -0.58],

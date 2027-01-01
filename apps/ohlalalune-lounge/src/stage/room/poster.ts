@@ -1,6 +1,6 @@
 import type { Scene, StageContent, StageCue } from "@ohlalalune/contracts";
 
-import type { SingerKey } from "@/stage/performers/cast";
+import type { SingerKey } from "@/stage/performers/singerKey";
 import type { SceneryKey } from "@/stage/sceneries";
 import type { SeasonKey } from "@/stage/seasons";
 import { picture, type StageLook } from "@/stage/stageLook";
