@@ -27,7 +27,7 @@ export class Singer {
 
   /** Standing on the point (x, y). */
   draw(frame: Frame, x: number, y: number, size: number, deltaSeconds: number): void {
-    const { brush, isMotionReduced, mood, scene } = frame;
+    const { brush, isMotionReduced, mood, scene, theme } = frame;
     const character = CAST[mood.singerKey];
     const target = isMotionReduced ? AT_THE_SIDE : armBetween(AT_THE_SIDE, gestureAt(mood.beat, character.manner), mood.groove);
     // The arm keeps its own place, so that no change of song or gesture makes it jump.
@@ -51,12 +51,12 @@ export class Singer {
     };
     paint.save();
     paint.globalAlpha = mood.singer;
-    this.spotlight.light(paint, box, lamp, (people) => {
+    this.spotlight.light(paint, box, lamp, theme.singer, (people) => {
       people.translate(x, y);
       // The feet stay where they are: the knees give a little, and the body leans.
       people.rotate(posture.lean);
       people.scale(height * character.breadth, height * (1 - posture.dip));
-      character.draw(people, posture, COSTUMES[mood.costumeKey ?? scene.costumeKey]);
+      character.draw(people, posture, theme.dress(COSTUMES[mood.costumeKey ?? scene.costumeKey]));
     });
     paint.restore();
   }

@@ -15,9 +15,8 @@ const GLOW: Color = [255, 150, 74];
 const RADIUS = 0.56;
 const ABOVE_STAGE = 0.68;
 const GLOW_RADIUS = 2.1;
-const BRIGHTNESS = 0.8;
 
-const moonOf = ({ centerX, singerSize, stageY }: Layout) => ({
+export const houseMoonAt = ({ centerX, singerSize, stageY }: Layout) => ({
   x: centerX,
   y: stageY - singerSize * ABOVE_STAGE,
   radius: singerSize * RADIUS,
@@ -25,7 +24,7 @@ const moonOf = ({ centerX, singerSize, stageY }: Layout) => ({
 
 /** The moon of the house, which its name and its logo speak of: a disc of light on the wall behind the singer. */
 export function paintHouseMoon({ layout, paint, random }: Canvas): void {
-  const { radius, x, y } = moonOf(layout);
+  const { radius, x, y } = houseMoonAt(layout);
   const disc = paint.createRadialGradient(x - radius * 0.25, y - radius * 0.3, radius * 0.05, x, y, radius);
   disc.addColorStop(0, css(MIDDLE, 0.95));
   disc.addColorStop(0.55, css(BODY, 0.76));
@@ -50,15 +49,15 @@ export function paintHouseMoon({ layout, paint, random }: Canvas): void {
 }
 
 /** It is switched on with the lamps of the stage, and off for a screen. */
-export function drawHouseMoon({ brush, layout, mood }: Frame, moon: HTMLCanvasElement): void {
+export function drawHouseMoon({ brush, layout, mood, theme }: Frame, moon: HTMLCanvasElement): void {
   const light = mood.stage * (1 - mood.screen);
   if (light <= 0) return;
-  const { radius, x, y } = moonOf(layout);
+  const { radius, x, y } = houseMoonAt(layout);
   brush.addLight(() =>
     brush.glow(x, y, radius * GLOW_RADIUS, radius * GLOW_RADIUS, mix(GLOW, mix(mood.light, CANDLE, 0.5), 0.35), 0.5 * light),
   );
   const { paint } = brush;
-  paint.globalAlpha = BRIGHTNESS * light;
+  paint.globalAlpha = Math.min(1, theme.moon.brightness * light);
   paint.drawImage(moon, 0, 0, layout.width, layout.stageY);
   paint.globalAlpha = 1;
 }

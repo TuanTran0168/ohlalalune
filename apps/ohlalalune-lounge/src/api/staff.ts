@@ -6,7 +6,7 @@ import type { SceneryKey } from "@/stage/sceneries";
 import type { StageLook } from "@/stage/stageLook";
 
 import { call } from "./call";
-import type { GuestSongSwitches, LinkedTrack, NoticeKind, QueuedSong, Season, ShowMemory } from "./director";
+import type { GuestSongSwitches, LinkedTrack, NoticeKind, QueuedSong, Season, ShowMemory, ThemeChange } from "./director";
 
 export type Permission =
   | "view_house"
@@ -205,6 +205,18 @@ export interface SeasonSwitch extends Season {
   isOn: boolean;
 }
 
+export interface ThemeSwitch {
+  themeKey: string;
+  isOn: boolean;
+}
+
+/** What the staff choose from, and what is worn now or soon. */
+export interface Wardrobe {
+  serverTimeMilliseconds: number;
+  switches: ThemeSwitch[];
+  changes: ThemeChange[];
+}
+
 /** The periods the Director compares. */
 export const STATISTICS_DAYS = [7, 30, 90] as const;
 export type StatisticsDays = (typeof STATISTICS_DAYS)[number];
@@ -296,7 +308,9 @@ export interface StaffAction {
     | "guest_song_removed"
     | "guest_songs_switched"
     | "notice_switched"
-    | "season_switched";
+    | "season_switched"
+    | "theme_chosen"
+    | "theme_switched";
   subject: string;
   details: {
     title?: string;
@@ -313,6 +327,7 @@ export interface StaffAction {
     isOpen?: boolean;
     channel?: NoticeChannel;
     isOn?: boolean;
+    themeKey?: string;
   };
   createdAtMilliseconds: number;
 }
@@ -359,5 +374,9 @@ export const house = {
   switchNotice: (changed: NoticeSwitch) => call<undefined>("PUT", "/staff/notice-switches", changed),
   listSeasonSwitches: () => call<{ switches: SeasonSwitch[] }>("GET", "/staff/season-switches"),
   switchSeason: (changed: Pick<SeasonSwitch, "seasonKey" | "isOn">) => call<undefined>("PUT", "/staff/season-switches", changed),
+  readWardrobe: () => call<Wardrobe>("GET", "/staff/themes"),
+  chooseTheme: (chosen: Pick<ThemeChange, "showId" | "themeKey">) =>
+    call<{ startsAtMilliseconds: number }>("PUT", "/staff/themes/current", chosen),
+  switchTheme: ({ isOn, themeKey }: ThemeSwitch) => call<undefined>("PUT", `/staff/themes/${encode(themeKey)}`, { isOn }),
   listActions: () => call<{ actions: StaffAction[] }>("GET", "/staff/actions"),
 };

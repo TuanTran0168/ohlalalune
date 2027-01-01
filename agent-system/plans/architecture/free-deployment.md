@@ -84,16 +84,24 @@ Hệ thống lúc **không có khách** đang dùng, đo trên máy cá nhân:
 
 | | Trước đây | Bây giờ, mỗi giây | Mỗi tháng | So với gói miễn phí |
 |---|---|---|---|---|
-| Redis | 21 triệu lệnh một tháng | 0,9 lệnh | 2,3 triệu lệnh | Upstash hết sau khoảng 6 ngày |
+| Redis | 21 triệu lệnh một tháng | 0,03 lệnh | Khoảng 90.000 lệnh | Vừa trong 500.000 lệnh của Upstash |
 | PostgreSQL | 152 GB một tháng | 1,8 KB truyền ra | 4,7 GB | Vừa dưới mức 5 GB của Neon, chưa kể lúc có khách |
 
-Số này là **lượng truyền qua lại**, không phải dữ liệu nằm trên đĩa. Nó lớn vì các service hỏi đi hỏi lại dù không có gì mới. Đã sửa ba chỗ:
+Số này là **lượng truyền qua lại**, không phải dữ liệu nằm trên đĩa. Nó lớn vì các service hỏi đi hỏi lại dù không có gì mới. Đã sửa năm chỗ:
 
 - **Outbox chỉ hỏi khi có tin.** Giao dịch vừa ghi tin xong thì báo ngay cho phần gửi trong cùng chương trình. Cứ 5 giây mới hỏi một câu cho cả 8 phần, để nhặt tin bị bỏ lại khi một bản sập. Không dùng `LISTEN/NOTIFY` của PostgreSQL, vì các giao dịch có `NOTIFY` phải xếp hàng khi commit, đúng lúc nhiều người mua vé là nghẽn.
 - **Danh sách phòng chỉ tải phòng đã đổi.** Trước đây mỗi lần có người mở trang ngoài là tải lại toàn bộ bài của mọi phòng, 454 KB. Nay lần đầu như cũ, các lần sau khoảng 3 KB.
-- **Phòng chỉ có khách giả lập thì đếm khách thưa hơn,** 10 giây một lần thay vì 2 giây.
+- **Phòng chỉ có khách giả lập thì đếm khách thưa hơn,** 30 giây một lần thay vì 2 giây.
+- **Phòng chỉ nằm trên một bản Realtime thì không báo nhịp phòng cho ai.** Mỗi lần gửi, Redis trả lời có bao nhiêu bản nhận được. Chỉ có chính mình thì im 30 giây. Bản khác mở phòng đó sẽ chào một tiếng, và bản đầu nói lại ngay. Cách này cần một Redis đơn: Redis Cluster chỉ đếm người nghe ở một nút.
+- **Bản Realtime không có gì mới thì 30 giây mới báo tình trạng một lần,** thay vì 5 giây. Số người hoặc mức tải đổi thì báo trong 5 giây như cũ. Đổi lại, một bản bị sập biến khỏi bảng vận hành sau 90 giây thay vì 15.
 
-Đo khi tắt khách giả lập. Bật thì Redis khoảng 8 lệnh mỗi giây, nên khi chạy bằng gói miễn phí hãy để trống `COMPANY_ROOM_URLS`.
+Số của Redis là của một bản Realtime, tắt khách giả lập: chỉ còn lệnh báo tình trạng, đếm được 1 đến 2 lần mỗi phút. Không tính lệnh `ping` mà Docker ở máy cá nhân dùng để kiểm tra sức khỏe. Các trường hợp khác:
+
+| | Lệnh Redis mỗi giây | |
+|---|---|---|
+| Hai phòng khách giả lập, một bản Realtime | 0,8 | 2,2 triệu một tháng, quá 500.000. Chạy bằng gói miễn phí thì để trống `COMPANY_ROOM_URLS` |
+| Hai phòng khách giả lập, hai bản Realtime cùng giữ cả hai phòng | Khoảng 5,5 | Trước đây khoảng 8 |
+| Một phòng có khách thật, một bản Realtime | Khoảng 2 (tính, chưa đo) | 500.000 lệnh đủ khoảng 70 giờ có khách mỗi tháng |
 
 Dữ liệu nằm trên đĩa cũng tự dọn: tin outbox đã gửi bị xóa sau 24 giờ.
 
@@ -101,8 +109,7 @@ Việc phải làm, theo thứ tự:
 
 1. Kết nối Kafka và Redis có TLS và mật khẩu, ở cả Go và Rust.
 2. Số phần của mỗi topic thành cấu hình; hiện cố định 12, còn gói nhỏ cho ít hơn.
-3. Các bản Realtime báo tình trạng thưa hơn; phần lớn số lệnh Redis còn lại là từ đây và từ kiểm tra sức khỏe.
-4. Đăng nhập chạy được khi giao diện và API khác tên miền, hoặc để Vercel chuyển tiếp API.
+3. Đăng nhập chạy được khi giao diện và API khác tên miền, hoặc để Vercel chuyển tiếp API.
 
 ## 5. Không chọn
 

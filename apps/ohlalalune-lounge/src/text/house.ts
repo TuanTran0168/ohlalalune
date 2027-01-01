@@ -15,6 +15,7 @@ import type {
   StaffMember,
   StagingMode,
 } from "@/api/staff";
+import { isKnownTheme, type ThemeKey } from "@/stage/themes";
 
 import { formatDate, formatDuration, formatTime } from "./format";
 
@@ -128,6 +129,15 @@ const STATISTICS = {
   change: CHANGES,
 };
 
+const THEMES: Record<ThemeKey, { name: string; about: string }> = {
+  lounge_night: { name: "Đêm phòng trà", about: "Đèn ấm trong làn khói, sàn gỗ bóng. Mặc định của nhà." },
+  lacquer: { name: "Sơn mài", about: "Trăng vàng lá, áo khảm vỏ trứng, nền đen nâu." },
+  old_print: { name: "In xưa", about: "Tím, cam, vàng, chấm in như bìa nhạc cũ." },
+  woodcut: { name: "Khắc gỗ", about: "Xanh đậm, kem, cam, nét khắc trên trăng." },
+};
+/** An old action may be about a theme that is gone. */
+const nameOfTheme = (key: string): string => (isKnownTheme(key) ? THEMES[key].name : key);
+
 /** The words of the staff pages. Guests never download them. */
 type SeasonKey = SeasonSwitch["seasonKey"];
 const SEASON_NAMES: Record<SeasonKey, string> = {
@@ -164,6 +174,7 @@ export const houseText = {
     recordings: "Bản thu",
     vouchers: "Phiếu điểm",
     notices: "Thông báo",
+    themes: "Theme",
     seasons: "Theo mùa",
     actions: "Nhật ký",
   },
@@ -422,6 +433,12 @@ export const houseText = {
         `${isOn ? "bật" : "tắt"} “${NOTICE_KINDS[subject as NoticeKind]?.title ?? subject}” ${(channel ? CHANNELS[channel] : "").toLowerCase()}`,
       season_switched: ({ isOn }, subject) =>
         `${isOn ? "bật" : "tắt"} trang trí ${SEASON_NAMES[subject as SeasonKey] ?? subject}`,
+      // Without a subject it is the whole house.
+      theme_chosen: ({ themeKey }, subject) =>
+        themeKey
+          ? `đổi ${subject ? "một phòng" : "cả nhà"} sang theme “${nameOfTheme(themeKey)}”`
+          : "cho một phòng dùng lại theme của nhà",
+      theme_switched: ({ isOn }, subject) => `${isOn ? "bật" : "tắt"} theme “${nameOfTheme(subject)}”`,
     } satisfies Record<StaffAction["action"], (details: StaffAction["details"], subject: string) => string>,
   },
   notices: {
@@ -432,6 +449,24 @@ export const houseText = {
     kinds: NOTICE_KINDS,
   },
   statistics: STATISTICS,
+  themes: {
+    intro:
+      "Theme đổi nét vẽ, màu và chữ của cả nhà. Nhạc, vé và phòng giữ nguyên. Sau khi chọn khoảng mười phút, mỗi phòng đổi lúc bài tiếp theo bắt đầu.",
+    kinds: THEMES,
+    worn: "Đang dùng",
+    comes: (time: string) => `Đổi từ ${time}`,
+    choose: "Dùng theme này",
+    chooseOne: (name: string) => `Dùng theme ${name}`,
+    tryOn: "Xem thử",
+    tryOnOne: (name: string) => `Xem thử ${name}`,
+    tryOnIn: (name: string) => `${name} ở`,
+    closeTryOn: "Đóng",
+    isOffered: "Cho chọn theme này",
+    switchFor: (name: string) => `Cho chọn theme ${name}`,
+    perRoom: "Theme riêng cho từng phòng",
+    perRoomHint: "Mỗi phòng theo theme của nhà, hoặc dùng một theme khác.",
+    followsHouse: "Theo nhà",
+  },
   seasons: {
     intro: "Tới ngày là cả phòng trà tự trang trí, hết mùa tự gỡ. Khách đang ở trang thấy thay đổi trong mười phút.",
     names: SEASON_NAMES,
@@ -447,6 +482,9 @@ export const houseText = {
     wrong_login: "Tên đăng nhập hoặc mật khẩu chưa đúng.",
     no_staff_session: "Phiên làm việc đã hết. Đăng nhập lại nhé.",
     not_permitted: "Tài khoản này không được làm việc đó.",
+    unknown_theme: "Theme này không có nữa. Tải lại trang nhé.",
+    theme_is_off: "Theme này đang tắt. Bật lên rồi chọn lại nhé.",
+    usual_theme: "Theme mặc định không tắt được.",
     rate_limited: "Thử hơi nhiều lần. Đợi một phút nhé.",
     already_over: "Đêm diễn này đã kết thúc hoặc đã hủy.",
     invalid_sale: "Giá từ 1 đến 10.000 điểm, số chỗ từ 1 đến 100.000.",

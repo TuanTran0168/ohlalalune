@@ -2,9 +2,9 @@ import type { CueSegment, Performance, StageContent, StageCue } from "@ohlalalun
 
 import { segmentAt } from "@/live/cue";
 import { Store } from "@/live/store";
-import type { SeasonKey } from "@/stage/seasons";
 
 import { FramePace } from "./framePace";
+import type { HouseLook } from "./houseLook";
 import { NOBODY_MOVES } from "./otherGuests";
 import { RoomCamera } from "./roomCamera";
 import { findStaging, type StagingMode } from "./staging";
@@ -41,7 +41,7 @@ export class RoomWindow {
   constructor(
     canvas: HTMLCanvasElement,
     private readonly stage: OpenStageSource,
-    private readonly seasonAt: (atMilliseconds: number) => SeasonKey | null,
+    private readonly look: HouseLook,
   ) {
     this.camera = new RoomCamera(canvas);
     this.resizes = new ResizeObserver(() => {
@@ -74,10 +74,12 @@ export class RoomWindow {
   private draw(deltaSeconds: number): void {
     const seen = this.stage.read();
     const scene = seen?.content.scenes[seen.cue.sceneryKey];
-    if (!seen || !scene) return;
-    const { content, cue } = seen;
     const serverNow = this.stage.serverNow();
-    if (this.camera.moveTo({ sceneryKey: cue.sceneryKey, scene, seasonKey: this.seasonAt(serverNow) })) this.camera.close();
+    const themeKey = this.look.themeAt(serverNow);
+    if (!seen || !scene || !themeKey) return;
+    const { content, cue } = seen;
+    const { sceneryKey } = cue;
+    if (this.camera.moveTo({ sceneryKey, scene, seasonKey: this.look.seasonAt(serverNow), themeKey })) this.camera.close();
     const segment = segmentAt(cue, serverNow);
     const performance = content.performances[segment.performanceId ?? ""] ?? null;
     const held = this.view.read();

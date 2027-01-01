@@ -6,12 +6,93 @@
   --paper: #f2cdbd;
   --print: #5c1422;
   --line: #f7e3cf2e;
+  /* A surface under the mouse, and words that matter less. */
+  --touched: #f7e3cf1f;
+  --soft: #dcbfae;
+  --faint: #c4a596;
+  /* The bar, panels over the room, and what is written on light buttons. */
+  --panel: #1b0a10;
+  --raised: #2a121a;
+  --on-light: #43130f;
   /* Dark glass over the stage. Nothing is blurred behind it: the stage moves, and that would cost every frame. */
   --glass: #1b0a10d6;
   --lamplight: linear-gradient(#ffd4a0, #ffb56b);
-  --title: Playball, Georgia, serif;
+  --lamplight-touched: linear-gradient(#ffe2bd, #ffc586);
+  --lamp-glow: 0 4px 22px #ffb05a3d;
+  --sign: Playball, Georgia, serif;
+  --title: var(--sign);
+  --title-weight: 400;
+  /* Another font may look larger at the same size: its small letters get this share of it. */
+  --title-letters: none;
   --bar: 76px;
   --header: 56px;
+}
+
+/* What a theme changes on the pages. It never moves anything. */
+:root:has([data-theme="lacquer"]) {
+  --night: #17090b;
+  --candle: #e0ae55;
+  --cream: #f6e9d0;
+  --paper: #f3e5c9;
+  --print: #7a1a17;
+  --line: #e0ae5538;
+  --touched: #e0ae5524;
+  --soft: #dcc5a3;
+  --faint: #bfa27e;
+  --panel: #200c0e;
+  --raised: #341315;
+  --glass: #200c0ee0;
+  --on-light: #6d1513;
+  --lamplight: linear-gradient(#f9efda, #ecdcb9);
+  --lamplight-touched: linear-gradient(#fffaf0, #f5e8cb);
+  --lamp-glow: 0 3px 0 #a42a20;
+  --title: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --title-weight: 600;
+  --title-letters: 0.44;
+}
+
+:root:has([data-theme="old_print"]) {
+  --night: #1f1838;
+  --candle: #f4b942;
+  --cream: #f6ecd8;
+  --paper: #f6e9d0;
+  --print: #5a1f4a;
+  --line: #f6ecd82e;
+  --touched: #f6ecd81f;
+  --soft: #d9cbe0;
+  --faint: #b7a8c9;
+  --panel: #2b2250;
+  --raised: #3c3068;
+  --glass: #241c44e6;
+  --on-light: #6a1f2c;
+  --lamplight: linear-gradient(#fbf2de, #f6e6c6);
+  --lamplight-touched: linear-gradient(#fffaee, #fbf0d8);
+  --lamp-glow: 0 3px 0 #e2562f;
+  --title: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --title-weight: 600;
+  --title-letters: 0.44;
+}
+
+:root:has([data-theme="woodcut"]) {
+  --night: #0e191c;
+  --candle: #f08258;
+  --cream: #f0e5cf;
+  --paper: #f0e5cf;
+  --print: #163a40;
+  --line: #f0e5cf2b;
+  --touched: #f0e5cf1c;
+  --soft: #c9d0c4;
+  --faint: #9db0ab;
+  --panel: #14262a;
+  --raised: #1f3b40;
+  --glass: #11211ee6;
+  --on-light: #6a2412;
+  --lamplight: linear-gradient(#f6eedd, #eadfc6);
+  --lamplight-touched: linear-gradient(#fdf8ec, #f3e9d3);
+  --lamp-glow: 0 3px 0 #d9522c;
+  --title: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --title-weight: 600;
+  --title-letters: 0.44;
 }
 
 * {
@@ -106,8 +187,9 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 400;
+  font-weight: var(--title-weight);
   font-family: var(--title);
+  font-size-adjust: var(--title-letters);
   line-height: 1.15;
 }
 
@@ -129,7 +211,7 @@ p {
 @media (hover: hover) {
   .button:hover,
   .choices button:hover {
-    background: #f7e3cf1f;
+    background: var(--touched);
   }
 }
 
@@ -137,15 +219,15 @@ p {
 .choices .primary {
   border-color: transparent;
   background: var(--lamplight) border-box;
-  color: #43130f;
+  color: var(--on-light);
   font-weight: 600;
-  box-shadow: 0 4px 22px #ffb05a3d;
+  box-shadow: var(--lamp-glow);
 }
 
 @media (hover: hover) {
   .primary:hover,
   .choices .primary:hover {
-    background: linear-gradient(#ffe2bd, #ffc586) border-box;
+    background: var(--lamplight-touched) border-box;
   }
 }
 
@@ -220,6 +302,13 @@ p {
   font-size: clamp(40px, 9vw, 64px);
 }
 
+/* The name of the house is written like its sign, whatever the titles look like. */
+.withLogo {
+  font-family: var(--sign);
+  font-weight: 400;
+  font-size-adjust: none;
+}
+
 /* The moon of the house stands before its name, as tall as the letters with their tails. */
 .withLogo::before {
   content: "";
@@ -243,7 +332,11 @@ p {
   z-index: -1;
   inset: 0 0 auto;
   height: 190px;
-  background: linear-gradient(#12060ad9, #12060a73 55%, #12060a00);
+  background: linear-gradient(
+    color-mix(in srgb, var(--night) 85%, transparent),
+    color-mix(in srgb, var(--night) 45%, transparent) 55%,
+    color-mix(in srgb, var(--night) 0%, transparent)
+  );
 }
 
 /* The words lie over the tables, never over the stage. */
@@ -252,7 +345,11 @@ p {
   position: absolute;
   z-index: -1;
   inset: 55% 0 0;
-  background: linear-gradient(#12060a00, #12060ad9 62%, var(--night));
+  background: linear-gradient(
+    color-mix(in srgb, var(--night) 0%, transparent),
+    color-mix(in srgb, var(--night) 85%, transparent) 62%,
+    var(--night)
+  );
 }
 
 .windowFoot h2 {
@@ -271,7 +368,7 @@ p {
 .windowPlace {
   margin-top: 10px;
   font-size: 15px;
-  color: #dcbfae;
+  color: var(--soft);
 }
 
 .songProgress {
@@ -357,7 +454,7 @@ p {
 
 @media (hover: hover) {
   .siteNavigation a:hover {
-    background: #f7e3cf1f;
+    background: var(--touched);
   }
 }
 
@@ -382,7 +479,7 @@ p {
 @keyframes dusk {
   from {
     border-color: transparent;
-    background: #12060a00;
+    background: color-mix(in srgb, var(--night) 0%, transparent);
   }
 }
 
@@ -448,7 +545,7 @@ p {
     padding: 0 18px 0 54px;
     border: 1px solid var(--line);
     border-radius: 26px;
-    background: #210d13;
+    background: color-mix(in srgb, var(--panel) 60%, var(--raised));
     text-overflow: ellipsis;
     transition: border-color 0.18s;
     /* The bar at the top of the window stays in front of the page. */
@@ -460,7 +557,7 @@ p {
   }
 
   input::placeholder {
-    color: #dcbfae;
+    color: var(--soft);
   }
 }
 
@@ -486,7 +583,7 @@ p {
   }
 
   li p {
-    color: #dcbfae;
+    color: var(--soft);
   }
 }
 
@@ -550,7 +647,7 @@ p {
 
   p {
     margin: 0;
-    color: #dcbfae;
+    color: var(--soft);
 
     /* Below the links on a phone, across from them where there is room. */
     @media (min-width: 620px) {
@@ -574,8 +671,8 @@ p {
   grid-template-rows: auto 1fr auto;
   overflow: hidden;
   border-radius: 18px;
-  background: #210d13;
-  box-shadow: inset 0 0 0 1px #f7e3cf14;
+  background: color-mix(in srgb, var(--panel) 60%, var(--raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 8%, transparent);
 }
 
 .sceneryPicture {
@@ -623,7 +720,7 @@ p {
 
 @media (hover: hover) {
   .showCard:hover {
-    background: #2b121a;
+    background: var(--raised);
   }
 }
 
@@ -640,7 +737,7 @@ p {
 
 .genresOfShow {
   font-size: 15px;
-  color: #dcbfae;
+  color: var(--soft);
 }
 
 .stubs {
@@ -682,7 +779,7 @@ p {
 }
 
 .measurements th {
-  color: #dcbfae;
+  color: var(--soft);
   font-size: 14px;
 }
 
@@ -709,7 +806,7 @@ p {
   --dock-full: 330px;
   --dock: 0px;
   grid-template: "stage dock" minmax(0, 1fr) / minmax(0, 1fr) var(--dock);
-  background: #1b0a10;
+  background: var(--panel);
   transition: --dock 0.34s cubic-bezier(0.2, 0.7, 0.2, 1);
   overflow: hidden;
 }
@@ -781,7 +878,7 @@ p {
   display: inline-flex;
   align-items: center;
   border-radius: 20px;
-  background: #12060acc;
+  background: color-mix(in srgb, var(--night) 80%, transparent);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -872,7 +969,7 @@ p {
   margin: 0;
   padding: 8px 16px;
   border-radius: 20px;
-  background: #1b0a10e6;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
 }
 
 .underScreen button,
@@ -896,7 +993,7 @@ p {
   max-width: calc(100% - 32px);
   padding: 6px 16px;
   border-radius: 18px;
-  background: #12060ad9;
+  background: color-mix(in srgb, var(--night) 85%, transparent);
   font-size: 15px;
   animation: rise 0.28s ease-out;
 }
@@ -915,7 +1012,7 @@ p {
   gap: 8px;
   border: 1px solid var(--line);
   border-radius: 22px;
-  background: #1b0a10e6;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
   font-size: 14px;
   animation: rise 0.28s ease-out;
 }
@@ -954,7 +1051,7 @@ p {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 5px;
-  background: #12060acc;
+  background: color-mix(in srgb, var(--night) 80%, transparent);
 }
 
 .encore span {
@@ -992,7 +1089,7 @@ p {
 }
 
 .nightCurve .ahead {
-  fill: #f7e3cf40;
+  fill: color-mix(in srgb, var(--cream) 25%, transparent);
 }
 
 .nightCurve .heard {
@@ -1000,7 +1097,7 @@ p {
 }
 
 .nightCurve line {
-  stroke: #f7e3cf59;
+  stroke: color-mix(in srgb, var(--cream) 35%, transparent);
   stroke-dasharray: 2 3;
 }
 
@@ -1119,13 +1216,13 @@ p {
 /* A finger leaves its last button lit up behind it. */
 @media (hover: hover) {
   .action:hover {
-    background: #f7e3cf1f;
+    background: var(--touched);
   }
 }
 
 .action[aria-pressed="true"] {
   background: var(--lamplight);
-  color: #43130f;
+  color: var(--on-light);
 }
 
 .action[aria-pressed="true"] svg {
@@ -1145,7 +1242,7 @@ p {
   padding: 0 5px;
   border-radius: 9px;
   background: var(--candle);
-  color: #2a121a;
+  color: var(--on-light);
   font-size: 11px;
   font-weight: 700;
   line-height: 18px;
@@ -1195,7 +1292,7 @@ p {
   gap: 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #1b0a10;
+  background: var(--panel);
   border-left: 1px solid var(--line);
   transition: color 1.2s;
 }
@@ -1205,7 +1302,7 @@ p {
 }
 
 .dock.isDim {
-  color: #c4a596;
+  color: var(--faint);
 }
 
 /* Stays while the rest is scrolled: the way to close a long list is always there. */
@@ -1219,7 +1316,7 @@ p {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #1b0a10;
+  background: var(--panel);
 }
 
 .dockHeader h2 {
@@ -1284,7 +1381,7 @@ p {
 .setList .hour {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: #c4a596;
+  color: var(--faint);
 }
 
 .setList strong {
@@ -1298,13 +1395,13 @@ p {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 13px;
-  color: #c4a596;
+  color: var(--faint);
 }
 
 /* Heard already: still there to be liked, and set back behind what comes. */
 .setList [data-moment="sung"] strong {
   font-weight: 400;
-  color: #dcbfae;
+  color: var(--soft);
 }
 
 .setList [data-moment="on_stage"] :is(.hour, strong) {
@@ -1402,7 +1499,7 @@ p {
   height: 22px;
   min-height: 0;
   padding: 0;
-  border: 1.5px solid #f7e3cf80;
+  border: 1.5px solid color-mix(in srgb, var(--cream) 50%, transparent);
   border-radius: 6px;
   background: none;
 }
@@ -1449,7 +1546,7 @@ p {
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #2a121a;
+  background: var(--raised);
 }
 
 .voice {
@@ -1502,7 +1599,7 @@ p {
   padding: 1px 6px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  color: #c4a596;
+  color: var(--faint);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -1556,13 +1653,13 @@ p {
 }
 
 .chat .hint {
-  color: #c4a596;
+  color: var(--faint);
 }
 
 .chat :is(.when, .earlier) {
   padding: 8px 0;
   text-align: center;
-  color: #c4a596;
+  color: var(--faint);
   font-size: 13px;
 }
 
@@ -1964,7 +2061,7 @@ button.ticketStub:disabled {
   justify-content: space-between;
   gap: 4px 16px;
   font-size: 14px;
-  color: #dcbfae;
+  color: var(--soft);
 }
 
 /* Also when the words before it fill a line of their own. */

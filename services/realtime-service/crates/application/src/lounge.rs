@@ -12,6 +12,7 @@ use realtime_domain::room::{Moderation, Seating, Table};
 use realtime_domain::timeline::{Cue, ShowMode, Timeline};
 use realtime_domain::{Identifier, Milliseconds};
 use tokio::sync::watch;
+use tokio::time::Instant;
 
 use crate::activity::Activities;
 use crate::chat::ChatChannels;
@@ -85,7 +86,10 @@ pub struct Lounge {
 }
 
 const FORGET_EVERY: Duration = Duration::from_secs(60);
-const REPORT_STATUS_EVERY: Duration = Duration::from_secs(5);
+const LOOK_AT_STATUS_EVERY: Duration = Duration::from_secs(5);
+/// An instance where nothing happens says so less often. The Director takes it
+/// for gone after three times this long.
+const REPEAT_STATUS_EVERY: Duration = Duration::from_secs(30);
 const SHOW_ARRIVES_WITHIN: Duration = Duration::from_secs(5);
 const LOOK_FOR_SHOW_EVERY: Duration = Duration::from_millis(100);
 
@@ -125,17 +129,25 @@ impl Lounge {
 
     async fn report_status(&self) {
         let mut window = StatusWindow::default();
-        let mut ticker = tokio::time::interval(REPORT_STATUS_EVERY);
+        let mut ticker = tokio::time::interval(LOOK_AT_STATUS_EVERY);
+        let mut reported: Option<(Instant, u64, u8)> = None;
         loop {
             ticker.tick().await;
             let now = self.services.clock.now();
             let (messages_per_second, drift_p95) = window.advance(&self.statistics, now);
+            let (connections, load_level) = (self.statistics.connections.value(), self.load.level() as u8);
+            if reported.is_some_and(|(at, before, level)| {
+                (before, level) == (connections, load_level) && at.elapsed() < REPEAT_STATUS_EVERY
+            }) {
+                continue;
+            }
+            reported = Some((Instant::now(), connections, load_level));
             let status = InstanceStatus {
                 instance_id: self.services.instance_id.clone(),
-                connections: self.statistics.connections.value(),
+                connections,
                 messages_per_second,
                 drift_p95,
-                load_level: self.load.level() as u8,
+                load_level,
                 reported_at: now,
             };
             self.services.reporter.report(status).await;
@@ -204,10 +216,10 @@ impl Lounge {
         self: &Arc<Self>,
         admission: Admission,
     ) -> Result<(Session, Frame), JoinError> {
-        let give_up_at = tokio::time::Instant::now() + SHOW_ARRIVES_WITHIN;
+        let give_up_at = Instant::now() + SHOW_ARRIVES_WITHIN;
         loop {
             match self.join(admission.clone()) {
-                Err(JoinError::ShowNotFound) if tokio::time::Instant::now() < give_up_at => {
+                Err(JoinError::ShowNotFound) if Instant::now() < give_up_at => {
                     tokio::time::sleep(LOOK_FOR_SHOW_EVERY).await;
                 }
                 outcome => return outcome,

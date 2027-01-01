@@ -67,6 +67,7 @@ type Stores struct {
 	Favourites   FavouriteStore
 	Songs        SongIndex
 	Seasons      SeasonStore
+	Themes       ThemeStore
 	GuestSongs   GuestSongStore
 }
 

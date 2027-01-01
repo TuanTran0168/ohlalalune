@@ -22,7 +22,7 @@ const FLOOR = { behind: 0.075, back: 1.02, front: 1.18 };
 export function drawFloor({ brush, layout, mood, places }: Frame, { colors, daylight = 0 }: FloorLook): void {
   const { paint } = brush;
   const { centerX, halfStage, stageY, usable } = layout;
-  const edge = edgeOf(layout);
+  const edge = floorEdge(layout);
   const top = stageY - usable * FLOOR.behind;
   const polish = (share: number) => share + (1 - share) * daylight;
   const floor = paint.createLinearGradient(0, top, 0, edge);
@@ -57,7 +57,8 @@ export interface FloorLook {
   daylight?: number | undefined;
 }
 
-const edgeOf = ({ lipY, usable }: Layout) => lipY + usable * 0.012;
+/** Where the stage ends, towards the guests. */
+export const floorEdge = ({ lipY, usable }: Layout) => lipY + usable * 0.012;
 
 interface Beam {
   /** From the middle, in halves of the stage. */
@@ -105,7 +106,7 @@ export function drawBeams({ brush, layout, mood, drift }: Frame, lamplight: numb
 export function drawLip({ brush, layout, mood }: Frame, ground: string): void {
   const { paint } = brush;
   const { centerX, halfStage, height, usable, width } = layout;
-  const edge = edgeOf(layout);
+  const edge = floorEdge(layout);
   const reach = halfStage * FLOOR.front;
   paint.fillStyle = ground;
   paint.fillRect(0, edge, width, height);

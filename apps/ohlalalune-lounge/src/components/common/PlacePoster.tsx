@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { paintPoster } from "@/stage/room/poster";
 import type { SceneryKey } from "@/stage/sceneries";
 import type { SeasonKey } from "@/stage/seasons";
+import type { ThemeKey } from "@/stage/themes";
 import type { StageLook } from "@/stage/stageLook";
 
 /** Painted shortly before it scrolls into sight: a long calendar has many. */
@@ -15,12 +16,14 @@ interface PlacePosterProps {
   accentColor: string;
   /** What the place is decorated for on that day. */
   seasonKey: SeasonKey | null;
+  /** Nothing is painted until it is known. */
+  themeKey: ThemeKey | null;
   /** What was decided about the stage. */
   look?: StageLook | undefined;
 }
 
 /** The inside of a place, so that the calendar shows where each evening is. */
-export function PlacePoster({ accentColor, look, sceneryKey, seasonKey }: PlacePosterProps) {
+export function PlacePoster({ accentColor, look, sceneryKey, seasonKey, themeKey }: PlacePosterProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const element = canvas.current;
@@ -28,9 +31,9 @@ export function PlacePoster({ accentColor, look, sceneryKey, seasonKey }: PlaceP
     let paintedWidth = 0;
     let isNear = false;
     const paint = () => {
-      if (!isNear || element.clientWidth === paintedWidth) return;
+      if (!themeKey || !isNear || element.clientWidth === paintedWidth) return;
       paintedWidth = element.clientWidth;
-      paintPoster(element, { sceneryKey, accentColor, seasonKey, look });
+      paintPoster(element, { sceneryKey, accentColor, seasonKey, themeKey, look });
     };
     const sight = new IntersectionObserver(
       (entries) => {
@@ -46,6 +49,6 @@ export function PlacePoster({ accentColor, look, sceneryKey, seasonKey }: PlaceP
       sight.disconnect();
       resizes.disconnect();
     };
-  }, [accentColor, look, sceneryKey, seasonKey]);
+  }, [accentColor, look, sceneryKey, seasonKey, themeKey]);
   return <canvas className="poster" ref={canvas} aria-hidden="true" />;
 }

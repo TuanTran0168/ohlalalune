@@ -62,6 +62,24 @@ test("the front page looks into the room that plays now", async ({ page }) => {
   await expect(page).toHaveURL(`/shows/${SHOW_ID}`);
 });
 
+test("a window that is hidden while the page is left does not fail", async ({ page }) => {
+  const failures: string[] = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  await openEvening(page, { mode: "loop", sceneryKey: "moonlit_wharf", current: song(), calendar: [[show({})]] });
+  await page.goto("/");
+  const canvas = page.locator(".openWindow canvas");
+  const sizeOf = () => canvas.evaluate((element: HTMLCanvasElement) => element.width);
+  await expect(canvas).toBeVisible();
+  const size = await sizeOf();
+  for (const display of ["none", ""]) {
+    await canvas.evaluate((element, value) => (element.style.display = value), display);
+    // The size is told after the next picture.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  }
+  expect(failures).toEqual([]);
+  expect(await sizeOf()).toBe(size);
+});
+
 test("without an open room the front page keeps its name and its evenings", async ({ page }) => {
   await openEvening(page, { calendar: [[show({ title: "Đêm nhung đỏ", mode: "once" })]] });
   await page.goto("/");

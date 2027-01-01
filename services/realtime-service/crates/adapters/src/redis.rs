@@ -15,7 +15,7 @@ use ohlalalune_shared::circuit_breaker::{CircuitBreaker, CircuitSettings};
 use ohlalalune_shared::retry::Backoff;
 use realtime_application::events::ChatEntry;
 use realtime_application::ports::{
-    Attendee, Audience, ChatArchive, Contribution, InstanceReporter, Presence, PresenceUnavailable,
+    Attendee, Audience, ChatArchive, Clock, Contribution, InstanceReporter, Presence, PresenceUnavailable,
     PulseTopology,
 };
 use realtime_application::statistics::InstanceStatus;
@@ -23,8 +23,11 @@ use realtime_domain::{Identifier, Milliseconds};
 use redis::aio::{ConnectionManager, ConnectionManagerConfig, PubSubSink, PubSubStream};
 use redis::{Client, Cmd, Pipeline, RedisError, RedisResult};
 use tokio::sync::mpsc;
+use tokio::time::Instant;
 
 use crate::mapping::{chat_to_contract, contribution_to_contract, contribution_to_domain};
+use crate::neighbours::Neighbours;
+use crate::system::SystemClock;
 
 const CALL_TIMEOUT: Duration = Duration::from_secs(1);
 const CIRCUIT: CircuitSettings = CircuitSettings {
@@ -53,8 +56,14 @@ pub struct RedisStore {
     client: Client,
     connection: ConnectionManager,
     circuit: CircuitBreaker,
-    writes: mpsc::Sender<Cmd>,
+    writes: mpsc::Sender<Write>,
     joins: mpsc::Sender<Joining>,
+    neighbours: Arc<Neighbours>,
+}
+
+enum Write {
+    Command(Cmd),
+    Pulse { channel: String, json: String },
 }
 
 struct Joining {
@@ -67,8 +76,10 @@ pub struct RedisTasks {
     client: Client,
     connection: ConnectionManager,
     instance_id: Identifier,
-    writes: mpsc::Receiver<Cmd>,
+    writes: mpsc::Receiver<Write>,
     joins: mpsc::Receiver<Joining>,
+    greetings: mpsc::Sender<Write>,
+    neighbours: Arc<Neighbours>,
 }
 
 /// Prepares the store. Succeeds without Redis; it is found once it is there.
@@ -81,12 +92,14 @@ pub fn connect(url: &str, instance_id: Identifier) -> RedisResult<(RedisStore, R
     let connection = ConnectionManager::new_lazy_with_config(client.clone(), configuration)?;
     let (writes, write_receiver) = mpsc::channel(WRITE_QUEUE);
     let (joins, join_receiver) = mpsc::channel(JOIN_QUEUE);
+    let neighbours = Arc::<Neighbours>::default();
     let store = RedisStore {
         client: client.clone(),
         connection: connection.clone(),
         circuit: CircuitBreaker::new(CIRCUIT),
-        writes,
+        writes: writes.clone(),
         joins,
+        neighbours: neighbours.clone(),
     };
     Ok((
         store,
@@ -96,44 +109,73 @@ pub fn connect(url: &str, instance_id: Identifier) -> RedisResult<(RedisStore, R
             instance_id,
             writes: write_receiver,
             joins: join_receiver,
+            greetings: writes,
+            neighbours,
         },
     ))
 }
 
 impl RedisTasks {
     pub async fn run(self) {
+        let rooms = Rooms {
+            inboxes: HashMap::new(),
+            instance_id: self.instance_id,
+            greetings: self.greetings,
+            neighbours: self.neighbours.clone(),
+        };
         tokio::join!(
-            write(self.connection, self.writes),
-            listen(self.client, self.instance_id, self.joins)
+            write(self.connection, self.writes, &self.neighbours),
+            listen(self.client, rooms, self.joins)
         );
     }
 }
 
 /// Sends whatever has gathered while the previous batch was on its way, so the
 /// busier the room, the larger the batches.
-async fn write(mut connection: ConnectionManager, mut writes: mpsc::Receiver<Cmd>) {
+async fn write(
+    mut connection: ConnectionManager,
+    mut writes: mpsc::Receiver<Write>,
+    neighbours: &Neighbours,
+) {
     let circuit = CircuitBreaker::new(CIRCUIT);
     let mut batch = Vec::with_capacity(WRITE_BATCH);
     while writes.recv_many(&mut batch, WRITE_BATCH).await > 0 {
         let mut pipeline = Pipeline::with_capacity(batch.len());
-        for command in batch.drain(..) {
-            pipeline.add_command(command).ignore();
+        let mut channels = Vec::new();
+        for write in batch.drain(..) {
+            match write {
+                Write::Command(command) => _ = pipeline.add_command(command).ignore(),
+                Write::Pulse { channel, json } => {
+                    pipeline.publish(&channel, json);
+                    channels.push(channel);
+                }
+            }
         }
-        if let Err(error) = circuit.call(pipeline.exec_async(&mut connection)).await {
-            tracing::debug!(%error, "writes to Redis were lost");
+        let asked_at = Instant::now();
+        match circuit
+            .call(pipeline.query_async::<Vec<u64>>(&mut connection))
+            .await
+        {
+            Ok(received_by) => {
+                for (channel, received_by) in channels.iter().zip(received_by) {
+                    neighbours.learn(channel, received_by, asked_at);
+                }
+            }
+            Err(error) => tracing::debug!(%error, "writes to Redis were lost"),
         }
     }
 }
 
-async fn listen(client: Client, instance_id: Identifier, mut joins: mpsc::Receiver<Joining>) {
-    let mut rooms = Rooms::default();
+async fn listen(client: Client, mut rooms: Rooms, mut joins: mpsc::Receiver<Joining>) {
     let mut attempt = 0;
     loop {
         let connecting = tokio::time::timeout(CALL_TIMEOUT, client.get_async_pubsub()).await;
         if let Ok(Ok(subscription)) = connecting {
             attempt = 0;
             let (sink, stream) = subscription.split();
-            match rooms.follow(sink, stream, &mut joins, &instance_id).await {
+            let followed = rooms.follow(sink, stream, &mut joins).await;
+            rooms.neighbours.leave_all();
+            match followed {
                 Ok(()) => return, // the store is gone
                 Err(error) => tracing::warn!(%error, "instances cannot hear each other"),
             }
@@ -145,9 +187,14 @@ async fn listen(client: Client, instance_id: Identifier, mut joins: mpsc::Receiv
     }
 }
 
-/// The rooms of this instance by channel name.
-#[derive(Default)]
-struct Rooms(HashMap<String, mpsc::Sender<Arc<Contribution>>>);
+/// The rooms of this instance.
+struct Rooms {
+    /// By channel name.
+    inboxes: HashMap<String, Joining>,
+    instance_id: Identifier,
+    greetings: mpsc::Sender<Write>,
+    neighbours: Arc<Neighbours>,
+}
 
 fn lost_connection() -> RedisError {
     std::io::Error::from(std::io::ErrorKind::ConnectionReset).into()
@@ -166,11 +213,11 @@ impl Rooms {
         mut sink: PubSubSink,
         mut stream: PubSubStream,
         joins: &mut mpsc::Receiver<Joining>,
-        instance_id: &Identifier,
     ) -> RedisResult<()> {
-        let channels: Vec<_> = self.0.keys().cloned().collect();
+        let channels: Vec<_> = self.inboxes.keys().cloned().collect();
         if !channels.is_empty() {
-            in_time(sink.subscribe(channels)).await?;
+            in_time(sink.subscribe(&channels)).await?;
+            channels.iter().for_each(|channel| self.greet(channel));
         }
         let mut cleaning = tokio::time::interval(LOOK_FOR_CLOSED_ROOMS_EVERY);
         loop {
@@ -179,18 +226,20 @@ impl Rooms {
                     let Some(joining) = joining else { return Ok(()) };
                     let channel = names::pulse_channel(&joining.show_id);
                     // Remembered first: if subscribing fails, the next connection does it.
-                    self.0.insert(channel.clone(), joining.room);
-                    in_time(sink.subscribe(channel)).await?;
+                    self.inboxes.insert(channel.clone(), joining);
+                    in_time(sink.subscribe(&channel)).await?;
+                    self.greet(&channel);
                 }
                 message = stream.next() => {
                     let message = message.ok_or_else(lost_connection)?;
-                    self.deliver(&message, instance_id);
+                    self.deliver(&message);
                 }
                 _ = cleaning.tick() => {
                     let closed: Vec<_> =
-                        self.0.iter().filter(|(_, room)| room.is_closed()).map(|(name, _)| name.clone()).collect();
+                        self.inboxes.iter().filter(|(_, inbox)| inbox.room.is_closed()).map(|(name, _)| name.clone()).collect();
                     for channel in closed {
-                        self.0.remove(&channel);
+                        self.inboxes.remove(&channel);
+                        self.neighbours.leave(&channel);
                         in_time(sink.unsubscribe(channel)).await?;
                     }
                 }
@@ -198,13 +247,42 @@ impl Rooms {
         }
     }
 
-    fn deliver(&self, message: &redis::Msg, own_id: &Identifier) {
-        let Some(room) = self.0.get(message.get_channel_name()) else {
+    /// Those who already have the room begin to tell about their guests, and
+    /// the answer says whether there are any.
+    fn greet(&self, channel: &str) {
+        let Some(inbox) = self.inboxes.get(channel) else {
+            return;
+        };
+        self.neighbours.listen(channel, Instant::now());
+        let greeting = contribution_to_contract(&Contribution {
+            instance_id: self.instance_id.clone(),
+            show_id: inbox.show_id.clone(),
+            sent_at: SystemClock.now(),
+            tallies: Vec::new(),
+            companion_tallies: Vec::new(),
+            table_gestures: Vec::new(),
+        });
+        if let Ok(json) = serde_json::to_string(&greeting) {
+            let _ = self.greetings.try_send(Write::Pulse {
+                channel: channel.to_owned(),
+                json,
+            });
+        }
+    }
+
+    fn deliver(&self, message: &redis::Msg) {
+        let channel = message.get_channel_name();
+        let Some(inbox) = self.inboxes.get(channel) else {
             return;
         };
         match serde_json::from_slice::<PulseContribution>(message.get_payload_bytes()) {
-            Ok(contribution) if contribution.instance_id == **own_id => {}
-            Ok(contribution) => _ = room.try_send(Arc::new(contribution_to_domain(contribution))),
+            Ok(contribution) if contribution.instance_id == *self.instance_id => {}
+            Ok(contribution) => {
+                self.neighbours.hear(channel, Instant::now());
+                let _ = inbox
+                    .room
+                    .try_send(Arc::new(contribution_to_domain(contribution)));
+            }
             Err(error) => tracing::warn!(%error, "a contribution was not understood"),
         }
     }
@@ -230,14 +308,10 @@ impl RedisStore {
         &self.client
     }
 
-    fn submit(&self, command: Cmd) {
-        // A full queue means Redis is away or too slow. All of this may be lost.
-        let _ = self.writes.try_send(command);
-    }
-
-    fn submit_json(&self, value: serde_json::Result<String>, command: impl FnOnce(String) -> Cmd) {
+    fn submit(&self, value: serde_json::Result<String>, write: impl FnOnce(String) -> Write) {
         if let Ok(value) = value {
-            self.submit(command(value));
+            // A full queue means Redis is away or too slow. All of this may be lost.
+            let _ = self.writes.try_send(write(value));
         }
     }
 }
@@ -245,9 +319,12 @@ impl RedisStore {
 impl PulseTopology for RedisStore {
     fn publish(&self, contribution: Contribution) {
         let channel = names::pulse_channel(&contribution.show_id);
-        self.submit_json(
+        if self.neighbours.is_alone(&channel, Instant::now()) {
+            return;
+        }
+        self.submit(
             serde_json::to_string(&contribution_to_contract(&contribution)),
-            |json| Cmd::publish(channel, json),
+            |json| Write::Pulse { channel, json },
         );
     }
 
@@ -273,6 +350,7 @@ impl Presence for RedisStore {
         &self,
         show_id: &Identifier,
         guests: Vec<Attendee>,
+        now: Milliseconds,
         expires_at: Milliseconds,
     ) -> Result<(), PresenceUnavailable> {
         // In pieces, so one large room does not hold up everybody else in Redis.
@@ -294,6 +372,8 @@ impl Presence for RedisStore {
                 pipeline
                     .zadd_multiple(&key, &members)
                     .ignore()
+                    .zrembyscore(&key, "-inf", now)
+                    .ignore()
                     .expire(&key, KEEP_PRESENCE_SECONDS)
                     .ignore();
             }
@@ -310,7 +390,7 @@ impl Presence for RedisStore {
         let keys = [audience_key(show_id), companions_key(show_id)];
         let mut pipeline = Pipeline::new();
         for key in &keys {
-            pipeline.zrembyscore(key, "-inf", now).ignore().zcard(key);
+            pipeline.zcount(key, format!("({now}"), "+inf");
         }
         let mut connection = self.connection.clone();
         let query = pipeline.query_async::<(u64, u64)>(&mut connection);
@@ -329,8 +409,8 @@ impl ChatArchive for RedisStore {
             entry: chat_to_contract(entry),
         };
         let key = names::archived_chat_key(&entry.message_id);
-        self.submit_json(serde_json::to_string(&archived), |json| {
-            Cmd::set_ex(key, json, KEEP_CHAT_SECONDS)
+        self.submit(serde_json::to_string(&archived), |json| {
+            Write::Command(Cmd::set_ex(key, json, KEEP_CHAT_SECONDS))
         });
     }
 }
@@ -346,8 +426,12 @@ impl InstanceReporter for RedisStore {
             load_level: status.load_level,
             reported_at_milliseconds: status.reported_at,
         };
-        self.submit_json(serde_json::to_string(&reported), |json| {
-            Cmd::hset(names::INSTANCES_KEY, reported.instance_id.clone(), json)
+        self.submit(serde_json::to_string(&reported), |json| {
+            Write::Command(Cmd::hset(
+                names::INSTANCES_KEY,
+                reported.instance_id.clone(),
+                json,
+            ))
         });
     }
 }

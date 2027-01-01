@@ -83,7 +83,7 @@
 
 .officeSide h1 {
   padding: 0 12px;
-  font-size: 25px;
+  font-size: 22px;
   white-space: nowrap;
 }
 
@@ -541,6 +541,32 @@
   gap: 18px;
 }
 
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 18px;
+}
+
+.themeSlip {
+  align-content: start;
+}
+
+.themeSlip[data-is-worn="true"] {
+  border-color: var(--candle);
+}
+
+.office .tryOn .poster {
+  height: clamp(220px, 46vw, 460px);
+}
+
+.tryOnFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 /* ---------- recordings and the evening they become ---------- */
 
 .office progress {
@@ -952,7 +978,8 @@ video.preview {
   .officeSide h1 {
     padding: 0 0 0 16px;
     align-self: center;
-    font-size: 24px;
+    /* On the narrowest phones it stands beside the way out. */
+    font-size: clamp(18px, 5.2vw, 24px);
   }
 
   .whoAmI {

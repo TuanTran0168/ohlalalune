@@ -84,15 +84,17 @@ function paintSpeakers(paint: Paint, x: number, base: number, height: number): v
 }
 
 /** Bars of light rise and fall like a slow wave, and jump a little with the beat. */
-function drawWallOfLight({ brush, drift, isMotionReduced, layout, mood, places, scene }: Frame): void {
+function drawWallOfLight({ brush, drift, isMotionReduced, layout, mood, places, scene, theme }: Frame): void {
   const { paint } = brush;
   const wall = wallOf(layout);
+  const [violet, blue] = [theme.toneOf(VIOLET), theme.toneOf(BLUE)];
+  const night = theme.wallAtNight;
   const level = 0.22 + mood.house * 0.35 + mood.stage * 0.6;
-  const accent = parseColor(scene.accentColor);
+  const accent = theme.toneOf(parseColor(scene.accentColor));
   const back = paint.createLinearGradient(wall.x, wall.y, wall.x + wall.width, wall.y + wall.height);
-  back.addColorStop(0, css(mix([14, 10, 40], VIOLET, 0.42 * level)));
-  back.addColorStop(0.5, css(mix([10, 10, 44], BLUE, 0.4 * level)));
-  back.addColorStop(1, css(mix([14, 10, 40], accent, 0.36 * level)));
+  back.addColorStop(0, css(mix(night, violet, 0.42 * level)));
+  back.addColorStop(0.5, css(mix(night, blue, 0.4 * level)));
+  back.addColorStop(1, css(mix(night, accent, 0.36 * level)));
   paint.fillStyle = back;
   paint.fillRect(wall.x, wall.y, wall.width, wall.height);
   if (!places.screen || places.band) {
@@ -102,7 +104,7 @@ function drawWallOfLight({ brush, drift, isMotionReduced, layout, mood, places, 
       const share = index / (BARS - 1);
       const wave = 0.5 + 0.28 * Math.sin(drift * 0.5 + share * 7) + 0.14 * Math.sin(drift * 0.83 - share * 15);
       const height = wall.height * Math.min(0.94, wave * 0.72 + jump);
-      paint.fillStyle = css(mix(mix(VIOLET, BLUE, share), mix(accent, WHITE, 0.25), wave), 0.55 * level);
+      paint.fillStyle = css(mix(mix(violet, blue, share), mix(accent, WHITE, 0.25), wave), 0.55 * level);
       paint.fillRect(wall.x + index * bar + 2, wall.y + wall.height - height, bar - 4, height);
       paint.fillStyle = css(WHITE, 0.55 * level);
       paint.fillRect(wall.x + index * bar + 2, wall.y + wall.height - height - 5, bar - 4, 2);
@@ -118,7 +120,7 @@ function drawWallOfLight({ brush, drift, isMotionReduced, layout, mood, places, 
       layout.stageY * 0.5,
       layout.halfStage * 1.3,
       layout.stageY * 0.6,
-      mix(VIOLET, BLUE, 0.4),
+      mix(violet, blue, 0.4),
       0.3 * level,
     );
   });

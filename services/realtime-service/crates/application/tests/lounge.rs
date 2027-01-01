@@ -95,6 +95,7 @@ impl Presence for Instance {
         &self,
         _: &Identifier,
         guests: Vec<Attendee>,
+        _: Milliseconds,
         expires_at: Milliseconds,
     ) -> Result<(), PresenceUnavailable> {
         let mut online = self.world.online.lock().unwrap();

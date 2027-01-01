@@ -4,6 +4,7 @@ import type { createLayer } from "@/stage/drawing/brush";
 import { Band } from "@/stage/performers/band";
 import type { LineUpKey } from "@/stage/performers/band/lineUps";
 import type { Frame } from "@/stage/room/frame";
+import { loungeNight } from "@/stage/themes/loungeNight";
 
 const seen = vi.hoisted(() => ({ people: 0 }));
 vi.mock("@/stage/performers/spotlight", () => ({
@@ -28,6 +29,7 @@ const frameOf = (halfStage: number, isStill: boolean) =>
     brush: { paint },
     layout: { centerX: halfStage, halfStage, stageY: 500, width: halfStage * 2 },
     places: { singer: null },
+    theme: loungeNight,
     mood: { beat: 0, groove: 0, band: 1, stage: 1, light: [255, 200, 150] },
     isMotionReduced: false,
     isStill,

@@ -44,6 +44,15 @@ export interface Season {
   endsAtMilliseconds: number;
 }
 
+/** What the house, or one room, is drawn with from a moment on. */
+export interface ThemeChange {
+  /** Missing for the whole house. */
+  showId?: string;
+  /** Missing where a room follows the house again. This page may be too old to know it. */
+  themeKey?: string;
+  startsAtMilliseconds: number;
+}
+
 export interface CalendarPage {
   serverTimeMilliseconds: number;
   shows: ShowSummary[];
@@ -285,6 +294,8 @@ export const director = {
   listShows: (page = "") => call<CalendarPage>("GET", page ? `/shows?after=${encode(page)}` : "/shows"),
   listTickets: () => call<{ shows: ShowSummary[] }>("GET", "/tickets"),
   listSeasons: () => call<{ serverTimeMilliseconds: number; seasons: Season[] }>("GET", "/seasons"),
+  /** In the order in which they start. */
+  listThemes: () => call<{ serverTimeMilliseconds: number; changes: ThemeChange[] }>("GET", "/themes"),
   readStage: (showId: string) =>
     call<{ serverTimeMilliseconds: number; cue: StageCue; content: StageContent }>("GET", `/shows/${encode(showId)}/stage`),
   readShow: (showId: string) => call<ShowSummary>("GET", `/shows/${encode(showId)}`),
