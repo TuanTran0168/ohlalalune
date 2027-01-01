@@ -32,6 +32,8 @@ A cue also names the next segment, so the show goes on for a while without a con
 A new season is one file in `stage/seasons`: it lies over every scenery, and the Director says when.
 A new style for the house band is one entry in `playback/styles.ts`, and a new tune one in
 `playback/arrangements.ts` and in the [contract](../../contracts/schemas/common/performance.schema.json).
+Somebody new in a band is [drawn and heard](../../agent-system/plans/architecture/band-sound-design.md#4-thêm-một-nhạc-cụ):
+one entry in `stage/performers/band` and one in `playback/ensemble.ts`.
 A new scenery is one file in `stage/sceneries` and one entry in
 [`sceneries.json`](../../contracts/sceneries.json).
 

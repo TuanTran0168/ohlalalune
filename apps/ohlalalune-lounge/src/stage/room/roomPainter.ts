@@ -6,7 +6,7 @@ import { clamp, smooth } from "@/stage/drawing/numbers";
 import { createRandom } from "@/stage/drawing/random";
 import { Band } from "@/stage/performers/band";
 import { Singer } from "@/stage/performers/singer";
-import { findScenery, isOutdoor, type SceneryKey } from "@/stage/sceneries";
+import { findScenery, isOutdoor, lineUpOf, type SceneryKey } from "@/stage/sceneries";
 import { isDressedAlike } from "@/stage/stageLook";
 import type { Canvas, Scenery } from "@/stage/sceneries/scenery";
 import { paintSign } from "@/stage/sceneries/sign";
@@ -131,8 +131,8 @@ export class RoomPainter {
     const lamplight = 1 - (scenery.daylight ?? 0);
     drawBeams(frame, lamplight);
     this.decorations.drawProps(frame, clamp(0.35 + mood.house * 0.4 + mood.stage * 0.5, 0, 1));
-    const drawBandHere = () =>
-      places.band && this.band.draw(frame, places.band.size, frame.scene.bandKey ?? scenery.lineUp, picture.deltaSeconds);
+    const lineUp = lineUpOf(this.place.sceneryKey, this.place.scene);
+    const drawBandHere = () => places.band && this.band.draw(frame, places.band.size, lineUp, picture.deltaSeconds);
     // What a small screen stands on is behind the people who play below it.
     const isBandInFront = places.band !== null && places.screen !== null && isBelow(places.band, places.screen, stageY);
     if (!isBandInFront) drawBandHere();

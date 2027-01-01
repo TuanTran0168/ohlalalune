@@ -9,7 +9,7 @@ import { Performer, type PerformerState } from "@/playback/performer";
 import { volumeBeforeSleep } from "@/playback/sleepTimer";
 import { FULL_VOLUMES, SoundDesk, type Volumes } from "@/playback/soundDesk";
 import { clamp } from "@/stage/drawing/numbers";
-import { isOutdoor } from "@/stage/sceneries";
+import { isOutdoor, lineUpOf } from "@/stage/sceneries";
 import type { SeasonKey } from "@/stage/seasons";
 
 import { hasRoomForWords, type Layout, type Rectangle } from "./layout";
@@ -362,10 +362,11 @@ export class Room {
     const applause = APPLAUDED[segment.kind];
     const isJustNow = this.evening.serverNow() - segment.startsAtMilliseconds < APPLAUSE_WITHIN_MILLISECONDS;
     if (applause && isJustNow) this.desk?.applaud(applause.loudness, applause.seconds);
-    this.performer?.perform(segment, performance);
+    const { content, cue } = this.evening.store.read();
+    if (cue) this.performer?.perform(segment, performance, lineUpOf(cue.sceneryKey, content?.scenes[cue.sceneryKey]));
     // YouTube's player tells the lock screen itself what it plays.
     const isOurs = performance !== null && performance.source.kind !== "youtube";
-    const album = this.evening.store.read().content?.title ?? "";
+    const album = content?.title ?? "";
     this.nowPlaying.show(isOurs ? { title: performance.title, artist: performance.artist, album } : null);
     this.arrangeStage();
   }
