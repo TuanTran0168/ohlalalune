@@ -8,7 +8,7 @@ import { armBetween, AT_THE_SIDE, gestureAt } from "./singingGestures";
 import { Spotlight } from "./spotlight";
 
 /** An arm that follows a slow song needs about a second to get there. */
-const ARM_SPEED = 2.6;
+const ARM_SPEED = 4.6;
 
 /** What the picture of a singer may take up, in singer sizes: a train and a raised hand included. */
 const REACH = 0.42;
@@ -22,6 +22,8 @@ const RIM_SIZE = 0.006;
 export class Singer {
   private readonly spotlight = new Spotlight();
   private freeArm = AT_THE_SIDE;
+  /** Goes ahead of the arm, so that the arm starts as gently as it arrives. */
+  private leading = AT_THE_SIDE;
 
   /** Standing on the point (x, y). */
   draw(frame: Frame, x: number, y: number, size: number, deltaSeconds: number): void {
@@ -29,7 +31,9 @@ export class Singer {
     const character = CAST[mood.singerKey];
     const target = isMotionReduced ? AT_THE_SIDE : armBetween(AT_THE_SIDE, gestureAt(mood.beat, character.manner), mood.groove);
     // The arm keeps its own place, so that no change of song or gesture makes it jump.
-    this.freeArm = armBetween(this.freeArm, target, approach(0, 1, ARM_SPEED, deltaSeconds));
+    const part = approach(0, 1, ARM_SPEED, deltaSeconds);
+    this.leading = armBetween(this.leading, target, part);
+    this.freeArm = armBetween(this.freeArm, this.leading, part);
     const posture = postureOf(frame, this.freeArm, character);
     const { paint } = brush;
     const height = size * character.height;

@@ -97,15 +97,12 @@ const WIDEST = 0.62;
 const TALLEST = 1.06;
 const BELOW_FEET = 0.03;
 const RIM_SIZE = 0.005;
-/** Musicians are drawn anew in turns: they move less than the singer, and nobody sees a sixtieth of a second. */
-const PICTURES_PER_DRAWING = 2;
 
 /** The house band, behind the singer. */
 export class Band {
   private readonly presence = new Map<DrawMusician, number>();
   private readonly spotlights = new Map<DrawMusician, Spotlight>();
   private lineUp: LineUpKey | null = null;
-  private turn = 0;
 
   draw(frame: Frame, singerSize: number, lineUp: LineUpKey, deltaSeconds: number): void {
     const { layout, mood, places } = frame;
@@ -117,9 +114,8 @@ export class Band {
     const playing = playingOf(frame);
     const { paint } = playing;
     const stands: readonly Stand[] = LINE_UPS[lineUp];
-    this.turn += 1;
     let hasNewcomer = false;
-    for (const [place, { depth, distance, draw, needs = 0, scale, share }] of stands.entries()) {
+    for (const { depth, distance, draw, needs = 0, scale, share } of stands) {
       const edge = width / 2 - EDGE_PIXELS - size * scale * (OUTWARD.get(draw) ?? 0);
       const x = Math.sign(share) * Math.min(halfStage * Math.abs(share), size * distance, edge);
       const { singer } = places;
@@ -143,17 +139,14 @@ export class Band {
       const lamp = { color: mood.light, strength: mood.stage, rim: own * RIM_SIZE };
       paint.save();
       paint.globalAlpha = presence * mood.band;
-      const isResting = (this.turn + place) % PICTURES_PER_DRAWING !== 0;
-      if (!isResting || !spotlight.repeat(paint, box)) {
-        spotlight.light(paint, box, lamp, (people) => {
-          people.translate(footX, footY);
-          people.scale(own, own);
-          // Not all of them to the same side at the same time.
-          if (STANDING.has(draw))
-            people.rotate(Math.sin((playing.beat / SWAY_BEATS + share) * FULL_TURN) * LEAN_SIZE * playing.groove);
-          draw({ ...playing, paint: people });
-        });
-      }
+      spotlight.light(paint, box, lamp, (people) => {
+        people.translate(footX, footY);
+        people.scale(own, own);
+        // Not all of them to the same side at the same time.
+        if (STANDING.has(draw))
+          people.rotate(Math.sin((playing.beat / SWAY_BEATS + share) * FULL_TURN) * LEAN_SIZE * playing.groove);
+        draw({ ...playing, paint: people });
+      });
       paint.restore();
     }
   }

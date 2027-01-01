@@ -1,5 +1,6 @@
-import { clothed, drawPerson, hand, limb, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { clothed, drawPerson, hand, limb, type Playing, shoe, sleeve } from "./musician";
 import { KEYBOARDIST } from "./people";
+import { liftAt } from "./strokes";
 
 /** A stage piano on crossed legs, played standing. It goes where no grand piano can. */
 export function drawKeyboardist(playing: Playing): void {
@@ -31,8 +32,8 @@ export function drawKeyboardist(playing: Playing): void {
     KEYBOARDIST,
   );
   const arms = sleeve(colors, "waistcoat");
-  const left = strokeAt(beat, 1) * 0.032 * groove;
-  const right = strokeAt(beat, 0.5, 0.25) * 0.032 * groove;
+  const left = liftAt(beat, 1) * 0.032 * groove;
+  const right = liftAt(beat, 0.5, 0.25) * 0.032 * groove;
   clothed(
     paint,
     [

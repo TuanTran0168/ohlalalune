@@ -1,5 +1,6 @@
-import { clothed, drawPerson, hand, oval, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { clothed, drawPerson, hand, oval, type Playing, shoe, sleeve } from "./musician";
 import { BASSIST } from "./people";
+import { strokeAt } from "./strokes";
 
 /** A double bass, plucked. */
 export function drawBassist(playing: Playing): void {

@@ -56,11 +56,13 @@ const HEAD_SCALE = 0.95;
 
 const RESTING_GAZE = 0.72;
 const BLINK_EVERY_SECONDS = 4.3;
-const BLINK_SECONDS = 0.16;
+const BLINK_SECONDS = 0.24;
 /** Singers look at the room, and close their eyes for some of the lines. */
 function gazeAt(seconds: number): number {
-  if (seconds % BLINK_EVERY_SECONDS < BLINK_SECONDS) return 0;
-  return clamp(0.62 + Math.sin(seconds * 0.43) * 0.9, 0, 0.85);
+  const open = clamp(0.62 + Math.sin(seconds * 0.43) * 0.9, 0, 0.85);
+  // Lids close and open again; they do not jump.
+  const blink = (seconds % BLINK_EVERY_SECONDS) / BLINK_SECONDS;
+  return blink < 1 ? open * Math.abs(Math.cos(blink * Math.PI)) : open;
 }
 
 export function postureOf(
