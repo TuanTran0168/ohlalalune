@@ -8,6 +8,7 @@ import { SAMPLES_PER_ROUND, type ServerClock } from "./serverClock";
 export type ConnectionState = "connecting" | "open" | "lost" | "refused";
 
 export interface ConnectionListener {
+  onAdmission(admission: Admission): void;
   onState(state: ConnectionState, reason?: string): void;
   onMessage(message: ServerMessage): void;
 }
@@ -72,7 +73,10 @@ export class Connection {
     this.listener.onState("connecting");
     try {
       const isExpired = this.admission && this.admission.expiresAtMilliseconds <= this.clock.serverNow();
-      if (!this.admission || isExpired) this.admission = await this.director.admit(this.showId);
+      if (!this.admission || isExpired) {
+        this.admission = await this.director.admit(this.showId);
+        this.listener.onAdmission(this.admission);
+      }
     } catch (error) {
       if (error instanceof RefusedError && (error.status === 404 || FINAL_REFUSALS.has(error.code))) {
         this.refuse(error.code);

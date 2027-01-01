@@ -130,6 +130,8 @@ export interface Admission {
   admissionToken: string;
   expiresAtMilliseconds: number;
   canChat: boolean;
+  /** Whether this house offers voice at its tables. */
+  hasVoice: boolean;
 }
 
 export interface VoiceAccess {

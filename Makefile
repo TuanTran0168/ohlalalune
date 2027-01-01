@@ -1,7 +1,7 @@
 # Short names for run.sh, where every command is explained: `make help`.
-.DEFAULT_GOAL := local-up
+.DEFAULT_GOAL := help
 
-COMMANDS := local-up local-up-detached local-down local-logs local-status seed observe realtime-reload \
+COMMANDS := start start-essential seed seed-evening stop status logs observe realtime-reload \
 	lounge-dev contracts check test test-stack chaos-director chaos-box-office load-test measure-room help
 
 .PHONY: $(COMMANDS)

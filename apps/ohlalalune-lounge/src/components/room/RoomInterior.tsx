@@ -275,7 +275,9 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
                 onTable={(changed) => visit.setTable(changed)}
                 onBlock={(guestId, name) => void block(guestId, name)}
               />
-              {table && !isChatOff && (state.canChat || voiceStatus !== "idle") && <VoicePanel call={call} table={table} />}
+              {table && !isChatOff && state.hasVoice && (state.canChat || voiceStatus !== "idle") && (
+                <VoicePanel call={call} table={table} />
+              )}
             </>
           )}
         </aside>

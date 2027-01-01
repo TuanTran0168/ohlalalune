@@ -27,6 +27,7 @@ export interface Evening {
   /** Of a room whose music follows the hour. */
   theme?: string;
   canChat?: boolean;
+  hasVoice?: boolean;
   /** What was said before the guest came. The identifiers grow. */
   saidBefore?: ChatEntry[];
   /** How many connections find an instance that has not heard of the show yet. */
@@ -173,7 +174,12 @@ export class PretendedBackend {
       if (path === "/guest-sessions")
         return json({ guestId: GUEST_ID, displayName: "An", canChat: this.evening.canChat ?? true });
       if (path.endsWith("/admissions")) {
-        return json({ admissionToken: "pretended", expiresAtMilliseconds: Date.now() + 3_600_000, canChat: true });
+        return json({
+          admissionToken: "pretended",
+          expiresAtMilliseconds: Date.now() + 3_600_000,
+          canChat: true,
+          hasVoice: this.evening.hasVoice ?? true,
+        });
       }
       if (path === "/shows") {
         const pages = this.evening.calendar ?? [[]];

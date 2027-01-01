@@ -168,7 +168,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 |---|---|---|---|
 | TLK-1 | Chat trong bàn | P1 | Bốn người thấy tin theo cùng thứ tự |
 | TLK-2 | Chat với những người ngồi quanh, theo khu khoảng 200 người | P1 | Phòng ít người thì cả phòng chung một khu |
-| TLK-3 | Voice trong bàn, mic tắt sẵn, giữ nút để nói | P1 | Bốn người ở bốn mạng khác nhau nghe được nhau |
+| TLK-3 | Voice trong bàn, mic tắt sẵn, giữ nút để nói | P1 | Bốn người ở bốn mạng khác nhau nghe được nhau; nhà không có voice thì không hiện nút |
 | TLK-4 | Chặn, báo cáo, lọc nội dung, giới hạn tần suất | P1, bắt buộc có cùng lúc với TLK-2 | Người bị chặn không gửi được tin hay tiếng tới người chặn |
 | TLK-5 | Tắt chat và voice cho riêng mình | P1 | Một lần bấm, nhớ cho lần sau |
 | TLK-6 | Chat thu lại lúc đèn tắt, mờ đi trong bài | P1 | Không đè lên khung YouTube ở mọi cỡ màn hình |
@@ -208,7 +208,7 @@ Chat được giữ lại, người vào sau đọc được; voice không ghi �
 | OPS-1 | Nạp chương trình diễn từ file, có kiểm tra lỗi | P0 | File sai bị từ chối và báo đúng dòng sai |
 | OPS-2 | Bỏ qua một bài hoặc hủy show khi đang diễn | P0 | Mọi khách nhận thay đổi trong 2 giây |
 | OPS-3 | Trang **Hậu trường** công khai: số kết nối, bản đang cầm nhịp, độ lệch giờ | P1 | Số thật, cập nhật mỗi vài giây, không lộ dữ liệu cá nhân |
-| OPS-4 | Chạy cả hệ thống trên máy cá nhân bằng một lệnh | P0 | Máy chỉ có Docker và Make vẫn chạy được |
+| OPS-4 | Chạy cả hệ thống trên máy cá nhân bằng một lệnh | P0 | Máy chỉ có Docker và Git vẫn chạy được; lệnh xong là trang đã mở được; có lệnh riêng chỉ chạy phần cần để nghe nhạc |
 | OPS-5 | Dữ liệu cũ tự được dọn, [theo luật trong một file](../architecture/housekeeping-design.md) | P1 | Đổi thời hạn, thêm bảng hoặc tắt một luật không phải sửa code hay khởi động lại; luật viết sai thì không xóa gì |
 | OPS-6 | Log không làm đầy ổ | P1 | Mỗi container giữ tối đa 60 MB |
 
