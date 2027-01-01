@@ -1,6 +1,7 @@
 import { approach, clamp, FULL_TURN, smooth } from "@/stage/drawing/numbers";
 import { Spotlight } from "@/stage/performers/spotlight";
 import type { Frame } from "@/stage/room/frame";
+import { hidesFace } from "@/stage/room/layout";
 import { SWAY_BEATS } from "@/stage/room/mood";
 
 import { drawBassist } from "./bassist";
@@ -87,8 +88,13 @@ export class Band {
       const { draw, isStanding, reach } = MUSICIANS[musician];
       const edge = width / 2 - EDGE_PIXELS - size * scale * reach;
       const x = Math.sign(share) * Math.min(halfStage * Math.abs(share), size * distance, edge);
-      const { singer } = places;
-      const isHidden = singer !== null && Math.abs(centerX + x - singer.x) < singer.size * HIDDEN_WITHIN;
+      const own = size * scale;
+      const footY = stageY - size * depth;
+      const { screen, singer } = places;
+      const isHidden =
+        (singer !== null && Math.abs(centerX + x - singer.x) < singer.size * HIDDEN_WITHIN) ||
+        // The band is sized so that those who sit fit under the player.
+        (isStanding === true && hidesFace(screen, { x: centerX + x, y: footY }, own));
       const target = Number(halfStage >= singerSize * needs && !isHidden);
       const presence = approach(this.presence.get(musician) ?? target, target, ARRIVAL_SPEED, deltaSeconds);
       this.presence.set(musician, presence);
@@ -98,9 +104,8 @@ export class Band {
       const spotlight = this.spotlightOf(musician);
       if (spotlight.isNew && hasNewcomer && !isStill) continue;
       hasNewcomer ||= spotlight.isNew;
-      const own = size * scale;
       const isComing = isMotionReduced ? 0 : 1 - arrived;
-      const [footX, footY] = [centerX + x + Math.sign(share) * isComing * own * WAY_FROM_WINGS, stageY - size * depth];
+      const footX = centerX + x + Math.sign(share) * isComing * own * WAY_FROM_WINGS;
       const box = {
         x: footX - own * WIDEST,
         y: footY - own * TALLEST,

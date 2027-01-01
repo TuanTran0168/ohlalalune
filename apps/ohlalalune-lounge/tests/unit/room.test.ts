@@ -2,7 +2,7 @@ import type { Performance, TableView } from "@ohlalalune/contracts";
 import { describe, expect, it } from "vitest";
 
 import { createRandom } from "@/stage/drawing/random";
-import { arrange, layOut, SMALLEST_SCREEN } from "@/stage/room/layout";
+import { arrange, hidesFace, layOut, SMALLEST_SCREEN } from "@/stage/room/layout";
 import { advanceMood, createMood, lightingAt, type MoodInput } from "@/stage/room/mood";
 import { heightAbove, MovingPlaces } from "@/stage/room/movingPlaces";
 import { type OwnPart, Pace, withoutOwnPart } from "@/stage/room/otherGuests";
@@ -58,6 +58,19 @@ describe("arrange", () => {
 
   it("needs no screen for a singer alone", () => {
     expect(arrange(layOut(1280, 720), "singer_only").screen).toBeNull();
+  });
+});
+
+describe("a face behind the player", () => {
+  const screen = { x: 10, y: 40, width: 380, height: 210 };
+
+  it("is found only where the player really hangs in front of it", () => {
+    const under = { x: 200, y: 400 };
+    expect(hidesFace(screen, under, 240)).toBe(true);
+    expect(hidesFace(screen, under, 140)).toBe(false);
+    expect(hidesFace(screen, { x: 400, y: 400 }, 240)).toBe(true);
+    expect(hidesFace(screen, { x: 420, y: 400 }, 240)).toBe(false);
+    expect(hidesFace(null, under, 240)).toBe(false);
   });
 });
 
