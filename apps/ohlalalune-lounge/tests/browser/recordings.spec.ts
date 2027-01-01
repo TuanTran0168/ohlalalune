@@ -328,3 +328,78 @@ test("a video that its owner keeps on YouTube cannot be chosen", async ({ page }
   await expect(page.getByText("chủ bài không cho phát", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Thêm bài,", exact: false })).toHaveCount(0);
 });
+
+const MANY = `Danh sách tối nay:
+1. Flickermood https://youtu.be/aaaaaaaaaaa
+2. Một bài trên Spotify: https://open.spotify.com/track/xyz
+3. https://youtu.be/bbbbbbbbbbb,
+4. lại bài đầu https://www.youtube.com/watch?v=aaaaaaaaaaa
+5. https://youtu.be/gone0000000`;
+
+async function pasteMany(page: Page, details: { silent?: number } = {}): Promise<{ archive: PretendedArchive; asked: string[] }> {
+  await pretendToBeYouTube(page);
+  const archive = new PretendedArchive(page);
+  await archive.open();
+  const asked: string[] = [];
+  let silent = details.silent ?? 0;
+  await page.route("**/api/v1/staff/links", (route) => {
+    const { link } = route.request().postDataJSON() as { link: string };
+    asked.push(link);
+    if (link.includes("spotify")) {
+      return route.fulfill({ json: { provider: "spotify", isPlayable: false, title: "Khúc ballad", similar: [] } });
+    }
+    if (link.includes("gone")) return route.fulfill({ status: 404, json: { code: "track_not_found" } });
+    if ((silent -= 1) >= 0) return route.fulfill({ status: 502, json: { code: "provider_silent" } });
+    const trackId = link.slice(-11);
+    return route.fulfill({
+      json: { provider: "youtube", isPlayable: true, trackId, title: `Bài ${trackId[0]}`, artist: "Một ca sĩ", similar: [] },
+    });
+  });
+  await page.getByRole("tab", { name: "Soạn chương trình" }).click();
+  await page.getByLabel("Tên đêm diễn").fill("Đêm dài");
+  await page.getByLabel("Dán link bài hát").fill(MANY);
+  await page.getByRole("button", { name: "Xem bài" }).click();
+  return { archive, asked };
+}
+
+test("many links are pasted at once, and those that play are added together", async ({ page }) => {
+  const { archive, asked } = await pasteMany(page);
+  const rows = page.getByRole("list", { name: "Các link vừa dán" }).getByRole("listitem");
+  await expect(rows).toHaveCount(5);
+  const addAll = page.getByRole("button", { name: "Thêm 2 bài, 7:32" });
+  await expect(addAll).toBeEnabled();
+  expect(asked).toHaveLength(5);
+  await expect(rows.nth(1)).toContainText("Spotify không cho cả phòng nghe chung");
+  await expect(rows.nth(3)).toContainText("đã có trong danh sách");
+  await expect(rows.nth(4)).toContainText("Không thấy bài này");
+  await expect(rows.nth(4).getByRole("button", { name: "Hỏi lại" })).toHaveCount(0);
+  await rows.nth(2).getByLabel("Người trình bày").fill("Ca sĩ thật");
+  // It must not send the evening.
+  await rows.nth(2).getByLabel("Người trình bày").press("Enter");
+  await rows.nth(2).getByRole("button", { name: "Nghe thử", exact: false }).click();
+  await expect(page.locator(".linkTrial iframe")).toHaveCount(1);
+  expect(await hasNoSidewaysScroll(page)).toBe(true);
+  expect(archive.bodies).toHaveLength(0);
+  await addAll.click();
+  // What could not be used stays, so that somebody can look for another link.
+  await expect(rows).toHaveCount(3);
+  await rows.first().getByRole("button", { name: "Bỏ", exact: false }).click();
+  await expect(rows).toHaveCount(2);
+  await page.getByRole("button", { name: "Lưu 2 bài, 7:32" }).click();
+  await expect(page.getByText("Đã lưu.", { exact: false })).toBeVisible();
+  expect(archive.bodies[0]).toMatchObject({
+    songs: [
+      { videoId: "aaaaaaaaaaa", title: "Bài a", artist: "Một ca sĩ", durationMilliseconds: 226_000 },
+      { videoId: "bbbbbbbbbbb", title: "Bài b", artist: "Ca sĩ thật", durationMilliseconds: 226_000 },
+    ],
+  });
+});
+
+test("a link whose place did not answer is asked about once more", async ({ page }) => {
+  await pasteMany(page, { silent: 1 });
+  const first = page.getByRole("list", { name: "Các link vừa dán" }).getByRole("listitem").first();
+  await expect(first).toContainText("đang không trả lời");
+  await first.getByRole("button", { name: "Hỏi lại" }).click();
+  await expect(first.getByLabel("Tên bài")).toHaveValue("Bài a");
+  await expect(page.getByRole("button", { name: "Thêm 2 bài, 7:32" })).toBeEnabled();
+});
