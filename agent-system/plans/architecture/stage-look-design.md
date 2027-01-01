@@ -72,4 +72,6 @@ Thêm một ca sĩ: một dòng trong `singers.json`, khóa trong ba schema và 
 
 Vẽ bằng mã thay cho ảnh chụp hay mô hình 3D, vì cử động phải theo đúng nhịp, đổi được trang phục và màu đèn theo từng đêm, và không cần tải thêm gì.
 
-**Giữ cho nhẹ.** Một ban năm người tốn hơn cả phần còn lại của căn phòng, nên mỗi khung hình chỉ vẽ lại một nửa số nhạc công, nửa kia dùng lại hình trước. Ca sĩ vẫn được vẽ mỗi khung hình. Lúc khách bước vào, mỗi khung hình chỉ thêm một người.
+**Giữ cho nhẹ.** Một ban năm người tốn hơn cả phần còn lại của căn phòng, nên lúc khách bước vào, mỗi khung hình chỉ thêm một người.
+
+**Giữ cho mượt.** Ai cũng được vẽ lại ở mọi khung hình. Trước đây mỗi khung hình chỉ vẽ nửa ban nhạc cho nhẹ: trang vẫn chạy 60 hình một giây nhưng nhạc công chỉ có 30, nhìn thấy giật. Mọi động tác (`band/strokes.ts`) là hàm liên tục theo nhịp: tay, đầu và cần đàn không nhảy chỗ giữa hai khung hình, và tay chạm đàn đúng phách. Một bài thử giới hạn quãng đi được trong một khung hình ở bài nhanh nhất.

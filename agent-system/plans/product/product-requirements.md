@@ -226,14 +226,14 @@ Tất cả vẽ 2D bằng code như demo, không phụ thuộc asset bên ngoài
 
 ### Kiểu sân khấu và nguồn nhạc được phép ghép
 
-| Kiểu | YouTube | Âm thanh được phép dùng | Video được phép dùng |
+| Kiểu | YouTube, SoundCloud, Vimeo | Âm thanh được phép dùng | Video được phép dùng |
 |---|---|---|---|
 | Màn chiếu lớn | Có | Không | Có |
 | Ca sĩ 2D và màn hình | Có | Không | Có |
 | Ca sĩ 2D hát | **Không** | Có | Không |
 | Video hòa vào phòng | **Không** | Không | Có |
 
-YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung phát, nên hai ô **Không** ở cột YouTube là bắt buộc. Backend từ chối chương trình ghép sai.
+YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung phát, nên hai ô **Không** ở cột đầu là bắt buộc. SoundCloud và Vimeo theo cùng luật đó. Backend từ chối chương trình ghép sai.
 
 ### Phòng nhạc 24/7
 
@@ -350,7 +350,7 @@ Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-de
 | TIX-5 | Trả vé trước giờ diễn nếu chưa vào phòng | P1 | Điểm trở về ví trong vài giây |
 | TIX-6 | Đêm có bán vé bị hủy thì mọi vé được hoàn | P1 | Không cần ai làm bằng tay |
 | TIX-7 | Quà chào mừng và phiếu điểm | P1 | Mỗi khách nhận mỗi nguồn một lần |
-| TIX-8 | Không bán vé cho đêm có video YouTube | P1, bắt buộc | Hệ thống từ chối mở bán |
+| TIX-8 | Không bán vé cho đêm có bài từ YouTube, SoundCloud hoặc Vimeo | P1, bắt buộc | Hệ thống từ chối mở bán |
 
 ### Quản trị
 
@@ -374,7 +374,7 @@ Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-de
 | REC-4 | File không phải nhạc hay video, quá dài, không có tiếng bị từ chối kèm lý do | P1 | Người quản lý biết phải làm gì tiếp |
 | REC-5 | Xử lý file không ảnh hưởng đêm đang diễn | P1, bắt buộc | Tắt service xử lý giữa đêm: khách không nhận ra |
 | REC-6 | Ghép bản thu và nhạc nhà thành chương trình ngay trong `/admin` | P1 | Lên lịch và bán vé được như chương trình có sẵn |
-| REC-9 | Dán link YouTube vào chương trình hoặc phòng nhạc | P1 | Tên và độ dài tự hiện, tên kênh hiện khi phát thử; video chặn nhúng bị báo ngay lúc dán; đêm có video không bán vé được |
+| REC-9 | Dán link từ YouTube, SoundCloud, Vimeo vào chương trình hoặc phòng nhạc | P1 | Tên bài tự hiện, độ dài hiện khi trình phát mở; bài bị chặn nhúng được báo ngay lúc dán; link từ nơi không cho phát chung được nói rõ vì sao; đêm có bài từ link không bán vé được |
 | REC-7 | Người tải lên xác nhận quyền dùng bản thu | P1, bắt buộc | Có dòng nhật ký; không xác nhận thì không tải được |
 | REC-8 | Kho file không vượt trần đã đặt | P1 | Vượt trần thì từ chối trước khi tải |
 
