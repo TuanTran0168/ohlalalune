@@ -182,10 +182,3 @@ func (delivery Delivery) sendBatch(ctx context.Context, shard int) (isMine bool,
 	})
 	return isMine, sent, err
 }
-
-type Cleaner struct{ Pool *pgxpool.Pool }
-
-func (cleaner Cleaner) DeletePublished(ctx context.Context, before time.Time) (int64, error) {
-	result, err := cleaner.Pool.Exec(ctx, `DELETE FROM outbox_messages WHERE published_at < $1`, before)
-	return result.RowsAffected(), err
-}

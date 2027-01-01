@@ -12,6 +12,7 @@ knows what a show, a seat or a song is. Something used by one service only stays
 | [`resilience`](go/resilience) | Keeps one failing part from becoming everybody's problem |
 | [`lifecycle`](go/lifecycle) | Starts the parts of a program together, and stops them together |
 | [`operations`](go/operations) | Health, readiness and metrics, on a port the public never reaches |
+| [`housekeeping`](go/housekeeping/README.md) | Removes old rows, records and files, as a YAML file says. New ways of cleaning are plugins |
 | [`configuration`](go/configuration), [`logging`](go/logging) | Settings from the environment, and JSON logs |
 
 | Rust module | What it does |
