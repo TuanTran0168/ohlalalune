@@ -18,6 +18,8 @@ import type { Canvas, Scenery } from "./scenery";
 const SKY = ["#071318", "#12303a", "#3a5560"] as const;
 
 /** An open-air stage among pines, with fog lying between the trunks. */
+const CABIN_DOOR = { width: 0.32, height: 0.5 };
+
 export const pineHill: Scenery = {
   houseLight: [255, 200, 130],
   floor: { back: [24, 24, 20], front: [58, 46, 32], lip: [44, 34, 24] },
@@ -57,6 +59,7 @@ export const pineHill: Scenery = {
   entrance: {
     ground: 0.72,
     sign: { color: "#ffd79a", glow: "#ff9d3c", light: "#fff6e2" },
+    door: CABIN_DOOR,
     paint(canvas) {
       const {
         layout: { centerX, height, width },
@@ -125,7 +128,14 @@ function paintCabin(paint: Canvas["paint"], x: number, ground: number, size: num
   paint.lineTo(x, ground - size * 1.2);
   paint.lineTo(x + size * 0.9, ground - size * 0.66);
   paint.fill();
-  fillRectangle(paint, x - size * 0.16, ground - size * 0.5, size * 0.32, size * 0.5, ["#ffd796", "#e08a42"]);
+  fillRectangle(
+    paint,
+    x - (size * CABIN_DOOR.width) / 2,
+    ground - size * CABIN_DOOR.height,
+    size * CABIN_DOOR.width,
+    size * CABIN_DOOR.height,
+    ["#ffd796", "#e08a42"],
+  );
   for (const side of [-1, 1])
     fillRectangle(paint, x + side * size * 0.44 - size * 0.12, ground - size * 0.5, size * 0.24, size * 0.2, [
       "#ffd796",

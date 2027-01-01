@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { director } from "@/api/director";
 import { recall, remember } from "@/components/common/remembered";
@@ -9,6 +10,7 @@ import { useStore } from "@/components/common/useStore";
 import { NoticeWatch } from "@/live/noticeBoard";
 import type { ChatScope, Visit } from "@/live/visit";
 import type { VoiceCall } from "@/live/voiceCall";
+import { walkOverTo } from "@/live/walkOver";
 import type { Room } from "@/stage/room/room";
 import { explain, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
@@ -55,6 +57,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
   const view = useStore(room.view);
   const state = useStore(visit.store);
   const { status: voiceStatus } = useStore(call.store);
+  const router = useRouter();
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [isChatOff, setIsChatOff] = useState(() => recall(CHAT_OFF_KEY) === "yes");
   const [hasMurmurs, setHasMurmurs] = useState(() => recall(MURMURS_OFF_KEY) !== "yes");
@@ -128,6 +131,21 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
       say(explain(error));
     }
   };
+  const walkTo = (address: string) => {
+    // The next page is fetched on the way to the door.
+    router.prefetch(address);
+    void room.walkOut().then(() => router.push(address));
+  };
+  const goNextDoor = (showId: string) => {
+    walkOverTo(showId);
+    walkTo(`/shows/${showId}`);
+  };
+  const goHome = (event: MouseEvent) => {
+    // Another tab, or another window, is no reason to get up.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    walkTo("/");
+  };
   const performanceId = kind === "song" ? view.segment?.performanceId : undefined;
   const likeSong = async (id: string, title = content?.performances[id]?.title ?? "") => {
     try {
@@ -177,7 +195,9 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
           <button type="button" aria-pressed={view.isMuted} onClick={() => room.toggleMute()}>
             {view.isMuted ? text.room.unmute : text.room.mute}
           </button>
-          <Link href="/">{text.room.leave}</Link>
+          <Link href="/" onClick={goHome}>
+            {text.room.leave}
+          </Link>
         </div>
       </header>
       <PlaybackHint room={room} view={view} />
@@ -242,7 +262,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
           )}
           {shownPanel === "request" && isOnce && <RequestPanel showId={visit.showId} serverNow={visit.serverNow} />}
           {shownPanel === "request" && !isOnce && view.segment && <GuestSongsPanel visit={visit} segment={view.segment} />}
-          {shownPanel === "rooms" && <RoomsPanel showId={visit.showId} serverNow={visit.serverNow} />}
+          {shownPanel === "rooms" && <RoomsPanel showId={visit.showId} serverNow={visit.serverNow} onGo={goNextDoor} />}
           {shownPanel === "sound" && <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} hasYouTube={hasYouTube} />}
           {shownPanel === "stub" && <StubPanel showId={visit.showId} />}
           {shownPanel === "table" && (

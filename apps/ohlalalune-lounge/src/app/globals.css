@@ -584,6 +584,7 @@ p {
 
 .screen {
   position: absolute;
+  transform-origin: 0 0;
   background: #000;
 }
 

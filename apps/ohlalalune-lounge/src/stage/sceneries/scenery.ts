@@ -21,6 +21,8 @@ export interface Entrance {
   /** Where the ground starts, as a share of the height. */
   ground: number;
   paint(canvas: Canvas): void;
+  /** How large the door is, next to a usual one. Missing where it is a usual one. */
+  door?: { width: number; height: number };
   sign: { color: string; glow: string; light: string };
 }
 

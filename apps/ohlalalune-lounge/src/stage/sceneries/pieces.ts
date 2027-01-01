@@ -155,6 +155,9 @@ export function drawScreenLight({ brush, mood }: Frame, screen: Rectangle, color
   );
 }
 
+/** A door as it is usually painted, next to its own height. */
+export const DOOR_SHAPE = { width: 0.62, height: 1 };
+
 export function paintDoor(
   paint: Paint,
   x: number,
@@ -162,7 +165,7 @@ export function paintDoor(
   height: number,
   colors: { frame: string; leaf: string; light: [string, string] },
 ): void {
-  const width = height * 0.62;
+  const width = height * DOOR_SHAPE.width;
   const left = x - width / 2;
   const top = ground - height;
   halo(paint, x, ground - height / 2, height * 1.7, [255, 170, 100], 0.5);

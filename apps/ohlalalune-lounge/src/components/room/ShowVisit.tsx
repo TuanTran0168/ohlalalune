@@ -18,7 +18,7 @@ import { Visit } from "@/live/visit";
 import { VoiceCall } from "@/live/voiceCall";
 import { arrive, isWalkingOverTo } from "@/live/walkOver";
 import { Wallet } from "@/live/wallet";
-import type { Room } from "@/stage/room/room";
+import type { Arrival, Room } from "@/stage/room/room";
 import { nameOfScenery } from "@/stage/sceneries";
 import { explain } from "@/text/format";
 import { text } from "@/text/vi";
@@ -140,7 +140,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
     };
   }, [counter, room, visit]);
 
-  const enter = async (displayName: string, isStraight: boolean) => {
+  const enter = async (displayName: string, arrival: Arrival) => {
     if (isTorn) return;
     setNotice(null);
     // The sound must be started inside the click itself, not after an answer.
@@ -154,7 +154,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
       return;
     }
     visit.enter();
-    setTimeout(() => room.walkIn(isStraight), isStraight ? 0 : TEAR_MILLISECONDS);
+    setTimeout(() => room.walkIn(arrival), arrival === "street" ? TEAR_MILLISECONDS : 0);
   };
   const prepare = async (displayName: string): Promise<string | null> => {
     try {
@@ -177,7 +177,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
     if (!isWalkingOverTo(visit.showId)) return;
     arrive();
     if (content && cue && !whyClosed(segmentAt(cue, visit.clock.serverNow()).kind)) {
-      await enter(recallName() || text.ticket.defaultName, true);
+      await enter(recallName() || text.ticket.defaultName, "next_door");
     }
     setIsWalkingOver(false);
   };
@@ -220,7 +220,7 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
       invitation={invitation}
       notice={notice}
       isTorn={isTorn}
-      onEnter={(name, isStraight) => void enter(name, isStraight)}
+      onEnter={(name, isStraight) => void enter(name, isStraight ? "straight" : "street")}
       onGiveBack={canGiveBack ? giveBack : undefined}
       extra={canBeReminded && <WishButton showId={visit.showId} wish="reminder" isWished={isWished} onChange={setIsWished} />}
     />
@@ -234,7 +234,7 @@ function NextDoor({ onArrive }: { onArrive(): void }) {
     return () => clearTimeout(timer);
   }, [onArrive]);
   return (
-    <div className="ticket">
+    <div className="ticket isBetweenRooms">
       <p className="ticketFoot">
         <span role="status">{text.ticket.loading}</span>
       </p>
