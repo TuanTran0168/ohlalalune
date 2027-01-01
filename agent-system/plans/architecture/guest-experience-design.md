@@ -62,7 +62,7 @@ Luật để không làm phiền người đang nghe:
 ## 4. Tìm phòng ở trang chủ
 
 - Thẻ phòng gọn lại; trên điện thoại hình nằm bên trái, chữ bên phải, bấm chỗ nào trên thẻ cũng vào phòng.
-- Thay danh sách tên bài bằng **dòng nhạc**, và lọc được theo dòng nhạc. Dòng nhạc do Director cho biết trong tóm tắt của phòng (`genreKeys`), trình duyệt không đoán.
+- Thay danh sách tên bài bằng **dòng nhạc**, và lọc được theo dòng nhạc. Dòng nhạc do Director cho biết trong tóm tắt của phòng (`genreKeys`), trình duyệt không đoán. Phòng chơi dòng nhạc đó nhiều nhất đứng đầu, nên chọn Ballad là gặp phòng toàn ballad trước phòng chỉ có một bài.
 - Ví, vé, bài yêu thích và thông báo nằm trên một thanh điều hướng, có ở mọi trang ngoài phòng nhạc. Trên điện thoại thanh nằm ở đáy, trong tầm ngón cái.
 
 Trong phòng không có thanh này: ở đó chỉ có sân khấu và những gì làm được với đêm nhạc.
