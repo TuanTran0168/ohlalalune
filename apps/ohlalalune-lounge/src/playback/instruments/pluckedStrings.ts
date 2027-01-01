@@ -108,3 +108,27 @@ export const electricBass: Play = (studio, { loudness, midi, seconds, time }) =>
   oscillate(studio, { shape: ROUND_WOUND, midi }, time, seconds + 0.15).connect(tone);
   tone.connect(envelope).connect(out);
 };
+
+/** Thin steel over a hollow board. The left hand presses the string behind its bridge, which makes the note swing. */
+const THIN_STEEL = [1, 0.7, 0.42, 0.4, 0.2, 0.2, 0.1, 0.08, 0.05] as const;
+const PRESSED = { perSecond: 5.8, cents: 34, after: 0.12, fades: 0.7 } as const;
+/** Thin strings ring on after the finger has left. */
+const RINGS_ON = 1.6;
+
+export const zither: Play = (studio, { loudness, midi, seconds, time }) => {
+  const length = seconds * RINGS_ON;
+  const string = oscillate(studio, { shape: THIN_STEEL, midi }, time, length);
+  const press = studio.context.createGain();
+  press.gain.setValueAtTime(0, time + PRESSED.after);
+  press.gain.linearRampToValueAtTime(PRESSED.cents, time + PRESSED.after * 2);
+  press.gain.setTargetAtTime(0, time + PRESSED.after * 2, PRESSED.fades);
+  const swing = oscillate(studio, { shape: "sine", midi }, time, length);
+  swing.frequency.value = PRESSED.perSecond;
+  swing.connect(press).connect(string.detune);
+  const board = filter(studio, "peaking", 620, 1.2, 4);
+  string
+    .connect(filter(studio, "lowpass", 4200))
+    .connect(board)
+    .connect(struck(studio, time, length, loudness * 1.6, 0.002))
+    .connect(studio.out);
+};

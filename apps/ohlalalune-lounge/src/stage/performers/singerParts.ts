@@ -6,6 +6,7 @@ import { clamp, FULL_TURN, type Point } from "@/stage/drawing/numbers";
 import { type Mood, SWAY_BEATS } from "@/stage/room/mood";
 
 import type { Complexion, Head } from "./face";
+import { type Extent, type Fabric, FABRICS } from "./fabrics";
 import { cutOff, roundLimb } from "./limbs";
 import { fold, inside, soft } from "./modelling";
 import type { FreeArm } from "./singingGestures";
@@ -14,6 +15,8 @@ export interface Cloth {
   bright: Color;
   middle: Color;
   shadow: Color;
+  /** Plain, where nothing is said. */
+  fabric?: Fabric;
 }
 
 const FLOWER_COLORS: Record<Scene["flowerKey"], Color> = {
@@ -92,7 +95,8 @@ export function postureOf(
   };
 }
 
-export const underLight = ({ bright, middle, shadow }: Cloth, light: Color): Cloth => ({
+export const underLight = ({ bright, fabric, middle, shadow }: Cloth, light: Color): Cloth => ({
+  ...(fabric && { fabric }),
   bright: mix(bright, light, 0.22),
   middle: mix(middle, light, 0.26),
   shadow: mix(shadow, light, 0.12),
@@ -134,16 +138,10 @@ export function atHead(paint: Paint, tilt: number, draw: () => void): void {
   paint.restore();
 }
 
-/** How wide and how long a piece of clothing is, so that it can be shaded. */
-interface Extent {
-  half: number;
-  top: number;
-  waist: number;
-  bottom: number;
-}
-
-/** Makes the shape that was just filled as round as the body in it. */
-export function modelBody(paint: Paint, { bright, shadow }: Cloth, { bottom, half, top, waist }: Extent): void {
+/** Makes the shape that was just filled as round as the body in it, and weaves its cloth. */
+export function modelBody(paint: Paint, cloth: Cloth, extent: Extent): void {
+  const { bright, fabric, shadow } = cloth;
+  const { bottom, half, top, waist } = extent;
   const length = bottom - top;
   inside(paint, () => {
     soft(paint, half * 1.05, top + length * 0.5, half * 0.95, length * 0.7, shadow, 0.75);
@@ -161,6 +159,7 @@ export function modelBody(paint: Paint, { bright, shadow }: Cloth, { bottom, hal
         paint.quadraticCurveTo(side * half * 0.72, top + 0.12, side * half * 0.5, top + 0.125);
       }
     });
+    if (fabric) FABRICS[fabric](paint, cloth, extent);
   });
 }
 
@@ -177,16 +176,23 @@ const LONG_SLEEVE = 0.75;
 /** Where the elbow of the arm with the microphone is, from its shoulder. */
 const MICROPHONE_ELBOW = { out: 0.046, y: -0.648 } as const;
 
+/** How much of an arm is seen through lace. */
+const SEEN_THROUGH = 0.42;
+const sleeveCloth = (cloth: Cloth, { skin, skinShade }: Posture): Cloth =>
+  cloth.fabric === "lace"
+    ? {
+        bright: mix(cloth.bright, skin, SEEN_THROUGH),
+        middle: mix(cloth.middle, skin, SEEN_THROUGH),
+        shadow: mix(cloth.shadow, skinShade, SEEN_THROUGH),
+      }
+    : cloth;
+
 /** One arm follows the music, the other holds the microphone. */
-export function drawArms(
-  paint: Paint,
-  posture: Posture,
-  { bright, middle, shadow }: Cloth,
-  { shoulder, sleeve, width }: Arms,
-): void {
+export function drawArms(paint: Paint, posture: Posture, cloth: Cloth, { shoulder, sleeve, width }: Arms): void {
   const { freeArm, light, skin, skinShade } = posture;
+  const { bright, middle, shadow } = sleeveCloth(cloth, posture);
   const bare = { bright: mix(mix(skin, light, 0.2), WHITE, 0.12), shade: mix(skin, skinShade, 0.75) };
-  const arm = (from: Point, elbow: Point, wrist: Point, cloth: Color, isForearmInFront: boolean) => {
+  const arm = (from: Point, elbow: Point, wrist: Point, color: Color, isForearmInFront: boolean) => {
     const sleeveJoints = cutOff([from, elbow, wrist], sleeve);
     const cuff = sleeveJoints[2];
     const isShort = sleeve > 0 && sleeve < LONG_SLEEVE;
@@ -198,7 +204,7 @@ export function drawArms(
     const creases = isShort ? [0.62, 0.84] : [0.36, 0.64, 0.93];
     const drawSleeve = () =>
       roundLimb(paint, sleeveJoints, {
-        bright: cloth,
+        bright: color,
         shade: shadow,
         widths: [width * 1.06, width * 0.95, width * (isShort ? 0.98 : 0.8)],
         creases,

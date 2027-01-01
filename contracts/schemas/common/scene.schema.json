@@ -73,7 +73,10 @@
         "modern",
         "brass",
         "strings",
-        "hillside"
+        "hillside",
+        "folk",
+        "cafe",
+        "salon"
       ]
     },
     "costumeKey": {
@@ -84,7 +87,13 @@
         "midnight_gown",
         "emerald_gown",
         "champagne_gown",
-        "linen_casual"
+        "linen_casual",
+        "blush_lace_ao_dai",
+        "violet_velvet_ao_dai",
+        "jade_brocade_ao_dai",
+        "pearl_silk",
+        "teal_velvet",
+        "tan_leather"
       ]
     },
     "flowerKey": {

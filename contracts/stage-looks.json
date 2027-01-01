@@ -9,7 +9,10 @@
     { "key": "modern", "name": "Ban hiện đại: trống, ghi-ta điện, keyboard" },
     { "key": "brass", "name": "Ban kèn: saxophone, trumpet, trống" },
     { "key": "strings", "name": "Piano, violin, ghi-ta" },
-    { "key": "hillside", "name": "Ban trên đồi: trống, violin, ghi-ta mộc" }
+    { "key": "hillside", "name": "Ban trên đồi: trống, violin, ghi-ta mộc" },
+    { "key": "folk", "name": "Đàn tranh, sáo trúc, ghi-ta" },
+    { "key": "cafe", "name": "Accordion, ghi-ta, violin, contrabass" },
+    { "key": "salon", "name": "Thính phòng: piano, cello, violin" }
   ],
   "costumes": [
     { "key": "ivory_ao_dai", "name": "Áo dài ngà" },
@@ -17,7 +20,13 @@
     { "key": "midnight_gown", "name": "Dạ phục xanh đêm" },
     { "key": "emerald_gown", "name": "Dạ phục lục bảo" },
     { "key": "champagne_gown", "name": "Dạ phục sâm-panh" },
-    { "key": "linen_casual", "name": "Đồ vải lanh" }
+    { "key": "linen_casual", "name": "Đồ vải lanh" },
+    { "key": "blush_lace_ao_dai", "name": "Áo dài ren hồng" },
+    { "key": "violet_velvet_ao_dai", "name": "Áo dài nhung tím" },
+    { "key": "jade_brocade_ao_dai", "name": "Áo dài gấm lục" },
+    { "key": "pearl_silk", "name": "Lụa ngọc trai" },
+    { "key": "teal_velvet", "name": "Nhung xanh cổ vịt" },
+    { "key": "tan_leather", "name": "Áo khoác da" }
   ],
   "weathers": [
     { "key": "clear", "name": "Quang đãng", "needsSky": false },

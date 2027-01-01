@@ -26,6 +26,9 @@ Chỉ áp dụng cho **bài của ban nhạc nhà**. Bản thu và bài từ You
 | `jazz_trio` | Trống, contrabass | Piano | Không có |
 | `guitar_duo` | Cajón, ngón cái của guitar | Guitar mộc | Không có |
 | `piano_solo` | Tay trái của piano | Piano | Không có |
+| `folk` | Contrabass | Guitar mộc | Đàn tranh, sáo trúc |
+| `cafe` | Contrabass | Guitar mộc, accordion | Violin |
+| `salon` | Contrabass | Piano | Cello, violin |
 
 Ban không có người solo thì ca sĩ hát mọi lượt như trước. Quản lý chọn ban nào là chọn luôn tiếng đó, nên không cần công tắc riêng.
 
@@ -51,7 +54,9 @@ Ban không có người solo thì ca sĩ hát mọi lượt như trước. Quả
 
 Quên vẽ hoặc quên tiếng thì không biên dịch được.
 
-Ba nhạc cụ ngân được (saxophone, trumpet, violin) dùng chung một cách phát: các họa âm, chỗ thân đàn cộng hưởng, lúc thổi thì sáng dần, trượt nhẹ vào nốt, rung ở cuối nốt dài. Mỗi nhạc cụ chỉ là một bảng số.
+Các nhạc cụ ngân được (saxophone, trumpet, violin, cello, sáo trúc) dùng chung một cách phát: các họa âm, chỗ thân đàn cộng hưởng, lúc thổi thì sáng dần, trượt nhẹ vào nốt, rung ở cuối nốt dài. Mỗi nhạc cụ chỉ là một bảng số.
+
+Hai nhạc cụ có nét riêng nên có hàm riêng: **accordion** là ba lưỡi gà lệch nhau vài phần trăm nửa cung, giữ nốt bằng hơi; **đàn tranh** là dây thép mảnh ngân dài, và tay trái nhấn dây nên nốt rung sau khi gảy.
 
 ## 5. Đã đo
 

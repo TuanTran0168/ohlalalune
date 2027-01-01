@@ -6,8 +6,7 @@ import { inside, soft } from "@/stage/performers/modelling";
 import { cymbal, lacquer, oval, rod, tripod } from "./gear";
 import { type BandColors, underLamps } from "./light";
 import { drawArm, drawPerson } from "./musician";
-import { DRUMMER } from "./people";
-import type { Body, Playing } from "./playing";
+import type { Body, Musician, Playing } from "./playing";
 import { strokeAt } from "./strokes";
 
 const RISER = 0.1;
@@ -18,7 +17,7 @@ const BASS_DRUM = { y: -0.178, radius: 0.172 } as const;
 const LUGS = 8;
 
 /** A full kit on its riser: bass drum, three toms, snare, hi-hat, two crashes and a ride. */
-export function drawDrummer(playing: Playing): void {
+export function drawDrummer(playing: Playing, musician: Musician): void {
   const { beat, colors, groove, paint } = playing;
   drawRiser(paint, colors);
   paint.save();
@@ -32,7 +31,7 @@ export function drawDrummer(playing: Playing): void {
   tripod(paint, colors, 0.225, -0.72);
   cymbal(paint, colors, -0.235, -0.7, 0.108, -0.16 + crash * 0.14);
   cymbal(paint, colors, 0.225, -0.72, 0.112, 0.15);
-  drawPerson(playing, BODY, DRUMMER);
+  drawPerson(playing, BODY, musician);
 
   tripod(paint, colors, 0.375, -0.52);
   cymbal(paint, colors, 0.375, -0.52, 0.125, 0.1 - ride * 0.07);
@@ -65,7 +64,7 @@ export function drawDrummer(playing: Playing): void {
   ] as const;
   for (const { side, tip, wrist } of hands) {
     rod(paint, [[wrist[0] - side * 0.018, wrist[1] - 0.008], wrist, tip], 0.0085, colors.wood);
-    drawArm(playing, BODY, DRUMMER, side, wrist, side < 0 ? { elbow: "out", seen: 0.86 } : {});
+    drawArm(playing, BODY, musician, side, wrist, side < 0 ? { elbow: "out", seen: 0.86 } : {});
   }
   paint.restore();
 }

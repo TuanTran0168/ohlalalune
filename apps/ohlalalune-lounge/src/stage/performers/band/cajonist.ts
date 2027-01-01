@@ -3,20 +3,19 @@ import { FULL_TURN } from "@/stage/drawing/numbers";
 
 import { cymbal, lacquer, tripod } from "./gear";
 import { drawArm, drawLap, drawLeg, drawPerson } from "./musician";
-import { CAJONIST } from "./people";
-import type { Body, Playing } from "./playing";
+import type { Body, Musician, Playing } from "./playing";
 import { strokeAt } from "./strokes";
 
 const BIRCH: Color = [198, 124, 66];
 const BODY: Body = { hips: [0, -0.3], shoulders: [0, -0.625], half: 0.096, facing: 0 };
 
 /** Sits on the drum itself, a wooden box, with a cymbal at hand. */
-export function drawCajonist(playing: Playing): void {
+export function drawCajonist(playing: Playing, musician: Musician): void {
   const { beat, colors, groove, paint } = playing;
   const splash = strokeAt(beat, 4) * groove;
   tripod(paint, colors, 0.25, -0.47, 0.05);
   cymbal(paint, colors, 0.25, -0.47, 0.095, 0.12 - splash * 0.1);
-  drawPerson(playing, BODY, CAJONIST);
+  drawPerson(playing, BODY, musician);
   paint.fillStyle = lacquer(paint, colors, BIRCH, -0.12, 0.13);
   paint.beginPath();
   paint.roundRect(-0.105, -0.285, 0.21, 0.275, 0.01);
@@ -48,6 +47,6 @@ export function drawCajonist(playing: Playing): void {
       side,
     );
     const tap = strokeAt(beat, 1, side > 0 ? 0 : 0.5) * 0.04 * groove;
-    drawArm(playing, BODY, CAJONIST, side, [side * 0.05, -0.325 + tap]);
+    drawArm(playing, BODY, musician, side, [side * 0.05, -0.325 + tap]);
   }
 }

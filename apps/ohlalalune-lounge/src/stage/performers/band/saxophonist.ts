@@ -4,8 +4,7 @@ import { inside, soft } from "@/stage/performers/modelling";
 import { boomMicrophone, oval, rod } from "./gear";
 import { type BandColors, underLamps } from "./light";
 import { drawArm, drawPerson, drawStandingLegs } from "./musician";
-import { SAXOPHONIST } from "./people";
-import type { Body, Playing } from "./playing";
+import type { Body, Musician, Playing } from "./playing";
 
 const BODY: Body = { hips: [0.01, -0.4], shoulders: [0.015, -0.74], half: 0.102, facing: -1 };
 const PEARLS = [
@@ -25,14 +24,14 @@ const CUPS = [
 ] as const;
 
 /** Leans back a little with a tenor saxophone, close to a microphone. */
-export function drawSaxophonist(playing: Playing): void {
+export function drawSaxophonist(playing: Playing, musician: Musician): void {
   const { colors, nod, paint } = playing;
   drawStandingLegs(playing, BODY.hips);
   paint.save();
   paint.translate(0, -0.4);
   paint.rotate(0.05 + nod * 4);
   paint.translate(0, 0.4);
-  drawPerson(playing, BODY, SAXOPHONIST);
+  drawPerson(playing, BODY, musician);
   // The cord around the neck carries the weight.
   rod(
     paint,
@@ -43,7 +42,7 @@ export function drawSaxophonist(playing: Playing): void {
     0.006,
     colors.black,
   );
-  drawArm(playing, BODY, SAXOPHONIST, 1, [-0.022, -0.45]);
+  drawArm(playing, BODY, musician, 1, [-0.022, -0.45]);
   // The mouthpiece stays at the lips, and the neck of the saxophone bends after it.
   const lips = { x: -0.021 + nod * 0.4, y: -0.795 + nod * 0.35 };
   rod(
@@ -64,7 +63,7 @@ export function drawSaxophonist(playing: Playing): void {
   paint.bezierCurveTo(lips.x - 0.06, lips.y + 0.006, -0.05, -0.75, -0.046, -0.71);
   paint.stroke();
   drawHorn(playing, metal);
-  drawArm(playing, BODY, SAXOPHONIST, -1, [-0.096, -0.585]);
+  drawArm(playing, BODY, musician, -1, [-0.096, -0.585]);
   paint.restore();
   boomMicrophone(paint, colors, -0.33, [-0.222, -0.545]);
 }

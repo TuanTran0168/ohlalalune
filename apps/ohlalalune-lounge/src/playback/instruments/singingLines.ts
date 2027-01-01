@@ -1,4 +1,4 @@
-/** Instruments that hold a tone as a voice does: horns and the violin. */
+/** Instruments that hold a tone as a voice does: horns, flutes and bowed strings. */
 import { filter, type Harmonics, hiss, oscillate, type Play } from "./studio";
 
 interface Resonance {
@@ -60,6 +60,31 @@ const VIOLIN: Character = {
   breath: { loudness: 0.022, frequency: 3400 },
 };
 
+const CELLO: Character = {
+  harmonics: [1, 0.84, 0.62, 0.5, 0.34, 0.28, 0.18, 0.14, 0.1, 0.07, 0.05],
+  body: [
+    { frequency: 190, sharpness: 1.6, decibels: 4 },
+    { frequency: 420, sharpness: 1.8, decibels: 3 },
+    { frequency: 1500, sharpness: 1, decibels: 3 },
+  ],
+  opening: { from: 1100, to: 2300, seconds: 0.2 },
+  rise: 0.11,
+  scoop: -14,
+  vibrato: { perSecond: 5.2, cents: 19, after: 0.2 },
+  breath: { loudness: 0.02, frequency: 2200 },
+};
+
+/** Almost a pure tone, and much air around it. */
+const BAMBOO_FLUTE: Character = {
+  harmonics: [1, 0.34, 0.16, 0.05, 0.03],
+  body: [{ frequency: 1700, sharpness: 0.9, decibels: 3 }],
+  opening: { from: 1500, to: 4200, seconds: 0.08 },
+  rise: 0.055,
+  scoop: -42,
+  vibrato: { perSecond: 5.5, cents: 26, after: 0.22 },
+  breath: { loudness: 0.11, frequency: 3100 },
+};
+
 const RELEASE_SECONDS = 0.05;
 /** Until the release is not heard any more. */
 const LETTING_GO = RELEASE_SECONDS * 5;
@@ -109,3 +134,5 @@ const playing =
 export const saxophone = playing(SAXOPHONE);
 export const trumpet = playing(TRUMPET);
 export const violin = playing(VIOLIN);
+export const cello = playing(CELLO);
+export const bambooFlute = playing(BAMBOO_FLUTE);

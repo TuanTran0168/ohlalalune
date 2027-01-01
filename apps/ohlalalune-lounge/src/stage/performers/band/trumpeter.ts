@@ -5,8 +5,7 @@ import { soft } from "@/stage/performers/modelling";
 import { boomMicrophone, oval, rod } from "./gear";
 import { underLamps } from "./light";
 import { drawArm, drawPerson, drawStandingLegs } from "./musician";
-import { TRUMPETER } from "./people";
-import type { Body, Playing } from "./playing";
+import type { Body, Musician, Playing } from "./playing";
 import { liftAt } from "./strokes";
 
 const BODY: Body = { hips: [0.01, -0.4], shoulders: [0.015, -0.74], half: 0.102, facing: -1 };
@@ -15,17 +14,17 @@ const VALVES = [-0.1, -0.12, -0.14] as const;
 const POINTS_DOWN = -0.1;
 
 /** A trumpet, played to the side so that its bell is seen. */
-export function drawTrumpeter(playing: Playing): void {
+export function drawTrumpeter(playing: Playing, musician: Musician): void {
   const { colors, nod, paint } = playing;
   drawStandingLegs(playing, BODY.hips);
   paint.save();
   paint.translate(0, -0.4);
   paint.rotate(0.04 + nod * 3);
   paint.translate(0, 0.4);
-  drawPerson(playing, BODY, TRUMPETER);
-  drawArm(playing, BODY, TRUMPETER, 1, [-0.07, -0.752]);
+  drawPerson(playing, BODY, musician);
+  drawArm(playing, BODY, musician, 1, [-0.07, -0.752]);
   drawTrumpet(playing);
-  drawArm(playing, BODY, TRUMPETER, -1, [-0.133, -0.738], { seen: 0.9 });
+  drawArm(playing, BODY, musician, -1, [-0.133, -0.738], { seen: 0.9 });
   paint.restore();
   boomMicrophone(paint, colors, -0.42, [-0.345, -0.755]);
 }

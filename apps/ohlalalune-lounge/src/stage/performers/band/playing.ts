@@ -17,36 +17,45 @@ export interface Playing {
   beat: number;
   /** How much the band moves with the music, from 0 to 1. */
   groove: number;
+  /** Plays standing, so that long clothes hang down to the knees. */
+  isStanding: boolean;
 }
 
-export type DrawMusician = (playing: Playing) => void;
+export type DrawMusician = (playing: Playing, musician: Musician) => void;
 
 /** Most people hold the neck of a guitar in their left hand, which is on the right as seen from the tables. */
 export const mirrored =
   (draw: DrawMusician): DrawMusician =>
-  (playing) => {
+  (playing, musician) => {
     playing.paint.save();
     playing.paint.scale(-1, 1);
-    draw(playing);
+    draw(playing, musician);
     playing.paint.restore();
   };
 
 /** What is worn above the trousers. */
-export type Outfit = "jacket" | "waistcoat" | "shirt" | "tee";
+export type Outfit = "jacket" | "waistcoat" | "shirt" | "tee" | "turtleneck" | "open_jacket" | "sleeveless" | "ao_dai";
+
+/** What somebody wears for one kind of evening, and how their hair goes with it. */
+export interface Clothes {
+  outfit: Outfit;
+  /** The colour of what is worn above the trousers. A jacket without one is black, and a shirt white. */
+  top?: Color;
+  /** Dark, where nothing else is said. */
+  trousers?: Color;
+  drawHairBehind?: DrawOnFace;
+  drawHair?: DrawOnFace;
+}
 
 /** Who plays. Nobody here is drawn after a real person. */
-export interface Musician extends Complexion {
+export interface Musician extends Complexion, Clothes {
   look: Look;
-  outfit: Outfit;
-  /** The colour of a shirt or a tee. */
-  top?: Color;
-  drawHairBehind?: DrawOnFace;
   drawHair: DrawOnFace;
 }
 
 const NOD_SIZE = 0.02;
 
-export function playingOf(frame: Frame): Playing {
+export function playingOf(frame: Frame): Omit<Playing, "isStanding"> {
   const { isMotionReduced, mood } = frame;
   return {
     paint: frame.brush.paint,
@@ -74,6 +83,7 @@ export const topOf = ({ shoulders }: Body, nod: number): number => shoulders[0] 
 
 /** What the sleeves are made of. */
 export const sleeveOf = (colors: BandColors, { outfit, top }: Musician): Material => {
-  if (outfit === "jacket") return colors.jacket;
-  return outfit === "waistcoat" || !top ? colors.linen : clothOf(colors, top);
+  if (outfit === "waistcoat") return colors.linen;
+  if (top) return clothOf(colors, top);
+  return outfit === "jacket" ? colors.jacket : colors.linen;
 };

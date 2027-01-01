@@ -19,7 +19,7 @@ import {
   skinTone,
   underLight,
 } from "./singerParts";
-import type { WomanHair } from "./womanHair";
+import { drawHeaddress, type WomanHair } from "./womanHair";
 
 const EMBROIDERY = [
   [-0.045, -0.2, 0.014],
@@ -52,6 +52,16 @@ const CASUAL: Outfit = {
   drawFront: drawBlouse,
   arms: { shoulder: 0.084, width: 0.048, sleeve: 0.42 },
 };
+const SILK: Outfit = {
+  drawBehind: drawSandals,
+  drawFront: drawSlipDress,
+  arms: { shoulder: 0.08, width: 0.04, sleeve: 0 },
+};
+const STREET: Outfit = {
+  drawBehind: drawJeans,
+  drawFront: drawBikerJacket,
+  arms: { shoulder: 0.09, width: 0.05, sleeve: 0.96 },
+};
 const FORMAL = {
   gown: { drawBehind: drawTrain, drawFront: drawGown, arms: { shoulder: 0.082, width: 0.04, sleeve: 0 } },
   trouser_suit: { drawBehind: drawWideTrousers, drawFront: drawBlazer, arms: { shoulder: 0.09, width: 0.046, sleeve: 0.94 } },
@@ -65,8 +75,8 @@ export interface WomanStyle {
 }
 
 function outfitOf(cut: Cut, { formal }: WomanStyle): Outfit {
-  if (cut === "ao_dai") return AO_DAI;
-  return cut === "formal" ? FORMAL[formal] : CASUAL;
+  const outfits: Record<Cut, Outfit> = { ao_dai: AO_DAI, formal: FORMAL[formal], casual: CASUAL, silk: SILK, street: STREET };
+  return outfits[cut];
 }
 
 export function drawWoman(paint: Paint, posture: Posture, costume: Costume, style: WomanStyle): void {
@@ -79,7 +89,10 @@ export function drawWoman(paint: Paint, posture: Posture, costume: Costume, styl
   drawBehind(paint, posture, cloth, hem);
   paint.save();
   paint.translate(hips, 0);
-  atHead(paint, headTilt, () => hair.drawBehind(paint, posture));
+  atHead(paint, headTilt, () => {
+    if (costume.headdress) drawHeaddress(paint, underLight(costume.headdress, posture.light));
+    hair.drawBehind(paint, posture);
+  });
   atHead(paint, headTilt * NECK_TILT, () => drawNeck(paint, posture, style.face));
   drawFront(paint, posture, cloth, hem);
   atHead(paint, headTilt, () => {
@@ -183,9 +196,7 @@ function drawTrain(paint: Paint, posture: Posture, { middle, shadow }: Cloth, he
   paint.fill();
 }
 
-function drawGown(paint: Paint, posture: Posture, cloth: Cloth, hem: number): void {
-  const { bright, shadow } = cloth;
-  // Bare shoulders.
+function drawBareShoulders(paint: Paint, posture: Posture): void {
   paint.fillStyle = skinTone(paint, posture, 0.1);
   paint.beginPath();
   paint.moveTo(-0.022, -0.845);
@@ -203,6 +214,11 @@ function drawGown(paint: Paint, posture: Posture, cloth: Cloth, hem: number): vo
     paint.moveTo(0.05, -0.795);
     paint.quadraticCurveTo(0.02, -0.788, 0.008, -0.795);
   });
+}
+
+function drawGown(paint: Paint, posture: Posture, cloth: Cloth, hem: number): void {
+  const { bright, shadow } = cloth;
+  drawBareShoulders(paint, posture);
 
   // A fitted dress that opens below the knee.
   paint.fillStyle = drape(paint, cloth);
@@ -230,7 +246,13 @@ function drawGown(paint: Paint, posture: Posture, cloth: Cloth, hem: number): vo
     paint.moveTo(-0.05, -0.6);
     paint.quadraticCurveTo(0.01, -0.57, 0.052, -0.6);
   });
-  // Sequins, thicker at the waist and thinner towards the floor.
+  // Velvet shines by itself.
+  if (!cloth.fabric) drawSequins(paint, bright, hem);
+  drawNecklace(paint);
+}
+
+/** Thicker at the waist, and thinner towards the floor. */
+function drawSequins(paint: Paint, bright: Color, hem: number): void {
   paint.fillStyle = css(mix(bright, WHITE, 0.65), 0.85);
   paint.beginPath();
   for (let sequin = 0; sequin < SEQUINS; sequin += 1) {
@@ -242,11 +264,34 @@ function drawGown(paint: Paint, posture: Posture, cloth: Cloth, hem: number): vo
     paint.arc(x, y, size, 0, FULL_TURN);
   }
   paint.fill();
-  drawNecklace(paint);
 }
 
 /** Wide legs that fall straight from the waist. */
 function drawWideTrousers(paint: Paint, posture: Posture, cloth: Cloth, hem: number): void {
+  drawTrouserLegs(paint, posture, cloth, hem, 0.05);
+}
+
+const JEANS: Cloth = { bright: [92, 112, 152], middle: [54, 68, 104], shadow: [22, 26, 48] };
+const BOOT = "#2c1c1c";
+
+/** Close to the leg, over a pair of boots. */
+function drawJeans(paint: Paint, posture: Posture, _: Cloth, hem: number): void {
+  for (const side of [-1, 1]) {
+    const foot = side * 0.06 - posture.step * side * 0.026 + hem * 0.2;
+    paint.fillStyle = BOOT;
+    paint.beginPath();
+    paint.roundRect(foot - 0.026, -0.075, 0.052, 0.07, 0.01);
+    paint.ellipse(foot + side * 0.01, -0.009, 0.034, 0.0125, 0, 0, FULL_TURN);
+    paint.fill();
+  }
+  paint.save();
+  paint.translate(0, -0.05);
+  drawTrouserLegs(paint, posture, underLight(JEANS, posture.light), hem * 0.5, 0.029);
+  paint.restore();
+}
+
+/** `half` is half of the width at the foot. */
+function drawTrouserLegs(paint: Paint, posture: Posture, cloth: Cloth, hem: number, half: number): void {
   const { step } = posture;
   const hips = hipsOf(posture);
   paint.fillStyle = drape(paint, { bright: mix(cloth.bright, cloth.middle, 0.55), middle: cloth.middle, shadow: cloth.shadow });
@@ -255,9 +300,9 @@ function drawWideTrousers(paint: Paint, posture: Posture, cloth: Cloth, hem: num
     paint.beginPath();
     paint.moveTo(hips, -0.54);
     paint.lineTo(hips + side * 0.06, -0.54);
-    paint.bezierCurveTo(hips + side * 0.1, -0.4, foot + side * 0.05, -0.16, foot + side * 0.052, -0.004);
-    paint.lineTo(foot - side * 0.05, -0.004);
-    paint.bezierCurveTo(foot - side * 0.04, -0.2, hips * 0.7 + side * 0.004, -0.34, hips - side * 0.006, -0.46);
+    paint.bezierCurveTo(hips + side * 0.1, -0.4, foot + side * half, -0.16, foot + side * (half + 0.002), -0.004);
+    paint.lineTo(foot - side * half, -0.004);
+    paint.bezierCurveTo(foot - side * half * 0.8, -0.2, hips * 0.7 + side * 0.004, -0.34, hips - side * 0.006, -0.46);
     paint.closePath();
     paint.fill();
     inside(paint, () => {
@@ -398,4 +443,103 @@ function drawBlouse(paint: Paint, posture: Posture, cloth: Cloth, hem: number): 
 function skirtCloth(flower: Color, light: Color): Cloth {
   const color = mix(flower, [96, 62, 70], 0.4);
   return { bright: mix(color, light, 0.1), middle: mix(color, [60, 36, 46], 0.35), shadow: mix(color, [36, 20, 30], 0.72) };
+}
+
+/** Silk cut on the bias: two thin straps, soft folds at the neck, and open at one side. */
+function drawSlipDress(paint: Paint, posture: Posture, cloth: Cloth, hem: number): void {
+  const { shadow } = cloth;
+  drawBareShoulders(paint, posture);
+  paint.strokeStyle = css(cloth.bright, 1);
+  paint.lineWidth = 0.005;
+  paint.beginPath();
+  for (const side of [-1, 1]) {
+    paint.moveTo(side * 0.056, -0.808);
+    paint.quadraticCurveTo(side * 0.066, -0.775, side * 0.064, -0.735);
+  }
+  paint.stroke();
+  paint.fillStyle = drape(paint, cloth);
+  paint.beginPath();
+  paint.moveTo(-0.079, -0.735);
+  paint.quadraticCurveTo(-0.064, -0.75, -0.056, -0.742);
+  paint.quadraticCurveTo(-0.01, -0.7, 0.056, -0.742);
+  paint.quadraticCurveTo(0.064, -0.75, 0.079, -0.735);
+  paint.bezierCurveTo(0.08, -0.68, 0.06, -0.65, 0.057, -0.6);
+  paint.bezierCurveTo(0.06, -0.55, 0.086, -0.51, 0.085, -0.45);
+  paint.bezierCurveTo(0.088, -0.34, 0.088 + hem, -0.2, 0.094 + hem * 1.3, -0.085);
+  paint.lineTo(0.06 + hem * 1.3, -0.078);
+  paint.quadraticCurveTo(0.052 + hem * 0.8, -0.18, 0.034, -0.285);
+  paint.quadraticCurveTo(0.022 + hem * 0.8, -0.18, 0.008 + hem * 1.3, -0.072);
+  paint.quadraticCurveTo(-0.05 + hem, -0.066, -0.094 + hem * 1.3, -0.085);
+  paint.bezierCurveTo(-0.088 + hem, -0.2, -0.088, -0.34, -0.085, -0.45);
+  paint.bezierCurveTo(-0.086, -0.51, -0.06, -0.55, -0.057, -0.6);
+  paint.bezierCurveTo(-0.06, -0.65, -0.08, -0.68, -0.079, -0.735);
+  paint.closePath();
+  paint.fill();
+  modelBody(paint, cloth, { half: 0.08, top: -0.74, waist: -0.6, bottom: -0.08 });
+  fold(paint, shadow, 0.004, 0.75, () => {
+    for (const drop of [0.016, 0.034]) {
+      paint.moveTo(-0.058 + drop * 0.3, -0.735 + drop * 0.5);
+      paint.quadraticCurveTo(-0.006, -0.69 + drop, 0.058 - drop * 0.3, -0.735 + drop * 0.5);
+    }
+    paint.moveTo(-0.05, -0.56);
+    paint.bezierCurveTo(0, -0.46, 0.02, -0.38, 0.034, -0.285);
+    paint.moveTo(-0.04, -0.4);
+    paint.quadraticCurveTo(-0.05 + hem * 0.6, -0.24, -0.045 + hem, -0.08);
+  });
+  drawNecklace(paint);
+}
+
+const TEE: Cloth = { bright: [246, 240, 234], middle: [206, 194, 192], shadow: [126, 108, 114] };
+const ZIP = "#d9d2cf";
+
+/** A short leather jacket, open over a white tee. */
+function drawBikerJacket(paint: Paint, posture: Posture, cloth: Cloth): void {
+  const tee = underLight(TEE, posture.light);
+  paint.fillStyle = skinTone(paint, posture, 0.06);
+  paint.beginPath();
+  paint.moveTo(-0.026, -0.845);
+  paint.quadraticCurveTo(0, -0.79, 0.026, -0.845);
+  paint.lineTo(0.05, -0.775);
+  paint.lineTo(-0.05, -0.775);
+  paint.closePath();
+  paint.fill();
+  paint.fillStyle = drape(paint, tee);
+  paint.beginPath();
+  paint.moveTo(-0.05, -0.812);
+  paint.quadraticCurveTo(0, -0.762, 0.05, -0.812);
+  paint.bezierCurveTo(0.07, -0.7, 0.056, -0.64, 0.062, -0.545);
+  paint.quadraticCurveTo(0, -0.53, -0.062, -0.545);
+  paint.bezierCurveTo(-0.056, -0.64, -0.07, -0.7, -0.05, -0.812);
+  paint.fill();
+  modelBody(paint, tee, { half: 0.07, top: -0.8, waist: -0.62, bottom: -0.54 });
+  for (const side of [-1, 1]) {
+    paint.fillStyle = drape(paint, cloth);
+    paint.beginPath();
+    paint.moveTo(side * 0.032, -0.842);
+    paint.bezierCurveTo(side * 0.052, -0.816, side * 0.1, -0.814, side * 0.114, -0.775);
+    paint.bezierCurveTo(side * 0.108, -0.7, side * 0.082, -0.66, side * 0.08, -0.565);
+    paint.quadraticCurveTo(side * 0.056, -0.552, side * 0.034, -0.56);
+    paint.bezierCurveTo(side * 0.044, -0.66, side * 0.03, -0.74, side * 0.032, -0.842);
+    paint.fill();
+    modelBody(paint, cloth, { half: 0.1, top: -0.81, waist: -0.64, bottom: -0.56 });
+    paint.strokeStyle = ZIP;
+    paint.lineWidth = 0.0028;
+    paint.beginPath();
+    paint.moveTo(side * 0.039, -0.72);
+    paint.quadraticCurveTo(side * 0.042, -0.64, side * 0.035, -0.562);
+    paint.stroke();
+    // A wide collar that is never closed.
+    paint.fillStyle = css(mix(cloth.middle, cloth.bright, side < 0 ? 0.55 : 0.2), 1);
+    paint.beginPath();
+    paint.moveTo(side * 0.028, -0.85);
+    paint.lineTo(side * 0.078, -0.79);
+    paint.lineTo(side * 0.062, -0.772);
+    paint.lineTo(side * 0.066, -0.752);
+    paint.lineTo(side * 0.038, -0.7);
+    paint.quadraticCurveTo(side * 0.044, -0.78, side * 0.028, -0.85);
+    paint.fill();
+    paint.strokeStyle = css(cloth.shadow, 0.8);
+    paint.lineWidth = 0.0016;
+    paint.stroke();
+  }
 }

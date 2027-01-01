@@ -1,10 +1,11 @@
 import type { Paint } from "@/stage/drawing/brush";
-import { css, mix } from "@/stage/drawing/color";
+import { css, mix, WHITE } from "@/stage/drawing/color";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 
 import type { DrawOnFace } from "./face";
 import { combedHair, type Curl, curlyHair, hairline, hangingHair } from "./hairParts";
-import { drawBlossom } from "./singerParts";
+import { fold, inside, soft } from "./modelling";
+import { type Cloth, drape, drawBlossom } from "./singerParts";
 
 /** Drawn from the top of the neck, where the head turns. */
 export interface WomanHair {
@@ -14,6 +15,28 @@ export interface WomanHair {
   drawInFront: DrawOnFace;
   /** Falls over the shoulder and the arm. */
   drawOverShoulder?: DrawOnFace;
+}
+
+/** Half as wide and as high as it is, around the crown. */
+const HEADDRESS = { y: -0.112, half: 0.094, height: 0.07, windings: 5 } as const;
+
+/** The wound ring of silk that is worn with an ao dai. The hair is drawn over it. */
+export function drawHeaddress(paint: Paint, cloth: Cloth): void {
+  const { half, height, windings, y } = HEADDRESS;
+  paint.fillStyle = drape(paint, cloth);
+  paint.beginPath();
+  paint.ellipse(0, y, half, height, 0, 0, FULL_TURN);
+  paint.fill();
+  inside(paint, () => {
+    soft(paint, -half * 0.45, y - height * 0.6, half * 0.5, height * 0.4, mix(cloth.bright, WHITE, 0.4), 0.45);
+    fold(paint, cloth.shadow, 0.0032, 0.9, () => {
+      for (let winding = 1; winding <= windings; winding += 1) {
+        const share = 1 - winding * 0.095;
+        paint.moveTo(half * share, y);
+        paint.ellipse(0, y + winding * 0.0016, half * share, height * share, 0, 0, FULL_TURN);
+      }
+    });
+  });
 }
 
 /** Centre and size of every lock of the curls, from one shoulder over the crown to the other. */
