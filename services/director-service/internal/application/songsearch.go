@@ -1,12 +1,10 @@
 package application
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"slices"
 	"time"
-	"unicode/utf8"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 )
@@ -54,7 +52,7 @@ type SongSearch struct {
 }
 
 func (search SongSearch) Find(ctx context.Context, words string) ([]SongWithPlaces, error) {
-	if length := utf8.RuneCountInString(words); length < shortestSearch || length > longestSearch {
+	if length := len([]rune(words)); length < shortestSearch || length > longestSearch {
 		return nil, nil
 	}
 	rows, err := search.Index.Search(ctx, words, mostRowsRead)
@@ -124,6 +122,11 @@ func withHearing(hearings []Hearing, hearing Hearing) []Hearing {
 // compareHearings puts what is sung now first. Among those, nothing says which is
 // better, so they keep their order.
 func compareHearings(now time.Time) func(one, other Hearing) int {
-	waitFor := func(hearing Hearing) time.Duration { return max(0, hearing.At.Sub(now)) }
-	return func(one, other Hearing) int { return cmp.Compare(waitFor(one), waitFor(other)) }
+	heardAt := func(hearing Hearing) time.Time {
+		if hearing.At.Before(now) {
+			return now
+		}
+		return hearing.At
+	}
+	return func(one, other Hearing) int { return heardAt(one).Compare(heardAt(other)) }
 }
