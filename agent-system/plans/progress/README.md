@@ -75,6 +75,7 @@ always on top; the requirements and the system design say why.
 | [Quiet when nobody is there](../architecture/free-deployment.md#4-cách-c-cần-gì-trước): the outbox waits to be told, a page loads only the shows that changed, and Redis is not told what nobody listens to | Done. Not yet tried with a free plan | `refactor/be/quiet-when-empty`, `feat/be/quiet-redis` |
 | [Themes of the house](../architecture/theme-design.md): lacquer, old print and woodcut besides the usual look, chosen by the staff for the house or for one room | Done. Not tried on a real phone | `feat/be/house-themes`, `feat/fe/house-themes`, `feat/fe/print-themes` |
 | [Old data is removed by rules in a file](../architecture/housekeeping-design.md): tables, Kafka and files, with plugins, and a limit for the logs of containers | Done | `feat/repo/tidy-history` |
+| [Commands a newcomer understands](../../../README.md#run-it): `start`, `start-essential` with 7 containers instead of 16, `seed`, `seed-evening`, `stop`. The guide is four steps | Done | `feat/repo/start-commands` |
 | [Buttons in the light of the lamps](../architecture/theme-design.md#vẽ) of the room | Done | `feat/fe/room-lights` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |

@@ -29,33 +29,52 @@ all are back within 6 s after losing the network ([how it was measured](tools/lo
 
 ## Run it
 
-You need Docker. The first start compiles everything and takes a few minutes.
+You need [Docker](https://www.docker.com/products/docker-desktop/), running, and on Windows also
+[Git](https://git-scm.com). Nothing else: no Go, Rust or Node.
 
-```sh
-./run.sh local-up-detached
-```
+### 1. Start
 
-In PowerShell write `.\run` instead of `./run.sh`, here and below.
+| | Linux, macOS, Git Bash | PowerShell |
+|---|---|---|
+| **Everything** | `./run.sh start` | `.\run start` |
+| **Only what hearing music needs** | `./run.sh start-essential` | `.\run start-essential` |
 
-### After it has started
+Take the second one to look around, or on a small machine. The command is done when it says
+`Ready`. The first time takes some minutes, because everything is compiled.
 
-Nine music rooms are open from the first start, so there is something to hear at once:
-ballads, songs of masked singers, Bùi Anh Tuấn, jazz, and a room that follows the hour.
+| | Everything | Essential |
+|---|---|---|
+| Music rooms, the stage, gestures, chat, song requests, the office | yes | yes |
+| Points and tickets, uploaded recordings, voice at a table, letters, notices | yes | no |
+| Containers, memory | 16, about 1.5 GB | 7, about 1.1 GB |
 
-| To do | Where |
+Change from one to the other at any time with the same two commands. Nothing is lost.
+
+### 2. Use it
+
+| Open | To |
 |---|---|
-| Hear music | <http://localhost:42300>: choose a room, a name and a seat. A second browser is a second guest |
-| Run the house | <http://localhost:42300/admin>, as the manager named under `LOCAL_STAFF_USERNAME` in [`.env.local`](.env.local). Songs, rooms, looks, seasons and statistics are here |
-| Sell tickets | Put an evening on the calendar with the command below, then press **Bán vé** next to it in the office. Every guest gets 100 points to begin with; **Phiếu điểm** makes vouchers for more |
-| Read the letters | <http://localhost:42025>. None of them leaves your machine |
-| Bring the rooms back | `./run.sh seed`, after you closed one or changed a file in [`programmes`](programmes/README.md) |
-| Stop | `./run.sh local-down`. Rooms, points and recordings stay |
+| <http://localhost:42300> | Hear music: choose a room, a name and a seat. A second browser is a second guest |
+| <http://localhost:42300/admin> | Run the house: rooms, songs, tickets, looks, statistics. The name and password are `LOCAL_STAFF_USERNAME` and `LOCAL_STAFF_PASSWORD` in [`.env.local`](.env.local) |
+| <http://localhost:42025> | Read the letters to guests. None leaves your machine. Not in the essential set |
 
-```sh
-docker exec ohlalalune-director-1 go run ./cmd/stage-manager import-programme --starts-in 30m ../../programmes/velvet-night.yaml
-```
+### 3. Fill it with data
 
-[More commands](infra/README.md) · [On a server](infra/production/README.md)
+The first start already opens nine music rooms and makes the staff account, so this is for later:
+
+| | Linux, macOS, Git Bash | PowerShell |
+|---|---|---|
+| **The nine rooms**, after you closed one or changed a file in [`programmes`](programmes/README.md) | `./run.sh seed` | `.\run seed` |
+| **An evening with tickets**, 30 minutes from now | `./run.sh seed-evening` | `.\run seed-evening` |
+
+`seed` never opens a room twice. To sell tickets for the evening, press **Bán vé** next to it in
+the office. Every guest has 100 points to begin with.
+
+### 4. Stop
+
+`./run.sh stop`, or `.\run stop`. Rooms, points and recordings are kept for the next start.
+
+[Every command](infra/README.md#commands) · [On a server](infra/production/README.md)
 
 ## Find your way
 

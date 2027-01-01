@@ -6,24 +6,29 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 readonly LOUNGE=apps/ohlalalune-lounge
-readonly DEFAULT_COMMAND=local-up-detached
+readonly DEFAULT_COMMAND=help
+# The first start compiles everything, on a slow machine too.
+readonly START_LIMIT_SECONDS=1800
+# What hearing music in a room needs.
+readonly ESSENTIAL_SERVICES=(postgres redis kafka director-1 realtime-1 lounge proxy)
 
 usage() {
   cat <<'USAGE'
-Usage: ./run.sh [command]      (PowerShell: .\run [command])
+Usage: ./run.sh <command>      (PowerShell: .\run <command>)
 
-The local stack, needs Docker:
-  local-up            Start and follow the logs; Ctrl+C stops everything
-  local-up-detached   Start in the background (default)
-  local-down          Stop; data is kept
-  local-logs          Follow the logs
-  local-status        List the containers
-  seed                Open the music rooms of programmes/*-room.yaml, or bring them up to date
+Use the lounge, needs Docker:
+  start               Start everything
+  start-essential     Start only what hearing music needs: no tickets, uploads, voice or letters
+  seed                Open the nine music rooms, or bring them up to date with programmes/
+  seed-evening        Put an evening with tickets on the calendar, 30 minutes from now
+  stop                Stop; data is kept
+  status              List what runs
+  logs                Follow the logs; Ctrl+C leaves, and everything goes on
   observe             Add Prometheus and Grafana, http://localhost:42030
   realtime-reload     Compile the Rust service again, replace one instance at a time
 
 Development:
-  lounge-dev          The lounge with hot reload; local-up-detached puts the container back
+  lounge-dev          The lounge with hot reload; start puts the container back
   contracts           Generate TypeScript after changing contracts/schemas
   check               Types, lint and tests that need neither Docker nor a browser
   test                check, the Rust service, and the lounge in a real browser
@@ -53,6 +58,31 @@ needs() {
 compose() {
   needs docker
   docker compose --env-file .env.local -f docker-compose-local.yaml "$@"
+}
+
+# Returns when the lounge answers, not when the containers exist.
+start() {
+  echo "Starting. The first time everything is compiled, which takes some minutes."
+  compose up --build --detach --remove-orphans --wait --wait-timeout "$START_LIMIT_SECONDS" "$@"
+}
+
+start_essential() {
+  # After `start` the others would go on running.
+  local others
+  others=$(compose ps --services | grep --invert-match --line-regexp --fixed-strings "$(printf '%s\n' "${ESSENTIAL_SERVICES[@]}")" || true)
+  # shellcheck disable=SC2086 # One word for each service.
+  [ -z "$others" ] || compose stop $others
+  # Nobody is shown a button for voice or letters when nothing stands behind it.
+  LIVEKIT_API_URL="" SMTP_URL="" COMPANY_ROOM_URLS=ws://realtime-1:8081/live start "${ESSENTIAL_SERVICES[@]}"
+}
+
+say_where() {
+  echo
+  echo "Ready: http://localhost:42300          (staff: http://localhost:42300/admin)"
+}
+
+stage_manager() {
+  compose exec -T director-1 sh -c "go run ./cmd/stage-manager $1"
 }
 
 in_folder() {
@@ -97,15 +127,20 @@ run_tests() {
 [ $# -le 1 ] || fail "one command at a time; './run.sh help' lists them"
 
 case "${1:-$DEFAULT_COMMAND}" in
-  local-up) compose up --build --remove-orphans ;;
-  local-up-detached)
-    compose up --build --detach --remove-orphans
-    echo "The lounge is at http://localhost:42300. The first start compiles for a few minutes."
+  # The names with `local-` are the old ones.
+  start | local-up-detached)
+    start
+    say_where
     ;;
-  local-down) compose --profile observability down --remove-orphans ;;
-  local-logs) compose logs --follow ;;
-  local-status) compose ps ;;
-  seed) compose exec -T director-1 sh -c 'go run ./cmd/stage-manager seed-rooms ../../programmes/*-room.yaml' ;;
+  start-essential)
+    start_essential
+    say_where
+    ;;
+  stop | local-down) compose --profile observability down --remove-orphans ;;
+  logs | local-logs) compose logs --follow ;;
+  status | local-status) compose ps ;;
+  seed) stage_manager "seed-rooms ../../programmes/*-room.yaml" ;;
+  seed-evening) stage_manager "import-programme --starts-in 30m ../../programmes/velvet-night.yaml" ;;
   observe) compose --profile observability up --detach prometheus grafana ;;
   realtime-reload)
     compose run --rm --no-deps realtime-build

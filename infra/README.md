@@ -34,8 +34,12 @@ for Windows; `make <command>` does the same.
 
 | Command | What it does |
 |---|---|
-| `local-up`, `local-up-detached` | Starts everything, with or without the logs |
-| `local-down` | Stops everything; data is kept |
+| `start` | Starts everything, and returns when it is ready |
+| `start-essential` | Starts only what hearing music needs, and stops the rest |
+| `seed` | Opens the nine music rooms, or brings them up to date with [`programmes`](../programmes/README.md) |
+| `seed-evening` | Puts an evening with tickets on the calendar, 30 minutes from now |
+| `stop` | Stops everything; data is kept |
+| `status`, `logs` | What runs, and what it says |
 | `observe` | Adds Grafana on <http://localhost:42030> |
 | `lounge-dev` | The lounge with hot reload |
 | `realtime-reload` | Compiles Realtime again, one instance at a time |

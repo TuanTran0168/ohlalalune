@@ -40,8 +40,8 @@ A new scenery is one file in `stage/sceneries`, its way in under `entrances`, an
 ## Work on it
 
 ```sh
-../../run.sh local-up-detached   # the services
-../../run.sh lounge-dev          # this app with hot reload, at http://localhost:42300
+../../run.sh start        # the services
+../../run.sh lounge-dev   # this app with hot reload, at http://localhost:42300
 ```
 
 | Test                                    | What it covers                                              |
