@@ -177,6 +177,50 @@ export interface FavouriteSong {
   hearing?: SongHearing;
 }
 
+export interface RoomSong {
+  performanceId: string;
+  title: string;
+  artist: string;
+  genreKey?: string;
+  durationMilliseconds: number;
+}
+
+/** A song that a guest asked for, on stage or still to come. */
+export interface QueuedSong {
+  requestId: string;
+  title: string;
+  artist: string;
+  startsAtMilliseconds: number;
+  endsAtMilliseconds: number;
+  isMine: boolean;
+}
+
+export interface GuestSongSwitches {
+  takesGuestSongs: boolean;
+  takesLinks: boolean;
+}
+
+/** What can be asked for in a room that never closes, and what was. */
+export interface GuestSongBook extends GuestSongSwitches {
+  songs: RoomSong[];
+  queue: QueuedSong[];
+  maximumWaiting: number;
+}
+
+/** What a link leads to. */
+export interface LinkedTrack {
+  provider: string;
+  isPlayable: boolean;
+  trackId?: string;
+  title: string;
+  artist?: string;
+  /** Missing when only the player knows it. */
+  durationMilliseconds?: number;
+  similar: RoomSong[];
+}
+
+export type AskedSong = { performanceId: string } | { link: string; durationMilliseconds: number };
+
 /** Something somebody said earlier. Without a name when that guest was forgotten. */
 export interface KeptMessage {
   chatMessageId: string;
@@ -279,6 +323,17 @@ export const director = {
     ),
   readSetList: (showId: string, revision: number) =>
     call<SetList>("GET", `/shows/${encode(showId)}/set-list?revision=${revision}`),
+  readGuestSongs: (showId: string, revision: number) =>
+    call<GuestSongBook>("GET", `/shows/${encode(showId)}/guest-songs?revision=${revision}`),
+  lookUpLink: (showId: string, link: string) => call<LinkedTrack>("POST", `/shows/${encode(showId)}/guest-songs/links`, { link }),
+  askForSong: (showId: string, song: AskedSong) =>
+    call<{ requestId: string; startsAtMilliseconds: number; revision: number }>(
+      "POST",
+      `/shows/${encode(showId)}/guest-songs`,
+      song,
+    ),
+  takeBackSong: (showId: string, requestId: string) =>
+    call<undefined>("DELETE", `/shows/${encode(showId)}/guest-songs/${encode(requestId)}`),
   likeSong: (showId: string, performanceId: string) =>
     call<{ favouriteSongId: string }>("PUT", `/shows/${encode(showId)}/favourite-songs/${encode(performanceId)}`),
   dropFavouriteSong: (favouriteSongId: string) => call<undefined>("DELETE", `/favourite-songs/${encode(favouriteSongId)}`),

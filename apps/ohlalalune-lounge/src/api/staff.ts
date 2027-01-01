@@ -6,7 +6,7 @@ import type { SceneryKey } from "@/stage/sceneries";
 import type { StageLook } from "@/stage/stageLook";
 
 import { call } from "./call";
-import type { NoticeKind, Season, ShowMemory } from "./director";
+import type { GuestSongSwitches, NoticeKind, QueuedSong, Season, ShowMemory } from "./director";
 
 export type Permission =
   | "view_house"
@@ -166,6 +166,10 @@ export interface MusicRoom {
   currentTheme?: string;
   /** Up to how many guests simulated ones fill the room. */
   companySeats: number;
+  takesGuestSongs: boolean;
+  takesLinks: boolean;
+  /** Songs that guests asked for, on stage or still to come. */
+  queue: QueuedSong[];
   /** Missing for a room that was opened from a file. */
   room?: RoomDraft;
 }
@@ -286,11 +290,16 @@ export interface StaffAction {
     | "room_opened"
     | "room_changed"
     | "room_company_changed"
+    | "guest_song_removed"
+    | "guest_songs_switched"
     | "notice_switched"
     | "season_switched";
   subject: string;
   details: {
     title?: string;
+    song?: string;
+    takesGuestSongs?: boolean;
+    takesLinks?: boolean;
     songs?: number;
     seats?: number;
     rightsNote?: string;
@@ -330,6 +339,10 @@ export const house = {
   openRoom: (room: RoomDraft) => call<{ showId: string }>("POST", "/staff/rooms", room),
   changeRoom: ({ revision, showId }: Pick<MusicRoom, "showId" | "revision">, room: RoomDraft) =>
     call<undefined>("PUT", `/staff/rooms/${encode(showId)}`, { revision, room }),
+  switchGuestSongs: (showId: string, switches: GuestSongSwitches) =>
+    call<undefined>("PUT", `/staff/rooms/${encode(showId)}/guest-song-switches`, switches),
+  removeGuestSong: (showId: string, requestId: string) =>
+    call<undefined>("DELETE", `/staff/rooms/${encode(showId)}/guest-songs/${encode(requestId)}`),
   inviteCompany: (showId: string, seats: number) => call<undefined>("PUT", `/staff/rooms/${encode(showId)}/company`, { seats }),
   listRecordings: () => call<RecordingArchive>("GET", "/staff/recordings"),
   beginRecording: (details: RecordingDetails) => call<Recording>("POST", "/staff/recordings", details),

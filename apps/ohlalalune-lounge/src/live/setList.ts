@@ -9,7 +9,10 @@ const ENOUGH_AHEAD = 2;
  * Where a song is in the evening, told from when the segment on stage began. The
  * list needs no clock of its own, and changes in the same moment as the stage.
  */
-export function momentOf(song: ListedSong, segmentStartsAt: number): SongMoment {
+export function momentOf(
+  song: Pick<ListedSong, "startsAtMilliseconds" | "endsAtMilliseconds">,
+  segmentStartsAt: number,
+): SongMoment {
   if (song.endsAtMilliseconds <= segmentStartsAt) return "sung";
   return song.startsAtMilliseconds <= segmentStartsAt ? "on_stage" : "to_come";
 }

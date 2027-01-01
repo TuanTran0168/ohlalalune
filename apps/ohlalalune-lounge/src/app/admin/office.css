@@ -1428,3 +1428,27 @@ video.preview {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.roomSlip .guestSongs {
+  display: grid;
+  gap: 4px;
+}
+
+.roomSlip .guestSongs .check {
+  min-height: 44px;
+}
+
+.roomSlip .guestSongs :is(h4, ol) {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roomSlip .guestSongs li {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
