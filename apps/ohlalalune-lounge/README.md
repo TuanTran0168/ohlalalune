@@ -3,7 +3,7 @@
 What guests see and hear, and the office of the staff. Next.js and TypeScript; the room
 is drawn on a Canvas 2D and the house band is played with Web Audio.
 
-![Eleven places, and the last one again with only a piano](../../docs/images/sceneries.jpg)
+![Thirteen places, and the ways into two of them](../../docs/images/sceneries.jpg)
 
 ![The front page looks into the room that plays now](../../docs/images/front-page.jpg)
 
@@ -34,7 +34,7 @@ A new style for the house band is one entry in `playback/styles.ts`, and a new t
 `playback/arrangements.ts` and in the [contract](../../contracts/schemas/common/performance.schema.json).
 Somebody new in a band is [drawn and heard](../../agent-system/plans/architecture/band-sound-design.md#4-thêm-một-nhạc-cụ):
 one entry in `stage/performers/band` and one in `playback/ensemble.ts`.
-A new scenery is one file in `stage/sceneries` and one entry in
+A new scenery is one file in `stage/sceneries`, its way in under `entrances`, and one entry in
 [`sceneries.json`](../../contracts/sceneries.json).
 
 ## Work on it

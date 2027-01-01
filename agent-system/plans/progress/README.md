@@ -61,6 +61,11 @@ always on top; the requirements and the system design say why.
 | [The house band sounds like who is on stage](../architecture/band-sound-design.md): saxophone, trumpet, violin and electric guitar answer the singer and take half of every other round | Done. The owner listened and liked it | PR 83 |
 | [The music goes before the picture](../architecture/stage-look-design.md#7-người-trên-sân-khấu-trông-như-người): a recording no longer freezes when the stage draws more than the computer can take | Done. Not tried on a weak computer or a real phone | `fix/fe/stage-gives-way` |
 | A film of a visit in the README, and new pictures of all eleven places | Done | `feat/docs/visit-film` |
+| [The singer first, and a video without buttons](../product/product-requirements.md#sân-khấu-và-phát-nhạc): the video is always small at first, and the player ignores the mouse while it runs. Whether YouTube minds is not clear, so a guest can switch it off | Done | `fix/fe/singer-button`, `feat/fe/mouse-passes-video` |
+| [Walking from one room to the next](../architecture/venues-design.md#cổng-vào-của-từng-nơi): out of one place, in front of the other and in, with a gate, a way to open and a sound for each | Done | `feat/fe/walk-between-rooms`, `feat/fe/gates-of-their-own` |
+| [A clear vault above a valley, and a beach at sunset](../architecture/venues-design.md#2-các-khung-cảnh-mới) | Done | `feat/fe/outdoor-venues` |
+| [Chairs and bands like those of real places](../architecture/venues-design.md#ghế-ngồi) | Done | `feat/fe/chairs-and-bands` |
+| [One command for the music rooms](../architecture/system-design.md#52-công-cụ-dòng-lệnh), and four rooms with ballads. Ask the singer's side about the room filmed by fans before the public comes in | Done | `feat/be/seed-rooms`, `feat/repo/ballad-rooms` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 
