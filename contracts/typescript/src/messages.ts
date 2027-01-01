@@ -245,8 +245,23 @@ export interface Scene {
     | "modern"
     | "brass"
     | "strings"
-    | "hillside";
-  costumeKey: "ivory_ao_dai" | "crimson_ao_dai" | "midnight_gown" | "emerald_gown" | "champagne_gown" | "linen_casual";
+    | "hillside"
+    | "folk"
+    | "cafe"
+    | "salon";
+  costumeKey:
+    | "ivory_ao_dai"
+    | "crimson_ao_dai"
+    | "midnight_gown"
+    | "emerald_gown"
+    | "champagne_gown"
+    | "linen_casual"
+    | "blush_lace_ao_dai"
+    | "violet_velvet_ao_dai"
+    | "jade_brocade_ao_dai"
+    | "pearl_silk"
+    | "teal_velvet"
+    | "tan_leather";
   flowerKey: "white_lotus" | "red_rose" | "yellow_daisy" | "lavender";
   ambienceKey:
     "murmuring_guests" | "river_night" | "pine_wind" | "city_rain" | "night_street" | "bar_counter" | "sea_waves";

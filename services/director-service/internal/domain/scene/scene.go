@@ -34,7 +34,7 @@ type profile struct {
 var profiles = map[string]profile{
 	"velvet_room": {
 		weathers:     []weatherChoice{{"smoke", 0.15, 0.4}, {"clear", 0, 0}},
-		costumes:     []string{"crimson_ao_dai", "midnight_gown", "ivory_ao_dai"},
+		costumes:     []string{"crimson_ao_dai", "midnight_gown", "ivory_ao_dai", "violet_velvet_ao_dai", "teal_velvet"},
 		flowers:      []string{"red_rose", "white_lotus"},
 		ambiences:    []string{"murmuring_guests"},
 		accentColors: []string{"#e8a96b", "#d98a5b", "#f0c088"},
@@ -42,7 +42,7 @@ var profiles = map[string]profile{
 	"moonlit_wharf": {
 		isOutdoor:    true,
 		weathers:     []weatherChoice{{"mist", 0.2, 0.5}, {"fireflies", 0.3, 0.7}, {"clear", 0, 0}},
-		costumes:     []string{"ivory_ao_dai", "emerald_gown"},
+		costumes:     []string{"ivory_ao_dai", "emerald_gown", "blush_lace_ao_dai", "pearl_silk"},
 		flowers:      []string{"white_lotus", "lavender"},
 		ambiences:    []string{"river_night"},
 		accentColors: []string{"#ffd9a0", "#f5e3b8", "#bcd6ff"},
@@ -50,7 +50,7 @@ var profiles = map[string]profile{
 	"pine_hill": {
 		isOutdoor:    true,
 		weathers:     []weatherChoice{{"mist", 0.4, 0.8}, {"fireflies", 0.2, 0.5}},
-		costumes:     []string{"emerald_gown", "ivory_ao_dai"},
+		costumes:     []string{"emerald_gown", "ivory_ao_dai", "tan_leather"},
 		flowers:      []string{"yellow_daisy", "lavender"},
 		ambiences:    []string{"pine_wind"},
 		accentColors: []string{"#ffcf8a", "#e9b872"},
@@ -58,7 +58,7 @@ var profiles = map[string]profile{
 	"rainy_rooftop": {
 		isOutdoor:    true,
 		weathers:     []weatherChoice{{"rain", 0.3, 0.8}},
-		costumes:     []string{"midnight_gown", "crimson_ao_dai"},
+		costumes:     []string{"midnight_gown", "crimson_ao_dai", "tan_leather", "pearl_silk"},
 		flowers:      []string{"red_rose", "lavender"},
 		ambiences:    []string{"city_rain"},
 		accentColors: []string{"#ff9ec7", "#8fd3ff"},
@@ -66,14 +66,14 @@ var profiles = map[string]profile{
 	"lantern_porch": {
 		isOutdoor:    true,
 		weathers:     []weatherChoice{{"petals", 0.2, 0.6}, {"clear", 0, 0}},
-		costumes:     []string{"crimson_ao_dai", "ivory_ao_dai"},
+		costumes:     []string{"crimson_ao_dai", "ivory_ao_dai", "jade_brocade_ao_dai", "violet_velvet_ao_dai"},
 		flowers:      []string{"yellow_daisy", "red_rose"},
 		ambiences:    []string{"night_street"},
 		accentColors: []string{"#ffb35c", "#ff8f5c"},
 	},
 	"jazz_cellar": {
 		weathers:     []weatherChoice{{"smoke", 0.3, 0.6}},
-		costumes:     []string{"midnight_gown", "emerald_gown"},
+		costumes:     []string{"midnight_gown", "emerald_gown", "teal_velvet", "tan_leather"},
 		flowers:      []string{"red_rose"},
 		ambiences:    []string{"bar_counter"},
 		accentColors: []string{"#7fb2ff", "#c9a2ff", "#f2b36b"},
@@ -81,7 +81,7 @@ var profiles = map[string]profile{
 	"sunset_terrace": {
 		isOutdoor:    true,
 		weathers:     []weatherChoice{{"clear", 0, 0}, {"fireflies", 0.2, 0.5}},
-		costumes:     []string{"linen_casual", "champagne_gown", "ivory_ao_dai"},
+		costumes:     []string{"linen_casual", "champagne_gown", "ivory_ao_dai", "pearl_silk"},
 		flowers:      []string{"white_lotus", "yellow_daisy"},
 		ambiences:    []string{"pine_wind"},
 		accentColors: []string{"#ffb36b", "#ff9a7a", "#ffcf8a"},
@@ -89,7 +89,7 @@ var profiles = map[string]profile{
 	"cloud_garden": {
 		isOutdoor:    true,
 		weathers:     []weatherChoice{{"mist", 0.2, 0.5}, {"petals", 0.2, 0.4}, {"clear", 0, 0}},
-		costumes:     []string{"linen_casual", "ivory_ao_dai"},
+		costumes:     []string{"linen_casual", "ivory_ao_dai", "blush_lace_ao_dai"},
 		flowers:      []string{"lavender", "yellow_daisy", "white_lotus"},
 		ambiences:    []string{"pine_wind"},
 		accentColors: []string{"#fff0c9", "#cfe6ff"},
@@ -97,21 +97,21 @@ var profiles = map[string]profile{
 	"moon_ring_rooftop": {
 		isOutdoor:    true,
 		weathers:     []weatherChoice{{"smoke", 0.15, 0.35}, {"clear", 0, 0}},
-		costumes:     []string{"champagne_gown", "midnight_gown", "linen_casual"},
+		costumes:     []string{"champagne_gown", "midnight_gown", "linen_casual", "pearl_silk"},
 		flowers:      []string{"white_lotus", "red_rose"},
 		ambiences:    []string{"night_street"},
 		accentColors: []string{"#ffd9a0", "#ffe9c4", "#9fc4ff"},
 	},
 	"neon_club": {
 		weathers:     []weatherChoice{{"smoke", 0.3, 0.6}},
-		costumes:     []string{"midnight_gown", "champagne_gown"},
+		costumes:     []string{"midnight_gown", "champagne_gown", "tan_leather", "pearl_silk"},
 		flowers:      []string{"red_rose", "lavender"},
 		ambiences:    []string{"bar_counter"},
 		accentColors: []string{"#b18cff", "#6fb7ff", "#ff7fc8"},
 	},
 	"golden_hall": {
 		weathers:     []weatherChoice{{"smoke", 0.1, 0.3}, {"clear", 0, 0}},
-		costumes:     []string{"champagne_gown", "crimson_ao_dai", "emerald_gown"},
+		costumes:     []string{"champagne_gown", "crimson_ao_dai", "emerald_gown", "violet_velvet_ao_dai", "teal_velvet", "jade_brocade_ao_dai"},
 		flowers:      []string{"red_rose", "white_lotus"},
 		ambiences:    []string{"murmuring_guests"},
 		accentColors: []string{"#ffc670", "#f0a85a"},
@@ -119,7 +119,7 @@ var profiles = map[string]profile{
 	"valley_dome": {
 		isOutdoor:    true,
 		weathers:     []weatherChoice{{"mist", 0.2, 0.5}, {"fireflies", 0.2, 0.5}, {"clear", 0, 0}},
-		costumes:     []string{"champagne_gown", "ivory_ao_dai", "linen_casual"},
+		costumes:     []string{"champagne_gown", "ivory_ao_dai", "linen_casual", "blush_lace_ao_dai"},
 		flowers:      []string{"lavender", "white_lotus"},
 		ambiences:    []string{"pine_wind"},
 		accentColors: []string{"#ffd6b0", "#e3c6ff", "#ffe9c4"},
@@ -127,7 +127,7 @@ var profiles = map[string]profile{
 	"beach_evening": {
 		isOutdoor:    true,
 		weathers:     []weatherChoice{{"clear", 0, 0}, {"petals", 0.2, 0.4}},
-		costumes:     []string{"linen_casual", "emerald_gown", "ivory_ao_dai"},
+		costumes:     []string{"linen_casual", "emerald_gown", "ivory_ao_dai", "pearl_silk"},
 		flowers:      []string{"yellow_daisy", "white_lotus"},
 		ambiences:    []string{"sea_waves"},
 		accentColors: []string{"#ffb87a", "#ffd08a", "#8fd8e0"},
