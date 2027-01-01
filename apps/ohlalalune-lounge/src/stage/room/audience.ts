@@ -5,17 +5,26 @@ import { createRandom } from "@/stage/drawing/random";
 import type { Frame } from "./frame";
 import type { Layout } from "./layout";
 import { PERSON_SHAPES, personShape } from "./person";
+import { drawChairs, type Seating, seatsOn } from "./seating";
 
 interface Silhouette {
   x: number;
   y: number;
   size: number;
-  row: number;
   depth: number;
   hair: number;
   offset: number;
   eager: number;
   lean: number;
+}
+
+interface Row {
+  y: number;
+  size: number;
+  depth: number;
+  people: Silhouette[];
+  /** Empty chairs stay where they are. */
+  chairs: { x: number; y: number }[];
 }
 
 const ROWS = 4;
@@ -25,16 +34,25 @@ const SEEDS_APART = 7919;
 /** Every person joins in a little after the one before them, not all at once. */
 const JOINING_STEEPNESS = 5;
 const EVERYBODY_AT = 1.2;
+const UNSEEN = 0.01;
+/** How much of its colour a chair shows, and what adds to it. */
+const CHAIR_LIGHT = { always: 0.2, house: 0.3, stage: 0.16 };
+const TABLE: Color = [40, 20, 20];
 
 /**
  * The silhouettes between the guest and the stage. They are decoration: how many
  * people are really here is said in numbers, never by counting heads.
  */
 export class Audience {
-  private silhouettes: Silhouette[] = [];
+  private rows: Row[] = [];
+  private seating: Seating | null = null;
 
-  seat(layout: Layout, seed: number): void {
-    this.silhouettes = [];
+  seat(layout: Layout, seed: number, seating: Seating): void {
+    this.rows = [];
+    this.seating = seating;
+    const seats = seatsOn(seating.chair);
+    const curve = (seating.curve ?? 0) * layout.usable;
+    const curvedAt = (x: number) => curve * ((x - layout.centerX) / layout.centerX) ** 2;
     for (let row = 0; row < ROWS; row += 1) {
       // A window that gets wider shows more people, and leaves the others where they are.
       const random = createRandom(seed + row * SEEDS_APART);
@@ -43,12 +61,14 @@ export class Audience {
       const y = layout.lipY + layout.usable * (0.052 + depth * 0.155);
       const spacing = size * 5.3;
       const count = Math.ceil(layout.width / spacing) + 1;
+      const people: Silhouette[] = [];
+      const chairs: Row["chairs"] = [];
       for (let index = 0; index < count; index += 1) {
+        const chairX = (index + (row % 2) * 0.5 - 0.3) * spacing;
         const silhouette: Silhouette = {
-          x: (index + (row % 2) * 0.5 - 0.3) * spacing + (random() - 0.5) * size * 1.7,
-          y: y + (random() - 0.5) * size * 0.8,
+          x: chairX + (random() - 0.5) * size * 1.7,
+          y: y - curvedAt(chairX) + (random() - 0.5) * size * 0.8,
           size,
-          row,
           depth,
           hair: Math.floor(random() * PERSON_SHAPES),
           offset: random() * FULL_TURN,
@@ -56,8 +76,12 @@ export class Audience {
           lean: (index % 2 ? -1 : 1) * random() * 0.09,
         };
         const isEmpty = random() < EMPTY_CHAIRS;
-        if (!isEmpty) this.silhouettes.push(silhouette);
+        if (!isEmpty) people.push(silhouette);
+        if (index % seats > 0) continue;
+        const middle = chairX + ((seats - 1) * spacing) / 2;
+        chairs.push({ x: middle, y: y - curvedAt(middle) });
       }
+      this.rows.push({ y, size, depth, people, chairs });
     }
   }
 
@@ -66,20 +90,22 @@ export class Audience {
     const { mood } = frame;
     const rim = mix(mood.light, CANDLE, mood.house);
     const rimAlpha = clamp(0.2 + mood.stage * 0.55 + mood.house * 0.35, 0, 1);
-    let row = -1;
-    for (const silhouette of this.silhouettes) {
-      const presence = clamp(rowsAhead - silhouette.row, 0, 1);
-      if (presence < 0.01) break;
-      if (silhouette.row !== row) {
-        row = silhouette.row;
-        drawCandles(frame, silhouette, presence);
-      }
-      const isInTheWay = row === ROWS - 1 && silhouette.x > clearing.from && silhouette.x < clearing.to;
-      if (isInTheWay) continue;
-      frame.brush.paint.globalAlpha = presence;
-      this.drawSilhouette(frame, silhouette, rim, rimAlpha * (1 - silhouette.depth * 0.45));
-      frame.brush.paint.globalAlpha = 1;
-    }
+    const { paint } = frame.brush;
+    const { seating } = this;
+    if (!seating) return;
+    this.rows.forEach((row, index) => {
+      const presence = clamp(rowsAhead - index, 0, 1);
+      if (presence < UNSEEN) return;
+      if (seating.hasTables) drawTables(frame, row, index, presence);
+      const isNearest = index === ROWS - 1;
+      const isFree = ({ x }: { x: number }) => !isNearest || x <= clearing.from || x >= clearing.to;
+      paint.globalAlpha = presence;
+      for (const person of row.people)
+        if (isFree(person)) this.drawSilhouette(frame, person, rim, rimAlpha * (1 - row.depth * 0.45));
+      const light = CHAIR_LIGHT.always + mood.house * CHAIR_LIGHT.house + mood.stage * CHAIR_LIGHT.stage * (1 - row.depth);
+      drawChairs(paint, seating, row.chairs.filter(isFree), row.size, light);
+      paint.globalAlpha = 1;
+    });
   }
 
   private drawSilhouette(frame: Frame, person: Silhouette, rim: Color, rimAlpha: number): void {
@@ -139,14 +165,19 @@ export class Audience {
   }
 }
 
-function drawCandles({ brush, layout, drift, isMotionReduced }: Frame, { row, depth, size }: Silhouette, presence: number): void {
+function drawTables({ brush, layout, drift, isMotionReduced, mood }: Frame, row: Row, number: number, presence: number): void {
   const { paint } = brush;
+  const { depth, size } = row;
   for (let index = 0; index < CANDLES_PER_ROW; index += 1) {
-    const x = ((index + (row % 2) * 0.5 + 0.2) / 6.5) * layout.width;
+    const x = ((index + (number % 2) * 0.5 + 0.2) / 6.5) * layout.width;
     const y = layout.lipY + layout.usable * (0.062 + depth * 0.155) + size;
-    const flicker = isMotionReduced ? 1 : 1 + Math.sin(drift * 7 + index * 3 + row) * 0.07;
+    const flicker = isMotionReduced ? 1 : 1 + Math.sin(drift * 7 + index * 3 + number) * 0.07;
     brush.addLight(() => brush.glow(x, y, size * 5 * flicker, size * 3.6, CANDLE, 0.5 * presence));
     paint.globalAlpha = presence;
+    paint.fillStyle = css(mix(TABLE, CANDLE, 0.16 + mood.house * 0.14));
+    paint.beginPath();
+    paint.ellipse(x, y + size * 0.62, size * 1.9, size * 0.5, 0, 0, FULL_TURN);
+    paint.fill();
     paint.fillStyle = "#ffd9a3";
     paint.beginPath();
     paint.ellipse(x, y, size * 0.2, size * 0.36 * flicker, 0, 0, FULL_TURN);

@@ -8,6 +8,7 @@ export const velvetRoom: Scenery = {
   ground: "#12060a",
   backdropGlow: 0.05,
   lineUp: "full",
+  seating: { chair: "armchair", color: [150, 34, 46], hasTables: true },
   paintBackdrop: paintCurtain,
   paintForeground: paintValance,
   drawScreenFrame(frame, screen) {

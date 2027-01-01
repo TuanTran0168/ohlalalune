@@ -20,6 +20,7 @@ export const goldenHall: Scenery = {
   ground: "#1a0b0a",
   backdropGlow: 0.2,
   lineUp: "full",
+  seating: { chair: "theatre", color: [168, 38, 42], hasTables: false, curve: 0.02 },
   paintBackdrop: paintHall,
   paintForeground: paintDrapes,
   drawProps: drawChandeliers,

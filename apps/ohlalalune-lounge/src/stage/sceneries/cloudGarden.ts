@@ -35,7 +35,8 @@ export const cloudGarden: Scenery = {
   ground: "#26382c",
   backdropGlow: 0.62,
   daylight: 0.8,
-  lineUp: "modern",
+  lineUp: "acoustic",
+  seating: { chair: "crossback", color: [250, 244, 232], hasTables: true },
   paintBackdrop: paintMorning,
   paintForeground({ layout: { height, width }, paint, random }) {
     paintPergola(paint, random, width, height * 0.1, ["#c79a68", "#7d5a3c"], LEAVES);
