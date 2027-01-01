@@ -1,0 +1,90 @@
+# Ballads that masked singers sang on television, from the channels of the producer
+# (Vie Channel, Vie Channel - MUSIC). Artists are named as they were announced then.
+# Nothing is copied: YouTube's own player shows the videos, and views and
+# advertisements stay with the channel. When one is taken down, the house band plays
+# a tune of its own in that place. A room with videos can never sell tickets.
+# Every video was played inside the lounge on 2027-01-01.
+title: Ballad sau mặt nạ
+mode: loop
+sceneries: [golden_hall, velvet_room, moon_ring_rooftop]
+seed: 2701
+startsAt: 2026-01-01T00:06:00+07:00
+
+songs:
+  - key: anh_chua_thuong_em_den_vay_dau
+    title: Anh chưa thương em đến vậy đâu
+    artist: Lady Mây
+    genre: ballad
+    duration: 4m53s
+    mood: melancholy
+    source: { kind: youtube, videoId: CMOMeBjSRaI }
+  - key: tam_su_cung_nguoi_la
+    title: Tâm sự cùng người lạ
+    artist: Miêu Quý Tộc
+    singer: man
+    genre: ballad
+    duration: 4m57s
+    mood: warm
+    source: { kind: youtube, videoId: u1srdTHdXLs }
+  - key: nhu_nhung_phut_ban_dau
+    title: Như những phút ban đầu
+    artist: Lady Mây
+    genre: ballad
+    duration: 5m42s
+    mood: dreamy
+    source: { kind: youtube, videoId: t4ZFfcLsbs4 }
+  - key: va_ngay_nao_do
+    title: Và ngày nào đó
+    artist: Bướm Mặt Trăng
+    genre: ballad
+    duration: 4m49s
+    mood: dreamy
+    source: { kind: youtube, videoId: Gq8BpmenDow }
+  - key: tan
+    title: Tan
+    artist: Miêu Quý Tộc
+    singer: man
+    genre: ballad
+    duration: 4m51s
+    mood: melancholy
+    source: { kind: youtube, videoId: dHdJw4m4u7c }
+  - key: duyen_minh_lo
+    title: Duyên mình lỡ
+    artist: Tí Nâu
+    genre: ballad
+    duration: 5m38s
+    mood: melancholy
+    source: { kind: youtube, videoId: BcNnaVXuz30 }
+  - key: yeu_xa
+    title: Yêu xa
+    artist: Báo Mắt Biếc
+    genre: ballad
+    duration: 5m22s
+    mood: warm
+    source: { kind: youtube, videoId: hcOUlY4BOGw }
+  - key: giua_dem_bat_khoc
+    title: Giữa đêm bật khóc
+    artist: Lady Mây, Châu Đăng Khoa
+    genre: ballad
+    duration: 6m15s
+    mood: melancholy
+    source: { kind: youtube, videoId: DK1KzV_4S8g }
+
+runningOrder:
+  - { kind: walk_on }
+  - { kind: song, song: anh_chua_thuong_em_den_vay_dau, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: tam_su_cung_nguoi_la, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: nhu_nhung_phut_ban_dau, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: va_ngay_nao_do, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: tan, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: duyen_minh_lo, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: yeu_xa, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: giua_dem_bat_khoc, staging: big_screen }
+  - { kind: finale }
