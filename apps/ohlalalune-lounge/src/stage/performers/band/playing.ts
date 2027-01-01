@@ -21,6 +21,16 @@ export interface Playing {
 
 export type DrawMusician = (playing: Playing) => void;
 
+/** Most people hold the neck of a guitar in their left hand, which is on the right as seen from the tables. */
+export const mirrored =
+  (draw: DrawMusician): DrawMusician =>
+  (playing) => {
+    playing.paint.save();
+    playing.paint.scale(-1, 1);
+    draw(playing);
+    playing.paint.restore();
+  };
+
 /** What is worn above the trousers. */
 export type Outfit = "jacket" | "waistcoat" | "shirt" | "tee";
 

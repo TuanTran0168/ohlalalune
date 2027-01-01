@@ -8,11 +8,15 @@ import { SWAY_BEATS } from "@/stage/room/mood";
 import { drawBassist } from "./bassist";
 import { drawCajonist } from "./cajonist";
 import { drawDrummer } from "./drummer";
+import { drawElectricBassist } from "./electricBassist";
+import { drawElectricGuitarist } from "./electricGuitarist";
 import { drawGuitarist } from "./guitarist";
 import { drawKeyboardist } from "./keyboardist";
 import { drawPianist } from "./pianist";
 import { type DrawMusician, playingOf } from "./playing";
 import { drawSaxophonist } from "./saxophonist";
+import { drawTrumpeter } from "./trumpeter";
+import { drawViolinist } from "./violinist";
 
 /** Where one musician stands, from the middle of the stage. */
 interface Stand {
@@ -44,13 +48,35 @@ const LINE_UPS = {
     { draw: drawCajonist, share: 0.8, distance: 1.18, depth: 0.05, scale: 0.98 },
     { draw: drawGuitarist, share: 0.4, distance: 0.6, depth: 0.03, scale: 0.98 },
   ],
-  /** Drums on a riser and a saxophone, for the bigger stages. */
+  /** A grand piano, drums on a riser and a saxophone, for the bigger stages. */
   full: [
+    { draw: drawDrummer, share: 0.5, distance: 0.74, depth: 0.1, scale: 0.88 },
+    { draw: drawPianist, share: -0.66, distance: 1.22, depth: 0.04, scale: 1 },
+    { draw: drawBassist, share: 0.94, distance: 1.45, depth: 0.05, scale: 0.98, needs: 1.5 },
+    { draw: drawSaxophonist, share: -0.36, distance: 0.52, depth: 0.03, scale: 0.96, needs: 1.5 },
+    { draw: drawElectricGuitarist, share: 1.1, distance: 1.95, depth: 0.03, scale: 0.94, needs: 2.1 },
+  ],
+  /** What plays at most evenings today: everything with a cable. */
+  modern: [
     { draw: drawDrummer, share: 0.5, distance: 0.72, depth: 0.1, scale: 0.88 },
-    { draw: drawPianist, share: -0.66, distance: 1.2, depth: 0.04, scale: 1 },
-    { draw: drawBassist, share: 0.85, distance: 1.42, depth: 0.05, scale: 0.98, needs: 1.5 },
-    { draw: drawSaxophonist, share: -0.36, distance: 0.52, depth: 0.05, scale: 0.96, needs: 1.5 },
-    { draw: drawGuitarist, share: 1.1, distance: 1.85, depth: 0.02, scale: 0.94, needs: 2.1 },
+    { draw: drawKeyboardist, share: -0.5, distance: 0.72, depth: 0.06, scale: 0.96 },
+    { draw: drawElectricGuitarist, share: 0.88, distance: 1.34, depth: 0.03, scale: 0.97, needs: 1.25 },
+    { draw: drawSaxophonist, share: -0.88, distance: 1.24, depth: 0.03, scale: 0.97, needs: 1.25 },
+    { draw: drawElectricBassist, share: -1.1, distance: 1.72, depth: 0.05, scale: 0.97, needs: 2 },
+  ],
+  /** Horns in front of a rhythm section: for swing and for cellars. */
+  brass: [
+    { draw: drawDrummer, share: 0.5, distance: 0.72, depth: 0.1, scale: 0.88 },
+    { draw: drawPianist, share: -0.66, distance: 1.24, depth: 0.04, scale: 1 },
+    { draw: drawSaxophonist, share: -0.36, distance: 0.52, depth: 0.03, scale: 0.97, needs: 1.4 },
+    { draw: drawTrumpeter, share: 0.94, distance: 1.36, depth: 0.03, scale: 0.97, needs: 1.4 },
+    { draw: drawBassist, share: 1.1, distance: 1.78, depth: 0.05, scale: 0.98, needs: 2 },
+  ],
+  /** For the quiet evenings. */
+  strings: [
+    { draw: drawPianist, share: -0.62, distance: 1.08, depth: 0.035, scale: 1 },
+    { draw: drawGuitarist, share: 0.88, distance: 1.16, depth: 0.04, scale: 0.98, needs: 1.1 },
+    { draw: drawViolinist, share: 0.48, distance: 0.58, depth: 0.03, scale: 0.97 },
   ],
   /** Nobody but a grand piano, close to the singer. */
   piano_solo: [{ draw: drawPianist, share: -0.5, distance: 0.8, depth: 0.03, scale: 1.04 }],
@@ -67,13 +93,17 @@ const LINE_UPS = {
 
 /** How far each of them reaches away from the singer, in their own size. */
 const OUTWARD = new Map<DrawMusician, number>([
-  [drawPianist, 0.42],
+  [drawPianist, 0.44],
   [drawBassist, 0.2],
-  [drawGuitarist, 0.32],
-  [drawKeyboardist, 0.24],
-  [drawCajonist, 0.18],
-  [drawDrummer, 0.43],
-  [drawSaxophonist, 0.18],
+  [drawGuitarist, 0.4],
+  [drawElectricGuitarist, 0.34],
+  [drawElectricBassist, 0.24],
+  [drawKeyboardist, 0.33],
+  [drawCajonist, 0.35],
+  [drawDrummer, 0.5],
+  [drawSaxophonist, 0.4],
+  [drawTrumpeter, 0.2],
+  [drawViolinist, 0.33],
 ]);
 
 /** A stage narrower than this many singer sizes, from the middle to its edge, is a tight fit. */
@@ -84,7 +114,15 @@ const SMALLEST = 0.74;
 const EDGE_PIXELS = 4;
 /** People who play standing move from one foot to the other. */
 const LEAN_SIZE = 0.024;
-const STANDING = new Set<DrawMusician>([drawBassist, drawKeyboardist, drawSaxophonist]);
+const STANDING = new Set<DrawMusician>([
+  drawBassist,
+  drawElectricBassist,
+  drawElectricGuitarist,
+  drawKeyboardist,
+  drawSaxophonist,
+  drawTrumpeter,
+  drawViolinist,
+]);
 /** Somebody for whom there is room again walks into the light, and does not pop up. */
 const ARRIVAL_SPEED = 5;
 const UNSEEN = 0.01;

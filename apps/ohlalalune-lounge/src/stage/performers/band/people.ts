@@ -65,7 +65,8 @@ export const GUITARIST: Musician = {
   drawHair: MAN_HAIR.curly,
 };
 export const DRUMMER: Musician = {
-  outfit: "waistcoat",
+  outfit: "tee",
+  top: [44, 40, 52],
   skin: [188, 128, 94],
   skinShade: [104, 56, 44],
   hair: [28, 18, 19],
@@ -81,7 +82,8 @@ export const SAXOPHONIST: Musician = {
   drawHair: MAN_HAIR.sweptBack,
 };
 export const KEYBOARDIST: Musician = {
-  outfit: "waistcoat",
+  outfit: "shirt",
+  top: [222, 206, 188],
   skin: [240, 192, 164],
   skinShade: [158, 92, 80],
   hair: [34, 18, 22],
@@ -89,10 +91,46 @@ export const KEYBOARDIST: Musician = {
   ...withHair(WOMAN_HAIR.straight),
 };
 export const CAJONIST: Musician = {
-  outfit: "waistcoat",
+  outfit: "shirt",
+  top: [158, 74, 52],
   skin: [222, 166, 130],
   skinShade: [134, 76, 60],
   hair: [70, 36, 28],
   look: { ...WOMAN, jaw: 0.023, hasMakeUp: false },
   ...withHair(WOMAN_HAIR.bob),
+};
+export const ELECTRIC_GUITARIST: Musician = {
+  outfit: "tee",
+  top: [34, 30, 38],
+  skin: [226, 172, 136],
+  skinShade: [138, 80, 64],
+  hair: [92, 48, 32],
+  look: { ...WOMAN, lips: [150, 48, 58] },
+  ...withHair(WOMAN_HAIR.wavy),
+};
+export const ELECTRIC_BASSIST: Musician = {
+  outfit: "shirt",
+  top: [74, 92, 84],
+  skin: [214, 156, 120],
+  skinShade: [126, 70, 54],
+  hair: [30, 22, 24],
+  look: { ...MAN, jaw: 0.033, beard: drawGoatee },
+  drawHair: MAN_HAIR.short,
+};
+export const TRUMPETER: Musician = {
+  outfit: "jacket",
+  skin: [176, 116, 84],
+  skinShade: [96, 50, 40],
+  hair: [24, 17, 18],
+  look: { ...MAN, jaw: 0.034 },
+  drawHair: drawCap,
+};
+export const VIOLINIST: Musician = {
+  outfit: "tee",
+  top: [96, 26, 44],
+  skin: [242, 198, 170],
+  skinShade: [160, 96, 84],
+  hair: [40, 22, 24],
+  look: WOMAN,
+  ...withHair(WOMAN_HAIR.swept),
 };
