@@ -49,7 +49,7 @@ func describe(t *testing.T, transport http.RoundTripper, link string) (applicati
 
 func TestEveryWayToWriteALink(t *testing.T) {
 	youTubeAnswer := `{"title":"Chưa bao giờ","author_name":"Kênh"}`
-	soundCloudAnswer := `{"version":1.0,"title":"Flickermood by Forss","author_name":"Forss","html":"<iframe src=\"https://w.soundcloud.com/player/?visual=true&url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F293&show_artwork=true\"></iframe>"}`
+	soundCloudAnswer := `{"version":1.0,"title":"Flickermood by Forss","author_name":"Forss","html":"<iframe width=\"100%\" height=\"400\" scrolling=\"no\" src=\"https://w.soundcloud.com/player/?visual=true&url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F293&show_artwork=true\"></iframe>"}`
 	video := application.LinkedTrack{Provider: "youtube", Source: show.Source{Kind: show.SourceYouTube, VideoID: "abc-DEF_123"}, Title: "Chưa bao giờ", Artist: "Kênh"}
 	sound := application.LinkedTrack{Provider: "soundcloud", Source: show.Source{Kind: show.SourceEmbedded, Provider: "soundcloud", TrackID: "293"}, Title: "Flickermood", Artist: "Forss"}
 	for _, example := range []struct {
@@ -93,7 +93,7 @@ func TestEveryWayToWriteALink(t *testing.T) {
 }
 
 func TestLinksThatLeadNowhere(t *testing.T) {
-	playlist := `{"title":"A list","author_name":"x","html":"<iframe src=\"https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Fplaylists%2F7\">"}`
+	playlist := `{"title":"A list","author_name":"x","html":"<iframe width=\"100%\" src=\"https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Fplaylists%2F7\">"}`
 	for link, want := range map[string]error{
 		"https://www.youtube.com/@somebody":              application.ErrUnknownLink,
 		"https://www.youtube.com/watch?v=short":          application.ErrUnknownLink,

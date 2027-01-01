@@ -18,8 +18,9 @@ const (
 
 var (
 	soundCloudHosts = hosts{soundCloudHost, "m.soundcloud.com", soundCloudShortHost}
-	// soundCloudTrack is in the address of the player. A playlist has none.
-	soundCloudTrack = regexp.MustCompile(`api\.soundcloud\.com/tracks/(?:soundcloud:tracks:)?(\d+)`)
+	// soundCloudTrack is in the address of the player, which is inside another
+	// address and therefore escaped. A playlist has none.
+	soundCloudTrack = regexp.MustCompile(`api\.soundcloud\.com(?:%2F|/)tracks(?:%2F|/)(?:soundcloud(?:%3A|:)tracks(?:%3A|:))?(\d+)`)
 )
 
 type soundCloud struct{ oEmbed }
@@ -39,11 +40,7 @@ func (soundCloud soundCloud) Describe(ctx context.Context, address *url.URL) (ap
 	if err != nil {
 		return application.LinkedTrack{}, err
 	}
-	player, err := url.QueryUnescape(answer.HTML)
-	if err != nil {
-		return application.LinkedTrack{}, application.ErrProviderSilent
-	}
-	track := soundCloudTrack.FindStringSubmatch(player)
+	track := soundCloudTrack.FindStringSubmatch(answer.HTML)
 	if track == nil {
 		return application.LinkedTrack{}, application.ErrUnknownLink
 	}
