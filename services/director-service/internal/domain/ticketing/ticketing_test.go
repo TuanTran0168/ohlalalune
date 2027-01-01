@@ -207,11 +207,15 @@ func TestOnlyOwnMusicIsSold(t *testing.T) {
 	if err := CheckSellable(evening, []show.Performance{synthesized}); err != nil {
 		t.Error(err)
 	}
-	if err := CheckSellable(evening, []show.Performance{video}); !errors.Is(err, ErrYouTubeIsFree) {
+	if err := CheckSellable(evening, []show.Performance{video}); !errors.Is(err, ErrLinkedIsFree) {
 		t.Errorf("a video that can be asked for: %v", err)
 	}
+	track := show.Performance{Source: show.Source{Kind: show.SourceEmbedded, Provider: "soundcloud", TrackID: "1"}}
+	if err := CheckSellable(evening, []show.Performance{track}); !errors.Is(err, ErrLinkedIsFree) {
+		t.Errorf("a track from SoundCloud: %v", err)
+	}
 	evening.Performances["b"] = video
-	if err := CheckSellable(evening, nil); !errors.Is(err, ErrYouTubeIsFree) {
+	if err := CheckSellable(evening, nil); !errors.Is(err, ErrLinkedIsFree) {
 		t.Errorf("a video in the programme: %v", err)
 	}
 	if err := CheckSellable(show.Timeline{Mode: show.ModeLoop}, nil); !errors.Is(err, ErrLoopIsFree) {

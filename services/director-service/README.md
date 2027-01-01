@@ -105,6 +105,8 @@ so every later part still begins when it always does.
 A link is never opened. `internal/adapters/musicproviders` takes the song out of the
 address and asks the provider about it at an address of our own list. A new provider is
 one entry there, one in `contracts/music-providers.json`, and a player in the lounge.
+The staff ask the same providers through `MusicLinks` when they compose an evening or
+a room.
 Reasons: [design](../../agent-system/plans/architecture/guest-songs-design.md).
 
 ## Telling guests something
@@ -157,7 +159,7 @@ shown once:
 docker exec ohlalalune-director-1 go run ./cmd/stage-manager create-staff --username lan --role manager
 ```
 
-Only programmes without YouTube videos can sell tickets, such as
+Only programmes without songs from YouTube, SoundCloud or Vimeo can sell tickets, such as
 [`velvet-night`](../../programmes/velvet-night.yaml). `stage-manager` also starts an
 evening from a file, skips a song, cancels a show and mutes a guest; without a
 command it lists what it can do:

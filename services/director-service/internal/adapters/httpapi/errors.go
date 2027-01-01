@@ -69,7 +69,7 @@ var problems = []problem{
 	{ticketing.ErrCapacityTooSmall, http.StatusConflict, "capacity_too_small"},
 	{ticketing.ErrLoopIsFree, http.StatusConflict, "loop_is_free"},
 	{ticketing.ErrSaleTooLate, http.StatusConflict, "sale_too_late"},
-	{ticketing.ErrYouTubeIsFree, http.StatusConflict, "youtube_is_free"},
+	{ticketing.ErrLinkedIsFree, http.StatusConflict, "linked_is_free"},
 	{notice.ErrInvalidAddress, http.StatusBadRequest, "invalid_address"},
 	{notice.ErrUnknownTimeZone, http.StatusBadRequest, "unknown_time_zone"},
 	{notice.ErrNoMailbox, http.StatusNotFound, "no_mailbox"},

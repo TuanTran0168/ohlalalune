@@ -16,6 +16,8 @@ func TestNothingIsLostWhenADraftIsStored(t *testing.T) {
 	songs := []programme.DraftSong{{
 		ArrangementKey: "cellar_swing", Title: "Swing", Artist: "The band", Duration: 3 * time.Minute, Tempo: show.TempoFaster,
 		Singer: "man", Genre: show.GenreJazz, Mood: scene.MoodLively, StagingMode: show.StagingSingerSolo, CaptionAfter: "Next",
+	}, {
+		Provider: "vimeo", TrackID: "76979871", Title: "A film", Artist: "Its makers", Duration: time.Minute, Mood: scene.MoodWarm,
 	}}
 	room := programme.RoomDraft{
 		Title: "Jazz", SceneryKeys: []string{"jazz_cellar"}, Look: look, Songs: songs, IsByHour: true,

@@ -23,8 +23,6 @@ export interface Lamp {
 export class Spotlight {
   private people: Layer | null = null;
   private edge: Layer | null = null;
-  /** Where the people of the last picture were. */
-  private last: Rectangle | null = null;
 
   get isNew(): boolean {
     return this.people === null;
@@ -55,22 +53,7 @@ export class Spotlight {
     people.paint.globalCompositeOperation = "lighter";
     people.paint.drawImage(edge.canvas, 0, 0);
     people.paint.globalCompositeOperation = "source-over";
-    this.last = box;
-    this.show(target, people, box);
-  }
-
-  /** Shows the last picture again. Returns false when there is none of this place. */
-  repeat(target: Paint, box: Rectangle): boolean {
-    const { last, people } = this;
-    if (!people || !last) return false;
-    if (last.x !== box.x || last.y !== box.y || last.width !== box.width || last.height !== box.height) return false;
-    this.show(target, people, box);
-    return true;
-  }
-
-  private show(target: Paint, { canvas }: Layer, { x, y }: Rectangle): void {
-    const ratio = target.getTransform().a;
-    target.drawImage(canvas, x, y, canvas.width / ratio, canvas.height / ratio);
+    target.drawImage(people.canvas, box.x, box.y, width / ratio, height / ratio);
   }
 
   /** What is left of the people when the same people, a little lower, are taken away. */

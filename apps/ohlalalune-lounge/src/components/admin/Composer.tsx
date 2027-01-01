@@ -10,10 +10,10 @@ import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";
 
 import { type ChosenSong, toDraftSong } from "./chosenSong";
+import { MusicLink } from "./MusicLink";
 import { CaptionField, SceneryChoice, SongPicker, SongSlip } from "./SongFields";
 import { lookIn, StageLookFields } from "./StageLookFields";
 import { useChange, useFresh } from "./useHouse";
-import { VideoLink } from "./VideoLink";
 
 const words = houseText.composer;
 const REFRESH_EVERY = 10_000;
@@ -177,7 +177,7 @@ function EveningForm({
           onPick={(song) => setSongs([...songs, song])}
         />
       )}
-      {songs.length < MAXIMUM_SONGS && <VideoLink onPick={(song) => setSongs([...songs, song])} />}
+      {songs.length < MAXIMUM_SONGS && <MusicLink onPick={(song) => setSongs([...songs, song])} />}
 
       <h3>{words.encore}</h3>
       <p className="quietWords">{words.encoreHint}</p>

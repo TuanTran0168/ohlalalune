@@ -1,5 +1,6 @@
-import { clothed, drawPerson, hand, oval, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { clothed, drawPerson, hand, oval, type Playing, shoe, sleeve } from "./musician";
 import { CAJONIST } from "./people";
+import { strokeAt } from "./strokes";
 
 /** Sits on the drum itself: a wooden box. */
 export function drawCajonist(playing: Playing): void {

@@ -56,12 +56,13 @@ export function drawSaxophonist(playing: Playing): void {
   const metal = paint.createLinearGradient(-0.14, -0.6, 0.02, -0.4);
   metal.addColorStop(0, colors.brass);
   metal.addColorStop(1, colors.brassShade);
-  // Mouthpiece, neck and the tube that gets wider down to the bow.
+  // The mouthpiece stays at the lips, and the neck of the saxophone bends after it.
+  const lips = { x: -0.021 + nod * 0.4, y: -0.795 + nod * 0.35 };
   limb(
     paint,
     [
-      [-0.026, -0.805],
-      [-0.055, -0.8],
+      [lips.x, lips.y],
+      [lips.x - 0.03, lips.y + 0.003],
     ],
     0.012,
     colors.black,
@@ -70,8 +71,8 @@ export function drawSaxophonist(playing: Playing): void {
   paint.strokeStyle = metal;
   paint.lineWidth = 0.016;
   paint.beginPath();
-  paint.moveTo(-0.05, -0.8);
-  paint.quadraticCurveTo(-0.075, -0.78, -0.05, -0.7);
+  paint.moveTo(lips.x - 0.027, lips.y + 0.003);
+  paint.quadraticCurveTo(lips.x - 0.053, lips.y + 0.02, -0.05, -0.7);
   paint.stroke();
   paint.fillStyle = metal;
   paint.beginPath();

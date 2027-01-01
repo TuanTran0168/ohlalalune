@@ -159,7 +159,7 @@ Câu trả lời mang theo số dư mới và số bản của ví. Director gi�
 - Khách mua vé thì phiên của họ được gia hạn, và khách có đơn trong 12 tháng gần nhất không bị xóa.
 - Đóng bán không ảnh hưởng vé đã xuất.
 
-**Đêm diễn có video YouTube thì không được bán vé.** Quy định của YouTube không cho bắt làm gì ngoài bấm phát để xem. Điểm không phải tiền, nhưng vé vẫn là một cánh cửa đặt trước video. Director từ chối mở bán các đêm này; đêm bán vé dùng nhạc và video tự có quyền. Phòng mở suốt cũng không bán vé, vì luôn phải có một nơi vào thẳng được.
+**Đêm diễn có video YouTube thì không được bán vé,** và SoundCloud, Vimeo theo cùng luật. Quy định của YouTube không cho bắt làm gì ngoài bấm phát để xem. Điểm không phải tiền, nhưng vé vẫn là một cánh cửa đặt trước video. Director từ chối mở bán các đêm này; đêm bán vé dùng nhạc và video tự có quyền. Phòng mở suốt cũng không bán vé, vì luôn phải có một nơi vào thẳng được.
 
 ## 8. Điểm đến từ đâu
 

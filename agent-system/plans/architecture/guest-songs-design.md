@@ -72,6 +72,20 @@ Không tìm cách lấy nhạc từ nơi không cho phép. Nếu sau này nơi �
 
 **YouTube giữ kiểu nguồn riêng** (`youtube`) vì đã có luật riêng: không đè lên khung, không tách tiếng. Các nguồn khác dùng chung kiểu `embedded` gồm `provider` và `trackId`, với cùng những luật đó.
 
+### Nhân viên dán link cho chương trình của nhà
+
+Người quản lý chọn nhạc cho cả phòng, nên cần đúng những nguồn mà khách có. Hai bên dùng chung plug-in và trình phát ở trên: thêm một nguồn là cả hai cùng có.
+
+| | Khách xin bài | Nhân viên soạn chương trình |
+|---|---|---|
+| Hỏi link ở | `POST /shows/{showId}/guest-songs/links` | `POST /staff/links` |
+| Tên bài | Lấy từ nguồn, khách không sửa được | Lấy từ nguồn, nhân viên sửa được: tên kênh thường không phải tên người hát |
+| Độ dài | 1 tới 10 phút | 10 giây tới 20 phút |
+| Số lần hỏi | 20 mỗi phút | 60 mỗi phút, ở hàng đợi riêng của nhân viên |
+| Lưu bằng | Mã bài trong timeline | `videoId` cho YouTube, `provider` và `trackId` cho nơi khác |
+
+Đêm có bài từ bất kỳ nguồn nào ở đây đều **không bán vé được**: trình phát là của người khác, nhà không thu tiền ở cửa vào đó.
+
 ### An toàn khi nhận một địa chỉ lạ
 
 - Máy chủ **không bao giờ mở địa chỉ khách dán**. Nó chỉ tách mã bài rồi hỏi địa chỉ oEmbed cố định của nguồn đó. Nhờ vậy không ai dùng được máy chủ để dò mạng bên trong.
@@ -109,6 +123,7 @@ Tên người xin không hiện với cả phòng và không ghi vào log. Khác
 |---|---|
 | `GET /api/v1/shows/{showId}/guest-songs` | Bài của phòng, hàng chờ kèm giờ lên, và phòng có nhận bài, nhận link không |
 | `POST /api/v1/shows/{showId}/guest-songs/links` | Link này là bài gì, phát được không, gợi ý gì nếu không |
+| `POST /api/v1/staff/links` | Như trên, cho nhân viên soạn chương trình |
 | `POST /api/v1/shows/{showId}/guest-songs` | Xin một bài của phòng hoặc một link |
 | `DELETE /api/v1/shows/{showId}/guest-songs/{requestId}` | Rút lại bài của mình |
 | `PUT /api/v1/staff/rooms/{showId}/guest-song-switches` | Hai công tắc |

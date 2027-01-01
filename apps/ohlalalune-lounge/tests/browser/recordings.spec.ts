@@ -229,31 +229,42 @@ test("an evening is put together", async ({ page }) => {
   await expect(page.getByText("Chưa có chương trình nào tự soạn.")).toBeVisible();
 });
 
-const YOUTUBE_LINK = "https://youtu.be/3mY-cD25lPs?si=abc";
+const LINK = "https://youtu.be/3mY-cD25lPs?si=abc";
+const FROM_YOUTUBE = {
+  provider: "youtube",
+  isPlayable: true,
+  trackId: "3mY-cD25lPs",
+  title: "Bài trên kênh chính thức",
+  similar: [],
+};
 
 const pretendToBeYouTube = (page: Page, evening: { youTubeError?: number } = {}) =>
   page.route("https://www.youtube.com/iframe_api", (route) =>
     route.fulfill({ contentType: "text/javascript", body: `(${pretendYouTube.toString()})(${JSON.stringify(evening)})` }),
   );
 
-test("a link from YouTube becomes a song", async ({ page }) => {
-  await pretendToBeYouTube(page);
+async function pasteLink(page: Page, answer: object, status = 200): Promise<PretendedArchive> {
   const archive = new PretendedArchive(page);
   await archive.open();
+  await page.route("**/api/v1/staff/links", (route) => route.fulfill({ status, json: answer }));
   await page.getByRole("tab", { name: "Soạn chương trình" }).click();
+  await page.getByLabel("Dán link bài hát").fill(LINK);
+  await page.getByRole("button", { name: "Xem bài" }).click();
+  return archive;
+}
+
+test("a link from YouTube becomes a song", async ({ page }) => {
+  await pretendToBeYouTube(page);
+  const archive = await pasteLink(page, FROM_YOUTUBE);
   await page.getByLabel("Tên đêm diễn").fill("Đêm ballad");
-  const link = page.getByLabel("Dán link YouTube");
-  await link.fill("https://example.com/watch?v=3mY-cD25lPs");
-  await expect(page.getByText("Đây chưa phải link", { exact: false })).toBeVisible();
-  await link.fill(YOUTUBE_LINK);
-  await expect(page.locator(".videoTrial iframe")).toBeVisible();
+  await expect(page.locator(".linkTrial iframe")).toBeVisible();
   await expect(page.getByLabel("Người trình bày")).toHaveValue("");
   await page.getByLabel("Tên bài").fill("Vì em tất cả");
   await page.evaluate(() => (window as unknown as { player: { press(isPlaying: boolean): void } }).player.press(true));
   await expect(page.getByLabel("Người trình bày")).toHaveValue("Kênh của nghệ sĩ");
   await expect(page.getByLabel("Tên bài")).toHaveValue("Vì em tất cả");
-  await page.getByRole("button", { name: "Thêm video, 3:46" }).click();
-  await expect(link).toHaveValue("");
+  await page.getByRole("button", { name: "Thêm bài, 3:46" }).click();
+  await expect(page.getByLabel("Dán link bài hát")).toHaveValue("");
   // YouTube forbids drawing into its picture.
   await expect(page.getByLabel("Cách trình chiếu").getByRole("option")).toHaveText(["Màn chiếu lớn", "Ca sĩ đứng cạnh màn hình"]);
   expect(await hasNoSidewaysScroll(page)).toBe(true);
@@ -273,11 +284,47 @@ test("a link from YouTube becomes a song", async ({ page }) => {
   });
 });
 
+const PRETENDED_SOUNDCLOUD = `window.SC = { Widget: () => ({
+  bind: (event, listener) => event === "ready" && setTimeout(listener, 50),
+  getDuration: (answer) => answer(213_400),
+  play() {}, seekTo() {}, setVolume() {},
+}) };`;
+
+test("a link from SoundCloud becomes a song too", async ({ page }) => {
+  await page.route("https://w.soundcloud.com/player/api.js", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: PRETENDED_SOUNDCLOUD }),
+  );
+  await page.route("https://w.soundcloud.com/player/?**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<p>a player</p>" }),
+  );
+  const track = { provider: "soundcloud", isPlayable: true, trackId: "293", title: "Flickermood", artist: "Forss", similar: [] };
+  const archive = await pasteLink(page, track);
+  await page.getByLabel("Tên đêm diễn").fill("Đêm điện tử");
+  await expect(page.getByLabel("Người trình bày")).toHaveValue("Forss");
+  await page.getByRole("button", { name: "Thêm bài, 3:33" }).click();
+  await page.getByRole("button", { name: "Lưu 1 bài, 3:33" }).click();
+  await expect(page.getByText("Đã lưu.", { exact: false })).toBeVisible();
+  expect(archive.bodies[0]).toMatchObject({
+    songs: [{ provider: "soundcloud", trackId: "293", durationMilliseconds: 213_000, title: "Flickermood", artist: "Forss" }],
+  });
+});
+
+test("a place that cannot be listened to together says why", async ({ page }) => {
+  await pasteLink(page, { provider: "spotify", isPlayable: false, title: "Khúc ballad", similar: [] });
+  await expect(page.getByText("Spotify không cho cả phòng nghe chung", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tìm bài này trên YouTube" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Thêm bài,", exact: false })).toHaveCount(0);
+  expect(await hasNoSidewaysScroll(page)).toBe(true);
+});
+
+test("a link that leads to no song is refused", async ({ page }) => {
+  await pasteLink(page, { code: "unknown_link" }, 400);
+  await expect(page.getByText("Chưa nhận ra link này", { exact: false })).toBeVisible();
+});
+
 test("a video that its owner keeps on YouTube cannot be chosen", async ({ page }) => {
   await pretendToBeYouTube(page, { youTubeError: 150 });
-  await new PretendedArchive(page).open();
-  await page.getByRole("tab", { name: "Soạn chương trình" }).click();
-  await page.getByLabel("Dán link YouTube").fill(YOUTUBE_LINK);
-  await expect(page.getByText("chủ kênh không cho phát", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Thêm video", exact: false })).toHaveCount(0);
+  await pasteLink(page, FROM_YOUTUBE);
+  await expect(page.getByText("chủ bài không cho phát", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Thêm bài,", exact: false })).toHaveCount(0);
 });

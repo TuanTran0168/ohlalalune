@@ -19,8 +19,6 @@ export interface WindowView {
   performance: Performance | null;
 }
 
-/** It decorates a page that is read and scrolled, so half the frames are enough. */
-const FRAME_MILLISECONDS = 1000 / 30;
 const LONGEST_FRAME_SECONDS = 0.1;
 
 /** A player belongs inside the room; seen from the street somebody always sings. */
@@ -66,7 +64,7 @@ export class RoomWindow {
   private frame(now: number): void {
     this.frameRequest = requestAnimationFrame((next) => this.frame(next));
     const elapsed = now - this.previousFrameAt;
-    if (!this.isInSight || elapsed < FRAME_MILLISECONDS) return;
+    if (!this.isInSight) return;
     this.previousFrameAt = now;
     this.draw(Math.min(elapsed / 1000, LONGEST_FRAME_SECONDS));
   }

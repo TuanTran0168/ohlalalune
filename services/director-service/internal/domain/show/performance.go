@@ -31,6 +31,12 @@ const (
 	SourceEmbedded SourceKind = "embedded"
 )
 
+// PlayersOfOthers are the kinds that play in somebody else's player. Their owners
+// do not let a house charge for it, so an evening with one of them is free.
+var PlayersOfOthers = []SourceKind{SourceYouTube, SourceEmbedded}
+
+func (kind SourceKind) IsPlayerOfOthers() bool { return slices.Contains(PlayersOfOthers, kind) }
+
 type Performance struct {
 	Title          string
 	Artist         string
