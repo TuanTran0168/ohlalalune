@@ -9,10 +9,11 @@ Everybody in the room hears the same moment of the same song.
 Everything in the film is drawn by the browser, and the singer is fictional. Press it for a sharper version.
 
 - **Music** from YouTube, SoundCloud or Vimeo, from recordings the house uploads, or from a small band played by the browser.
-- **Rooms that never close.** One of them follows the hour: folk songs in the morning, jazz at night.
-- **Thirteen places,** each with a way in of its own, ten bands and six costumes. The staff put them together and see the stage at once.
+- **Rooms that never close.** One of them follows the hour: folk songs in the morning, jazz at night. Type a song or a name to find the room that plays it.
+- **A stage for every mood.** Thirteen places, each with a way in of its own, nine singers, twelve costumes and thirteen bands that sound like who is playing. The staff put them together and see the result at once, and the house dresses up for the season.
 - **A room that reacts.** Clap, light your phone, throw flowers, raise a glass, share a table, chat and talk.
-- **Whole evenings.** Buy a ticket with points, ask for a song, call the singer back, and live through the night again later.
+- **Your own song.** Pick one from the list or paste a link, and the whole room hears it.
+- **Whole evenings.** Buy a ticket with points, call the singer back, and live through the night again later.
 - **News when you are away.** A reminder two hours before, a place that is free again, a cancelled evening: on the site and, if you ask for it, by mail.
 - **An office for the staff** to upload recordings, compose evenings and sell tickets.
 
@@ -135,7 +136,7 @@ ohlalalune
 | change what a guest sees | [`apps/ohlalalune-lounge`](apps/ohlalalune-lounge/README.md#find-your-way) |
 | change what the show does | [`services/director-service`](services/director-service/README.md) |
 | add a field to a message | [`contracts`](contracts/README.md) first, then the code |
-| add a song, an evening or a room | the office at `/admin`, or [`programmes`](programmes/README.md) |
+| add a song, an evening or a room | the office at `/admin`, or [`programmes`](programmes/README.md) and `./run.sh seed` |
 | use a retry, an outbox or a logger again | [`shared`](shared/README.md) |
 | start it, or look inside Kafka and the databases | [`infra`](infra/README.md) |
 | see how it behaves under load or when something dies | [`tools`](tools/README.md) |
