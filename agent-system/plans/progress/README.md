@@ -61,7 +61,6 @@ Ideas that were looked at and left for later, with the reason:
 | Idea | Why later |
 |---|---|
 | Own singers and own lounges, set up by the staff | Listening comes first. Programmes are kept as `jsonb`, so new fields need no migration |
-| Song requests in a music room | A room needs nobody to run it, and that is what keeps it playing when every Director is down |
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |
 

@@ -69,7 +69,6 @@ Bảng `rooms`: phòng (`show_id`), hạt giống, và danh sách đã chọn (`
 
 Giới hạn: 50 bài mỗi phòng, 20 phòng. Mỗi khách tải danh sách bài và ánh sáng của cả phòng khi vào; 50 bài khoảng 40 KB.
 
-## 7. Chưa làm
+## 7. Khách xin bài
 
-- **Xin bài trong phòng 24/7.** Cần một tiến trình quyết định theo từng bài, tức là bỏ ưu điểm "không cần ai điều khiển". Làm khi có người hỏi.
-- **Lịch theo giờ trong ngày** (sáng nhạc nhẹ, khuya ballad). Mở hai phòng khác nhau đã đủ gần.
+Khách chọn một bài của phòng hoặc dán một link, và bài lên ngay sau bài đang hát. Vẫn không cần ai điều khiển: bài được chèn vào vòng ngay lúc khách xin. Thiết kế: [xin bài trong phòng nhạc](guest-songs-design.md).

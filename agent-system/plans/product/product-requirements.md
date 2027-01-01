@@ -61,7 +61,7 @@ ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn b�
 | **Khi nào** | Theo lịch, có giờ mở cửa và giờ diễn | Lúc nào cũng mở |
 | **Nội dung** | 4–5 bài, có mở màn, lời dẫn và kết **(đề xuất)** | Tới 50 bài, máy chủ xếp thứ tự; mở được nhiều phòng |
 | **Khung cảnh** | Một cảnh cho cả đêm | Đổi cảnh sau mỗi vòng, khoảng 6 giờ |
-| **Xin bài** | Có | Không ở bản đầu |
+| **Xin bài** | Có, vào chỗ dành sẵn | Có, lên ngay sau bài đang hát |
 | **Cuống vé** | Có | Không ở bản đầu |
 | **Đồng bộ giờ** | Có | Có |
 
@@ -251,6 +251,22 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | ROM-13 | Khách biết buổi nào đang diễn ra và buổi nào sắp tới | P2 | Hiện theo giờ trên máy của khách, ở trang chủ và trong phòng |
 
 Thiết kế của ROM-10 tới ROM-13: [nhạc theo giờ](../architecture/music-by-hour-design.md).
+
+### Xin bài trong phòng nhạc
+
+[Thiết kế](../architecture/guest-songs-design.md). Người đang nghe được góp một bài cho cả phòng.
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| ASK-1 | Xin một bài của phòng | P1 | Bài lên ngay sau bài đang hát và các bài xin trước, mọi người nghe cùng lúc |
+| ASK-2 | Dán link từ YouTube, SoundCloud, Vimeo | P1 | Khách nghe thử và thấy tên bài trước khi xin; bài phát bằng trình phát của chính nơi đó |
+| ASK-3 | Dán link từ nơi không cho phát chung | P1 | Nói rõ vì sao, gợi ý bài giống tên và cách tìm trên YouTube |
+| ASK-4 | Thêm một nguồn nhạc mới là thêm một plug-in | P1 | Không sửa hàng chờ, timeline, Realtime hay giao diện |
+| ASK-5 | Không ai chiếm phòng | P1 | Mỗi khách một bài chờ, hàng chờ 10 bài, mỗi bài 1 tới 10 phút |
+| ASK-6 | Phòng theo giờ vẫn đổi buổi đúng giờ | P1 | Bài xin lấy chỗ của bài khác trong buổi |
+| ASK-7 | Rút lại và gỡ bỏ | P1 | Khách rút bài của mình trước khi bài lên; nhân viên bỏ được bài bất kỳ, kể cả đang phát |
+| ASK-8 | Bật tắt cho từng phòng | P1 | Một công tắc cho xin bài, một cho link |
+| ASK-9 | Tắt mọi bản Director, bài đã xin vẫn lên | P1 | Khách đang ngồi không nhận ra |
 
 ### Khách giả lập trong phòng nhạc
 
