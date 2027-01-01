@@ -86,6 +86,27 @@ In a long silence two of them may talk with each other, turn by turn, until a pe
 speaks. Without `COMPANY_ROOM_URLS` there are none.
 Reasons: [design](../../agent-system/plans/architecture/company-design.md).
 
+## Songs that guests ask for
+
+```mermaid
+flowchart LR
+  G["Guest in a music room"] -->|"a song of the room, or a link"| U["GuestSongs"]
+  U -->|"which song is this?"| P["MusicProvider: one per place"]
+  U -->|"ServeGuests"| T["Running order: on stage, requests, house"]
+  T -->|outbox| R["Realtime"]
+```
+
+In a room that is open around the clock, a request is written into the running order
+at the moment it is made, so it is played even when every Director is down. The round
+of the house waits in `shows.house_timeline` and returns when all requests were heard.
+A room that follows the hour gives a request the time of other songs of the same part,
+so every later part still begins when it always does.
+
+A link is never opened. `internal/adapters/musicproviders` takes the song out of the
+address and asks the provider about it at an address of our own list. A new provider is
+one entry there, one in `contracts/music-providers.json`, and a player in the lounge.
+Reasons: [design](../../agent-system/plans/architecture/guest-songs-design.md).
+
 ## Telling guests something
 
 ```mermaid
@@ -183,6 +204,7 @@ Port 8080 serves it. Port 9090 has `/readyz` and `/metrics`, for the inside only
 | `CHAT_ELIGIBILITY` | `disabled` | Or `invited_only` with `CHAT_INVITATION_CODE`, or `everyone` |
 | `LIVEKIT_PUBLIC_URL`, `LIVEKIT_API_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | empty | Without them there is no voice |
 | `SMTP_URL`, `MAIL_FROM`, `PUBLIC_ORIGIN` | empty | Like `smtps://user:password@smtp.example.org:465`. Without them there are no letters |
+| `MUSIC_PROVIDERS` | all | Which places guests may paste links from, like `youtube,vimeo` |
 | `IS_SECURE` | `true` | `false` only without HTTPS |
 
 All of them: [`configuration.go`](internal/bootstrap/configuration.go).
