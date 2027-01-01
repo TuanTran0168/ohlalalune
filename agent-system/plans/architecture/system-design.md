@@ -828,7 +828,7 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 
 | Bảng | Cột chính | Ràng buộc đáng chú ý |
 |---|---|---|
-| `shows` | `title`, `mode`, `status`, `starts_at`, `revision`, `timeline`, `retired_at` | `revision` chỉ tăng; `timeline` chứa cả khung cảnh, bài hát và ánh sáng đã dựng |
+| `shows` | `title`, `mode`, `status`, `starts_at`, `revision`, `timeline`, `ended_at`, `retired_at` | `revision` chỉ tăng; `timeline` chứa cả khung cảnh, bài hát và ánh sáng đã dựng |
 | `show_requestable_performances` | `show_id`, `performance_id`, `performance`, `rights_note` | Danh sách được xin trong đêm |
 | `show_events` | `show_id`, `revision`, `kind`, `timeline`, `created_at` | PK `(show_id, revision)`; chỉ thêm. Sau 30 ngày `timeline` được bỏ trống, dòng còn lại |
 | `show_table_counters` | `show_id`, `last_number` | Cấp số bàn liên tục mà không khóa cả show |
