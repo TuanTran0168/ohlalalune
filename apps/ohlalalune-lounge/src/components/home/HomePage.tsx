@@ -124,6 +124,7 @@ export function HomePage() {
         <footer className="pageFooter">
           <Link href="/backstage">{text.home.backstage}</Link>
           <Link href="/privacy">{text.home.privacy}</Link>
+          <p>{text.home.madeBy}</p>
         </footer>
       </main>
     </>
