@@ -54,6 +54,8 @@ type Segment struct {
 	Caption              string `json:"caption,omitempty"`
 	// EncoreShare is which part of the room has to ask for one more song.
 	EncoreShare float64 `json:"encoreShare,omitempty"`
+	// RequestID names the wish of a guest for which a music room plays this.
+	RequestID string `json:"requestId,omitempty"`
 }
 
 type Performance struct {
@@ -72,6 +74,7 @@ const (
 	SourceKindLicensedAudio = "licensed_audio"
 	SourceKindLicensedVideo = "licensed_video"
 	SourceKindSynthesized   = "synthesized"
+	SourceKindEmbedded      = "embedded"
 )
 
 // Source is a tagged union: Kind decides which of the other fields are present.
@@ -82,6 +85,8 @@ type Source struct {
 	URL               string `json:"url,omitempty"`
 	VoiceTrackURL     string `json:"voiceTrackUrl,omitempty"`
 	ArrangementKey    string `json:"arrangementKey,omitempty"`
+	Provider          string `json:"provider,omitempty"`
+	TrackID           string `json:"trackId,omitempty"`
 }
 
 type LightingCue struct {

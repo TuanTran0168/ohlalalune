@@ -137,6 +137,31 @@
               ]
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "provider",
+            "trackId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "embedded"
+            },
+            "provider": {
+              "type": "string",
+              "enum": [
+                "soundcloud",
+                "vimeo"
+              ]
+            },
+            "trackId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          }
         }
       ]
     },

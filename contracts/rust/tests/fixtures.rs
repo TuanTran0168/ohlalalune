@@ -75,6 +75,7 @@ fn timeline_cases_round_trip() {
         "timeline/cancelled",
         "timeline/loop",
         "timeline/encore",
+        "timeline/guest-song",
     ] {
         let document = fixture(name);
         assert_round_trip::<Timeline>(&document["timeline"]);

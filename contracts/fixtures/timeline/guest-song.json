@@ -1,0 +1,181 @@
+{
+  "timeline": {
+    "showId": "0194a1f0-0000-7000-8000-000000000001",
+    "revision": 3,
+    "title": "Phòng mở suốt",
+    "status": "scheduled",
+    "mode": "loop",
+    "sceneryKeys": [
+      "velvet_room",
+      "moonlit_wharf"
+    ],
+    "scenes": {
+      "velvet_room": {
+        "weather": {
+          "kind": "clear",
+          "intensity": 0.0
+        },
+        "moon": {
+          "phase": 0.27,
+          "altitude": 0.62
+        },
+        "costumeKey": "crimson_ao_dai",
+        "flowerKey": "white_lotus",
+        "ambienceKey": "murmuring_guests",
+        "accentColor": "#ffd9a0",
+        "crowdSeed": 482113
+      },
+      "moonlit_wharf": {
+        "weather": {
+          "kind": "mist",
+          "intensity": 0.35
+        },
+        "moon": {
+          "phase": 0.27,
+          "altitude": 0.62
+        },
+        "costumeKey": "ivory_ao_dai",
+        "flowerKey": "white_lotus",
+        "ambienceKey": "river_night",
+        "accentColor": "#ffd9a0",
+        "crowdSeed": 482113
+      }
+    },
+    "doorsOpenAtMilliseconds": 1800105000000,
+    "startsAtMilliseconds": 1800106200000,
+    "totalDurationMilliseconds": 168000,
+    "segments": [
+      {
+        "id": "l1",
+        "kind": "song",
+        "offsetMilliseconds": 0,
+        "durationMilliseconds": 60000,
+        "performanceId": "p2",
+        "stagingMode": "singer_solo"
+      },
+      {
+        "id": "guest-pause-w1",
+        "kind": "interlude",
+        "offsetMilliseconds": 60000,
+        "durationMilliseconds": 8000,
+        "requestId": "w1"
+      },
+      {
+        "id": "guest-w1",
+        "kind": "song",
+        "offsetMilliseconds": 68000,
+        "durationMilliseconds": 90000,
+        "performanceId": "p9",
+        "stagingMode": "big_screen",
+        "caption": "Bài hát theo lời xin của khách trong phòng.",
+        "requestId": "w1"
+      },
+      {
+        "id": "l2",
+        "kind": "interlude",
+        "offsetMilliseconds": 158000,
+        "durationMilliseconds": 10000
+      }
+    ],
+    "performances": {
+      "p2": {
+        "title": "Điệu bolero dưới trăng",
+        "artist": "Ban nhạc nhà",
+        "source": {
+          "kind": "synthesized",
+          "arrangementKey": "moon_bolero"
+        },
+        "beatsPerMinute": 90,
+        "fallbackStagingMode": "band_interlude",
+        "lighting": [
+          {
+            "atMilliseconds": 0,
+            "colors": [
+              "#7fa6ff",
+              "#2b3f8f"
+            ],
+            "intensity": 0.5,
+            "pulseMilliseconds": 667
+          }
+        ]
+      },
+      "p9": {
+        "title": "Flickermood",
+        "artist": "Forss",
+        "source": {
+          "kind": "embedded",
+          "provider": "soundcloud",
+          "trackId": "293"
+        },
+        "beatsPerMinute": 80,
+        "fallbackStagingMode": "band_interlude",
+        "lighting": [
+          {
+            "atMilliseconds": 0,
+            "colors": [
+              "#ff9a5c",
+              "#b3202e"
+            ],
+            "intensity": 0.55,
+            "pulseMilliseconds": 750
+          }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "the song of a guest comes next",
+      "nowMilliseconds": 1800106201000,
+      "expected": {
+        "order": [
+          3,
+          0,
+          0
+        ],
+        "sceneryKey": "velvet_room",
+        "current": {
+          "segmentId": "l1",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106200000,
+          "endsAtMilliseconds": 1800106260000,
+          "performanceId": "p2",
+          "stagingMode": "singer_solo"
+        },
+        "next": {
+          "segmentId": "guest-pause-w1",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106260000,
+          "endsAtMilliseconds": 1800106268000
+        }
+      }
+    },
+    {
+      "name": "the song of a guest is played",
+      "nowMilliseconds": 1800106270000,
+      "expected": {
+        "order": [
+          3,
+          0,
+          2
+        ],
+        "sceneryKey": "velvet_room",
+        "current": {
+          "segmentId": "guest-w1",
+          "kind": "song",
+          "startsAtMilliseconds": 1800106268000,
+          "endsAtMilliseconds": 1800106358000,
+          "performanceId": "p9",
+          "stagingMode": "big_screen",
+          "caption": "Bài hát theo lời xin của khách trong phòng."
+        },
+        "next": {
+          "segmentId": "l2",
+          "kind": "interlude",
+          "startsAtMilliseconds": 1800106358000,
+          "endsAtMilliseconds": 1800106368000
+        }
+      }
+    }
+  ]
+}
