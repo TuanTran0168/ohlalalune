@@ -1,6 +1,6 @@
 # Dàn dựng sân khấu
 
-> **Tài liệu đi kèm:** [PRD](../product/product-requirements.md) (STG-10, STG-12 tới STG-14), [Khung cảnh](venues-design.md), [Phòng nhạc 24/7](music-rooms-design.md)
+> **Tài liệu đi kèm:** [PRD](../product/product-requirements.md) (STG-10, STG-12 tới STG-14, STG-19), [Khung cảnh](venues-design.md), [Phòng nhạc 24/7](music-rooms-design.md)
 
 ## 1. Cần gì
 
@@ -54,9 +54,21 @@ Luật:
 
 - **Người soạn chọn thì giữ nguyên.** Không chọn thì nhà lấy một người hợp dòng nhạc, theo tên bài: bài đó ở phòng nào cũng do cùng một người hát, không phải rút thăm mỗi lần.
 - **Không vẽ theo người thật.** Hình ảnh của một ca sĩ là của họ, và vẽ họ đứng hát ở đây dễ bị hiểu là có hợp tác. Vì vậy dàn này không mang tên, nét mặt hay kiểu dáng của ai, và không gắn một nhân vật với bài của một nghệ sĩ nào.
-- **Trang phục vẫn theo đêm diễn.** Mỗi người mặc nó theo cách của mình: người váy dạ hội, người vest quần, người thắt nơ, người áo cổ lọ.
+- **Mỗi người mặc một bộ theo cách của mình**: người váy dạ hội, người vest quần, người thắt nơ, người áo cổ lọ.
 
 Thêm một ca sĩ: một dòng trong `singers.json`, khóa trong ba schema và `singer.go`, một mục trong `CAST` và một mục trong `VOICES`. Test so các danh sách này với nhau, còn TypeScript không biên dịch nếu thiếu hình hoặc giọng.
+
+### Trang phục theo từng bài
+
+**Cần gì.** Khách nghe một bài dân ca rồi một bài slow rock mà ca sĩ vẫn một bộ đồ thì mắt không thấy nhạc đã đổi.
+
+| Quyết định | Vì sao |
+|---|---|
+| Director chọn bộ đồ cho từng bài (`domain/show/costume.go`) và ghi vào từng đoạn của đêm, như đã làm với ca sĩ | Cả phòng phải thấy cùng một bộ. Realtime chỉ chuyển tiếp |
+| Chọn theo dòng nhạc, rồi theo tên bài | Dân ca thì áo dài, slow rock thì áo da. Một bài ở phòng nào cũng cùng một bộ |
+| Không biết dòng nhạc thì mặc đồ của đêm (`scene.costumeKey`) | Khách dán link thì không ai biết bài đó thuộc dòng nào, và đoán sai trông ngớ ngẩn |
+| Quản lý đã chọn trang phục thì cả đêm giữ bộ đó | Đây cũng là công tắc tắt việc thay đồ |
+| Ca sĩ vào cánh gà thay, rồi bước ra lại | Đang đứng hát mà áo đổi màu thì giật mình. Giữa hai bài có ít nhất 8 giây, đi vào và đi ra mất chưa tới 4 |
 
 ## 7. Người trên sân khấu trông như người
 

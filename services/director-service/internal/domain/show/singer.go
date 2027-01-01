@@ -60,23 +60,25 @@ func (performance Performance) CastSinger() (Singer, error) {
 	return suitable[name.Sum32()%uint32(len(suitable))], nil
 }
 
-// CastSingers decides who stands on stage in every segment. Between two songs it
-// is already the singer of the next one, so nobody changes place while singing.
-// After the last song its singer stays to say goodbye.
+// CastSingers decides who stands on stage in every segment, and in which clothes.
+// Between two songs it is already the singer of the next one, so nobody changes
+// place or clothes while singing. After the last song its singer stays to say
+// goodbye.
 func CastSingers(segments []Segment, performances map[string]Performance) {
-	last := SingerWoman
+	next, costume := SingerWoman, ""
 	for index := len(segments) - 1; index >= 0; index-- {
 		if segments[index].Kind == SegmentSong {
-			last = performances[segments[index].PerformanceID].singer()
+			last := performances[segments[index].PerformanceID]
+			next, costume = last.singer(), last.Costume
 			break
 		}
 	}
-	next := last
 	for index := len(segments) - 1; index >= 0; index-- {
 		if segments[index].Kind == SegmentSong {
-			next = performances[segments[index].PerformanceID].singer()
+			performance := performances[segments[index].PerformanceID]
+			next, costume = performance.singer(), performance.Costume
 		}
-		segments[index].Singer = next
+		segments[index].Singer, segments[index].Costume = next, costume
 	}
 }
 

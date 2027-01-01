@@ -155,7 +155,7 @@ func (timeline Timeline) ServeGuests(house Timeline, waiting []GuestSong, now ti
 	CastSingers(served.Segments, served.Performances)
 	if len(opening.segments) > 0 && opening.segments[0].Kind == SegmentSong {
 		// Whoever is singing finishes the song.
-		served.Segments[0].Singer = opening.segments[0].Singer
+		served.Segments[0].Singer, served.Segments[0].Costume = opening.segments[0].Singer, opening.segments[0].Costume
 	}
 	return served, nil
 }

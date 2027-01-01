@@ -47,6 +47,7 @@ always on top; the requirements and the system design say why.
 | The singer has gestures, one for each phrase, and the band sways. A new gesture is one entry in `singingGestures.ts` | Done, [pull request 55](https://github.com/TuanTran0168/ohlalalune/pull/55) | `feat/fe/singing-gestures` |
 | [The guest finds the songs](../architecture/guest-experience-design.md#2-bài-hát-trong-phòng): what was sung, what is sung and what comes, each with a heart | Done | PR 59 |
 | [Finding a room](../architecture/guest-experience-design.md#4-tìm-phòng-ở-trang-chủ): low cards, a filter by kind of music, and one way to everything a guest owns | Done | PR 61 |
+| [Finding a song](../architecture/guest-experience-design.md#tìm-bài-hát): by title or singer, without accents too, and where it is heard soonest | Done | PR 109 |
 | [A cast of nine fictional singers](../architecture/stage-look-design.md#6-dàn-ca-sĩ-của-nhà): looks, clothes and voices of their own, cast by kind of music | Done | PR 63 |
 | [People on stage look like people](../architecture/stage-look-design.md#7-người-trên-sân-khấu-trông-như-người): modelled faces, hair and cloth, stage light over everybody, and a manner of singing for each | Done | PR 66 |
 | [A closed chat is not a silent room](../architecture/guest-experience-design.md#3-biết-có-người-đang-nói): unread count, the newest words above the actions, and phrases for whoever has not spoken | Done | PR 60 |
@@ -68,6 +69,8 @@ always on top; the requirements and the system design say why.
 | [One command for the music rooms](../architecture/system-design.md#52-công-cụ-dòng-lệnh), and four rooms with ballads. Ask the singer's side about the room filmed by fans before the public comes in | Done | `feat/be/seed-rooms`, `feat/repo/ballad-rooms` |
 | [More clothes and instruments](../architecture/venues-design.md#nhạc-công-mặc-gì), after photographs of real ones: six costumes with their own cloth, dan tranh, bamboo flute, accordion and cello with a sound each, and a band that dresses for the evening | Done. Nobody who plays them has listened to the new sounds yet | `feat/fe/wardrobe-and-instruments` |
 | Videos without captions, which a guest can switch on | Done | `feat/fe/captions-off` |
+| [The singer dresses for every song](../architecture/stage-look-design.md#trang-phục-theo-từng-bài), and goes into the wings to change | Done | `feat/be/costume-per-song` |
+| [Five more seasons](../architecture/seasons-design.md): Valentine, the 8th of March, lotus and flamboyant, Halloween, daisies. Only one at a time, and Tet goes first | Done | `feat/be/more-seasons` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 

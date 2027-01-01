@@ -116,6 +116,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-16 | Bài của ban nhạc nhà có tiếng của đúng những người đang đứng trên sân khấu; người solo của ban (kèn, violin, cello, sáo trúc, đàn tranh, guitar điện) đáp lời ca sĩ và dạo nửa bài ở lượt sau | P1 | Đổi ban thì đổi tiếng; cả phòng nghe giống nhau dù màn hình rộng hay hẹp; không ai chen lúc ca sĩ vào nốt |
 | STG-17 | Rê chuột vào video đang chạy thì không hiện nút, dù video đến từ đâu. Khách muốn đổi độ nét thì bật nút lại trong bảng Âm thanh | P2 | Không có gì nằm trước khung; khung nhận chuột lại khi video dừng, đứng (có thể là quảng cáo), lệch khỏi phòng hoặc chờ khách bấm phát; bàn phím vẫn vào được khung |
 | STG-18 | Video không hiện phụ đề. Khách muốn đọc lời thì bật trong bảng Âm thanh, lần sau vẫn nhớ | P2 | Ưu tiên phụ đề tiếng Việt, không có thì lấy bản đầu tiên. Chữ nằm sẵn trong hình (như MV karaoke) không tắt được |
+| STG-19 | Ca sĩ thay trang phục theo dòng nhạc của từng bài, và vào cánh gà mà thay | P2 | Cả phòng thấy cùng một bộ; không ai đổi áo trước mắt khách; bài không rõ dòng nhạc thì mặc đồ của đêm; quản lý chọn sẵn một bộ thì giữ bộ đó cả đêm |
 | STG-9 | Khách mở file trên máy mình, xem một mình | P2 | File không rời khỏi máy khách |
 
 ### Nghe thoải mái
@@ -141,7 +142,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | SCN-7 | Mỗi khung cảnh có ban nhạc hợp với nó | P1 | Trống, guitar điện và kèn ở phần lớn các nơi; đàn tranh và sáo trúc ở hiên phố, accordion ở vườn mây, cello ở nhà hát xưa, bộ mộc ở bãi biển, đàn dây ở bến trăng, violin trên đồi; nhạc công mặc theo dịp diễn; sân khấu hẹp thì bớt người chứ không chồng lên nhau |
 | SCN-8 | Đổi phòng là bước ra khỏi nơi này rồi bước vào nơi khác | P1 | Mỗi khung cảnh có cổng, cách mở và tiếng cửa của riêng nó; ai giảm chuyển động thì không có đoạn đi bộ |
 | SCN-9 | Chỗ ngồi hợp với nơi diễn | P2 | Ghế và cách xếp hàng khác nhau giữa phòng trà, hầm nhạc, đồi và bãi biển |
-| SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu; tự vào mùa theo giờ Việt Nam, mỗi mùa có công tắc và xem trước được ở `/admin` |
+| SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu, Valentine, 8/3, mùa sen và phượng, Halloween, mùa cúc họa mi; tự vào mùa theo giờ Việt Nam, một lúc chỉ một mùa, mỗi mùa có công tắc và xem trước được ở `/admin` |
 
 ### Cùng nhau
 
@@ -341,6 +342,7 @@ Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-de
 | FND-2 | Lọc phòng và đêm diễn theo dòng nhạc | P1 | Có từ 4 phòng và đêm diễn trở lên thì mới hiện bộ lọc |
 | FND-3 | Thẻ phòng gọn trên điện thoại | P1 | Ba thẻ không cao hơn một màn hình 360 x 720; bấm chỗ nào trên thẻ cũng vào phòng, các nút khác vẫn bấm được |
 | FND-4 | Ví, cuống vé, bài yêu thích và thông báo cách một lần bấm | P1 | Có ở mọi trang ngoài phòng nhạc, có số tin mới; trong phòng không có thanh này |
+| FND-5 | Tìm bài theo tên hoặc ca sĩ, thấy phòng nào có và vào nghe | P1 | Gõ không dấu cũng ra; mỗi bài ghi đang hát ở đâu hoặc mấy giờ tới lượt; không lộ bài của đêm có bán vé |
 
 Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-design.md).
 

@@ -58,7 +58,12 @@ test("the staff turns a season off and sees what each looks like", async ({ page
   const switches: SeasonSwitch[] = [
     { ...lasts("christmas", -5, 5), isOn: true },
     { ...lasts("tet", 35, 50), isOn: true },
+    { ...lasts("valentine", 52, 54), isOn: true },
+    { ...lasts("womens_day", 60, 68), isOn: true },
+    { ...lasts("summer", 150, 210), isOn: true },
     { ...lasts("mid_autumn", 250, 262), isOn: true },
+    { ...lasts("halloween", 290, 300), isOn: true },
+    { ...lasts("daisies", 305, 330), isOn: true },
   ];
   await openEvening(page, {});
   await page.route("**/api/v1/staff/session", (route) =>
@@ -80,8 +85,8 @@ test("the staff turns a season off and sees what each looks like", async ({ page
   expect(await tet.boundingBox()).toMatchObject({ width: 44, height: 26 });
   await tet.click();
   await expect(tet).not.toBeChecked();
-  expect(switches.map(({ isOn }) => isOn)).toEqual([true, false, true]);
-  await expect(page.locator(".office canvas")).toHaveCount(3);
+  expect(switches.map(({ isOn }) => isOn)).toEqual(switches.map(({ seasonKey }) => seasonKey !== "tet"));
+  await expect(page.locator(".office canvas")).toHaveCount(switches.length);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: `test-results/season-switches-${test.info().project.name}.png`, fullPage: true });
 });

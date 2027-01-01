@@ -374,6 +374,90 @@ p {
   }
 }
 
+.songSearch {
+  position: relative;
+  max-width: 580px;
+
+  svg {
+    position: absolute;
+    top: 14px;
+    left: 18px;
+    width: 24px;
+    fill: none;
+    stroke: var(--paper);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    height: 52px;
+    padding: 0 18px 0 54px;
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    background: #210d13;
+    text-overflow: ellipsis;
+    transition: border-color 0.18s;
+    /* The bar at the top of the window stays in front of the page. */
+    scroll-margin-top: calc(var(--navigation) + 16px);
+  }
+
+  input:focus {
+    border-color: var(--candle);
+  }
+
+  input::placeholder {
+    color: #dcbfae;
+  }
+}
+
+/* As high as the window, so that a short answer does not pull the page down under the finger. */
+.page .foundSongs {
+  min-height: 100svh;
+  align-content: start;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+    column-gap: 40px;
+    list-style: none;
+  }
+
+  li {
+    padding: 14px 0 6px;
+    overflow-wrap: anywhere;
+    border-top: 1px solid var(--line);
+    animation: appear 0.25s ease-out;
+  }
+
+  li p {
+    color: #dcbfae;
+  }
+}
+
+.heardAt a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.heardAt [data-is-on-stage="true"] {
+  color: var(--candle);
+}
+
+.heardAt [data-is-on-stage="true"]::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .genreFilter {
   margin: 0 -20px;
   padding: 0 20px;
@@ -411,6 +495,16 @@ p {
   padding-top: 20px;
   border-top: 1px solid var(--line);
   font-size: 15px;
+
+  p {
+    margin: 0;
+    color: #dcbfae;
+
+    /* Below the links on a phone, across from them where there is room. */
+    @media (min-width: 620px) {
+      margin-left: auto;
+    }
+  }
 }
 
 .shows {

@@ -30,6 +30,74 @@ export function traceStar(paint: Paint, x: number, y: number, radius: number, in
   paint.closePath();
 }
 
+/** Nothing hangs over the middle, where the screen is. */
+const FREE_MIDDLE = 0.34;
+const CORD = "#1c100c";
+
+/** Hangs small things on cords of different lengths, from one side to the other. */
+export function hangAlong(
+  paint: Paint,
+  { headerHeight, height, width }: Layout,
+  random: Random,
+  look: { distance: number; size: number; scale: number },
+  draw: (x: number, y: number, size: number, index: number) => void,
+): void {
+  const { distance, scale } = look;
+  const count = Math.max(4, Math.round(width / (distance * scale)));
+  for (let index = 0; index < count; index += 1) {
+    const share = (index + 0.5) / count;
+    if (Math.abs(share - 0.5) < FREE_MIDDLE / 2) continue;
+    const size = look.size * (1 + random() * 0.4) * scale;
+    const x = share * width;
+    const y = headerHeight * scale + height * 0.06 * random() + size * 0.4;
+    paint.fillStyle = CORD;
+    paint.fillRect(x - 0.75, 0, 1.5, y - size * 0.6);
+    draw(x, y, size, index);
+  }
+}
+
+/** Branches that reach in from both upper corners. */
+export function reachIn(
+  paint: Paint,
+  { height, width }: Layout,
+  random: Random,
+  look: { color: string; scale: number },
+  onTip: (x: number, y: number) => void,
+): void {
+  const length = Math.min(width * 0.085, height * 0.1);
+  for (const isLeft of [true, false]) {
+    const twig = {
+      x: isLeft ? -6 : width + 6,
+      y: 30 * look.scale,
+      angle: isLeft ? 0.22 : FULL_TURN / 2 - 0.22,
+      length,
+      width: 6 * look.scale,
+      forks: 3,
+    };
+    paintBranch(paint, random, twig, look.color, onTip);
+  }
+}
+
+/** A ribbon tied in a bow. */
+export function paintBow(paint: Paint, x: number, y: number, size: number, silk: string, shade: string): void {
+  for (const lean of [-1, 1]) {
+    paint.fillStyle = shade;
+    paint.beginPath();
+    paint.moveTo(x, y);
+    paint.quadraticCurveTo(x + lean * size * 0.3, y + size * 0.6, x + lean * size * 0.55, y + size * 1.25);
+    paint.lineTo(x + lean * size * 0.25, y + size * 1.15);
+    paint.closePath();
+    paint.fill();
+    paint.fillStyle = silk;
+    paint.beginPath();
+    paint.moveTo(x, y);
+    paint.bezierCurveTo(x + lean * size * 0.5, y - size * 0.8, x + lean * size * 1.2, y - size * 0.4, x + lean * size, y);
+    paint.bezierCurveTo(x + lean * size * 1.1, y + size * 0.45, x + lean * size * 0.5, y + size * 0.4, x, y);
+    paint.fill();
+  }
+  dot(paint, x, y, size * 0.2, shade);
+}
+
 interface Twig {
   x: number;
   y: number;

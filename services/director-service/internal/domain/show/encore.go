@@ -50,11 +50,11 @@ func (timeline Timeline) AddEncore(encore Encore, now time.Time) (Timeline, erro
 	changed.Segments = changed.Segments[:index+1]
 	farewell := &changed.Segments[index]
 	farewell.Duration, farewell.EncoreShare = position-farewell.Offset+SkipFade, 0
-	caption, singer := farewell.Caption, encore.Performance.singer()
+	caption, singer, costume := farewell.Caption, encore.Performance.singer(), encore.Performance.Costume
 	changed.Segments = append(changed.Segments,
-		Segment{ID: encoreWalkOnID, Kind: SegmentWalkOn, Duration: encoreWalkOn, Singer: singer, Caption: encoreCaption},
-		Segment{ID: encoreSongID, Kind: SegmentSong, Duration: encore.Performance.Duration, PerformanceID: encore.PerformanceID, StagingMode: encore.StagingMode, Singer: singer},
-		Segment{ID: encoreGoodbyeID, Kind: SegmentFinale, Duration: encoreGoodbye, Singer: singer, Caption: caption},
+		Segment{ID: encoreWalkOnID, Kind: SegmentWalkOn, Duration: encoreWalkOn, Singer: singer, Costume: costume, Caption: encoreCaption},
+		Segment{ID: encoreSongID, Kind: SegmentSong, Duration: encore.Performance.Duration, PerformanceID: encore.PerformanceID, StagingMode: encore.StagingMode, Singer: singer, Costume: costume},
+		Segment{ID: encoreGoodbyeID, Kind: SegmentFinale, Duration: encoreGoodbye, Singer: singer, Costume: costume, Caption: caption},
 	)
 	changed.recomputeOffsets()
 	return changed, nil

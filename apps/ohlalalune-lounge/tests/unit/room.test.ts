@@ -104,6 +104,25 @@ describe("the singer on stage", () => {
     for (let step = 0; step < 100; step += 1) advanceMood(mood, at("man"));
     expect(mood.singer).toBeGreaterThan(0.9);
   });
+
+  it("changes clothes only out of sight, and is back before the next song", () => {
+    const wearing = (costumeKey: MoodInput["segment"]["costumeKey"]): MoodInput => {
+      const input = at("woman");
+      return { ...input, segment: { ...input.segment, costumeKey } };
+    };
+    const mood = createMood(wearing("ivory_ao_dai"));
+    for (let step = 0; step < 100; step += 1) advanceMood(mood, wearing("ivory_ao_dai"));
+    let lastSeen = mood.singer;
+    while (mood.costumeKey === "ivory_ao_dai") {
+      lastSeen = mood.singer;
+      advanceMood(mood, wearing("tan_leather"));
+    }
+    expect(lastSeen).toBeLessThan(0.05);
+    const stepsLeft = 70;
+    for (let step = 0; step < stepsLeft; step += 1) advanceMood(mood, wearing("tan_leather"));
+    expect(mood.walk).toBe(1);
+    expect(mood.singer).toBeGreaterThan(0.9);
+  });
 });
 
 describe("between two songs", () => {

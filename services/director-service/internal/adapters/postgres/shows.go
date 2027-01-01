@@ -99,13 +99,20 @@ func (store showStore) Save(ctx context.Context, changed show.Timeline, event ap
 // indexSongs keeps the way back from a song to the shows that still play it, and
 // the name of everything that was ever played.
 func (store showStore) indexSongs(ctx context.Context, timeline show.Timeline) error {
-	keys := []string{}
+	known := [3][]string{{}, {}, {}}
 	if timeline.Status == show.StatusScheduled {
-		keys = timeline.SongKeys()
+		for _, song := range timeline.KnownSongs() {
+			for index, value := range []string{song.Key, song.Title, song.Artist} {
+				known[index] = append(known[index], value)
+			}
+		}
 	}
 	_, err := store.connection.Exec(ctx,
 		`WITH gone AS (DELETE FROM show_songs WHERE show_id = $1 AND song_key <> ALL ($2::text[]))
-		 INSERT INTO show_songs (show_id, song_key) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`, timeline.ShowID, keys)
+		 INSERT INTO show_songs (show_id, song_key, title, artist) SELECT $1, * FROM unnest($2::text[], $3::text[], $4::text[])
+		 ON CONFLICT (show_id, song_key) DO UPDATE SET title = EXCLUDED.title, artist = EXCLUDED.artist
+		 WHERE (show_songs.title, show_songs.artist) IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.artist)`,
+		timeline.ShowID, known[0], known[1], known[2])
 	if err != nil {
 		return err
 	}

@@ -249,7 +249,7 @@ test("the stage of a room is dressed while looking at it", async ({ page }, info
   const usual = await picture();
   await stage.getByLabel("Ban nhạc").selectOption("piano_solo");
   await expect.poll(picture).not.toBe(usual);
-  await stage.getByLabel("Trang phục ca sĩ nữ").selectOption("emerald_gown");
+  await stage.getByLabel("Trang phục ca sĩ").selectOption("emerald_gown");
   await stage.getByLabel("Hoa khách tặng").selectOption("lavender");
   await stage.getByLabel("Hoa khách tặng").selectOption("");
   await stage.getByLabel("Thời tiết").selectOption("rain");

@@ -1,7 +1,7 @@
 # Trải nghiệm của khách: tìm bài, thấy nhau, tìm phòng
 
 > **Ngày viết:** 01/01/2027
-> **Yêu cầu:** SNG-1 tới SNG-4, TLK-8 tới TLK-10, FND-1 tới FND-4 trong [PRD](../product/product-requirements.md)
+> **Yêu cầu:** SNG-1 tới SNG-4, TLK-8 tới TLK-10, FND-1 tới FND-5 trong [PRD](../product/product-requirements.md)
 
 ## 1. Khách cần gì mà chưa có
 
@@ -66,6 +66,25 @@ Luật để không làm phiền người đang nghe:
 - Ví, vé, bài yêu thích và thông báo nằm trên một thanh điều hướng, có ở mọi trang ngoài phòng nhạc. Trên điện thoại thanh nằm ở đáy, trong tầm ngón cái.
 
 Trong phòng không có thanh này: ở đó chỉ có sân khấu và những gì làm được với đêm nhạc.
+
+### Tìm bài hát
+
+**Cần gì.** Khách nhớ một bài, không nhớ phòng. Mở từng phòng ra xem danh sách thì chưa nghe đã bỏ về.
+
+Gõ tên bài hoặc ca sĩ, mỗi bài hiện kèm nơi nghe: "Đang hát ở…" hoặc giờ tới lượt, bấm là vào phòng. Không có thì chỉ cách nghe được nó: vào phòng nhận xin bài và dán link.
+
+| Quyết định | Vì sao |
+|---|---|
+| Tìm ở Director, trên mục lục `show_songs` có sẵn | Trình duyệt không có danh sách bài của mọi phòng, và tải hết về chỉ để tìm thì nặng |
+| Bỏ dấu và chữ hoa ở cả hai phía bằng **một hàm trong PostgreSQL** (`plain_words`) | Gõ vội trên điện thoại hay thiếu dấu. Một hàm cho cả chữ lưu và chữ gõ thì hai bên không lệch nhau |
+| Mỗi chữ khách gõ phải là **đầu** một chữ trong tên bài hoặc ca sĩ | "an" ra "An" chứ không ra "Lan", mà đang gõ dở vẫn có kết quả |
+| Đọc hết mục lục, không thêm chỉ mục và không thêm máy tìm kiếm | Mục lục chỉ giữ bài của phòng đang mở và đêm chưa xong, vài nghìn dòng, đọc hết chừng vài mili giây. Lên hàng trăm nghìn dòng thì thêm chỉ mục `pg_trgm` |
+| Không tìm trong đêm có bán vé | Cùng luật với danh sách bài: chỉ người có vé biết đêm đó hát gì |
+| Tên bắt đầu bằng chữ đã gõ đứng trước, rồi tới bài nghe được sớm nhất | Khách muốn nghe ngay, không muốn xem bảng xếp theo vần |
+
+Trình duyệt chờ khách ngừng gõ một nhịp ngắn rồi mới hỏi, và bỏ câu trả lời tới muộn của chữ gõ trước.
+
+API: `GET /api/v1/songs?words=`.
 
 ## 5. Đã cân nhắc
 

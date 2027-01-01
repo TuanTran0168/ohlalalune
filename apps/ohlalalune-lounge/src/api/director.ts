@@ -39,7 +39,7 @@ export interface ShowSummary {
 
 /** The lounge is decorated from the first moment until just before the last. */
 export interface Season {
-  seasonKey: "christmas" | "tet" | "mid_autumn";
+  seasonKey: "christmas" | "tet" | "mid_autumn" | "valentine" | "womens_day" | "summer" | "halloween" | "daisies";
   startsAtMilliseconds: number;
   endsAtMilliseconds: number;
 }
@@ -167,6 +167,13 @@ export interface SongHearing {
   mode: "once" | "loop";
   /** Is over while the song is sung. */
   atMilliseconds: number;
+}
+
+export interface FoundSong {
+  title: string;
+  artist: string;
+  /** Soonest first, and never empty. */
+  hearings: SongHearing[];
 }
 
 export interface FavouriteSong {
@@ -315,6 +322,7 @@ export const director = {
   putMailbox: (address: string, timeZone: string) => call<undefined>("PUT", "/mailbox", { address, timeZone }),
   confirmMailbox: (code: string) => call<undefined>("POST", "/mailbox/confirmation", { code }),
   removeMailbox: () => call<undefined>("DELETE", "/mailbox"),
+  searchSongs: (words: string) => call<{ songs: FoundSong[] }>("GET", `/songs?words=${encode(words)}`),
   listFavouriteSongs: () => call<{ songs: FavouriteSong[] }>("GET", "/favourite-songs"),
   listFavouriteSongsOfShow: (showId: string, revision: number) =>
     call<{ songs: { performanceId: string; favouriteSongId: string }[] }>(
