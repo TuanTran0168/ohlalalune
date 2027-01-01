@@ -1,11 +1,15 @@
 import type { Paint } from "@/stage/drawing/brush";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 
-import { clothed, drawPerson, hand, limb, oval, type Playing, sleeve, type BandColors } from "./musician";
+import { oval, rod } from "./gear";
+import type { BandColors } from "./light";
+import { drawArm, drawPerson } from "./musician";
 import { DRUMMER } from "./people";
+import type { Body, Playing } from "./playing";
 import { strokeAt } from "./strokes";
 
 const RISER = 0.1;
+const BODY: Body = { hips: [0, -0.28], shoulders: [0, -0.57], half: 0.1, facing: 0 };
 
 /** A drum kit on its riser, half hiding whoever plays it. */
 export function drawDrummer(playing: Playing): void {
@@ -20,11 +24,10 @@ export function drawDrummer(playing: Playing): void {
 
   paint.save();
   paint.translate(0, -RISER);
-  drawPerson(playing, { hips: [0, -0.28], shoulders: [0, -0.56], half: 0.09, head: [0, -0.66], facing: 0 }, "waistcoat", DRUMMER);
+  drawPerson(playing, BODY, DRUMMER);
 
   const ride = strokeAt(beat, 1) * groove;
   const snare = strokeAt(beat, 2, 1) * groove;
-  const arms = sleeve(colors, "waistcoat");
   stand(paint, colors, -0.3, -0.56);
   stand(paint, colors, 0.31, -0.6);
   cymbal(paint, colors, -0.3, -0.56, -0.12 + strokeAt(beat, 4) * 0.12 * groove);
@@ -47,51 +50,19 @@ export function drawDrummer(playing: Playing): void {
 
   const left = -0.34 - (1 - snare) * 0.07;
   const right = -0.63 - (1 - ride) * 0.05;
-  clothed(
-    paint,
-    [
-      [-0.085, -0.52],
-      [-0.155, -0.42],
-      [-0.155, left - 0.06],
-    ],
-    0.042,
-    arms,
-  );
-  clothed(
-    paint,
-    [
-      [0.085, -0.52],
-      [0.165, -0.47],
-      [0.2, right + 0.03],
-    ],
-    0.042,
-    arms,
-  );
-  limb(
-    paint,
-    [
-      [-0.155, left - 0.07],
-      [-0.25, left],
-    ],
-    0.01,
-    colors.wood,
-  );
-  limb(
-    paint,
-    [
-      [0.2, right + 0.02],
-      [0.3, right],
-    ],
-    0.01,
-    colors.wood,
-  );
-  hand(paint, -0.155, left - 0.07, colors);
-  hand(paint, 0.2, right + 0.02, colors);
+  const hands = [
+    { side: -1, wrist: [-0.165, left - 0.075], tip: [-0.26, left], reach: { elbow: "out", seen: 0.8 } },
+    { side: 1, wrist: [0.19, right + 0.025], tip: [0.3, right], reach: {} },
+  ] as const;
+  for (const { reach, side, tip, wrist } of hands) {
+    rod(paint, [wrist, tip], 0.01, colors.wood);
+    drawArm(playing, BODY, DRUMMER, side, wrist, reach);
+  }
   paint.restore();
 }
 
 function stand(paint: Paint, { chrome }: BandColors, x: number, top: number): void {
-  limb(
+  rod(
     paint,
     [
       [x, top],
@@ -100,7 +71,7 @@ function stand(paint: Paint, { chrome }: BandColors, x: number, top: number): vo
     0.009,
     chrome,
   );
-  limb(
+  rod(
     paint,
     [
       [x - 0.05, -0.004],

@@ -1,6 +1,12 @@
-import { clothed, drawPerson, hand, limb, oval, type Playing, shoe, sleeve } from "./musician";
+import { oval, rod } from "./gear";
+import { drawArm, drawHand, drawLap, drawLeg, drawPerson } from "./musician";
 import { GUITARIST } from "./people";
+import type { Body, Playing } from "./playing";
 import { strokeAt } from "./strokes";
+
+/** How far the hand goes over the strings. */
+const STRUM = 0.055;
+const BODY: Body = { hips: [0.015, -0.31], shoulders: [0.02, -0.65], half: 0.1, facing: -1 };
 
 /** Sits on a high stool with an acoustic guitar. */
 export function drawGuitarist(playing: Playing): void {
@@ -9,7 +15,7 @@ export function drawGuitarist(playing: Playing): void {
   paint.beginPath();
   paint.roundRect(-0.08, -0.3, 0.19, 0.03, 0.012);
   paint.fill();
-  limb(
+  rod(
     paint,
     [
       [-0.05, -0.28],
@@ -18,7 +24,7 @@ export function drawGuitarist(playing: Playing): void {
     0.016,
     colors.darkWood,
   );
-  limb(
+  rod(
     paint,
     [
       [0.08, -0.28],
@@ -27,7 +33,7 @@ export function drawGuitarist(playing: Playing): void {
     0.016,
     colors.darkWood,
   );
-  limb(
+  rod(
     paint,
     [
       [-0.07, -0.12],
@@ -36,46 +42,27 @@ export function drawGuitarist(playing: Playing): void {
     0.012,
     colors.darkWood,
   );
-  clothed(
-    paint,
-    [
-      [0.06, -0.31],
-      [0.07, -0.2],
-      [0.03, -0.125],
-    ],
-    0.062,
-    colors.trousers,
-  );
-  shoe(paint, 0.02, -0.115, -1, colors);
-  drawPerson(
+  drawLeg(
     playing,
-    { hips: [0.015, -0.29], shoulders: [0.02, -0.63], half: 0.088, head: [0.012, -0.735], facing: -1 },
-    "waistcoat",
-    GUITARIST,
-  );
-  clothed(
-    paint,
     [
-      [-0.01, -0.31],
-      [-0.15, -0.31],
-      [-0.145, -0.03],
+      [0.05, -0.31],
+      [0.1, -0.225],
+      [0.045, -0.13],
     ],
-    0.064,
-    colors.trousers,
+    -1,
   );
-  shoe(paint, -0.155, -0.012, -1, colors);
-
-  const strum = strokeAt(beat, 0.5) * 0.055 * groove;
-  clothed(
-    paint,
+  drawPerson(playing, BODY, GUITARIST);
+  drawLap(playing, BODY);
+  drawLeg(
+    playing,
     [
-      [-0.055, -0.58],
-      [-0.165, -0.47],
-      [-0.235, -0.43 + nod],
+      [-0.02, -0.315],
+      [-0.145, -0.31],
+      [-0.14, -0.026],
     ],
-    0.044,
-    sleeve(colors, "waistcoat"),
+    -1,
   );
+  const fretting = drawArm(playing, BODY, GUITARIST, -1, [-0.215, -0.432 + nod]);
   paint.save();
   paint.translate(0.01, -0.39);
   paint.rotate(0.2 + nod);
@@ -104,16 +91,7 @@ export function drawGuitarist(playing: Playing): void {
   }
   paint.stroke();
   paint.restore();
-  hand(paint, -0.24, -0.415 + nod, colors);
-  clothed(
-    paint,
-    [
-      [0.095, -0.58],
-      [0.165, -0.44],
-      [0.02, -0.4 + strum],
-    ],
-    0.046,
-    sleeve(colors, "waistcoat"),
-  );
-  hand(paint, 0, -0.395 + strum, colors);
+  // The fingers close around the neck.
+  drawHand(playing, GUITARIST, fretting);
+  drawArm(playing, BODY, GUITARIST, 1, [0.032, -0.425 + strokeAt(beat, 0.5) * STRUM * groove]);
 }

@@ -10,8 +10,8 @@ import { drawCajonist } from "./cajonist";
 import { drawDrummer } from "./drummer";
 import { drawGuitarist } from "./guitarist";
 import { drawKeyboardist } from "./keyboardist";
-import { type DrawMusician, playingOf } from "./musician";
 import { drawPianist } from "./pianist";
+import { type DrawMusician, playingOf } from "./playing";
 import { drawSaxophonist } from "./saxophonist";
 
 /** Where one musician stands, from the middle of the stage. */

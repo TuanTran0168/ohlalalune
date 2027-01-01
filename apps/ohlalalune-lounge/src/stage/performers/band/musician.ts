@@ -1,203 +1,54 @@
-/** What every musician has in common: light, clothes, a head and arms. */
+/** What every musician has in common: a head, and a body that holds together. */
 import type { Paint } from "@/stage/drawing/brush";
 import { type Color, css, mix } from "@/stage/drawing/color";
-import { clamp, FULL_TURN, type Point } from "@/stage/drawing/numbers";
-import { type Complexion, drawFace, drawNeck, type DrawOnFace, type Head, type Look } from "@/stage/performers/face";
-import { fold, inside, roundLimb, soft } from "@/stage/performers/modelling";
-import type { Frame } from "@/stage/room/frame";
+import type { Point } from "@/stage/drawing/numbers";
+import { drawFace, drawNeck, type Head } from "@/stage/performers/face";
+import { cutOff, elbowAt, type ElbowPlace, roundLimb } from "@/stage/performers/limbs";
+import { soft } from "@/stage/performers/modelling";
 
+import { oval } from "./gear";
+import { type BandColors, underLamps } from "./light";
+import { type Body, type Musician, type Outfit, type Playing, sleeveOf, topOf } from "./playing";
 import { lookAt } from "./strokes";
+import { drawTorso } from "./torso";
 
-/** The colours of the band in the light of this moment. */
-export interface BandColors {
-  light: Color;
-  suit: string;
-  suitShade: string;
-  shirt: string;
-  edge: string;
-  wood: string;
-  darkWood: string;
-  black: string;
-  brass: string;
-  brassShade: string;
-  chrome: string;
-  ivory: string;
-  /** What is worn, as light and shade. */
-  jacket: Material;
-  trousers: Material;
-  linen: Material;
-  brightness: number;
-}
-
-/** What a musician needs to play one moment. Lengths are shares of the singer's height. */
-export interface Playing {
-  paint: Paint;
-  colors: BandColors;
-  /** A small nod with the beat. */
-  nod: number;
-  /** Beats since the song began; stands still for people who asked for less motion. */
-  beat: number;
-  /** How much the band moves with the music, from 0 to 1. */
-  groove: number;
-}
-
-export type DrawMusician = (playing: Playing) => void;
-
-/** Cloth in the light and out of it. */
-export interface Material {
-  bright: Color;
-  shade: Color;
-}
-
-/** Who plays. Nobody here is drawn after a real person. */
-export interface Musician extends Complexion {
-  look: Look;
-  drawHairBehind?: DrawOnFace;
-  drawHair: DrawOnFace;
-}
-
-const CREASES = [0.45, 0.56] as const;
-const DARKEST_LIGHT: Color = [30, 12, 16];
-const NOD_SIZE = 0.02;
-
-export function bandColors({ mood }: Frame): BandColors {
-  const brightness = clamp(mood.stage * 0.9 + mood.house * 0.3, 0, 1);
-  const light = mix(DARKEST_LIGHT, mood.light, brightness);
-  /** Its colour in the dark, in full light, and how much of the lamps it takes on. */
-  const litColor = (dark: Color, bright: Color, tint: number) => mix(mix(dark, bright, brightness), light, tint);
-  const lit = (dark: Color, bright: Color, tint: number) => css(litColor(dark, bright, tint));
-  return {
-    light,
-    suit: lit([22, 14, 18], [52, 42, 54], 0.12),
-    suitShade: lit([14, 8, 11], [30, 23, 31], 0.08),
-    shirt: lit([64, 50, 50], [226, 214, 202], 0.25),
-    edge: css(light, 0.28),
-    wood: lit([48, 20, 14], [172, 88, 46], 0.18),
-    darkWood: lit([32, 13, 11], [104, 46, 28], 0.14),
-    black: lit([12, 7, 9], [24, 17, 22], 0.08),
-    brass: lit([70, 44, 18], [246, 196, 98], 0.2),
-    brassShade: lit([44, 26, 10], [168, 112, 42], 0.15),
-    chrome: lit([50, 44, 50], [214, 210, 220], 0.25),
-    ivory: lit([80, 66, 60], [250, 242, 230], 0.15),
-    jacket: { bright: litColor([30, 20, 25], [78, 64, 78], 0.14), shade: litColor([12, 7, 10], [24, 18, 26], 0.05) },
-    trousers: { bright: litColor([22, 14, 18], [56, 46, 58], 0.1), shade: litColor([10, 6, 8], [18, 13, 20], 0.04) },
-    linen: { bright: litColor([76, 62, 60], [238, 226, 214], 0.22), shade: litColor([46, 34, 36], [138, 120, 122], 0.14) },
-    brightness,
-  };
-}
-
-export function playingOf(frame: Frame): Playing {
-  const { isMotionReduced, mood } = frame;
-  return {
-    paint: frame.brush.paint,
-    colors: bandColors(frame),
-    nod: isMotionReduced ? 0 : Math.sin(mood.beat * Math.PI) * NOD_SIZE * mood.groove,
-    beat: isMotionReduced ? 0 : mood.beat,
-    groove: isMotionReduced ? 0 : mood.groove,
-  };
-}
-
-export function oval(paint: Paint, x: number, y: number, radiusX: number, radiusY: number, fill: string, turn = 0): void {
-  paint.fillStyle = fill;
-  paint.beginPath();
-  paint.ellipse(x, y, radiusX, radiusY, turn, 0, FULL_TURN);
-  paint.fill();
-}
-
-/** A sleeve or a leg through these points. */
-export function limb(paint: Paint, points: readonly (readonly [number, number])[], width: number, color: string): void {
-  paint.strokeStyle = color;
-  paint.lineWidth = width;
-  paint.lineCap = "round";
-  paint.lineJoin = "round";
-  paint.beginPath();
-  points.forEach(([x, y], index) => (index ? paint.lineTo(x, y) : paint.moveTo(x, y)));
-  paint.stroke();
-}
-
-/** A leg or a sleeve along these points: round, and thinner towards the end. */
-export function clothed(paint: Paint, points: readonly [Point, Point, Point?], width: number, material: Material): void {
-  const [from, middle, end] = points;
-  const to = end ?? middle;
-  // Three points are joints, and a bend has to reach further than the joint it goes through.
-  const bend: Point = end
-    ? [middle[0] * 1.5 - (from[0] + end[0]) * 0.25, middle[1] * 1.5 - (from[1] + end[1]) * 0.25]
-    : [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
-  roundLimb(paint, [from, bend, to], { ...material, widths: [width * 1.06, width * 0.74], creases: end ? CREASES : [] });
-}
-
-const SKIN_LIT: Color = [226, 170, 138];
-const SKIN_SHADE: Color = [142, 84, 68];
-
-/** A hand at work, seen from the tables: the back of it, and the knuckles. */
-export function hand(paint: Paint, x: number, y: number, { brightness, light }: BandColors): void {
-  const inLight = (color: Color) => mix(mix(mix(color, DARKEST_LIGHT, 0.7), color, brightness), light, 0.18);
-  const shade = inLight(SKIN_SHADE);
-  oval(paint, x, y + 0.001, 0.0205, 0.0165, css(shade));
-  paint.lineCap = "round";
-  paint.strokeStyle = css(inLight(SKIN_LIT));
-  paint.lineWidth = 0.0066;
-  paint.beginPath();
-  for (const finger of [-0.0125, -0.0042, 0.0042, 0.0125]) {
-    paint.moveTo(x + finger * 0.75, y - 0.008);
-    paint.lineTo(x + finger, y + 0.0095 - Math.abs(finger) * 0.25);
-  }
-  paint.stroke();
-  soft(paint, x - 0.003, y - 0.007, 0.014, 0.009, inLight(SKIN_LIT), 0.9);
-}
-
-export function shoe(paint: Paint, x: number, y: number, direction: 1 | -1, { black }: BandColors): void {
-  oval(paint, x + direction * 0.014, y, 0.038, 0.013, black);
-}
-
-interface Body {
-  /** The middle of the hips and of the shoulders. */
-  hips: Point;
-  shoulders: Point;
-  /** Half of the width at the shoulders. */
-  half: number;
-  /** The middle of the head, and where it looks: to the left, ahead or to the right. */
-  head: Point;
-  facing: -1 | 0 | 1;
-}
-
+const CREASES = [0.38, 0.62] as const;
+/** From the middle of the shoulders up to the middle of the head, and how far a head that looks aside is in front. */
+const HEAD_ABOVE = 0.107;
+const HEAD_AHEAD = 0.01;
 /** From the middle of a head to the top of its neck. */
 const NECK_BELOW = 0.078;
 const HEAD_SCALE = 0.9;
 /** How far eyes are open that look at the instrument, and at the singer. */
 const GAZE = { down: 0.18, up: 0.8 };
-/** How far the shoulders go with a nod, and how much further the head goes. */
-const SHOULDERS_NOD = 0.7;
+/** How much further than the shoulders the head goes with a nod. */
 const HEAD_NODS = { aside: 0.3, down: 0.35 };
-/** Half of the opening of the collar, as a share of half the shoulders. */
-const COLLAR = 0.3;
+/** Half of the neck where it goes into the collar, as a share of half the shoulders. */
+const NECK_SHARE = 0.26;
+const FLOWER: Color = [236, 214, 204];
 
-/** Somebody from the hips up: a jacket, or a waistcoat over a white shirt. */
-export function drawPerson(playing: Playing, body: Body, outfit: "jacket" | "waistcoat", musician: Musician): void {
+/** Somebody from the hips up, without the arms: an instrument may go between them. */
+export function drawPerson(playing: Playing, body: Body, musician: Musician): void {
   const { beat, colors, groove, nod, paint } = playing;
-  const {
-    facing,
-    half,
-    head: [headX, headY],
-    shoulders: [shoulderX],
-  } = body;
-  const inLight = (color: Color, tint: number) =>
-    mix(mix(mix(color, DARKEST_LIGHT, 0.72), color, colors.brightness), colors.light, tint);
+  const { facing, half, shoulders } = body;
+  const shoulderX = topOf(body, nod);
   // Eyes on the instrument, and now and then on the singer.
   const lookingUp = groove > 0 ? lookAt(beat) : 0;
   const head: Head = {
-    skin: inLight(musician.skin, 0.18),
-    skinShade: inLight(musician.skinShade, 0.14),
-    hair: inLight(musician.hair, 0.04),
+    skin: underLamps(colors, musician.skin, 0.18),
+    skinShade: underLamps(colors, musician.skinShade, 0.14),
+    hair: underLamps(colors, musician.hair, 0.04),
     light: colors.light,
-    flower: inLight(FLOWER, 0.1),
+    flower: underLamps(colors, FLOWER, 0.1),
     energy: 0,
     gaze: GAZE.down + (GAZE.up - GAZE.down) * lookingUp,
   };
+  // The head sits on the shoulders: it goes where they go, and a little further.
+  const ahead = HEAD_AHEAD * facing + nod * HEAD_NODS.aside * (facing || 1);
+  const headY = shoulders[1] - HEAD_ABOVE + NECK_BELOW + nod * HEAD_NODS.down;
   const atHead = (tilt: number, draw: () => void) => {
     paint.save();
-    // The head sits on the shoulders: it goes where they go, and a little further.
-    paint.translate(headX + nod * (SHOULDERS_NOD + HEAD_NODS.aside * (facing || 1)), headY + NECK_BELOW + nod * HEAD_NODS.down);
+    paint.translate(shoulderX + ahead, headY);
     paint.rotate(tilt);
     paint.scale(HEAD_SCALE, HEAD_SCALE);
     draw();
@@ -205,118 +56,163 @@ export function drawPerson(playing: Playing, body: Body, outfit: "jacket" | "wai
   };
   const tilt = nod * 3.4 * (facing || 1) + facing * 0.05 * (1 - lookingUp);
   atHead(tilt, () => musician.drawHairBehind?.(paint, head));
-  const intoCollar = {
-    x: (shoulderX - headX - nod * HEAD_NODS.aside * (facing || 1)) / HEAD_SCALE,
-    half: (half * COLLAR * 0.94) / HEAD_SCALE,
-  };
-  atHead(0, () => drawNeck(paint, head, musician.look, intoCollar));
-  drawTorso(playing, body, outfit);
+  atHead(0, () => drawNeck(paint, head, musician.look, { x: -ahead / HEAD_SCALE, half: (half * NECK_SHARE) / HEAD_SCALE }));
+  drawTorso(playing, body, musician);
   atHead(tilt, () => {
     drawFace(paint, head, musician.look, facing);
     musician.drawHair(paint, head);
   });
 }
 
-const FLOWER: Color = [236, 214, 204];
+/** The two bones of an arm, and how wide its sleeve is. Everybody has the same. */
+export const ARM_BONES = [0.158, 0.148] as const;
+const ARM_WIDTH = 0.05;
+/** Where the arm is fixed: inside the shoulder, so that no gap can open. */
+const SHOULDER = { across: 0.83, below: 0.034 } as const;
 
-function drawTorso({ paint, colors, nod }: Playing, { half, hips, shoulders }: Body, outfit: "jacket" | "waistcoat"): void {
-  const [hipX, hipY] = hips;
-  const [shoulderX, shoulderY] = shoulders;
-  const top = shoulderX + nod * SHOULDERS_NOD;
-  const outline = (inset: number) => {
-    paint.beginPath();
-    paint.moveTo(hipX - half * 0.78 + inset, hipY);
-    paint.bezierCurveTo(
-      hipX - half * 0.8 + inset,
-      hipY - 0.12,
-      top - half * 1.05 + inset,
-      shoulderY + 0.1,
-      top - half + inset,
-      shoulderY + 0.02,
-    );
-    paint.quadraticCurveTo(top - half * 0.66, shoulderY - 0.016, top - half * COLLAR, shoulderY - 0.03);
-    paint.quadraticCurveTo(top, shoulderY - 0.002, top + half * COLLAR, shoulderY - 0.03);
-    paint.quadraticCurveTo(top + half * 0.66, shoulderY - 0.016, top + half - inset, shoulderY + 0.02);
-    paint.bezierCurveTo(
-      top + half * 1.05 - inset,
-      shoulderY + 0.1,
-      hipX + half * 0.8 - inset,
-      hipY - 0.12,
-      hipX + half * 0.78 - inset,
-      hipY,
-    );
-    paint.closePath();
-  };
-  const fill = ({ bright, shade }: Material, inset: number) => {
-    const round = paint.createLinearGradient(top - half, 0, top + half, 0);
-    round.addColorStop(0, css(mix(shade, bright, 0.55)));
-    round.addColorStop(0.32, css(bright));
-    round.addColorStop(0.68, css(mix(shade, bright, 0.5)));
-    round.addColorStop(1, css(shade));
-    outline(inset);
-    paint.fillStyle = round;
-    paint.fill();
-    inside(paint, () => {
-      soft(paint, (top + hipX) / 2, hipY, half * 1.2, 0.1, shade, 0.7);
-      fold(paint, shade, 0.005, 0.6, () => {
-        paint.moveTo(hipX - half * 0.6, hipY - 0.07);
-        paint.quadraticCurveTo(hipX, hipY - 0.03, hipX + half * 0.5, hipY - 0.085);
-        paint.moveTo(top + half * 0.8, shoulderY + 0.1);
-        paint.quadraticCurveTo(top + half * 0.5, shoulderY + 0.135, top + half * 0.2, shoulderY + 0.13);
-      });
-    });
-  };
-  const { jacket, linen } = colors;
-  fill(outfit === "jacket" ? jacket : linen, 0);
-  if (outfit === "waistcoat") fill(jacket, half * 0.24);
-  // The shirt in the opening, and the edges of the cloth around it.
-  const middle = (top + hipX) / 2;
-  paint.fillStyle = css(mix(linen.shade, linen.bright, 0.8));
-  paint.beginPath();
-  paint.moveTo(top - half * COLLAR, shoulderY - 0.028);
-  paint.quadraticCurveTo(top, shoulderY - 0.002, top + half * COLLAR, shoulderY - 0.028);
-  paint.lineTo(middle, shoulderY + 0.14);
-  paint.closePath();
-  paint.fill();
-  paint.fillStyle = css(mix(jacket.shade, jacket.bright, 0.7));
-  for (const side of [-1, 1]) {
-    paint.beginPath();
-    paint.moveTo(top + side * half * COLLAR, shoulderY - 0.032);
-    paint.lineTo(top + side * half * 0.56, shoulderY + 0.045);
-    paint.lineTo(middle, shoulderY + 0.145);
-    paint.closePath();
-    paint.fill();
-  }
-  drawCollar(paint, colors, [top, shoulderY], half);
-  if (outfit === "waistcoat") return;
-  paint.fillStyle = colors.black;
-  paint.beginPath();
-  for (const side of [-1, 1]) {
-    paint.moveTo(top, shoulderY - 0.006);
-    paint.lineTo(top + side * 0.024, shoulderY - 0.019);
-    paint.lineTo(top + side * 0.024, shoulderY + 0.008);
-    paint.closePath();
-  }
-  paint.fill();
+export const shoulderOf = (body: Body, nod: number, side: -1 | 1): Point => [
+  topOf(body, nod) + side * body.half * SHOULDER.across,
+  body.shoulders[1] + SHOULDER.below,
+];
+
+/** How far down each sleeve reaches: 1 is the wrist. */
+const SLEEVES: Record<Outfit, number> = { jacket: 0.97, waistcoat: 0.98, shirt: 0.62, tee: 0.4 };
+const LONG_SLEEVE = 0.9;
+
+/** Where a hand is, and where it points. */
+export interface Hand {
+  wrist: Point;
+  angle: number;
 }
 
-/** The two wings of a shirt collar, folded down around the neck. */
-function drawCollar(paint: Paint, { linen }: BandColors, [x, y]: Point, half: number): void {
-  for (const side of [-1, 1]) {
-    paint.fillStyle = css(mix(linen.shade, linen.bright, side < 0 ? 1 : 0.82));
+export interface Reach {
+  elbow?: ElbowPlace;
+  /** How long the arm looks. Less than 1 when a part of it points at the tables. */
+  seen?: number;
+}
+
+/** An arm from its shoulder to this wrist, with a hand at its end. The elbow goes where bones let it. */
+export function drawArm(
+  playing: Playing,
+  body: Body,
+  musician: Musician,
+  side: -1 | 1,
+  wrist: Point,
+  { elbow: place, seen = 1 }: Reach = {},
+): Hand {
+  const { colors, nod, paint } = playing;
+  const shoulder = shoulderOf(body, nod, side);
+  const elbow = elbowAt(shoulder, wrist, [ARM_BONES[0] * seen, ARM_BONES[1] * seen], side, place);
+  const sleeve = SLEEVES[musician.outfit];
+  const skin = {
+    bright: underLamps(colors, musician.skin, 0.2),
+    shade: underLamps(colors, musician.skinShade, 0.14),
+  };
+  const joints = [shoulder, elbow, wrist] as const;
+  const isLong = sleeve > LONG_SLEEVE;
+  if (!isLong) roundLimb(paint, joints, { ...skin, widths: [ARM_WIDTH * 0.84, ARM_WIDTH * 0.74, ARM_WIDTH * 0.54] });
+  const held: Hand = { wrist, angle: Math.atan2(wrist[1] - elbow[1], wrist[0] - elbow[0]) };
+  drawHand(playing, musician, held);
+  // A strip of shirt under the sleeve of a jacket.
+  if (musician.outfit === "jacket") {
+    const cuff = ARM_WIDTH * 0.72;
+    roundLimb(paint, joints, { ...colors.linen, widths: [cuff, cuff, cuff] });
+  }
+  roundLimb(paint, cutOff(joints, musician.outfit === "jacket" ? sleeve - 0.04 : sleeve), {
+    ...sleeveOf(colors, musician),
+    widths: [ARM_WIDTH * 1.08, ARM_WIDTH * 0.96, ARM_WIDTH * (isLong ? 0.78 : 0.98)],
+    creases: isLong ? CREASES : [],
+  });
+  return held;
+}
+
+/** From the wrist to the middle of the hand. */
+const HAND_AHEAD = 0.014;
+const KNUCKLES = [-0.0135, -0.0046, 0.0046, 0.0135] as const;
+
+/** A hand at work: the back of it, and fingers that bend where the arm points. Drawn once more, it closes around a neck. */
+export function drawHand({ colors, paint }: Playing, { skin, skinShade }: Musician, { angle, wrist: [x, y] }: Hand): void {
+  const [bright, shade] = [underLamps(colors, skin, 0.2), underLamps(colors, skinShade, 0.14)];
+  paint.save();
+  paint.translate(x, y);
+  paint.rotate(angle);
+  paint.translate(HAND_AHEAD, 0);
+  paint.fillStyle = css(mix(shade, bright, 0.35));
+  paint.beginPath();
+  paint.roundRect(-0.022, -0.0175, 0.038, 0.035, 0.0145);
+  paint.fill();
+  soft(paint, -0.003, -0.004, 0.018, 0.014, bright, 0.95);
+  paint.lineCap = "round";
+  for (const [width, color] of [
+    [0.0098, mix(shade, bright, 0.2)],
+    [0.0074, bright],
+  ] as const) {
+    paint.strokeStyle = css(color);
+    paint.lineWidth = width;
     paint.beginPath();
-    paint.moveTo(x + side * half * (COLLAR - 0.03), y - 0.042);
-    paint.quadraticCurveTo(x + side * half * 0.16, y - 0.016, x + side * 0.001, y - 0.009);
-    paint.lineTo(x + side * half * 0.2, y + 0.016);
-    paint.lineTo(x + side * half * (COLLAR + 0.1), y - 0.022);
-    paint.closePath();
-    paint.fill();
-    paint.strokeStyle = css(linen.shade, 0.7);
-    paint.lineWidth = 0.0014;
+    for (const finger of KNUCKLES) {
+      paint.moveTo(0.008, finger * 0.9);
+      paint.lineTo(0.023 - Math.abs(finger) * 0.3, finger);
+    }
+    // The thumb.
+    paint.moveTo(-0.004, 0.015);
+    paint.lineTo(0.012, 0.021);
     paint.stroke();
   }
+  paint.restore();
 }
 
-/** The cloth of the arms that go with an outfit. */
-export const sleeve = ({ jacket, linen }: BandColors, outfit: "jacket" | "waistcoat"): Material =>
-  outfit === "jacket" ? jacket : linen;
+/** Shares of a leg where it is widest and where it ends. */
+const LEG_WIDTH = 0.066;
+
+/** A leg from the hip over the knee to the ankle, and the shoe under it. */
+export function drawLeg(
+  { colors, paint }: Playing,
+  joints: readonly [Point, Point, Point],
+  direction: 1 | -1,
+  width = LEG_WIDTH,
+): void {
+  const [, , [footX, footY]] = joints;
+  shoe(paint, footX + direction * 0.008, footY + 0.012, direction, colors);
+  roundLimb(paint, joints, {
+    ...colors.trousers,
+    widths: [width * 1.1, width * 0.96, width * 0.72],
+    creases: CREASES,
+  });
+}
+
+/** Two legs to stand on, drawn before the body that hides where they begin. */
+export function drawStandingLegs(playing: Playing, [x, y]: Point, apart = 0.05): void {
+  const middle = (y - 0.02) / 2;
+  for (const side of [1, -1] as const) {
+    const foot = x + side * (apart + 0.012);
+    drawLeg(
+      playing,
+      [
+        [x + side * 0.038, y - 0.03],
+        [x + side * (apart + 0.004), middle],
+        [foot, -0.022],
+      ],
+      side,
+      LEG_WIDTH * 1.08,
+    );
+  }
+}
+
+/** Trousers between the two thighs of somebody who sits. */
+export function drawLap({ colors, paint }: Playing, { half, hips: [x, y] }: Body): void {
+  const { bright, shade } = colors.trousers;
+  oval(paint, x, y, half * 0.8, 0.034, css(mix(shade, bright, 0.35)));
+}
+
+function shoe(paint: Paint, x: number, y: number, direction: 1 | -1, { black }: BandColors): void {
+  paint.fillStyle = black;
+  paint.beginPath();
+  paint.moveTo(x - direction * 0.03, y - 0.02);
+  paint.bezierCurveTo(x, y - 0.03, x + direction * 0.03, y - 0.02, x + direction * 0.046, y - 0.004);
+  paint.quadraticCurveTo(x + direction * 0.046, y + 0.008, x + direction * 0.03, y + 0.008);
+  paint.lineTo(x - direction * 0.03, y + 0.008);
+  paint.closePath();
+  paint.fill();
+  soft(paint, x + direction * 0.018, y - 0.012, 0.016, 0.005, [255, 255, 255], 0.22);
+}

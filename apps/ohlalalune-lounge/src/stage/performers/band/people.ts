@@ -8,7 +8,7 @@ import { MAN_HAIR } from "@/stage/performers/manHair";
 import { fold, inside, soft } from "@/stage/performers/modelling";
 import { WOMAN_HAIR, type WomanHair } from "@/stage/performers/womanHair";
 
-import type { Musician } from "./musician";
+import type { Musician } from "./playing";
 
 const MAN: Look = { jaw: 0.032, neck: 0.025, lips: [176, 108, 92], brow: 0.0082, lashes: 0.0038, hasMakeUp: false };
 const WOMAN: Look = { jaw: 0.02, neck: 0.019, lips: [168, 52, 62], brow: 0.0046, lashes: 0.0058, hasMakeUp: true };
@@ -41,6 +41,7 @@ function drawCap(paint: Paint, head: Head): void {
 }
 
 export const PIANIST: Musician = {
+  outfit: "jacket",
   skin: [236, 190, 160],
   skinShade: [152, 88, 76],
   hair: [34, 22, 24],
@@ -48,6 +49,7 @@ export const PIANIST: Musician = {
   drawHair: MAN_HAIR.sideParted,
 };
 export const BASSIST: Musician = {
+  outfit: "jacket",
   skin: [204, 146, 110],
   skinShade: [116, 64, 50],
   hair: [40, 27, 26],
@@ -55,6 +57,7 @@ export const BASSIST: Musician = {
   drawHair: drawCap,
 };
 export const GUITARIST: Musician = {
+  outfit: "waistcoat",
   skin: [220, 164, 128],
   skinShade: [132, 74, 58],
   hair: [56, 33, 26],
@@ -62,6 +65,7 @@ export const GUITARIST: Musician = {
   drawHair: MAN_HAIR.curly,
 };
 export const DRUMMER: Musician = {
+  outfit: "waistcoat",
   skin: [188, 128, 94],
   skinShade: [104, 56, 44],
   hair: [28, 18, 19],
@@ -69,6 +73,7 @@ export const DRUMMER: Musician = {
   drawHair: MAN_HAIR.bun,
 };
 export const SAXOPHONIST: Musician = {
+  outfit: "jacket",
   skin: [232, 180, 150],
   skinShade: [148, 84, 72],
   hair: [176, 170, 176],
@@ -76,6 +81,7 @@ export const SAXOPHONIST: Musician = {
   drawHair: MAN_HAIR.sweptBack,
 };
 export const KEYBOARDIST: Musician = {
+  outfit: "waistcoat",
   skin: [240, 192, 164],
   skinShade: [158, 92, 80],
   hair: [34, 18, 22],
@@ -83,6 +89,7 @@ export const KEYBOARDIST: Musician = {
   ...withHair(WOMAN_HAIR.straight),
 };
 export const CAJONIST: Musician = {
+  outfit: "waistcoat",
   skin: [222, 166, 130],
   skinShade: [134, 76, 60],
   hair: [70, 36, 28],
