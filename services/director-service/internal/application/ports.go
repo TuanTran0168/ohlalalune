@@ -105,6 +105,9 @@ type ShowStore interface {
 	// ListScheduled returns the shows that start after the named one, or from the
 	// first one on when the name is empty, and whether there are more.
 	ListScheduled(ctx context.Context, afterShowID string) (page ShowPage, err error)
+	// RefreshScheduled is the same page for a caller that has read it before. Only
+	// timelines with another revision are sent again: together they are large.
+	RefreshScheduled(ctx context.Context, afterShowID string, known []show.Timeline) (page ShowPage, err error)
 	// ListConducted returns the shows that need a conductor: evenings that start
 	// before the first moment, and whatever ended before the second. In between
 	// there is nothing to decide.

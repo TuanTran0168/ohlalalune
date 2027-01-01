@@ -26,6 +26,7 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/staff"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
+	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
 )
 
 const (
@@ -114,7 +115,7 @@ func withBackstage(ctx context.Context, action func(backstage) error) error {
 		return err
 	}
 	defer pool.Close()
-	return action(backstage{postgres.NewUnitOfWork(pool, system.Identifiers{}, system.Clock{})})
+	return action(backstage{postgres.NewUnitOfWork(pool, system.Identifiers{}, system.Clock{}, outbox.NewBell())})
 }
 
 func (stage backstage) changeShow() application.ChangeShow {

@@ -76,7 +76,8 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		return err
 	}
 
-	work := postgres.NewUnitOfWork(pool, identifiers, clock)
+	bell := outbox.NewBell()
+	work := postgres.NewUnitOfWork(pool, identifiers, clock, bell)
 	history := postgres.History{Pool: pool}
 	shows := cache.NewShows(work.Direct().Shows)
 	sales := cache.NewSales(work.Sales())
@@ -185,6 +186,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 
 	tasks := []lifecycle.Task{
 		{Name: "conductor", Run: application.Conductor{Work: work, Leases: postgres.Leases{Pool: pool}, Clock: clock, Logger: logger, HolderID: configuration.InstanceID}.Run},
+		{Name: "outbox", Run: outbox.Delivery{Pool: pool, Publisher: broker.Publisher{Client: producer}, Logger: logger, Bell: bell}.Run},
 		{Name: "attendance", Run: attendance.Run},
 		{Name: "moments", Run: moments.Run},
 		{Name: "messages", Run: messages.Run},
@@ -194,10 +196,6 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		{Name: "ticket sweeper", Run: application.Sweeper{Office: office, Logger: logger}.Run},
 		{Name: "herald", Run: application.Herald{Work: work, Clock: clock, Logger: logger}.Run},
 		{Name: "maintenance", Run: application.Maintenance{Work: work, Tables: tables, Outbox: outbox.Cleaner{Pool: pool}, Songs: guestSongs, Clock: clock, Logger: logger}.Run},
-	}
-	for shard := range outbox.Shards {
-		relay := outbox.Relay{Pool: pool, Publisher: broker.Publisher{Client: producer}, Logger: logger, Shard: shard}
-		tasks = append(tasks, lifecycle.Task{Name: fmt.Sprintf("outbox relay %d", shard), Run: relay.Run})
 	}
 	if mailboxes.IsOffered() {
 		postman := application.Postman{Letters: postgres.Letters{Pool: pool}, Mailer: mailboxes.Mailer, Clock: clock, Logger: logger}
