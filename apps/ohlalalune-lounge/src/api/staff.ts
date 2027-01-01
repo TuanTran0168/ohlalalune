@@ -6,7 +6,7 @@ import type { SceneryKey } from "@/stage/sceneries";
 import type { StageLook } from "@/stage/stageLook";
 
 import { call } from "./call";
-import type { GuestSongSwitches, NoticeKind, QueuedSong, Season, ShowMemory } from "./director";
+import type { GuestSongSwitches, LinkedTrack, NoticeKind, QueuedSong, Season, ShowMemory } from "./director";
 
 export type Permission =
   | "view_house"
@@ -109,6 +109,9 @@ export interface DraftSong {
   arrangementKey?: ArrangementKey;
   /** On YouTube. Its length is needed too, because only the player knows it. */
   videoId?: string;
+  /** Of a track that plays in the player of another place. */
+  provider?: string;
+  trackId?: string;
   durationMilliseconds?: number;
   title?: string;
   artist?: string;
@@ -333,6 +336,7 @@ export const house = {
   listVouchers: () => call<{ vouchers: Voucher[] }>("GET", "/staff/vouchers"),
   createVoucher: (points: number, maximumUses: number, expiresAtMilliseconds: number) =>
     call<Voucher>("POST", "/staff/vouchers", { points, maximumUses, expiresAtMilliseconds }),
+  lookUpLink: (link: string) => call<LinkedTrack>("POST", "/staff/links", { link }),
   composeProgramme: (draft: ProgrammeDraft) => call<{ programmeKey: string }>("POST", "/staff/programmes", draft),
   removeProgramme: (programmeKey: string) => call<undefined>("DELETE", `/staff/programmes/${encode(programmeKey)}`),
   listRooms: () => call<{ rooms: MusicRoom[]; offersCompany: boolean }>("GET", "/staff/rooms"),

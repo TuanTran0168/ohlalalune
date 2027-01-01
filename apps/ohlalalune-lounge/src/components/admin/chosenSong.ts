@@ -10,9 +10,9 @@ const HOUSE_SONG_MILLISECONDS = 90_000;
 export const HOUSE_SONG_LENGTHS = [HOUSE_SONG_MILLISECONDS, 180_000, 270_000, 360_000];
 export const ARRANGEMENT_KEYS = Object.keys(words.arrangements) as ArrangementKey[];
 
-/** YouTube allows nothing to be drawn into its picture, so its videos cannot melt into the room. */
-const STAGINGS_OF_YOUTUBE: StagingMode[] = ["big_screen", "singer_beside_screen"];
-const STAGINGS_OF_OWN_VIDEO: StagingMode[] = [...STAGINGS_OF_YOUTUBE, "blended_video"];
+/** Nothing may be drawn into the player of somebody else, so its picture cannot melt into the room. */
+const STAGINGS_OF_LINKS: StagingMode[] = ["big_screen", "singer_beside_screen"];
+const STAGINGS_OF_OWN_VIDEO: StagingMode[] = [...STAGINGS_OF_LINKS, "blended_video"];
 
 export interface ChosenSong extends DraftSong {
   /** The same recording may be performed twice. */
@@ -24,12 +24,21 @@ export interface ChosenSong extends DraftSong {
 }
 
 /** What makes two songs the same one. */
-export const sourceKeyOf = ({ arrangementKey, recordingId, videoId }: DraftSong) => recordingId ?? videoId ?? arrangementKey;
+export const sourceKeyOf = ({ arrangementKey, provider, recordingId, trackId, videoId }: Omit<DraftSong, "mood">) =>
+  recordingId ?? videoId ?? (trackId && `${provider}:${trackId}`) ?? arrangementKey;
+
+/** Where a song plays that somebody else put on the internet. */
+type LinkSource = Pick<DraftSong, "provider" | "trackId" | "videoId">;
+
+/** YouTube has rules of its own, and so a field of its own. */
+export const sourceOfLink = (provider: string, trackId: string): LinkSource =>
+  provider === "youtube" ? { videoId: trackId } : { provider, trackId };
 
 function namedSource(song: ChosenSong): Partial<DraftSong> {
-  const { arrangementKey, artist, durationMilliseconds, recordingId, tempo, title, videoId } = song;
+  const { arrangementKey, artist, durationMilliseconds, provider, recordingId, tempo, title, trackId, videoId } = song;
   if (recordingId) return { recordingId };
   if (videoId) return { videoId, durationMilliseconds, title, artist };
+  if (trackId) return { provider, trackId, durationMilliseconds, title, artist };
   return {
     arrangementKey,
     title,
@@ -50,21 +59,22 @@ export const toDraftSong = (song: ChosenSong): DraftSong => ({
 
 /** Fills in what the Director does not repeat, or null when the recording is gone. */
 export function recallSong(song: DraftSong, recordings: Recording[]): ChosenSong | null {
-  const { artist = "", durationMilliseconds = 0, title = "", videoId } = song;
-  const chosen = videoId
-    ? chosenVideo(videoId, { title, artist, durationMilliseconds })
+  const { artist = "", durationMilliseconds = 0, provider, title = "", trackId, videoId } = song;
+  const isLink = videoId !== undefined || trackId !== undefined;
+  const chosen = isLink
+    ? chosenLink({ provider, trackId, videoId }, { title, artist, durationMilliseconds })
     : chosenSong(sourceKeyOf(song) ?? "", recordings);
   return chosen && { ...chosen, ...song, durationMilliseconds: durationMilliseconds || chosen.durationMilliseconds };
 }
 
-export const chosenVideo = (videoId: string, { artist, durationMilliseconds, title }: TrackFacts): ChosenSong => ({
+export const chosenLink = (source: LinkSource, { artist, durationMilliseconds, title }: TrackFacts): ChosenSong => ({
   key: crypto.randomUUID(),
-  videoId,
+  ...source,
   title,
   artist,
   shownTitle: title,
   durationMilliseconds,
-  stagings: STAGINGS_OF_YOUTUBE,
+  stagings: STAGINGS_OF_LINKS,
   stagingMode: "big_screen",
   mood: "warm",
 });

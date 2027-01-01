@@ -1,7 +1,7 @@
-import { MUSIC_PROVIDERS } from "@ohlalalune/contracts";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { type AskedSong, director, type LinkedTrack } from "@/api/director";
+import { Elsewhere, nameOfProvider } from "@/components/common/Elsewhere";
 import { TrackPreview } from "@/playback/trackPreview";
 import { explain, formatLength } from "@/text/format";
 import { text } from "@/text/vi";
@@ -10,7 +10,6 @@ import { SongChoice } from "./GuestSongsPanel";
 
 const words = text.guestSongs;
 const LONGEST_LINK = 500;
-const ELSEWHERE = "https://www.youtube.com/results?";
 
 interface GuestLinkProps {
   showId: string;
@@ -66,7 +65,7 @@ export function GuestLink({ canAsk, onAsk, showId }: GuestLinkProps) {
       {found && (
         <article className="linkedTrack" ref={answer}>
           <h3>{found.track.title}</h3>
-          <small>{[found.track.artist, words.from(nameOf(found.track.provider))].filter(Boolean).join(" · ")}</small>
+          <small>{[found.track.artist, words.from(nameOfProvider(found.track.provider))].filter(Boolean).join(" · ")}</small>
           {found.track.similar.length > 0 && (
             <section>
               <h4>{words.similar}</h4>
@@ -89,8 +88,6 @@ export function GuestLink({ canAsk, onAsk, showId }: GuestLinkProps) {
     </>
   );
 }
-
-const nameOf = (provider: string): string => MUSIC_PROVIDERS.find(({ key }) => key === provider)?.name ?? provider;
 
 interface TrialProps {
   provider: string;
@@ -123,22 +120,6 @@ function Trial({ canAsk, onAsk, provider, trackId }: TrialProps) {
       ) : (
         <p role="status">{words.measuring}</p>
       )}
-    </>
-  );
-}
-
-/** A place that does not let a room listen together still tells which song it is. */
-function Elsewhere({ track }: { track: LinkedTrack }) {
-  const reasons: Record<string, unknown> = words.notPlayable;
-  const reason = reasons[track.provider];
-  const search = new URLSearchParams({ search_query: [track.title, track.artist].filter(Boolean).join(" ") });
-  return (
-    <>
-      <p>{typeof reason === "string" ? reason : words.notPlayable.other(nameOf(track.provider))}</p>
-      <a href={`${ELSEWHERE}${search}`} target="_blank" rel="noopener noreferrer">
-        {words.searchElsewhere}
-      </a>
-      <p>{words.thenPaste}</p>
     </>
   );
 }
