@@ -111,6 +111,8 @@ export class RoomPainter {
   }
 
   resize(width: number, height: number, mayHaveTwoRows = false): void {
+    // A page that is being left is hidden first. Nobody sees a stage without a size, and nothing on it can be measured.
+    if (!width || !height) return;
     this.pixelRatio = Math.min(devicePixelRatio || 1, MAXIMUM_PIXEL_RATIO);
     this.layout = layOut(width, height, mayHaveTwoRows);
     if (!this.layers || !this.place) {
