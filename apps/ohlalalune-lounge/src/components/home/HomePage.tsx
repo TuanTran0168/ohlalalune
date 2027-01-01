@@ -77,7 +77,7 @@ export function HomePage() {
       <header className="openWindow" data-is-empty={calendar !== null && !shownRoom}>
         <div className="windowTop">
           <div>
-            <h1>{text.siteName}</h1>
+            <h1 className="withLogo">{text.siteName}</h1>
             <p>{seasonKey ? text.home.greetings[seasonKey] : text.tagline}</p>
           </div>
         </div>

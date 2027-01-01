@@ -215,6 +215,18 @@ p {
   font-size: clamp(40px, 9vw, 64px);
 }
 
+/* The moon of the house stands before its name, as tall as the letters with their tails. */
+.withLogo::before {
+  content: "";
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.22em;
+  vertical-align: -0.24em;
+  background: url("/icons/mark.svg") center / contain no-repeat;
+  filter: drop-shadow(0 0 0.28em #ffb05a66);
+}
+
 .windowFoot {
   align-items: flex-end;
 }

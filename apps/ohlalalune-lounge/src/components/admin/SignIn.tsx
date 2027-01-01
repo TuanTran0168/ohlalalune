@@ -30,7 +30,7 @@ export function SignIn({ onSignedIn }: { onSignedIn(member: StaffMember): void }
     <div className="signIn">
       <PlacePicture sceneryKey="velvet_room" />
       <form className="fieldStack" onSubmit={(event) => void submit(event)}>
-        <h1>{houseText.title}</h1>
+        <h1 className="withLogo">{houseText.title}</h1>
         <p className="quietWords">{words.welcome}</p>
         <label className="field">
           {words.username}
