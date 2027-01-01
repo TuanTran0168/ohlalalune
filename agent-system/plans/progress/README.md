@@ -57,7 +57,7 @@ always on top; the requirements and the system design say why.
 | [The staff paste links from the same places as guests](../architecture/guest-songs-design.md#nhân-viên-dán-link-cho-chương-trình-của-nhà), for evenings and for music rooms | Done | PR 75 |
 | [The staff paste many links at once](../architecture/guest-songs-design.md#dán-cả-loạt): each one is looked up, and what cannot play says why | Done | PR 77 |
 | [Arms and legs stay on their bodies](../architecture/stage-look-design.md#7-người-trên-sân-khấu-trông-như-người): one skeleton for singers and musicians | Done | PR 78 |
-| [A modern band](../architecture/venues-design.md#3-ban-nhạc-là-danh-mục-không-phải-một-hình): a full drum kit, electric guitar and bass, trumpet, violin, and three new line-ups | Done | `feat/repo/modern-band` |
+| [A modern band](../architecture/venues-design.md#3-ban-nhạc-là-danh-mục-không-phải-một-hình): a full drum kit, electric guitar and bass, trumpet, violin, and three new line-ups | Done | PR 79, and PR 80 for the posters |
 | A film of a visit in the README, and new pictures of all eleven places | Done | `feat/docs/visit-film` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
