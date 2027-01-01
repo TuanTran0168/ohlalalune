@@ -250,6 +250,10 @@ export const GUEST_SOUNDS = {
     for (const after of [0, 0.16, 0.34, 0.5]) strike(booth, startsAt + after, WOOD_KNOCK);
     creak(booth, startsAt + 0.2, { from: 120, to: 170, seconds: 0.6, loudness: 0.1 });
   },
+  sea_wave(booth, startsAt) {
+    rush(booth, startsAt, { from: 260, to: 980, seconds: 1.1, loudness: 0.16 });
+    rush(booth, startsAt + 0.9, { from: 980, to: 420, seconds: 1.5, loudness: 0.12 });
+  },
   water_steps(booth, startsAt) {
     for (const after of [0, 0.5, 1.05]) rush(booth, startsAt + after, { from: 520, to: 260, seconds: 0.55, loudness: 0.08 });
     strike(booth, startsAt + 0.3, WOOD_KNOCK);

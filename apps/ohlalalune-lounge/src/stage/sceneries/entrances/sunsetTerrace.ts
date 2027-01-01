@@ -34,7 +34,7 @@ const SLATS = 5;
 export const sunsetTerraceEntrance: Entrance = {
   ground: 0.75,
   sign: { color: "#ffd9a0", glow: "#ff8a4a", light: "#fff4df" },
-  doorway: { width: 0.8, height: 0.98, hasLowDoors: true, opens: "swing" },
+  doorway: { width: 0.8, height: 0.98, isOpenAir: true, opens: "swing" },
   paintStreet({ layout: { height, width }, paint, random }, door) {
     const { street, unit, x } = door;
     fillSky(paint, width, street, SKY);

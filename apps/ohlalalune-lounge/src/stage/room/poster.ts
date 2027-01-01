@@ -25,6 +25,8 @@ const USUAL: Record<SceneryKey, Dress> = {
   moon_ring_rooftop: { costumeKey: "champagne_gown", singerKey: "woman", weather: { kind: "smoke", intensity: 0.2 } },
   neon_club: { costumeKey: "midnight_gown", singerKey: "man_bun", weather: { kind: "smoke", intensity: 0.4 } },
   golden_hall: { costumeKey: "champagne_gown", singerKey: "man_silver", weather: { kind: "clear", intensity: 0 } },
+  valley_dome: { costumeKey: "ivory_ao_dai", singerKey: "woman_bob", weather: { kind: "mist", intensity: 0.3 } },
+  beach_evening: { costumeKey: "linen_casual", singerKey: "man", weather: { kind: "clear", intensity: 0 } },
 };
 const SEED = 7;
 /** Nobody presses anything on a picture, so the row for the actions lies below its edge. */

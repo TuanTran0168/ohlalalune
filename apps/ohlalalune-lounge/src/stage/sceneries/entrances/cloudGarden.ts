@@ -27,7 +27,7 @@ const PETALS = 14;
 export const cloudGardenEntrance: Entrance = {
   ground: 0.75,
   sign: { color: "#fffdf2", glow: "#5d8f6a", light: "#ffffff" },
-  doorway: { width: 0.72, height: 1.04, isArched: true, hasLowDoors: true, opens: "swing" },
+  doorway: { width: 0.72, height: 1.04, isArched: true, isOpenAir: true, opens: "swing" },
   paintStreet({ layout: { height, width }, paint, random }, door) {
     const { street, unit, x } = door;
     fillSky(paint, width, street, ["#3f7fae", "#6fa9c8", "#a9cbd4", "#e6ddc6"]);

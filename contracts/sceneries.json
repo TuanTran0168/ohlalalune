@@ -10,6 +10,8 @@
     { "key": "cloud_garden", "name": "Vườn mây", "isOutdoor": true },
     { "key": "moon_ring_rooftop", "name": "Sân thượng vầng trăng", "isOutdoor": true },
     { "key": "neon_club", "name": "Phòng đèn màu", "isOutdoor": false },
-    { "key": "golden_hall", "name": "Nhà hát xưa", "isOutdoor": false }
+    { "key": "golden_hall", "name": "Nhà hát xưa", "isOutdoor": false },
+    { "key": "valley_dome", "name": "Vòm thung lũng", "isOutdoor": true },
+    { "key": "beach_evening", "name": "Bãi biển chiều", "isOutdoor": true }
   ]
 }

@@ -22,6 +22,7 @@ const AMBIENCES: Record<AmbienceKey, Ambience> = {
   city_rain: { noise: { type: "bandpass", frequency: 2400, sharpness: 0.4, loudness: 0.12, swellSeconds: 12 }, murmur: 0.5 },
   night_street: { noise: { type: "bandpass", frequency: 900, sharpness: 0.3, loudness: 0.05, swellSeconds: 8 }, murmur: 0.8 },
   bar_counter: { noise: { type: "lowpass", frequency: 240, sharpness: 0.3, loudness: 0.02, swellSeconds: 9 }, murmur: 0.95 },
+  sea_waves: { noise: { type: "lowpass", frequency: 760, sharpness: 0.4, loudness: 0.2, swellSeconds: 6 }, murmur: 0.45 },
 };
 
 const OUTSIDE_CUTOFF = 260;

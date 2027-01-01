@@ -8,7 +8,7 @@
 - **Ban nhạc phải hợp với chỗ diễn.** Trước đây mọi nơi đều là piano, guitar và contrabass, vẽ gần như bóng đen.
 - **Phòng phát YouTube cũng muốn nhìn ca sĩ đứng hát cùng ban nhạc,** không chỉ nhìn khung video.
 
-## 2. Năm khung cảnh mới
+## 2. Các khung cảnh mới
 
 Tham khảo ảnh các phòng trà và sân khấu ngoài trời thật ở TP.HCM, Đà Lạt và Hà Nội để lấy ánh sáng, vật liệu và cách bày ban nhạc. Không chép ảnh, không dùng tên hay logo của nơi nào.
 
@@ -19,10 +19,36 @@ Tham khảo ảnh các phòng trà và sân khấu ngoài trời thật ở TP.H
 | `moon_ring_rooftop` | Sân thượng vầng trăng | Vòng sáng lớn sau lưng ca sĩ, cây quấn đèn, thành phố phía xa | Hiện đại |
 | `neon_club` | Phòng đèn màu | Tường LED xanh tím, giàn đèn, sàn bóng, trống trên bục | Hiện đại |
 | `golden_hall` | Nhà hát xưa | Phông tia nắng, vòm vàng, đèn chùm, màn đỏ hai bên | Đầy đủ |
+| `valley_dome` | Vòm thung lũng | Mái vòm trong suốt trên khung trắng đan, thung lũng sương tím lúc chạng vạng, hoa trắng dọc sân khấu | Hiện đại |
+| `beach_evening` | Bãi biển chiều | Sàn gỗ trên cát, hai hàng dừa, mặt trời chạm biển, đuốc, sóng vào bờ | Mộc |
 
 Mỗi cảnh vẫn là **một file** theo cùng giao diện `Scenery`. Thêm khóa vào hợp đồng mà quên vẽ thì không biên dịch được.
 
 Cảnh ban ngày khai báo `daylight`: đèn sân khấu và viền tối quanh màn hình nhạt đi theo số đó. Phần vẽ chung không biết tên cảnh nào.
+
+### Cổng vào của từng nơi
+
+**Cần gì.** Khách đổi phòng phải thấy mình **bước ra khỏi nơi này và bước vào nơi khác**. Trước đây mọi nơi chung một cánh cửa, chỉ khác màu, nên đi đâu cũng như nhau.
+
+| Khung cảnh | Cổng | Mở ra thế nào |
+|---|---|---|
+| Phòng nhung đỏ | Vòm bóng đèn, rèm nhung, dây chắn đồng | Rèm kéo sang hai bên |
+| Hầm jazz | Cửa vòm thấp, lan can sắt, mũi tên neon | Hai cánh mở vào trong |
+| Phòng đèn màu | Khối đen nghiêng, các thanh neon chạy sóng | Cửa gương trượt |
+| Nhà hát xưa | Bậc thềm trải thảm, cột, trán tường | Hai cánh cửa cao |
+| Hiên phố đèn lồng | Cửa gỗ tấm của nhà phố cổ, mái ngói, đèn lồng đung đưa | Hai cánh gỗ |
+| Sân thượng mưa | Cửa thang máy dưới mái tôn, mưa nhỏ giọt | Cửa thép trượt |
+| Sân thượng vầng trăng | Vòng sáng cao bằng căn nhà | Đi xuyên qua |
+| Bến trăng | Cổng tre đầu cầu gỗ, lưới phơi, thuyền chờ | Đi xuyên qua |
+| Đồi thông | Hai thân gỗ bắt chéo phủ hoa, lửa trại | Đi xuyên qua |
+| Đồi hoàng hôn | Cột gỗ phủ hoa leo, bảng gỗ tròn dưới đèn | Cổng nan thấp |
+| Vườn mây | Vòm cẩm tú cầu trắng | Cổng rào trắng |
+| Vòm thung lũng | Mặt trước nhà vòm trong suốt | Rèm voan trắng |
+| Bãi biển chiều | Cổng tre treo vải trắng, hai ngọn đuốc | Đi xuyên qua |
+
+Cách làm: mỗi khung cảnh khai báo một `entrance` trong file riêng (`sceneries/entrances`), gồm kích thước cửa, cách vẽ và **khóa cách mở**. Các cách mở là một danh mục trong `room/doorway.ts`: thêm cách mới là thêm một mục. Lúc khách đi ra, đúng cái cổng đó được vẽ lại từ phía trong, nên không có cảnh nào phải vẽ hai lần. Tiếng cửa nằm ở danh mục riêng (`room/doorSounds.ts`), vì khung cảnh chỉ vẽ, không phát tiếng.
+
+Khách bật chế độ giảm chuyển động thì không có đoạn đi bộ.
 
 ## 3. Ban nhạc là danh mục, không phải một hình
 
