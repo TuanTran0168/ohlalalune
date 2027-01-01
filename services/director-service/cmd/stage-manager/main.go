@@ -32,6 +32,7 @@ const (
 	usage = `usage: stage-manager <command>
 
   import-programme [--starts-in 2m] [--only-if-empty] <file.yaml>...
+  seed-rooms <file.yaml>...
   check-programme <file.yaml>...
   list-shows
   skip-segment --show <id>
@@ -80,6 +81,7 @@ var commands = map[string]command{
 	"import-programme":     importProgramme,
 	"list-shows":           listShows,
 	"seed-local-staff":     seedLocalStaff,
+	"seed-rooms":           seedRooms,
 	"skip-segment":         skipSegment,
 	"cancel-show":          cancelShow,
 	"list-reports":         listReports,
@@ -186,6 +188,31 @@ func importProgramme(flags *flag.FlagSet) action {
 				if err := printResult(importer.Execute(ctx, plan)); err != nil {
 					return err
 				}
+			}
+			return nil
+		})
+	}
+}
+
+// seedRooms may run as often as anybody likes: it opens what is missing, and
+// changes only rooms whose file has changed.
+func seedRooms(*flag.FlagSet) action {
+	return func(ctx context.Context, paths []string) error {
+		plans, err := readProgrammes(paths, 0)
+		if err != nil {
+			return err
+		}
+		return withBackstage(ctx, func(stage backstage) error {
+			rooms := application.Rooms{
+				Work: stage.work, Importer: application.ImportProgramme{Work: stage.work, Identifiers: system.Identifiers{}},
+				Identifiers: system.Identifiers{}, Clock: system.Clock{},
+			}
+			for _, plan := range plans {
+				timeline, outcome, err := rooms.Seed(ctx, plan)
+				if err != nil {
+					return err
+				}
+				fmt.Printf("%-8s %s  %s\n", outcome, timeline.ShowID, timeline.Title)
 			}
 			return nil
 		})

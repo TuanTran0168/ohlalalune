@@ -53,6 +53,39 @@ func (timeline Timeline) PlayOn(round Timeline, now time.Time) (Timeline, error)
 	return changed, nil
 }
 
+// HasProgrammeOf tells whether both rooms play the same songs under the same
+// names in the same places. In which order, and since when, does not matter.
+func (timeline Timeline) HasProgrammeOf(other Timeline) bool {
+	return maps.Equal(timeline.Scenes, other.Scenes) && maps.EqualFunc(timeline.songsAsListed(), other.songsAsListed(), func(one, another listedSong) bool {
+		return one.songLabel == another.songLabel && slices.Equal(one.lighting, another.lighting)
+	})
+}
+
+type songLabel struct {
+	title, artist  string
+	singer         Singer
+	genre          Genre
+	beatsPerMinute int
+	duration       time.Duration
+}
+
+type listedSong struct {
+	songLabel
+	lighting []LightingCue
+}
+
+func (timeline Timeline) songsAsListed() map[Source]listedSong {
+	songs := map[Source]listedSong{}
+	for _, segment := range timeline.Segments {
+		// A stored performance does not know how long it is; its segment does.
+		if performance, isSong := timeline.Performances[segment.PerformanceID]; isSong {
+			label := songLabel{performance.Title, performance.Artist, performance.Singer, performance.Genre, performance.Tempo(), segment.Duration}
+			songs[performance.Source] = listedSong{label, performance.Lighting}
+		}
+	}
+	return songs
+}
+
 // keepIdentifiers gives songs that were in the room before the name they had.
 func (timeline Timeline) keepIdentifiers(round Timeline) ([]Segment, map[string]Performance) {
 	known := map[Source]string{}

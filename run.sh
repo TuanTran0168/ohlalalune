@@ -18,6 +18,7 @@ The local stack, needs Docker:
   local-down          Stop; data is kept
   local-logs          Follow the logs
   local-status        List the containers
+  seed                Open the music rooms of programmes/*-room.yaml, or bring them up to date
   observe             Add Prometheus and Grafana, http://localhost:42030
   realtime-reload     Compile the Rust service again, replace one instance at a time
 
@@ -104,6 +105,7 @@ case "${1:-$DEFAULT_COMMAND}" in
   local-down) compose --profile observability down --remove-orphans ;;
   local-logs) compose logs --follow ;;
   local-status) compose ps ;;
+  seed) compose exec -T director-1 sh -c 'go run ./cmd/stage-manager seed-rooms ../../programmes/*-room.yaml' ;;
   observe) compose --profile observability up --detach prometheus grafana ;;
   realtime-reload)
     compose run --rm --no-deps realtime-build

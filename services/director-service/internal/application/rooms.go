@@ -140,37 +140,43 @@ func (rooms Rooms) Change(ctx context.Context, member staff.Member, showID strin
 		if err != nil {
 			return err
 		}
-		if changed, err = room.Timeline.PlayOn(round.Timeline, now); err != nil {
-			return err
-		}
-		if len(room.Timeline.GuestSongsAhead(now)) > 0 {
-			house := changed
-			if changed, err = room.Timeline.ServeGuests(house, room.Timeline.WaitingGuestSongs(now), now); err != nil {
-				return err
-			}
-			room.House = &house
-		} else {
-			room.House = nil
-		}
-		// Refuses when somebody else changed the room since it was read.
-		if err := stores.Shows.Save(ctx, changed, EventRoomChanged); err != nil {
+		if changed, err = room.playOn(ctx, stores, round.Timeline, now); err != nil {
 			return err
 		}
 		if err := stores.Rooms.Save(ctx, room.StoredRoom); err != nil {
 			return err
 		}
-		if err := stores.Rooms.SaveHouse(ctx, showID, room.House); err != nil {
-			return err
-		}
 		if err := stores.Recordings.KeepForShow(ctx, showID, draft.RecordingIDs()); err != nil {
-			return err
-		}
-		if err := stores.Announcer.ShowChanged(ctx, changed); err != nil {
 			return err
 		}
 		return writeDown(ctx, stores, now, member, actionChangeRoom, showID, roomDetails(draft))
 	})
 	return changed, err
+}
+
+// playOn goes over to another round. The song of this moment and the songs that
+// guests wait for stay.
+func (room OpenRoom) playOn(ctx context.Context, stores Stores, round show.Timeline, now time.Time) (show.Timeline, error) {
+	changed, err := room.Timeline.PlayOn(round, now)
+	if err != nil {
+		return show.Timeline{}, err
+	}
+	var house *show.Timeline
+	if len(room.Timeline.GuestSongsAhead(now)) > 0 {
+		withoutGuests := changed
+		if changed, err = room.Timeline.ServeGuests(withoutGuests, room.Timeline.WaitingGuestSongs(now), now); err != nil {
+			return show.Timeline{}, err
+		}
+		house = &withoutGuests
+	}
+	// Refuses when somebody else changed the room since it was read.
+	if err := stores.Shows.Save(ctx, changed, EventRoomChanged); err != nil {
+		return show.Timeline{}, err
+	}
+	if err := stores.Rooms.SaveHouse(ctx, room.ShowID, house); err != nil {
+		return show.Timeline{}, err
+	}
+	return changed, stores.Announcer.ShowChanged(ctx, changed)
 }
 
 // InviteCompany fills a room up with simulated guests. It does not touch the
