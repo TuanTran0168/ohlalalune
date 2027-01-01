@@ -11,7 +11,7 @@ Schemas are the source of truth; the packages are held to them by tests.
 | WebSocket | `schemas/websocket` | what simulated guests need, fixture-tested | hand-written, fixture-tested | generated |
 | Redis pulse | `schemas/pulse` | not used | hand-written, fixture-tested | not used |
 | HTTP | `openapi.yaml` | hand-written | not used | hand-written |
-| Gestures, sceneries, genres, looks of the stage | `gestures.json`, `sceneries.json`, `genres.json`, `stage-looks.json` | | compiled in | imported |
+| Gestures, sceneries, genres, singers, looks of the stage | `gestures.json`, `sceneries.json`, `genres.json`, `singers.json`, `stage-looks.json` | | compiled in | imported |
 
 ## Rules
 

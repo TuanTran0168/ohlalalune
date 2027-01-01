@@ -1,0 +1,13 @@
+{
+  "singers": [
+    { "key": "woman", "name": "Nữ, tóc dài, giọng mềm" },
+    { "key": "woman_bob", "name": "Nữ, tóc ngắn, giọng khàn" },
+    { "key": "woman_braid", "name": "Nữ, tóc bím, giọng trong" },
+    { "key": "woman_curly", "name": "Nữ, tóc xoăn, giọng dày" },
+    { "key": "man", "name": "Nam, lịch lãm, giọng ấm" },
+    { "key": "man_curly", "name": "Nam, tóc xoăn, giọng sáng" },
+    { "key": "man_glasses", "name": "Nam, kính tròn, giọng êm" },
+    { "key": "man_bun", "name": "Nam, tóc búi, có râu, giọng dày" },
+    { "key": "man_silver", "name": "Nam, tóc bạc, giọng trầm" }
+  ]
+}

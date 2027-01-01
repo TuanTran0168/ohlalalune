@@ -101,7 +101,14 @@
           "type": "string",
           "enum": [
             "woman",
-            "man"
+            "woman_bob",
+            "woman_braid",
+            "woman_curly",
+            "man",
+            "man_curly",
+            "man_glasses",
+            "man_bun",
+            "man_silver"
           ]
         },
         "caption": {

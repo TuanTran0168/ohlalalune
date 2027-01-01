@@ -194,7 +194,16 @@ export interface CueSegment {
   endsAtMilliseconds?: number;
   performanceId?: string;
   stagingMode?: "big_screen" | "singer_beside_screen" | "singer_solo" | "blended_video" | "band_interlude";
-  singerKey?: "woman" | "man";
+  singerKey?:
+    | "woman"
+    | "woman_bob"
+    | "woman_braid"
+    | "woman_curly"
+    | "man"
+    | "man_curly"
+    | "man_glasses"
+    | "man_bun"
+    | "man_silver";
   caption?: string;
   /**
    * Which part of the room has to ask before a prepared song is added. Missing when there is none.
@@ -234,7 +243,16 @@ export interface Scene {
 export interface Performance {
   title: string;
   artist: string;
-  singerKey?: "woman" | "man";
+  singerKey?:
+    | "woman"
+    | "woman_bob"
+    | "woman_braid"
+    | "woman_curly"
+    | "man"
+    | "man_curly"
+    | "man_glasses"
+    | "man_bun"
+    | "man_silver";
   genreKey?: "ballad" | "bolero" | "jazz" | "bossa_nova" | "waltz" | "slow_rock" | "acoustic" | "folk";
   source:
     | {
