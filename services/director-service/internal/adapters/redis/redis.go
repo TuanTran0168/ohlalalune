@@ -167,7 +167,8 @@ func (archive ChatArchive) Find(ctx context.Context, messageID string) (applicat
 	return application.ReportedMessage{MessageID: archived.Entry.ChatMessageID, ShowID: archived.ShowID, AuthorID: archived.Entry.GuestID, Text: archived.Entry.Text}, nil
 }
 
-const instanceGoneAfter = 15 * time.Second
+// instanceGoneAfter is three reports of an instance where nothing happens.
+const instanceGoneAfter = 90 * time.Second
 
 // ListInstances leaves out the instances that stopped reporting.
 func ListInstances(ctx context.Context, connection *client.Client, now time.Time) ([]application.RealtimeServer, error) {

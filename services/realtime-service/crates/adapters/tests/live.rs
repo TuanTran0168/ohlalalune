@@ -357,6 +357,62 @@ async fn two_instances_one_evening() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_room_of_one_instance_is_quiet_until_another_one_opens_it() {
+    let Some(setup) = setup() else { return };
+    let director = Director::new(&setup);
+    director.create_topics(&setup).await;
+    let show_id = new_id();
+    director
+        .announce(TOPIC_SHOW_TIMELINE, &show_id, Some(&show(&show_id, 1)))
+        .await;
+    let (one, two) = (format!("one-{show_id}"), format!("two-{show_id}"));
+    let (one, two) = tokio::join!(start(&one, &setup), start(&two, &setup));
+    tokio::join!(wait_until_ready(&one), wait_until_ready(&two));
+
+    let (mut anna, _) = Browser::enter(&one, &show_id, "Anna").await;
+    anna.say("gesture", json!({ "key": "phone_light", "isActive": true }))
+        .await;
+    anna.hear("room_pulse", |pulse| {
+        pulse["gestures"]["phone_light"]["share"] == 1.0
+    })
+    .await;
+    tokio::time::sleep(UNTIL_IT_IS_QUIET).await;
+    let sent = spoken_about(&setup, &show_id).await;
+    assert_eq!(sent, 0, "nobody else was there");
+
+    // Binh does nothing, and still sees the light that was on before.
+    let (mut binh, _) = Browser::enter(&two, &show_id, "Binh").await;
+    let seen = binh.hear("room_pulse", |pulse| {
+        pulse["gestures"]["phone_light"]["share"] == 0.5
+    });
+    tokio::time::timeout(Duration::from_secs(5), seen)
+        .await
+        .expect("the other instance was not told");
+    director.announce(TOPIC_SHOW_TIMELINE, &show_id, None).await;
+}
+
+const UNTIL_IT_IS_QUIET: Duration = Duration::from_secs(1);
+/// A light that is on would be told once a second.
+const LISTEN_FOR: Duration = Duration::from_millis(2_500);
+
+/// How much is told about a room. A room that is quiet does not ask again for a
+/// while, so this listener is not noticed.
+async fn spoken_about(setup: &Setup, show_id: &str) -> usize {
+    let client = redis::Client::open(setup.redis.as_str()).unwrap();
+    let mut listener = client.get_async_pubsub().await.unwrap();
+    listener.subscribe(names::pulse_channel(show_id)).await.unwrap();
+    let mut count = 0;
+    let mut messages = listener.on_message();
+    let listening = async {
+        while messages.next().await.is_some() {
+            count += 1;
+        }
+    };
+    let _ = tokio::time::timeout(LISTEN_FOR, listening).await;
+    count
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn bad_manners_end_the_connection_and_only_that_one() {
     // Neither Kafka nor Redis exists here: the door itself must still work.
     let nowhere = Setup {
