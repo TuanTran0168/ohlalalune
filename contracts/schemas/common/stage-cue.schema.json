@@ -113,6 +113,23 @@
             "man_silver"
           ]
         },
+        "costumeKey": {
+          "type": "string",
+          "enum": [
+            "ivory_ao_dai",
+            "crimson_ao_dai",
+            "midnight_gown",
+            "emerald_gown",
+            "champagne_gown",
+            "linen_casual",
+            "blush_lace_ao_dai",
+            "violet_velvet_ao_dai",
+            "jade_brocade_ao_dai",
+            "pearl_silk",
+            "teal_velvet",
+            "tan_leather"
+          ]
+        },
         "caption": {
           "type": "string",
           "minLength": 1

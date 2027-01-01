@@ -52,6 +52,17 @@ test("the catalogue of singers and the schemas name the same singers", () => {
   }
 });
 
+test("whatever one may wear for an evening may also be worn for one song", () => {
+  const { enum: wardrobe } = readJson("schemas/common/scene.schema.json").properties.costumeKey;
+  for (const properties of [
+    readJson("schemas/common/performance.schema.json").properties,
+    readJson("schemas/common/stage-cue.schema.json").$defs.segment.properties,
+    readJson("schemas/common/timeline.schema.json").properties.segments.items.properties,
+  ]) {
+    assert.deepEqual(wardrobe, properties.costumeKey.enum);
+  }
+});
+
 test("every provider with a player of its own is in the catalogue as playable", () => {
   const providers = readJson("music-providers.json").musicProviders as { key: string; isPlayable: boolean }[];
   const playable = providers.filter((provider) => provider.isPlayable).map((provider) => provider.key);

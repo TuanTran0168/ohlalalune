@@ -45,6 +45,7 @@ pub fn timeline_to_domain(timeline: &stage::Timeline) -> Result<Timeline, Mappin
             performance_id: optional(segment.performance_id.clone()),
             staging_mode: optional(segment.staging_mode.clone()),
             singer_key: optional(segment.singer_key.clone()),
+            costume_key: optional(segment.costume_key.clone()),
             caption: optional(segment.caption.clone()),
             encore_share: segment.encore_share,
         })
@@ -120,6 +121,7 @@ fn segment_to_contract(segment: &CueSegment) -> stage::CueSegment {
         performance_id: text(&segment.performance_id),
         staging_mode: text(&segment.staging_mode),
         singer_key: text(&segment.singer_key),
+        costume_key: text(&segment.costume_key),
         caption: text(&segment.caption),
         encore_share: segment.encore_share,
     }
