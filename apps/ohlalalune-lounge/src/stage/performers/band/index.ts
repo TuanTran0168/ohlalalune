@@ -89,6 +89,9 @@ const STANDING = new Set<DrawMusician>([drawBassist, drawKeyboardist, drawSaxoph
 const ARRIVAL_SPEED = 5;
 const UNSEEN = 0.01;
 
+/** Closer to the singer than this, in singer sizes, a musician would only be an elbow behind them. */
+const HIDDEN_WITHIN = 0.3;
+
 /** What the picture of one musician may take up, in their own size. */
 const WIDEST = 0.62;
 const TALLEST = 1.06;
@@ -105,7 +108,7 @@ export class Band {
   private turn = 0;
 
   draw(frame: Frame, singerSize: number, lineUp: LineUpKey, deltaSeconds: number): void {
-    const { layout, mood } = frame;
+    const { layout, mood, places } = frame;
     const { centerX, halfStage, stageY, width } = layout;
     // Another band comes on while the eyes of the guests are closed.
     if (lineUp !== this.lineUp) this.presence.clear();
@@ -117,7 +120,11 @@ export class Band {
     this.turn += 1;
     let hasNewcomer = false;
     for (const [place, { depth, distance, draw, needs = 0, scale, share }] of stands.entries()) {
-      const target = Number(halfStage >= singerSize * needs);
+      const edge = width / 2 - EDGE_PIXELS - size * scale * (OUTWARD.get(draw) ?? 0);
+      const x = Math.sign(share) * Math.min(halfStage * Math.abs(share), size * distance, edge);
+      const { singer } = places;
+      const isHidden = singer !== null && Math.abs(centerX + x - singer.x) < singer.size * HIDDEN_WITHIN;
+      const target = Number(halfStage >= singerSize * needs && !isHidden);
       const presence = approach(this.presence.get(draw) ?? target, target, ARRIVAL_SPEED, deltaSeconds);
       this.presence.set(draw, presence);
       if (presence * mood.band < UNSEEN) continue;
@@ -125,8 +132,6 @@ export class Band {
       const spotlight = this.spotlightOf(draw);
       if (spotlight.isNew && hasNewcomer) continue;
       hasNewcomer ||= spotlight.isNew;
-      const edge = width / 2 - EDGE_PIXELS - size * scale * (OUTWARD.get(draw) ?? 0);
-      const x = Math.sign(share) * Math.min(halfStage * Math.abs(share), size * distance, edge);
       const own = size * scale;
       const [footX, footY] = [centerX + x, stageY - size * depth];
       const box = {

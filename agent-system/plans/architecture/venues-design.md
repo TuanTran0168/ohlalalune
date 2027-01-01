@@ -40,6 +40,10 @@ Hình vẽ là minh họa: người chơi saxophone xuất hiện không có ngh
 | Vẽ ca sĩ đè lên khung | **Không được phép**: không được che khung phát |
 | **Thu nhỏ khung vào góc trên, ca sĩ và ban nhạc ra giữa sân khấu** | ✔ Khung vẫn hiện đủ và phát bình thường |
 
+**Khung nhỏ là mặc định** (từ 01/01/2027), vì khách tới để xem ca sĩ và sân khấu. Ai đã chọn khung lớn thì lần sau vẫn vào khung lớn.
+
+Đưa khung ra sau làm nền đã được cân nhắc và bỏ: ca sĩ và ban nhạc sẽ đè lên khung phát, đúng điều YouTube cấm.
+
 Đây là lựa chọn của **từng khách**, có nút bật tắt và được nhớ trên máy. Đạo diễn vẫn quyết định bài nào, lúc nào; chỉ góc nhìn thay đổi, nên máy chủ và hợp đồng không đổi.
 
 Khung không bao giờ nhỏ hơn 200 × 200. Cửa sổ quá thấp để đứng cạnh khung thì ca sĩ nhường chỗ như trước. Kiểm thử trình duyệt đo cả hai điều này ở mọi cỡ màn hình.

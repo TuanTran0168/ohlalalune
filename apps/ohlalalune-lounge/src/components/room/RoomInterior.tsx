@@ -87,7 +87,8 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
     };
   }, [say, visit]);
 
-  useEffect(() => room.setSingerFirst(recall(SINGER_FIRST_KEY) === "yes"), [room]);
+  // People come for the stage. Only whoever turned to the video before gets the large one.
+  useEffect(() => room.setSingerFirst(recall(SINGER_FIRST_KEY) !== "no"), [room]);
   const turnToSinger = () => {
     const isSingerFirst = !view.isSingerFirst;
     remember(SINGER_FIRST_KEY, isSingerFirst ? "yes" : "no");
