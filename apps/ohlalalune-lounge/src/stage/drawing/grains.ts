@@ -4,7 +4,7 @@ import type { Color } from "./color";
 import { createClouds, createGrain, type Grain, GRAIN_SIZE, PLAIN } from "./inks";
 import type { Random } from "./random";
 
-const SEEDS = { leaf: 11, shell: 23, rubbed: 31 };
+const SEEDS = { leaf: 11, shell: 23, rubbed: 31, dots: 43, paper: 47, gouges: 53, wood: 59 };
 
 export function onceNeeded<Value>(make: () => Value): () => Value {
   let made: Value | undefined;
@@ -62,6 +62,42 @@ const rubbedTones = (random: Random) => {
   return (x: number, y: number) => 1 + wide(x, y) * 0.14 + narrow(x, y) * 0.07 + fine(x, y) * 0.07;
 };
 export const rubbedGrain = onceNeeded(() => createGrain(SEEDS.rubbed, rubbedTones));
+
+/** Old presses had few inks, and made the colours between them with dots: every second row lies between two others. */
+const DOTS_ACROSS = 64;
+
+const dotTones = () => {
+  const turn = (along: number) => (along / GRAIN_SIZE) * DOTS_ACROSS * Math.PI;
+  return (x: number, y: number) => 1 + Math.cos(turn(x) + turn(y)) * Math.cos(turn(x) - turn(y)) * 0.98;
+};
+export const dotGrain = onceNeeded(() => createGrain(SEEDS.dots, dotTones));
+
+/** Cheap paper takes the ink badly, and a few specks stay bare. */
+const paperTones = (random: Random) => {
+  const [wide, fine] = [createClouds(random, 11), createClouds(random, 256)];
+  return (x: number, y: number) => {
+    const speck = fine(x, y);
+    return 1 + wide(x, y) * 0.05 + speck * 0.05 + (speck > 0.93 ? 0.22 : 0);
+  };
+};
+export const paperGrain = onceNeeded(() => createGrain(SEEDS.paper, paperTones));
+
+/** A gouge is pushed along the wood, so that the borders between two inks are long and pointed. */
+const gougeTones = (random: Random) => {
+  const [long, short] = [createClouds(random, 8, 128), createClouds(random, 14, 64)];
+  return (x: number, y: number) => 1 + long(x, y) * 0.75 + short(x, y) * 0.25;
+};
+export const gougeGrain = onceNeeded(() => createGrain(SEEDS.gouges, gougeTones));
+
+/** The rings of the plank show in every ink. */
+const woodTones = (random: Random) => {
+  const [bent, fine] = [createClouds(random, 4), createClouds(random, 11, 128)];
+  return (x: number, y: number) => {
+    const ring = Math.sin(((y + bent(x, y) * 26) / GRAIN_SIZE) * 36 * 2 * Math.PI);
+    return 1 + ring * 0.045 + fine(x, y) * 0.07;
+  };
+};
+export const woodGrain = onceNeeded(() => createGrain(SEEDS.wood, woodTones));
 
 /** A grain as a picture: what is darker than usual in it, in this colour, and nothing else. */
 export function asTexture(grain: Grain, dark: Color): HTMLCanvasElement {

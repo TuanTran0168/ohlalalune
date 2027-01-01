@@ -33,7 +33,11 @@ export interface StageTheme {
   /** Lies over the guests while somebody sings, `strength` from 0 to 1. */
   audienceShade: { color: Color; strength: number };
   /** The moon of the house. Where it is `everywhere` it also hangs under the open sky. */
-  moon: { isEverywhere: boolean; /** From 0 to 1, when all lamps are on. */ brightness: number; paint(canvas: Canvas): void };
+  moon: {
+    isEverywhere: boolean;
+    /** With all lamps on. Above 1 it hides the wall before the last lamp is on. */ brightness: number;
+    paint(canvas: Canvas): void;
+  };
   drawFloor(frame: Frame, look: FloorLook): void;
   /** `lamplight` is what the sun leaves of the lamps. */
   drawLamps(frame: Frame, lamplight: number, air: Color): void;

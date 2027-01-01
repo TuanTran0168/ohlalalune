@@ -132,6 +132,8 @@ const STATISTICS = {
 const THEMES: Record<ThemeKey, { name: string; about: string }> = {
   lounge_night: { name: "Đêm phòng trà", about: "Đèn ấm trong làn khói, sàn gỗ bóng. Mặc định của nhà." },
   lacquer: { name: "Sơn mài", about: "Trăng vàng lá, áo khảm vỏ trứng, nền đen nâu." },
+  old_print: { name: "In xưa", about: "Tím, cam, vàng, chấm in như bìa nhạc cũ." },
+  woodcut: { name: "Khắc gỗ", about: "Xanh đậm, kem, cam, nét khắc trên trăng." },
 };
 /** An old action may be about a theme that is gone. */
 const nameOfTheme = (key: string): string => (isKnownTheme(key) ? THEMES[key].name : key);
