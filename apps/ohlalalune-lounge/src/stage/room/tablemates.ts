@@ -33,7 +33,10 @@ const HAND_BELOW_GLASS = 0.9;
 /** After doing something or taking another chair the name is easy to see. */
 const NAME_CLEAR_SECONDS = 5;
 const NAME_RESTING = 0.62;
+/** This one is looked for again and again. */
+const OWN_NAME_RESTING = 0.88;
 const LONGEST_NAME = 12;
+const BESIDE_HEAD = 1.5;
 const WALK_SPEED = 3.5;
 const EASE_SPEED = 4;
 /** Arms take a moment to go up, and a little longer to come down. */
@@ -51,7 +54,7 @@ const ELBOW_OUT = 0.5;
 const ELBOW_DOWN = 0.5;
 
 /** Easy to find, and still darker than the stage. */
-const OWN_CLOTHES: Color = [146, 76, 50];
+const OWN_CLOTHES: Color = [124, 62, 42];
 const MATE_CLOTHES: Color = [104, 58, 66];
 const HAIR: Color = [44, 23, 24];
 const SKIN: Color = [214, 158, 124];
@@ -256,29 +259,27 @@ export class Tablemates {
     brush.paint.restore();
   }
 
-  private drawName({ brush: { paint }, layout, seconds }: Frame, mate: Mate, x: number, size: number): void {
+  private drawName({ brush: { paint }, layout, seconds }: Frame, mate: Mate, middle: number, size: number): void {
     const words = mate.isYou ? text.table.youHere : shorten(mate.name);
     const passed = seconds - this.newsAt;
     const isNews = passed >= 0 && passed < NAME_CLEAR_SECONDS;
     const fontSize = clamp(size * 0.72, 12, 17);
-    const y = heightOf(layout, size) - size * 2.1 - fontSize;
     paint.save();
-    paint.globalAlpha = isNews ? 1 : NAME_RESTING;
+    paint.globalAlpha = isNews ? 1 : mate.isYou ? OWN_NAME_RESTING : NAME_RESTING;
     paint.font = `${mate.isYou ? 700 : 400} ${fontSize}px "Be Vietnam Pro", sans-serif`;
     paint.textAlign = "center";
     paint.textBaseline = "middle";
     const half = paint.measureText(words).width / 2 + fontSize * 0.6;
     const tall = fontSize * 0.85;
-    paint.fillStyle = mate.isYou ? css(CANDLE) : "#1b0a10cc";
+    // The guest sits before the singer, whose feet a name above the head would hide.
+    const beside = freeSide(middle, size, layout) * (size * BESIDE_HEAD + half);
+    const x = mate.isYou ? middle + beside : middle;
+    const y = heightOf(layout, size) - (mate.isYou ? 0 : size * 2.1 + fontSize);
+    paint.fillStyle = "#1b0a10cc";
     paint.beginPath();
     paint.roundRect(x - half, y - tall, half * 2, tall * 2, tall);
-    if (mate.isYou) {
-      paint.moveTo(x - tall * 0.5, y + tall - 1);
-      paint.lineTo(x, y + tall * 1.6);
-      paint.lineTo(x + tall * 0.5, y + tall - 1);
-    }
     paint.fill();
-    paint.fillStyle = mate.isYou ? "#2a1012" : css(CREAM);
+    paint.fillStyle = css(mate.isYou ? CANDLE : CREAM);
     paint.fillText(words, x, y + fontSize * 0.06);
     paint.restore();
   }

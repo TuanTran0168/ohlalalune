@@ -74,6 +74,8 @@ export interface Entrance {
  */
 export interface Scenery {
   houseLight: Color;
+  /** The colour of the haze beside the stage, cooler than the light on the singer. */
+  air: Color;
   floor: FloorColors;
   /** The colour under the tables. */
   ground: string;
@@ -81,6 +83,8 @@ export interface Scenery {
   paintBackdrop(canvas: Canvas): void;
   /** How bright the backdrop is while the house and the stage are dark. */
   backdropGlow: number;
+  /** The wall behind the singer shines by itself, so the moon of the house is not lit on it. */
+  hasShiningWall?: boolean;
   /** How far the sun outshines the lamps, from 0 to 1. Missing after dark. */
   daylight?: number;
   /** Who plays here when nobody chose another band. */

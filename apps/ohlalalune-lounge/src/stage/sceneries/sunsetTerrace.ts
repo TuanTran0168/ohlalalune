@@ -37,6 +37,7 @@ const SUN_X = 0.7;
 /** A wooden deck on a hill at sunset, above a valley full of house lights. */
 export const sunsetTerrace: Scenery = {
   houseLight: [255, 190, 120],
+  air: [150, 80, 170],
   floor: { back: [58, 36, 32], front: [104, 66, 46], lip: [70, 44, 34] },
   ground: "#1a1016",
   backdropGlow: 0.55,

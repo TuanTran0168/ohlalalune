@@ -9,9 +9,13 @@ import type { Layout } from "./layout";
 
 /** From the middle to the outer edge of the piano and of the bass, in singer sizes. */
 const BAND_REACH = 1.5;
-const PROP_HEIGHT = 0.92;
+/** Lower than the musicians, in singer sizes: it frames the band, and never competes with it. */
+const PROP_HEIGHT = 0.78;
+/** Towards the guests, in front of where the band stands, in singer sizes. */
+const PROP_FORWARD = 0.06;
+const PROP_HEIGHT_AT_DOOR = 0.92;
 /** The widest thing that stands on the stage, as a share of its height. */
-const PROP_WIDTH = 0.7;
+const PROP_WIDTH = 0.88;
 const DOOR_DISTANCE = 1.05;
 const TWINKLE_SPEED = 1.4;
 const SIDES = [
@@ -51,8 +55,10 @@ export class Decorations {
     const innerEdge = singerSize * BAND_REACH;
     // On a phone the band already fills the stage.
     if (halfStage - innerEdge > (height * PROP_WIDTH) / 2) {
-      const distance = Math.min((innerEdge + halfStage) / 2 + height * 0.1, width / 2 - (height * PROP_WIDTH) / 2);
-      this.props = paintLayer((paint) => paintPair(art, paint, random, { x: centerX, ground: stageY + 6, height }, distance));
+      // In the corners of the stage, where nobody plays.
+      const distance = Math.min(halfStage, width / 2 - (height * PROP_WIDTH) / 2);
+      const ground = stageY + singerSize * PROP_FORWARD;
+      this.props = paintLayer((paint) => paintPair(art, paint, random, { x: centerX, ground, height }, distance));
     }
     this.garland = paintLayer((paint) => art.paintGarland(paint, layout, random));
   }
@@ -61,7 +67,7 @@ export class Decorations {
   paintEntrance(paint: Paint, layout: Layout, ground: number, seed: number): void {
     if (!this.art) return;
     const door = doorHeight(layout.width, layout.height);
-    const spot = { x: layout.centerX, ground, height: door * PROP_HEIGHT };
+    const spot = { x: layout.centerX, ground, height: door * PROP_HEIGHT_AT_DOOR };
     this.doorBulbs = paintPair(this.art, paint, createRandom(seed), spot, door * DOOR_DISTANCE);
   }
 

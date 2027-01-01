@@ -31,6 +31,10 @@ const SHORT_BELOW = 400;
 const TWO_ROW_BARS = { headerHeight: 56, actionBarHeight: 120 };
 const TWO_ROWS_BELOW_WIDTH = 480;
 const TWO_ROWS_FROM_HEIGHT = 560;
+/** A singer as tall as this share of a narrow window still has both arms in it. */
+const WIDEST_SINGER = 0.74;
+/** Without a screen the singer stands in front of the band, and looks taller. */
+const LEAD_SIZE = 1.16;
 
 export function layOut(width: number, height: number, mayHaveTwoRows = false): Layout {
   const hasTwoRows = mayHaveTwoRows && width < TWO_ROWS_BELOW_WIDTH && height >= TWO_ROWS_FROM_HEIGHT;
@@ -46,7 +50,7 @@ export function layOut(width: number, height: number, mayHaveTwoRows = false): L
     stageY: usable * 0.66,
     lipY: usable * 0.715,
     halfStage: Math.min(width * 0.52, usable * 0.84),
-    singerSize: Math.min(usable * 0.37, width * 0.74),
+    singerSize: Math.min(usable * 0.37, width * WIDEST_SINGER),
     tableY: usable * 0.975,
     tableRadius: Math.min(width * 0.47, 520),
   };
@@ -84,7 +88,8 @@ const HEAD_ROOM = 8;
 export function arrange(layout: Layout, arrangement: StageArrangement): StagePlaces {
   const { centerX, headerHeight, singerSize, stageY, width } = layout;
   if (arrangement === "singer_only") {
-    return { screen: null, singer: { x: centerX, size: singerSize }, band: { size: singerSize } };
+    const size = Math.min(singerSize * LEAD_SIZE, width * WIDEST_SINGER);
+    return { screen: null, singer: { x: centerX, size }, band: { size: singerSize } };
   }
 
   if (arrangement === "singer_first") return arrangeSingerFirst(layout);

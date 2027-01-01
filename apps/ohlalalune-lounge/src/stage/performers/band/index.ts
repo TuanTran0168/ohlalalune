@@ -122,7 +122,7 @@ export class Band {
         width: own * WIDEST * 2,
         height: own * (TALLEST + BELOW_FEET),
       };
-      const lamp = { color: mood.light, strength: mood.stage, rim: own * RIM_SIZE };
+      const lamp = { color: mood.light, strength: mood.stage, rim: own * RIM_SIZE, floor: own * TALLEST };
       paint.save();
       paint.globalAlpha = presence * arrived;
       spotlight.light(paint, box, lamp, (people) => {

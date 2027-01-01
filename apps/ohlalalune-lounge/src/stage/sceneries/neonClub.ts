@@ -17,9 +17,11 @@ const PANELS = 8;
 /** A club with a wall of light, a truss full of lamps and a mirror of a floor. */
 export const neonClub: Scenery = {
   houseLight: [190, 160, 255],
+  air: [150, 60, 220],
   floor: { back: [22, 18, 44], front: [48, 36, 84], lip: [34, 28, 62] },
   ground: "#0a0816",
   backdropGlow: 0.3,
+  hasShiningWall: true,
   lineUp: "modern",
   seating: { chair: "stool", color: [122, 92, 196], hasTables: true },
   paintBackdrop: paintClub,
