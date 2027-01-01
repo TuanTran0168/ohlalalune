@@ -21,8 +21,9 @@ const GUESTS_PER_ATTENDANCE: usize = 500;
 const COUNT_AUDIENCE_EVERY: Duration = Duration::from_secs(2);
 const REFRESH_PRESENCE_EVERY: u32 = 5; // counts, that is ten seconds
 const PRESENCE_LASTS: Milliseconds = 30_000;
-/// Simulated guests among themselves need no fresh number.
-const COUNT_COMPANIONS_EVERY: u32 = 5; // counts, that is ten seconds
+/// Simulated guests among themselves need no fresh number, and seldom leave.
+const LOOK_AFTER_COMPANIONS_EVERY: u32 = 15; // counts, that is thirty seconds
+const COMPANIONS_LAST: Milliseconds = 90_000;
 
 pub(crate) fn spawn(lounge: &Arc<Lounge>, room: &Arc<Room>, state: watch::Receiver<Option<Arc<ShowState>>>) {
     let (pulse_lounge, pulse_room, pulse_state) = (lounge.clone(), room.clone(), state.clone());
@@ -136,18 +137,27 @@ async fn keep_presence(lounge: &Arc<Lounge>, room: &Arc<Room>) {
         ticker.tick().await;
         let now = services.clock.now();
         let guests = room.local_guests();
-        if round.is_multiple_of(REFRESH_PRESENCE_EVERY) || guests > announced {
+        let is_among_companions =
+            !room.has_people() && room.audience().is_some_and(|known| known.people() == 0);
+        let (refresh_every, count_every, lasts) = if is_among_companions {
+            (
+                LOOK_AFTER_COMPANIONS_EVERY,
+                LOOK_AFTER_COMPANIONS_EVERY,
+                COMPANIONS_LAST,
+            )
+        } else {
+            (REFRESH_PRESENCE_EVERY, 1, PRESENCE_LASTS)
+        };
+        if round.is_multiple_of(refresh_every) || guests > announced {
             announced = guests;
             let _ = services
                 .presence
-                .refresh(&room.show_id, room.attendees(), now + PRESENCE_LASTS)
+                .refresh(&room.show_id, room.attendees(), now, now + lasts)
                 .await;
         } else {
             announced = announced.min(guests);
         }
-        let is_among_companions =
-            !room.has_people() && room.audience().is_some_and(|known| known.people() == 0);
-        if !is_among_companions || round.is_multiple_of(COUNT_COMPANIONS_EVERY) {
+        if round.is_multiple_of(count_every) {
             room.set_audience(services.presence.count(&room.show_id, now).await.ok());
         }
         round = round.wrapping_add(1);

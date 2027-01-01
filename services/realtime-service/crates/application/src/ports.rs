@@ -70,11 +70,12 @@ impl Audience {
 
 #[async_trait]
 pub trait Presence: Send + Sync {
-    /// Marks guests as online until `expires_at`.
+    /// Marks guests as online until `expires_at`, and forgets those who left before `now`.
     async fn refresh(
         &self,
         show_id: &Identifier,
         guests: Vec<Attendee>,
+        now: Milliseconds,
         expires_at: Milliseconds,
     ) -> Result<(), PresenceUnavailable>;
     async fn count(&self, show_id: &Identifier, now: Milliseconds) -> Result<Audience, PresenceUnavailable>;

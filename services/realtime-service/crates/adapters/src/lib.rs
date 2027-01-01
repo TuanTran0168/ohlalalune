@@ -5,6 +5,7 @@ pub mod encoding;
 pub mod kafka;
 pub mod live;
 pub mod mapping;
+mod neighbours;
 pub mod operations;
 pub mod redis;
 pub mod system;
