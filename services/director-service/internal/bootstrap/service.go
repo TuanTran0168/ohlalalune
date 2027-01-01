@@ -157,6 +157,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Tables:        tables,
 		Requests:      application.SongRequests{Work: work, Shows: shows, Door: door, Limiter: limiter, Clock: clock},
 		GuestSongs:    guestSongs,
+		MusicLinks:    application.MusicLinks{Links: links, Limiter: limiter},
 		Moderation:    application.Moderation{Work: work, Archive: archives, Limiter: limiter, Clock: clock},
 		ChatHistory:   chatHistory,
 		BoxOffice:     office,

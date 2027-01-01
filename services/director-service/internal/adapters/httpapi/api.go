@@ -21,6 +21,7 @@ type UseCases struct {
 	Tables        application.Tables
 	Requests      application.SongRequests
 	GuestSongs    application.GuestSongs
+	MusicLinks    application.MusicLinks
 	Moderation    application.Moderation
 	ChatHistory   application.ChatHistory
 	Voice         *application.Voice // nil when no voice server is configured
@@ -164,6 +165,7 @@ var routes = []route{
 	{http.MethodGet, "/api/v1/staff/shows/{showId}/statistics", groupStaff, asStaff(staff.ViewHouse, (*API).readShowStatistics)},
 	{http.MethodGet, "/api/v1/staff/shows/{showId}/memory", groupStaff, asStaff(staff.ViewHouse, (*API).reviewMemory)},
 	{http.MethodGet, "/api/v1/staff/statistics", groupStaff, asStaff(staff.ViewHouse, (*API).readStatistics)},
+	{http.MethodPost, "/api/v1/staff/links", groupStaff, asStaff(staff.ScheduleShows, (*API).lookUpLinkForStaff)},
 	{http.MethodGet, "/api/v1/staff/programmes", groupStaff, asStaff(staff.ScheduleShows, (*API).listProgrammes)},
 	{http.MethodPost, "/api/v1/staff/programmes", groupStaff, asStaff(staff.ScheduleShows, (*API).composeProgramme)},
 	{http.MethodDelete, "/api/v1/staff/programmes/{programmeKey}", groupStaff, asStaff(staff.ScheduleShows, (*API).removeProgramme)},

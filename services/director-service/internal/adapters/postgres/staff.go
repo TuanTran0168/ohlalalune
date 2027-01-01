@@ -92,9 +92,9 @@ func (house House) ListHouse(ctx context.Context) ([]application.HouseShow, erro
 		 )
 		 SELECT timeline, price_points, capacity, held, is_open,
 		     coalesce(awaiting, 0), coalesce(issued, 0), coalesce(admitted, 0), coalesce(refunding, 0),
-		     EXISTS (SELECT FROM show_encores WHERE show_id = listed.id AND performance->'source'->>'kind' = $2)
-		     OR EXISTS (SELECT FROM show_requestable_performances WHERE show_id = listed.id AND performance->'source'->>'kind' = $2)
-		 FROM listed LEFT JOIN ticket_sales ON ticket_sales.show_id = listed.id LEFT JOIN counted ON counted.show_id = listed.id`, maximumHouseShows, show.SourceYouTube)
+		     EXISTS (SELECT FROM show_encores WHERE show_id = listed.id AND performance->'source'->>'kind' = ANY($2))
+		     OR EXISTS (SELECT FROM show_requestable_performances WHERE show_id = listed.id AND performance->'source'->>'kind' = ANY($2))
+		 FROM listed LEFT JOIN ticket_sales ON ticket_sales.show_id = listed.id LEFT JOIN counted ON counted.show_id = listed.id`, maximumHouseShows, show.PlayersOfOthers)
 	if err != nil {
 		return nil, err
 	}

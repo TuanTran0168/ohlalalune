@@ -46,7 +46,9 @@ type Song struct {
 	RecordingID    string `json:"recordingId,omitempty"`
 	ArrangementKey string `json:"arrangementKey,omitempty"`
 	VideoID        string `json:"videoId,omitempty"`
-	// DurationMilliseconds belongs to a video or a tune of the house band.
+	Provider       string `json:"provider,omitempty"`
+	TrackID        string `json:"trackId,omitempty"`
+	// DurationMilliseconds belongs to a video, a track or a tune of the house band.
 	DurationMilliseconds int64  `json:"durationMilliseconds,omitempty"`
 	Tempo                string `json:"tempo,omitempty"`
 	Title                string `json:"title,omitempty"`
@@ -122,7 +124,7 @@ func songsOf(drafts []programme.DraftSong) []Song {
 func songOf(song programme.DraftSong) Song {
 	return Song{
 		RecordingID: song.RecordingID, ArrangementKey: song.ArrangementKey, Title: song.Title, Artist: song.Artist,
-		VideoID: song.VideoID, DurationMilliseconds: song.Duration.Milliseconds(), Tempo: string(song.Tempo),
+		VideoID: song.VideoID, Provider: song.Provider, TrackID: song.TrackID, DurationMilliseconds: song.Duration.Milliseconds(), Tempo: string(song.Tempo),
 		Singer: string(song.Singer), GenreKey: string(song.Genre), Mood: string(song.Mood), StagingMode: string(song.StagingMode), CaptionAfter: song.CaptionAfter,
 	}
 }
@@ -150,7 +152,7 @@ func toSongs(songs []Song) []programme.DraftSong {
 func toSong(song Song) programme.DraftSong {
 	return programme.DraftSong{
 		RecordingID: song.RecordingID, ArrangementKey: song.ArrangementKey, Title: song.Title, Artist: song.Artist,
-		VideoID: song.VideoID, Duration: time.Duration(song.DurationMilliseconds) * time.Millisecond, Tempo: show.Tempo(song.Tempo),
+		VideoID: song.VideoID, Provider: song.Provider, TrackID: song.TrackID, Duration: time.Duration(song.DurationMilliseconds) * time.Millisecond, Tempo: show.Tempo(song.Tempo),
 		Singer: show.Singer(song.Singer), Genre: show.Genre(song.GenreKey), Mood: scene.Mood(song.Mood), StagingMode: show.StagingMode(song.StagingMode), CaptionAfter: song.CaptionAfter,
 	}
 }
