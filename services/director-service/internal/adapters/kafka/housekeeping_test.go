@@ -1,15 +1,23 @@
 package kafka
 
 import (
+	"errors"
 	"os"
 	"testing"
 	"time"
+
+	"github.com/twmb/franz-go/pkg/kerr"
 
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/adapters/housekeeping"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/application"
 	rules "github.com/TuanTran0168/ohlalalune/shared/go/housekeeping"
 	records "github.com/TuanTran0168/ohlalalune/shared/go/housekeeping/kafka"
 	rows "github.com/TuanTran0168/ohlalalune/shared/go/housekeeping/postgres"
+)
+
+const (
+	attempts        = 50
+	betweenAttempts = 200 * time.Millisecond
 )
 
 func TestTheRulesNameTopicsThatMayBeCleaned(t *testing.T) {
@@ -33,7 +41,14 @@ func TestTheRulesNameTopicsThatMayBeCleaned(t *testing.T) {
 		if chore.Name != "What was told in Kafka" {
 			continue
 		}
-		if _, err := chore.Do(t.Context(), time.Now()); err != nil {
+		// A broker does not know at once where a new topic is.
+		for range attempts {
+			if _, err = chore.Do(t.Context(), time.Now()); !errors.Is(err, kerr.UnknownTopicOrPartition) {
+				break
+			}
+			time.Sleep(betweenAttempts)
+		}
+		if err != nil {
 			t.Error(err)
 		}
 		return

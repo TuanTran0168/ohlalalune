@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -97,26 +99,44 @@ rules:
 	}
 }
 
+// notebook is a log that may be read while the worker writes.
+type notebook struct {
+	mutex sync.Mutex
+	text  bytes.Buffer
+}
+
+func (notebook *notebook) Write(line []byte) (int, error) {
+	notebook.mutex.Lock()
+	defer notebook.mutex.Unlock()
+	return notebook.text.Write(line)
+}
+
+func (notebook *notebook) String() string {
+	notebook.mutex.Lock()
+	defer notebook.mutex.Unlock()
+	return notebook.text.String()
+}
+
 func TestTheWorkerFollowsTheFile(t *testing.T) {
 	path := write(t, "every: 1h\nrules:\n  - { name: Count, uses: test.count }\n")
 	synctest.Test(t, func(t *testing.T) {
 		var (
-			rounds int
-			log    bytes.Buffer
+			rounds atomic.Int64
+			log    notebook
 		)
 		worker := Worker{Path: path, Logger: slog.New(slog.NewTextHandler(&log, nil)), Kinds: Kinds{
-			"test.count": Plain(func(context.Context, time.Time) (int64, error) { rounds++; return 1, nil }),
+			"test.count": Plain(func(context.Context, time.Time) (int64, error) { return rounds.Add(1), nil }),
 			"test.fail":  Plain(func(context.Context, time.Time) (int64, error) { return 0, errors.New("no luck") }),
 		}}
 		ctx, cancel := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
 		go func() { ended <- worker.Run(ctx) }()
-		wait := func(duration time.Duration, expected int) {
+		wait := func(duration time.Duration, expected int64) {
 			t.Helper()
 			time.Sleep(duration)
 			synctest.Wait()
-			if rounds != expected {
-				t.Fatalf("%d rounds instead of %d", rounds, expected)
+			if rounds.Load() != expected {
+				t.Fatalf("%d rounds instead of %d", rounds.Load(), expected)
 			}
 		}
 		change := func(text string, at time.Time) {
