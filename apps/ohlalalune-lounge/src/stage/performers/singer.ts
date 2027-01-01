@@ -51,7 +51,7 @@ export class Singer {
       // The feet stay where they are: the knees give a little, and the body leans.
       people.rotate(posture.lean);
       people.scale(height * character.breadth, height * (1 - posture.dip));
-      character.draw(people, posture, COSTUMES[scene.costumeKey]);
+      character.draw(people, posture, COSTUMES[mood.costumeKey ?? scene.costumeKey]);
     });
     paint.restore();
   }
