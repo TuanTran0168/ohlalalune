@@ -599,6 +599,10 @@ p {
   border: 0;
 }
 
+.screen[data-mouse-passes] > iframe {
+  pointer-events: none;
+}
+
 .roomHeader {
   grid-area: stage;
   align-self: start;

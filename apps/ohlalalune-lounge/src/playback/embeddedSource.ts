@@ -19,6 +19,9 @@ const GUEST_JUMP_MILLISECONDS = 3_000;
 /** How often to ask whether a track that does not play yet is loading or waits for the guest. */
 const CHECK_START_MILLISECONDS = 6_000;
 
+/** A picture that stands still this long may be an advertisement, with a button to skip it. */
+const STANDS_AFTER_MILLISECONDS = 1_500;
+
 /** Whether the guest used the player's own bar to go somewhere else. */
 export const isGuestJump = (moved: number, elapsed: number) =>
   moved - elapsed > GUEST_JUMP_MILLISECONDS || moved < -GUEST_JUMP_MILLISECONDS;
@@ -41,6 +44,7 @@ export class EmbeddedSource implements PlaybackSource {
   private wanted: { position: number; at: number } = { position: 0, at: performance.now() };
   private seen = { position: 0, at: 0 };
   private seekedAt = Number.NEGATIVE_INFINITY;
+  private movedAt = Number.NEGATIVE_INFINITY;
   private volume = 1;
   private readonly watch = setInterval(() => this.look(), WATCH_MILLISECONDS);
   private isLoading = false;
@@ -56,6 +60,12 @@ export class EmbeddedSource implements PlaybackSource {
 
   get position(): number {
     return this.player ? this.player.position - this.startMilliseconds : 0;
+  }
+
+  /** Whoever paused, has to press play, or may skip something needs the buttons of the player. */
+  get canMissMouse(): boolean {
+    const isRunning = this.state === "playing" && performance.now() - this.movedAt < STANDS_AFTER_MILLISECONDS;
+    return isRunning && this.isFollowingShow && (this.player?.hasButtonsUnderMouse ?? false);
   }
 
   playFrom(position: number): void {
@@ -149,6 +159,7 @@ export class EmbeddedSource implements PlaybackSource {
       this.isFollowingShow = false;
       this.listener.onStateChange();
     }
+    if (position !== this.seen.position) this.movedAt = now;
     this.seen = { position, at: now };
   }
 

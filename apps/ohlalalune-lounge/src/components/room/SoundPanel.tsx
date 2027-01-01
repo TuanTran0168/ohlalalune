@@ -1,8 +1,11 @@
+import type { StageContent } from "@ohlalalune/contracts";
+
 import { useStore } from "@/components/common/useStore";
 import type { Volumes } from "@/playback/soundDesk";
 import type { Room } from "@/stage/room/room";
 import { text } from "@/text/vi";
 
+import { rememberVideoButtons } from "./rememberedVideoButtons";
 import { rememberVolume } from "./rememberedVolumes";
 import { SleepChoice } from "./SleepChoice";
 
@@ -14,14 +17,23 @@ interface SoundPanelProps {
   room: Room;
   isAwake: boolean;
   onAwake(isAwake: boolean): void;
+  /** Its player has buttons that come up under a mouse. */
+  hasYouTube: boolean;
 }
 
+export const playsYouTube = (content: StageContent | null): boolean =>
+  Object.values(content?.performances ?? {}).some(({ source }) => source.kind === "youtube");
+
 /** Some come for the singer alone, others for the rain on the roof. */
-export function SoundPanel({ isAwake, onAwake, room }: SoundPanelProps) {
-  const { volumes } = useStore(room.view);
+export function SoundPanel({ hasYouTube, isAwake, onAwake, room }: SoundPanelProps) {
+  const { isVideoPressable, volumes } = useStore(room.view);
   const change = (name: keyof Volumes, volume: number) => {
     room.setVolumes({ ...volumes, [name]: volume });
     rememberVolume(name, volume);
+  };
+  const turnVideoButtons = (isOn: boolean) => {
+    room.setVideoPressable(isOn);
+    rememberVideoButtons(isOn);
   };
   return (
     <div className="sound">
@@ -50,6 +62,12 @@ export function SoundPanel({ isAwake, onAwake, room }: SoundPanelProps) {
         <input type="checkbox" checked={isAwake} onChange={(event) => onAwake(event.target.checked)} />
         {text.sound.keepAwake}
       </label>
+      {hasYouTube && (
+        <label className="choice">
+          <input type="checkbox" checked={isVideoPressable} onChange={(event) => turnVideoButtons(event.target.checked)} />
+          {text.sound.videoButtons}
+        </label>
+      )}
     </div>
   );
 }

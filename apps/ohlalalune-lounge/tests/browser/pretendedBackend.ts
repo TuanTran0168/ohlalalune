@@ -322,6 +322,11 @@ export function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlock
       this.isPlaying = isPlaying;
       this.options.events.onStateChange({ data: isPlaying ? 1 : 2 });
     }
+    /** The song stands still, and the player says nothing about it. */
+    advertise(): void {
+      this.seconds = this.getCurrentTime();
+      this.isPlaying = false;
+    }
     seekTo(seconds: number): void {
       this.calls.push(`seek ${seconds}`);
       this.seconds = seconds;

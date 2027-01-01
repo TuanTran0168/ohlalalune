@@ -23,7 +23,7 @@ import { PlaybackHint } from "./PlaybackHint";
 import { RequestPanel } from "./RequestPanel";
 import { RoomsPanel } from "./RoomsPanel";
 import { SetListPanel } from "./SetListPanel";
-import { SoundPanel } from "./SoundPanel";
+import { playsYouTube, SoundPanel } from "./SoundPanel";
 import { StubPanel } from "./StubPanel";
 import { TablePanel } from "./TablePanel";
 import { useAwakeScreen } from "./useAwakeScreen";
@@ -88,6 +88,8 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
 
   // The button stays for the whole evening: one that came and went with the songs would move its neighbours.
   const hasFramedVideo = Object.values(content?.performances ?? {}).some(({ source }) => VIDEO_SOURCES.has(source.kind));
+
+  const hasYouTube = playsYouTube(content);
 
   // A place that is free again, or another evening that begins soon.
   useEffect(() => {
@@ -241,7 +243,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
           {shownPanel === "request" && isOnce && <RequestPanel showId={visit.showId} serverNow={visit.serverNow} />}
           {shownPanel === "request" && !isOnce && view.segment && <GuestSongsPanel visit={visit} segment={view.segment} />}
           {shownPanel === "rooms" && <RoomsPanel showId={visit.showId} serverNow={visit.serverNow} />}
-          {shownPanel === "sound" && <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} />}
+          {shownPanel === "sound" && <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} hasYouTube={hasYouTube} />}
           {shownPanel === "stub" && <StubPanel showId={visit.showId} />}
           {shownPanel === "table" && (
             <>
