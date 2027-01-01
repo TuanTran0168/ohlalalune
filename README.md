@@ -1,3 +1,5 @@
+<img src="docs/images/logo.svg" alt="A singer before a full moon, over the water" width="150" align="right">
+
 # ohlalalune
 
 A live music lounge (*phòng trà*) for people who are far away. You walk in from
