@@ -375,6 +375,7 @@ Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-de
 | REC-5 | Xử lý file không ảnh hưởng đêm đang diễn | P1, bắt buộc | Tắt service xử lý giữa đêm: khách không nhận ra |
 | REC-6 | Ghép bản thu và nhạc nhà thành chương trình ngay trong `/admin` | P1 | Lên lịch và bán vé được như chương trình có sẵn |
 | REC-9 | Dán link từ YouTube, SoundCloud, Vimeo vào chương trình hoặc phòng nhạc | P1 | Tên bài tự hiện, độ dài hiện khi trình phát mở; bài bị chặn nhúng được báo ngay lúc dán; link từ nơi không cho phát chung được nói rõ vì sao; đêm có bài từ link không bán vé được |
+| REC-10 | Dán nhiều link cùng lúc | P1 | Chép cả danh sách, kể cả lẫn chữ, thì mỗi link thành một dòng; bài phát được thêm hết bằng một nút; bài không dùng được ở lại kèm lý do, không chặn bài khác |
 | REC-7 | Người tải lên xác nhận quyền dùng bản thu | P1, bắt buộc | Có dòng nhật ký; không xác nhận thì không tải được |
 | REC-8 | Kho file không vượt trần đã đặt | P1 | Vượt trần thì từ chối trước khi tải |
 

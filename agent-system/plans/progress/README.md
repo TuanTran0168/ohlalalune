@@ -54,7 +54,8 @@ always on top; the requirements and the system design say why.
 | The singer and the band come first while a song plays in the player of another place: its picture is small in its corner until a guest enlarges it | Done | PRs 71 and 72 |
 | People on stage move in every picture, and nothing jumps: [how](../architecture/stage-look-design.md) | Done. Not seen on a real phone | PR 74 |
 | The root README has one diagram, and every folder says what is in it | Done | PR 73 |
-| [The staff paste links from the same places as guests](../architecture/guest-songs-design.md#nhân-viên-dán-link-cho-chương-trình-của-nhà), for evenings and for music rooms | Done | `feat/be/staff-links` |
+| [The staff paste links from the same places as guests](../architecture/guest-songs-design.md#nhân-viên-dán-link-cho-chương-trình-của-nhà), for evenings and for music rooms | Done | PR 75 |
+| [The staff paste many links at once](../architecture/guest-songs-design.md#dán-cả-loạt): each one is looked up, and what cannot play says why | Done | `feat/fe/many-links` |
 | A film of a visit in the README, and new pictures of all eleven places | Done | `feat/docs/visit-film` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
