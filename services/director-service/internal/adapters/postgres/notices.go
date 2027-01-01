@@ -48,11 +48,6 @@ func (store noticeStore) MarkSeen(ctx context.Context, guestID string, now time.
 	return err
 }
 
-func (store noticeStore) Forget(ctx context.Context, createdBefore time.Time) error {
-	_, err := store.connection.Exec(ctx, `DELETE FROM notices WHERE created_at < $1`, createdBefore)
-	return err
-}
-
 func (store noticeStore) ListUnreminded(ctx context.Context, startsAfter, startsBefore time.Time, remindBefore time.Duration, limit int) ([]application.Reader, error) {
 	rows, err := store.connection.Query(ctx,
 		`SELECT guest_id::text, show_id::text, starts_at, '' FROM (

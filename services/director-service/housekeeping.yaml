@@ -1,0 +1,85 @@
+# What the Director forgets, and when. Save this file and the service follows within a
+# minute; a mistake is written to the log, and nothing is removed until it is corrected.
+# The kinds after `uses`, and how to add one: shared/go/housekeeping/README.md.
+
+# Off: nothing is removed any more, and the database grows for ever.
+is_on: true
+every: 1h
+# One round may take this long. What is left over waits for the next one.
+time_limit: 10m
+
+rules:
+  # ---- Sent, and only useful until then ----
+
+  - name: Messages that reached Kafka
+    uses: postgres.delete_rows
+    older_than: 24h
+    with: { table: outbox_messages, by: published_at }
+
+  # Kafka keeps them for seven days as well, but removes only whole files of its log:
+  # in a quiet house that takes up to two weeks. What nobody has read yet stays.
+  - name: What was told in Kafka
+    uses: kafka.delete_records
+    older_than: 7d
+    with:
+      topics:
+        - ohlalalune.chat.message.v1
+        - ohlalalune.attendance.recorded.v1
+        - ohlalalune.room.moment.v1
+
+  # ---- Guests and their places ----
+
+  - name: Seats of guests who gave no sign
+    uses: director.free_abandoned_seats
+    older_than: 12h
+
+  - name: Empty tables of rooms that never close
+    uses: director.retire_empty_tables
+    older_than: 24h
+
+  # The page about privacy promises twelve months: change both or none. Who ordered a
+  # ticket since then was here.
+  - name: Guests who do not come back
+    uses: postgres.delete_rows
+    older_than: 365d
+    with:
+      table: guests
+      by: last_seen_at
+      where: NOT EXISTS (SELECT FROM ticket_orders WHERE guest_id = guests.id AND created_at >= $1)
+
+  - name: Old notices
+    uses: postgres.delete_rows
+    older_than: 60d
+    with: { table: notices, by: created_at }
+
+  # ---- Rooms that never close ----
+
+  - name: Rooms whose wishes were all heard
+    uses: director.return_to_house_songs
+
+  - name: Who asked for which song
+    uses: postgres.delete_rows
+    older_than: 48h
+    with: { table: guest_songs, by: requested_at }
+
+  # Evenings keep theirs, to be lived through again. The sums of every hour stay.
+  - name: Moments of rooms
+    uses: postgres.delete_rows
+    older_than: 48h
+    with: { table: show_moments, by: at, where: show_id IN (SELECT id FROM shows WHERE mode = 'loop') }
+
+  - name: Message counts of rooms
+    uses: postgres.delete_rows
+    older_than: 48h
+    with: { table: show_messages, by: at, where: show_id IN (SELECT id FROM shows WHERE mode = 'loop') }
+
+  # ---- History ----
+
+  # Every change of a show remembers the whole timeline it led to, for whoever looks
+  # for a mistake. What was changed and when stays.
+  - name: Timelines of old changes
+    uses: postgres.clear_columns
+    older_than: 30d
+    with: { table: show_events, by: created_at, columns: [timeline] }
+
+# Not here on purpose: staff_actions. The database itself refuses to lose what the staff did.

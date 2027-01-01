@@ -43,6 +43,8 @@ type Configuration struct {
 	Push                    push.Settings
 	// CompanyRoomURLs are the realtime instances that simulated guests visit.
 	CompanyRoomURLs []string
+	// HousekeepingFile says what is forgotten and when.
+	HousekeepingFile string
 	// MusicProviders are places that guests may paste links from. Empty means all.
 	MusicProviders []string
 }
@@ -101,6 +103,7 @@ func ReadConfiguration() (Configuration, error) {
 	}
 	loaded.CompanyRoomURLs = reader.List("COMPANY_ROOM_URLS")
 	loaded.MusicProviders = reader.List("MUSIC_PROVIDERS")
+	loaded.HousekeepingFile = reader.Text("HOUSEKEEPING_FILE", "/housekeeping.yaml")
 	loaded.IsSecure = reader.Text("IS_SECURE", yes) == yes
 	loaded.TrustsProxyHeaders = reader.Text("TRUST_PROXY_HEADERS", "") == yes
 	loaded.VoicePublicURL = reader.Text("LIVEKIT_PUBLIC_URL", "")

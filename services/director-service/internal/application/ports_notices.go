@@ -66,7 +66,6 @@ type NoticeStore interface {
 	// ListFor returns the newest notices first.
 	ListFor(ctx context.Context, guestID string) ([]ListedNotice, error)
 	MarkSeen(ctx context.Context, guestID string, now time.Time) error
-	Forget(ctx context.Context, createdBefore time.Time) error
 
 	// ListUnreminded returns ticket holders and everybody who asked, for shows
 	// that begin in between. Who came later than remindBefore ahead knows already.

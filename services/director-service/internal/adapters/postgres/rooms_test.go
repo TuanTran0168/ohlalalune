@@ -15,7 +15,6 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/scene"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/seating"
 	"github.com/TuanTran0168/ohlalalune/services/director-service/internal/domain/show"
-	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
 )
 
 func rooms(now time.Time) application.Rooms {
@@ -258,25 +257,18 @@ func TestEmptyTablesOfARoomAreForgotten(t *testing.T) {
 	stub, stubGuest := open(evening.ShowID, "evening")
 	leave(stub, stubGuest)
 
-	tidy := func() {
-		t.Helper()
-		maintenance := application.Maintenance{Work: work(), Tables: tables(), Outbox: outbox.Cleaner{Pool: pool}, Songs: guestSongs(time.Now()), Clock: system.Clock{}}
-		if err := maintenance.Tidy(t.Context()); err != nil {
-			t.Fatal(err)
-		}
-	}
 	exists := func(table seating.Table) bool {
 		_, err := work().Direct().Tables.Find(t.Context(), table.ID)
 		return err == nil
 	}
-	tidy()
+	tidy(t, time.Now())
 	if !exists(left) {
 		t.Fatal("a table that was just left is kept for a while")
 	}
 	if _, err := pool.Exec(t.Context(), `UPDATE show_tables SET changed_at = now() - interval '2 days' WHERE show_id = ANY($1::uuid[])`, []string{timeline.ShowID, evening.ShowID}); err != nil {
 		t.Fatal(err)
 	}
-	tidy()
+	tidy(t, time.Now())
 	if exists(left) || !exists(taken) || !exists(stub) {
 		t.Errorf("empty %v, taken %v, of an evening %v", exists(left), exists(taken), exists(stub))
 	}

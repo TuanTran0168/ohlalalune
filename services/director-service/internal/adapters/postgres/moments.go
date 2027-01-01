@@ -57,14 +57,6 @@ func (store momentStore) Record(ctx context.Context, moments []application.Momen
 // betweenSongs stands where no song has a name to count under.
 const betweenSongs = "00000000-0000-0000-0000-000000000000"
 
-func (store momentStore) ForgetRooms(ctx context.Context, before time.Time) error {
-	_, err := store.connection.Exec(ctx,
-		`WITH rooms AS (SELECT id FROM shows WHERE mode = 'loop'),
-		 quiet AS (DELETE FROM show_messages USING rooms WHERE show_id = rooms.id AND at < $1)
-		 DELETE FROM show_moments USING rooms WHERE show_id = rooms.id AND at < $1`, before)
-	return err
-}
-
 // maximumMoments is a little more than ten hours.
 const maximumMoments = 20_000
 
