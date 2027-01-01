@@ -1,10 +1,14 @@
 import { lacquer } from "./lacquer";
 import { loungeNight } from "./loungeNight";
+import { oldPrint } from "./oldPrint";
 import type { StageTheme } from "./theme";
+import { woodcut } from "./woodcut";
 
 const THEME_MODULES = {
   lounge_night: loungeNight,
   lacquer,
+  old_print: oldPrint,
+  woodcut,
 } satisfies Record<string, StageTheme>;
 
 export type ThemeKey = keyof typeof THEME_MODULES;

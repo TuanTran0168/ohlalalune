@@ -31,7 +31,14 @@ const SEEPS = 5;
 /** Every so many pixels are enough to know how bright a picture is. */
 const LOOKED_AT = 7;
 const OPAQUE = 200;
-/** The border between two inks is never quite straight. */
+/** How one ink gives way to the next: where the grain is brighter, the brighter ink begins earlier. */
+export interface Screen {
+  grain: Grain;
+  /** Over how many shades, of 256. */
+  reach: number;
+}
+
+/** Without anything else the border between two inks is only not quite straight. */
 const WAVER = 7;
 const UNEVENNESS_SEED = 41;
 
@@ -44,13 +51,13 @@ export function createGrain(seed: number, toneAt: (random: Random) => (x: number
   return grain;
 }
 
-/** Soft clouds without any seam, from -1 to 1. */
-export function createClouds(random: Random, cells: number): (x: number, y: number) => number {
-  const points = Array.from({ length: cells * cells }, () => random() * 2 - 1);
-  const pointAt = (column: number, row: number) => points[(row % cells) * cells + (column % cells)] ?? 0;
+/** Soft clouds without any seam, from -1 to 1. With more rows than cells across they are long and flat. */
+export function createClouds(random: Random, cells: number, rows = cells): (x: number, y: number) => number {
+  const points = Array.from({ length: cells * rows }, () => random() * 2 - 1);
+  const pointAt = (column: number, row: number) => points[(row % rows) * cells + (column % cells)] ?? 0;
   const ease = (part: number) => part * part * (3 - 2 * part);
   return (x, y) => {
-    const [across, down] = [(x / GRAIN_SIZE) * cells, (y / GRAIN_SIZE) * cells];
+    const [across, down] = [(x / GRAIN_SIZE) * cells, (y / GRAIN_SIZE) * rows];
     const [column, row] = [Math.floor(across), Math.floor(down)];
     const [right, below] = [ease(across - column), ease(down - row)];
     const above = pointAt(column, row) * (1 - right) + pointAt(column + 1, row) * right;
@@ -59,26 +66,28 @@ export function createClouds(random: Random, cells: number): (x: number, y: numb
   };
 }
 
-let unevenness: Grain | undefined;
-const waver = (): Grain =>
-  (unevenness ??= createGrain(UNEVENNESS_SEED, (random) => {
-    const [wide, fine] = [createClouds(random, 9), createClouds(random, 31)];
-    return (x, y) => 1 + wide(x, y) * 0.65 + fine(x, y) * 0.25;
-  }));
+let unevenness: Screen | undefined;
+const waver = (): Screen =>
+  (unevenness ??= {
+    reach: WAVER,
+    grain: createGrain(UNEVENNESS_SEED, (random) => {
+      const [wide, fine] = [createClouds(random, 9), createClouds(random, 31)];
+      return (x, y) => 1 + wide(x, y) * 0.65 + fine(x, y) * 0.25;
+    }),
+  });
 
 /**
  * Makes a finished picture again with a few inks. What was dark stays dark and
  * what was bright stays bright, so every place can still be recognised. It looks
  * at every pixel, so it is for layers that stand still.
  */
-export function printWith(inks: readonly Ink[], canvas: HTMLCanvasElement): void {
+export function printWith(inks: readonly Ink[], canvas: HTMLCanvasElement, screen: Screen = waver()): void {
   const paint = canvas.getContext("2d");
   if (!paint) return;
   const picture = paint.getImageData(0, 0, canvas.width, canvas.height);
   const { data, height, width } = picture;
   const limits = limitsOf(inks, data);
   const { colors, strongest } = tableOf(inks, limits);
-  const edge = waver();
   const grains = inks.map(({ grain }) => grain);
   for (let y = 0; y < height; y += 1) {
     const grainRow = (y % GRAIN_SIZE) * GRAIN_SIZE;
@@ -87,7 +96,7 @@ export function printWith(inks: readonly Ink[], canvas: HTMLCanvasElement): void
       if (!data[at + 3]) continue;
       const [red, green, blue] = [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0];
       const spot = grainRow + (x % GRAIN_SIZE);
-      const drift = (((edge[spot] ?? PLAIN) - PLAIN) * WAVER) >> 7;
+      const drift = (((screen.grain[spot] ?? PLAIN) - PLAIN) * screen.reach) >> 7;
       const shade = clamp(shadeOf(red, green, blue) + drift, 0, SHADES - 1);
       const entry = warmthOf(red, blue, Math.max(red, green, blue)) * SHADES + shade;
       const tone = (grains[strongest[entry] ?? 0]?.[spot] ?? PLAIN) / PLAIN;

@@ -1,12 +1,10 @@
 import { type Color, css, mix } from "@/stage/drawing/color";
 import { asTexture, LEAVES_ACROSS, leafGrain, onceNeeded, rubbedGrain, shellGrain } from "@/stage/drawing/grains";
 import { GRAIN_SIZE, type Ink, printWith } from "@/stage/drawing/inks";
-import { FULL_TURN } from "@/stage/drawing/numbers";
-import type { Frame } from "@/stage/room/frame";
 import { houseMoonAt } from "@/stage/room/houseMoon";
-import { floorEdge, SINGER_IN_FRONT } from "@/stage/room/stageFloor";
 import type { Canvas } from "@/stage/sceneries/scenery";
 
+import { drawTray, drawWarmth, paintDisc } from "./parts";
 import type { StageTheme, StillLayer } from "./theme";
 
 const BLACK: Color = [18, 7, 9];
@@ -33,54 +31,21 @@ const LEAVES_ON_MOON = 9;
 
 const finish = ({ canvas }: StillLayer) => printWith(inks(), canvas);
 
-function paintGoldenMoon({ layout, paint }: Canvas): void {
-  const { radius, x, y } = houseMoonAt(layout);
-  const tone = paint.createLinearGradient(x - radius, y - radius, x + radius, y + radius);
+function paintGoldenMoon(canvas: Canvas): void {
+  const { layout, paint } = canvas;
+  const { radius: half, x: middleX, y: middleY } = houseMoonAt(layout);
+  const tone = paint.createLinearGradient(middleX - half, middleY - half, middleX + half, middleY + half);
   tone.addColorStop(0, css(PALE_GOLD));
   tone.addColorStop(0.6, css(GOLD));
   tone.addColorStop(1, css([186, 122, 40]));
-  paint.fillStyle = tone;
-  paint.beginPath();
-  paint.arc(x, y, radius, 0, FULL_TURN);
-  paint.fill();
-  const leaves = paint.createPattern(leafTexture(), "repeat");
-  if (!leaves) return;
-  // Whole leaves, as many on a phone as on a wall.
-  leaves.setTransform(new DOMMatrix().scale((radius * 2 * LEAVES_ACROSS) / (GRAIN_SIZE * LEAVES_ON_MOON)));
-  paint.fillStyle = leaves;
-  paint.fill();
-}
-
-const ARCHED = 0.028;
-const DARK_FLOOR: Color = [26, 8, 10];
-
-/** A red tray that curves towards the guests, with a leaf of gold where the singer stands. */
-function drawTray({ brush, layout, mood, places }: Frame): void {
-  const { paint } = brush;
-  const { centerX, stageY, usable, width } = layout;
-  const edge = floorEdge(layout);
-  const light = 0.16 + 0.84 * mood.stage;
-  const arch = (y: number, rise: number) => {
-    paint.beginPath();
-    paint.moveTo(0, y + rise);
-    paint.quadraticCurveTo(centerX, y - rise, width, y + rise);
-    paint.lineTo(width, edge + 2);
-    paint.lineTo(0, edge + 2);
-    paint.closePath();
-    paint.fill();
-  };
-  paint.fillStyle = css(mix(DARK_FLOOR, VERMILION, light));
-  arch(stageY - usable * 0.052, usable * ARCHED);
-  paint.fillStyle = css(mix(DARK_FLOOR, DEEP_VERMILION, light));
-  arch(stageY + usable * 0.045, usable * ARCHED * 0.5);
-  if (!places.singer) return;
-  const { size, x } = places.singer;
-  paint.globalAlpha = mood.spot * mood.singer;
-  paint.fillStyle = css(GOLD);
-  paint.beginPath();
-  paint.ellipse(x, stageY + usable * SINGER_IN_FRONT, size * 0.42, usable * 0.018, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.globalAlpha = 1;
+  paintDisc(canvas, tone, (x, y, radius) => {
+    const leaves = paint.createPattern(leafTexture(), "repeat");
+    if (!leaves) return;
+    // Whole leaves, as many on a phone as on a wall.
+    leaves.setTransform(new DOMMatrix().scale((radius * 2 * LEAVES_ACROSS) / (GRAIN_SIZE * LEAVES_ON_MOON)));
+    paint.fillStyle = leaves;
+    paint.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  });
 }
 
 /** Light is gold here, whatever colour the lamp has. */
@@ -94,13 +59,8 @@ export const lacquer: StageTheme = {
   wallAtNight: COCKROACH_BROWN,
   audienceShade: { color: [30, 9, 10], strength: 0.62 },
   moon: { isEverywhere: true, brightness: 1, paint: paintGoldenMoon },
-  drawFloor: drawTray,
-  drawLamps: ({ brush, layout, mood }: Frame) => {
-    const { centerX, singerSize, stageY } = layout;
-    brush.addLight(() =>
-      brush.glow(centerX, stageY - singerSize * 0.6, singerSize * 1.9, singerSize * 1.5, VERMILION, 0.24 * mood.stage),
-    );
-  },
+  drawFloor: drawTray({ top: VERMILION, rim: DEEP_VERMILION, spot: GOLD, dark: [26, 8, 10] }),
+  drawLamps: drawWarmth(VERMILION, 0.24),
   haze: 0,
   toneOf,
   dress: (costume) => ({ ...costume, fabric: "eggshell" }),

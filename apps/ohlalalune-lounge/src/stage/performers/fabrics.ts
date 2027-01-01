@@ -7,7 +7,7 @@ import { FULL_TURN } from "@/stage/drawing/numbers";
 
 import { fold, soft } from "./modelling";
 
-export type Fabric = "velvet" | "brocade" | "lace" | "silk" | "leather" | "eggshell";
+export type Fabric = "velvet" | "brocade" | "lace" | "silk" | "leather" | "eggshell" | "dotted" | "carved";
 
 interface Colors {
   bright: Color;
@@ -149,6 +149,43 @@ function eggshell(paint: Paint, _: Colors, { bottom, half, top }: Extent): void 
   paint.globalAlpha = 1;
 }
 
+/** In old prints the shadow of a cloth is dots that grow towards the hem. */
+const PRINTED_DOT = { radius: 0.0052, acrossEvery: 0.0125, downEvery: 0.0108 } as const;
+
+function dotted(paint: Paint, { shadow }: Colors, extent: Extent): void {
+  const { bottom, top } = extent;
+  paint.fillStyle = css(shadow, 0.42);
+  paint.beginPath();
+  for (const [x, y] of rowsOf(extent, PRINTED_DOT)) {
+    const radius = PRINTED_DOT.radius * Math.sqrt(Math.max(0, (y - top) / (bottom - top)));
+    paint.moveTo(x + radius, y);
+    paint.arc(x, y, radius, 0, FULL_TURN);
+  }
+  paint.fill();
+}
+
+/** A gouge follows the folds, from a point at the waist to a wide cut at the hem. */
+const CUTS_ACROSS = 13;
+
+function carved(paint: Paint, { shadow }: Colors, { bottom, half, top, waist }: Extent): void {
+  paint.fillStyle = css(shadow, 0.8);
+  paint.beginPath();
+  for (let cut = 0; cut < CUTS_ACROSS; cut += 1) {
+    const side = (cut / (CUTS_ACROSS - 1)) * 2 - 1;
+    const begins = waist + (bottom - waist) * (cut % 3) * 0.07;
+    const [from, to] = [side * half * 0.8, side * half * 1.9];
+    paint.moveTo(from, begins);
+    paint.lineTo(to + half * 0.05, bottom);
+    paint.lineTo(to - half * 0.05, bottom);
+    // Above the waist there are only a few short ones.
+    if (cut % 2) continue;
+    paint.moveTo(side * half * 0.9, top + (waist - top) * 0.45);
+    paint.lineTo(from + half * 0.02, waist);
+    paint.lineTo(from - half * 0.02, waist);
+  }
+  paint.fill();
+}
+
 export const FABRICS: Record<Fabric, (paint: Paint, colors: Colors, extent: Extent) => void> = {
   velvet,
   brocade,
@@ -156,4 +193,6 @@ export const FABRICS: Record<Fabric, (paint: Paint, colors: Colors, extent: Exte
   silk,
   leather,
   eggshell,
+  dotted,
+  carved,
 };
