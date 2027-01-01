@@ -25,7 +25,7 @@ A cue also names the next segment, so the show goes on for a while without a con
 | `components`    | Everything that is not the canvas, by page: `home`, `room`, `ticket`, `my` for what belongs to the guest, `admin`. What several pages use is in `common`                        |
 | `stage`         | Everything that is drawn. `room` puts it together: audience, weather, camera, mood. `sceneries`, `seasons` and `performers` are what it can show, and `drawing` has the brushes |
 | `live`          | The connection, the server's clock, the cue. `Evening` is what the room needs; a live visit and a memory both provide it                                                        |
-| `playback`      | One class per source: YouTube, own recordings, house band                                                                                                                       |
+| `playback`      | One class per source: own recordings, house band, and one file in `providers` for YouTube, SoundCloud and Vimeo                                                                 |
 | `api`           | Requests to the Director                                                                                                                                                        |
 | `text`          | All Vietnamese words on screen                                                                                                                                                  |
 

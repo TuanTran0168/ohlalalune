@@ -8,7 +8,7 @@ Everybody in the room hears the same moment of the same song.
 
 Everything in the film is drawn by the browser, and the singer is fictional. Press it for a sharper version.
 
-- **Music** from YouTube, from recordings the house uploads, or from a small band played by the browser.
+- **Music** from YouTube, SoundCloud or Vimeo, from recordings the house uploads, or from a small band played by the browser.
 - **Rooms that never close.** One of them follows the hour: folk songs in the morning, jazz at night.
 - **Eleven places,** six bands and six costumes. The staff put them together and see the stage at once.
 - **A room that reacts.** Clap, light your phone, throw flowers, raise a glass, share a table, chat and talk.
@@ -46,10 +46,10 @@ flowchart LR
 ## How it works
 
 **The server directs, it does not stream.** Sound and picture go straight from
-YouTube or the object store to the browser. The backend only says what is on
+YouTube and the like, or the object store, to the browser. The backend only says what is on
 stage now, and everybody follows the same clock.
 
-**1. A song is changed, and the whole room follows.** The change and its message
+**When a song is changed, the whole room follows.** The change and its message
 are one transaction (outbox), so neither exists without the other. The message
 holds the whole timeline and the highest revision wins: lost, late or repeated
 messages do no harm.
@@ -70,48 +70,16 @@ sequenceDiagram
   R->>B: you are 2 seconds behind, jump here
 ```
 
-**2. Thousands clap at once.** Each instance counts its own guests and sends the
-others four small messages a second, however many hands there are.
+The same few ideas carry everything else. The details are one click away:
 
-```mermaid
-sequenceDiagram
-  participant B as Guests here
-  participant R1 as Realtime 1
-  participant X as Redis
-  participant R2 as Realtime 2
-  participant O as Guests there
-  B->>R1: clap, clap, clap
-  R1->>R1: count for 250 ms
-  R1->>X: one message with the sum
-  X->>R2: the same message
-  R2->>O: how loud, how many lights, how many flowers
-```
+| What happens | How, in one line | Step by step |
+|---|---|---|
+| Thousands clap at once | Each instance counts its own guests and sends the others four small messages a second | [Realtime](services/realtime-service/README.md#what-it-does) |
+| A ticket is bought | The place and the points live in two databases, so a saga saves every step and can take it back | [Wallet](services/wallet-service/README.md#buying-a-ticket) |
+| A recording is uploaded | The file goes straight to the object store, and is made playable in the background | [Media](services/media-service/README.md) |
+| A guest asks for a song | It is put into the timeline at once, so it comes on time even if the Director stops | [Design](agent-system/plans/architecture/guest-songs-design.md) |
 
-**3. A ticket is bought.** The place and the points live in two databases, so no
-transaction covers both. A saga does: every step is saved, and can be repeated or
-taken back.
-
-```mermaid
-sequenceDiagram
-  participant B as Browser
-  participant D as Director
-  participant K as Kafka
-  participant W as Wallet
-  B->>D: buy, with an order number the browser chose
-  D->>D: hold a place + "charge", one transaction
-  D->>K: charge this order
-  K->>W: charge this order
-  W->>W: ledger + answer, one transaction
-  W->>K: paid, or not enough points
-  K->>D: paid, or not enough points
-  D->>D: issue the ticket, or free the place
-  Note over D,W: No answer in time: the place is freed, and points taken too late are given back
-```
-
-More of the same: [uploading a recording](services/media-service/README.md),
-[everything that can go wrong with a ticket](services/wallet-service/README.md#buying-a-ticket),
-and the [system design](agent-system/plans/architecture/system-design.md) with the
-reasons (Vietnamese).
+Why it is built like this: [system design](agent-system/plans/architecture/system-design.md), in Vietnamese.
 
 ## Measured
 
@@ -142,14 +110,38 @@ open, and a trial evening that starts three minutes later.
 [The office of the staff](services/director-service/README.md#the-office-of-the-staff) ·
 [Production on one machine](infra/production/README.md)
 
-## Find your way
+## What is in each folder
 
-| | |
+```txt
+ohlalalune
+├── apps
+│   └── ohlalalune-lounge     the site: what guests see and hear, and the office of the staff
+├── services                  the backend, one folder for each program that runs
+│   ├── director-service      decides what is on stage, sells tickets, serves the office
+│   ├── realtime-service      holds the connection of every guest
+│   ├── wallet-service        keeps the points
+│   └── media-service         converts uploaded recordings
+├── contracts                 the shape of every message between those programs
+├── shared                    code that several services use, without business rules
+├── programmes                evenings and music rooms, written as text files
+├── infra                     Kafka, databases, Caddy, and how to run it on a server
+├── tools                     load test, breaking things on purpose, helpers for CI
+├── agent-system              requirements, designs, progress, and the rules for code
+└── docs                      pictures of this page
+```
+
+| I want to… | Open |
 |---|---|
-| [`contracts`](contracts/README.md) | Everything that crosses a process boundary, described once |
-| [`shared`](shared) | Technical parts without business rules |
-| [`programmes`](programmes) | Evenings, as YAML |
-| [`agent-system/plans`](agent-system/plans) | [Requirements](agent-system/plans/product/product-requirements.md), [system design](agent-system/plans/architecture/system-design.md) and [progress](agent-system/plans/progress/README.md), in Vietnamese |
+| change what a guest sees | [`apps/ohlalalune-lounge`](apps/ohlalalune-lounge/README.md#find-your-way) |
+| change what the show does | [`services/director-service`](services/director-service/README.md) |
+| add a field to a message | [`contracts`](contracts/README.md) first, then the code |
+| add a song, an evening or a room | the office at `/admin`, or [`programmes`](programmes/README.md) |
+| use a retry, an outbox or a logger again | [`shared`](shared/README.md) |
+| start it, or look inside Kafka and the databases | [`infra`](infra/README.md) |
+| see how it behaves under load or when something dies | [`tools`](tools/README.md) |
+| know why something is the way it is | [`agent-system`](agent-system/README.md) |
+
+Each of these folders says at its top what it holds.
 
 **Not ready for the public yet.** There has been no evening with real guests and no
 check on real phones, and music rights and the Vietnamese rules for chat are open
