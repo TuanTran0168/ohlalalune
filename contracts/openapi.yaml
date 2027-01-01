@@ -109,7 +109,7 @@ paths:
       summary: A signed token that opens the WebSocket
       parameters: [{ $ref: "#/components/parameters/showId" }]
       responses:
-        "200": { description: The admission, content: { application/json: { schema: { type: object, required: [admissionToken, expiresAtMilliseconds, canChat], properties: { admissionToken: { type: string }, expiresAtMilliseconds: { type: integer }, canChat: { type: boolean } } } } } }
+        "200": { description: The admission, content: { application/json: { schema: { type: object, required: [admissionToken, expiresAtMilliseconds, canChat, hasVoice], properties: { admissionToken: { type: string }, expiresAtMilliseconds: { type: integer }, canChat: { type: boolean }, hasVoice: { type: boolean, description: Whether this house offers voice at its tables } } } } } }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/shows/{showId}/tables:
     post:

@@ -23,6 +23,7 @@ export interface VisitState extends EveningState {
   refusal: string | null;
   displayName: string;
   canChat: boolean;
+  hasVoice: boolean;
   chat: readonly ChatEntry[];
   /** Nothing was said before the first message of the list. */
   isWholeChat: Record<ChatScope, boolean>;
@@ -53,6 +54,7 @@ export class Visit implements Evening {
     guestId: null,
     displayName: "",
     canChat: false,
+    hasVoice: false,
     table: null,
     pulse: EMPTY_PULSE,
     chat: [],
@@ -73,6 +75,7 @@ export class Visit implements Evening {
     private readonly director: Director,
   ) {
     this.connection = new Connection(showId, director, this.clock, {
+      onAdmission: ({ hasVoice }) => this.store.change({ hasVoice }),
       onState: (connection, reason) => this.handleConnection(connection, reason),
       onMessage: ({ data, serverTimeMilliseconds, type }) =>
         (this.handlers[type] as ((data: unknown, sentAt: number) => void) | undefined)?.(data, serverTimeMilliseconds),

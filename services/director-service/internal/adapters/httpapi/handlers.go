@@ -246,7 +246,8 @@ func (api *API) admitGuest(response http.ResponseWriter, request *http.Request, 
 		AdmissionToken        string `json:"admissionToken"`
 		ExpiresAtMilliseconds int64  `json:"expiresAtMilliseconds"`
 		CanChat               bool   `json:"canChat"`
-	}{token, admission.ExpiresAt.UnixMilli(), admission.CanChat})
+		HasVoice              bool   `json:"hasVoice"`
+	}{token, admission.ExpiresAt.UnixMilli(), admission.CanChat, api.useCases.Voice != nil})
 }
 
 type tableBody struct {

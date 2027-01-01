@@ -457,6 +457,28 @@ test("a guest without the right to chat is asked for a code", async ({ page }) =
   await expect(page.getByPlaceholder("Nhắn vài lời…")).toHaveCount(0);
 });
 
+for (const hasVoice of [true, false]) {
+  test(`a table ${hasVoice ? "can" : "cannot"} talk when the house has ${hasVoice ? "" : "no "}voice`, async ({ page }) => {
+    const backend = await openEvening(page, { hasVoice });
+    await goIn(page);
+    backend.send({
+      type: "table",
+      serverTimeMilliseconds: Date.now(),
+      data: {
+        table: {
+          tableId: "t",
+          tableNumber: 7,
+          position: "middle",
+          seats: [{ chairNumber: 1, guestId: GUEST_ID, displayName: "An" }],
+        },
+      },
+    });
+    await page.locator(".actions").getByRole("button", { name: "Bàn" }).click();
+    await expect(page.getByRole("complementary")).toContainText("7");
+    await expect(page.getByRole("button", { name: "Vào voice của bàn" })).toHaveCount(hasVoice ? 1 : 0);
+  });
+}
+
 test("a song can be asked for", async ({ page }) => {
   const backend = await openEvening(page);
   await goIn(page);
