@@ -49,6 +49,14 @@ type Performance struct {
 	RightsNote     string
 }
 
+// KindOfMusic is what somebody chose, or else what everybody knows about a tune
+// of the house. A room that was opened before there were kinds of music has the
+// second only, and must still be found.
+func (performance Performance) KindOfMusic() Genre {
+	tune, _ := FindHouseTune(performance.Source.ArrangementKey)
+	return tune.GenreOr(performance.Genre)
+}
+
 type Source struct {
 	Kind           SourceKind
 	VideoID        string
