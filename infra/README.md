@@ -44,6 +44,21 @@ for Windows; `make <command>` does the same.
 | `load-test` | 5,000 guests in one room; `./run.sh load-test --rooms 10` spreads them over ten and lets some change rooms |
 | `measure-room` | Frame time, darkness and sound in all sceneries |
 
+## Settings
+
+| File | What is in it |
+|---|---|
+| [`.env.local`](../.env.local) | Every value of the local stack, once, in sections: what services share, then one section for each of them, then the ports |
+| [`.env.production.example`](../.env.production.example) | The same for a server. `create-environment.sh` makes `.env.production` from it, with new secrets |
+| `.env.local` and `.env.production.example` in the folder of a service, like [the Wallet's](../services/wallet-service/.env.local) | What this service reads, made of the values above |
+
+Every value says whether it is `[required]` or `[optional]`, and what is missing without
+it. Compose refuses to start without a required one. CI checks that the notes are true:
+`node tools/ci/check-environment.mjs`.
+
+Rooms, songs and gestures also work while the Wallet, Media or LiveKit is stopped. Then
+there are no points and paid tickets, no new recordings, or no voice.
+
 ## Look inside
 
 Every container says what it is, in the local stack and on a server alike:

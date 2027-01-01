@@ -3,35 +3,7 @@ x-director: &director
   build:
     context: .
     dockerfile: Dockerfile.local
-  environment: &director-environment
-    DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-    KAFKA_BROKERS: kafka:9092
-    REDIS_URL: redis://redis:6379
-    ADMISSION_KEY_ID: local-1
-    ADMISSION_PRIVATE_KEY_FILE: /keys/admission-private.pem
-    CHAT_ELIGIBILITY: ${CHAT_ELIGIBILITY}
-    LOCAL_STAFF_USERNAME: ${LOCAL_STAFF_USERNAME}
-    LOCAL_STAFF_PASSWORD: ${LOCAL_STAFF_PASSWORD}
-    SMTP_URL: smtp://mailbox:1025
-    MAIL_FROM: Ohlalalune <house@ohlalalune.test>
-    PUBLIC_ORIGIN: http://localhost:${LOUNGE_PORT}
-    PUSH_PRIVATE_KEY: ${PUSH_PRIVATE_KEY}
-    PUSH_EXTRA_SERVICES: http://pretend-push:8080
-    COMPANY_ROOM_URLS: ws://realtime-1:8081/live,ws://realtime-2:8081/live
-    IS_SECURE: "false"
-    TRUST_PROXY_HEADERS: "true"
-    LIVEKIT_PUBLIC_URL: ws://localhost:${LIVEKIT_PORT}
-    LIVEKIT_API_URL: http://livekit:7880
-    LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
-    LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
-    PROGRAMME_DIRECTORY: /workspace/programmes
-    OBJECT_STORE_ENDPOINT: http://object-store:8333
-    # Browsers upload through the proxy, and the signature covers the host.
-    OBJECT_STORE_PUBLIC_ENDPOINT: http://localhost:${LOUNGE_PORT}
-    OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY}
-    OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY}
-    ORIGINALS_BUCKET: ${ORIGINALS_BUCKET}
-    PUBLISHED_BUCKET: ${PUBLISHED_BUCKET}
+  env_file: .env.local
   volumes:
     - ../..:/workspace
     - go-modules:/go/pkg/mod
@@ -83,7 +55,7 @@ services:
     image: ohlalalune-local-director-toolchain
     working_dir: /workspace/tools/pretend-push
     entrypoint: ["sh", "-c", "go build -o /tmp/program . && exec /tmp/program"]
-    ports: ["127.0.0.1:${PRETENDED_PUSH_PORT}:8080"]
+    ports: ["127.0.0.1:${PRETENDED_PUSH_PORT:-42410}:8080"]
     environment:
       ORIGIN: http://pretend-push:8080
     volumes:

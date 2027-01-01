@@ -17,3 +17,5 @@ agent-system/** linguist-documentation=true
 package-lock.json linguist-generated=true
 go.sum linguist-generated=true
 Cargo.lock linguist-generated=true
+.env.local text eol=lf
+.env.production.example text eol=lf

@@ -220,6 +220,7 @@ jobs:
       - run: |
           infra/production/create-environment.sh lounge.example.org
           docker compose --env-file .env.production -f infra/production/docker-compose.yaml config --quiet
+      - run: node tools/ci/check-environment.mjs
       - run: test -z "$(gofmt -l .)" && go vet ./...
         working-directory: tools/load-test
       - run: test -z "$(gofmt -l .)" && go vet ./...

@@ -36,9 +36,9 @@ infra/production/backups/
 # .idea/
 # .vscode/
 
-# Local environment files; the committed .env.local holds local-only defaults
+# Environment files. The committed ones hold local defaults, or examples without secrets
 .env.*
-!.env.example
+!.env.production.example
 !.env.local
 
 # Node / Next.js

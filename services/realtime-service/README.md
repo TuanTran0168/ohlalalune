@@ -59,16 +59,10 @@ Port 8081 serves guests at `/live`. Port 9090 has `/readyz` and `/metrics`, for 
 
 ## Settings
 
-| Variable | Default | |
-|---|---|---|
-| `KAFKA_BROKERS`, `REDIS_URL` | required | |
-| `ADMISSION_PUBLIC_KEY_FILES` | required | `key-id=path`, several separated by commas, so keys can be changed without a stop |
-| `MAXIMUM_CONNECTIONS` | 10,000 | Per instance |
-| `DRIFT_TOLERANCE_MILLISECONDS` | 1,500 | |
-| `DRAIN_WITHIN_MILLISECONDS` | 10,000 | How long guests have to move before a stop |
-| `BLOCKED_WORDS_FILE` | [built in](blocked-words.txt) | |
-
-All of them: [`configuration.rs`](crates/service/src/configuration.rs).
+Every setting, whether it is required, and what is missing without it:
+[`.env.local`](.env.local) for a developer's machine and
+[`.env.production.example`](.env.production.example) for a server. Compose reads both as
+they are. They are read in [`configuration.rs`](crates/service/src/configuration.rs).
 
 ## Work on it
 

@@ -62,8 +62,8 @@ docker exec ohlalalune-wallet-1 go run ./cmd/ledger-audit
 | `internal/adapters` | Kafka, and PostgreSQL with its migrations |
 | `cmd` | `service`, `migrate`, `ledger-audit` |
 
-`DATABASE_URL` and `KAFKA_BROKERS` are required; the rest is in
-[`service.go`](internal/bootstrap/service.go). Port 9090 has `/readyz` and `/metrics`.
+Every setting is in [`.env.local`](.env.local), and for a server in
+[`.env.production.example`](.env.production.example). Port 9090 has `/readyz` and `/metrics`.
 
 ```sh
 go test ./...
