@@ -384,7 +384,7 @@ Thiết kế: [Trải nghiệm của khách](../architecture/guest-experience-de
 
 | Nhóm | Yêu cầu |
 |---|---|
-| **Độ mượt** | 60 hình/giây trên máy tính có card đồ họa rời. Trên điện thoại tầm trung: đo ở đợt 2 rồi mới đặt mức |
+| **Độ mượt** | 60 hình/giây trên máy tính có card đồ họa rời. Máy quá tải thì hình nhường cho nhạc: [vẽ ít lại để bản thu không đứng](../architecture/stage-look-design.md). Trên điện thoại tầm trung: đo ở đợt 2 rồi mới đặt mức |
 | **Đồng bộ** | Độ lệch so với giờ chuẩn: trung vị ≤ 1 giây, p95 ≤ 2 giây, không tính lúc có quảng cáo **(đề xuất)** |
 | **Bền** | Tắt bất kỳ một bản service nào giữa bài thì nhạc của khách không ngắt |
 | **Backend lo phần khó** | Trình duyệt chỉ vẽ, phát và gửi thao tác. Bài đang diễn, khung cảnh, ánh sáng và việc sửa lệch nhịp do backend tính |

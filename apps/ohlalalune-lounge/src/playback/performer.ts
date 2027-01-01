@@ -93,6 +93,10 @@ export class Performer {
     return this.source?.energy ?? 0;
   }
 
+  get isStarved(): boolean {
+    return this.source?.isStarved ?? false;
+  }
+
   /** The recording to blend into the room, if there is one. */
   get blendedVideo(): HTMLVideoElement | null {
     const { source, stagingMode } = this;

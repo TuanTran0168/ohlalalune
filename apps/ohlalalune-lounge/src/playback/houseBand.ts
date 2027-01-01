@@ -20,6 +20,7 @@ export class HouseBand implements PlaybackSource {
   readonly state: PlayerState = "playing";
   readonly isFollowingShow = true;
   readonly isWaitingForGuest = false;
+  readonly isStarved = false;
 
   private readonly context: AudioContext;
   private readonly ensemble: Ensemble;

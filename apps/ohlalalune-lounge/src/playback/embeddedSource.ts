@@ -32,6 +32,8 @@ export class EmbeddedSource implements PlaybackSource {
   isFollowingShow = true;
   isWaitingForGuest = false;
   readonly energy = 0;
+  /** These players do not tell waiting for the network from waiting for the computer. */
+  readonly isStarved = false;
 
   private player: TrackPlayer | null = null;
   private isOpening = false;
