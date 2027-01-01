@@ -1,4 +1,6 @@
-import { SCENERIES, type StageCue } from "@ohlalalune/contracts";
+import { type Scene, SCENERIES, type StageCue } from "@ohlalalune/contracts";
+
+import type { LineUpKey } from "@/stage/performers/band/lineUps";
 
 import { cloudGarden } from "./cloudGarden";
 import { goldenHall } from "./goldenHall";
@@ -33,6 +35,9 @@ const SCENERY_MODULES: Record<SceneryKey, Scenery> = {
 export const SCENERY_KEYS = Object.keys(SCENERY_MODULES) as SceneryKey[];
 
 export const findScenery = (key: SceneryKey): Scenery => SCENERY_MODULES[key];
+
+/** Who plays there: the band that was chosen, or the one that fits the place. */
+export const lineUpOf = (key: SceneryKey, scene: Scene | undefined): LineUpKey => scene?.bandKey ?? findScenery(key).lineUp;
 
 export const isOutdoor = (key: SceneryKey): boolean => SCENERIES.some((scenery) => scenery.key === key && scenery.isOutdoor);
 

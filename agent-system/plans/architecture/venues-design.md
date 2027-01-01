@@ -48,7 +48,7 @@ Mỗi nhạc công là một hàm vẽ riêng. Guitar cầm cần đàn bên tay
 
 Sân khấu hẹp (điện thoại) không đủ chỗ cho năm người. Mỗi chỗ đứng khai báo bề ngang tối thiểu, ai không đủ chỗ thì không ra sân khấu. Trống và piano hoặc đàn phím luôn được giữ lại.
 
-Hình vẽ là minh họa: người chơi saxophone xuất hiện không có nghĩa bản thu có saxophone.
+Bài của ban nhạc nhà có tiếng của đúng những người trong đội hình: [thiết kế tiếng ban nhạc](band-sound-design.md). Với bản thu và bài từ nơi khác thì hình chỉ là minh họa: có người chơi saxophone không có nghĩa bản thu có saxophone.
 
 ## 4. Xem ca sĩ khi bài phát từ YouTube
 

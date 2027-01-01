@@ -1,6 +1,7 @@
 import type { CueSegment, Performance } from "@ohlalalune/contracts";
 
 import type { PlaybackReport } from "@/live/evening";
+import type { LineUpKey } from "@/stage/performers/band/lineUps";
 import type { SingerKey } from "@/stage/performers/singerKey";
 import { singerOf } from "@/stage/performers/singerKey";
 import type { StagingMode } from "@/stage/room/staging";
@@ -25,6 +26,8 @@ interface Stage {
 interface Song {
   segment: CueSegment;
   performance: Performance;
+  /** Who is on stage while it is played. */
+  lineUp: LineUpKey;
   listener: PlaybackListener;
 }
 
@@ -48,7 +51,7 @@ const FACTORIES: { [Kind in SourceKind]: Factory<Kind> } = {
 
 function playHouseBand(
   key: ArrangementKey,
-  { performance, segment }: Song,
+  { lineUp, performance, segment }: Song,
   desk: SoundDesk,
   singer: SingerKey | null,
 ): HouseBand {
@@ -59,6 +62,7 @@ function playHouseBand(
     beatsPerMinute: performance.beatsPerMinute,
     durationMilliseconds: end - segment.startsAtMilliseconds,
     singer,
+    lineUp,
   });
 }
 
@@ -96,7 +100,7 @@ export class Performer {
     return source.element instanceof HTMLVideoElement ? source.element : null;
   }
 
-  perform(segment: CueSegment, performance: Performance | null): void {
+  perform(segment: CueSegment, performance: Performance | null, lineUp: LineUpKey): void {
     if (this.song?.segment.segmentId === segment.segmentId) return;
     this.stop();
     this.stagingMode = segment.stagingMode;
@@ -108,7 +112,7 @@ export class Performer {
         },
         onFailure: (code) => this.fallBack(code),
       };
-      this.song = { segment, performance, listener };
+      this.song = { segment, performance, lineUp, listener };
       this.start(this.create(this.song));
     }
     this.announce();
