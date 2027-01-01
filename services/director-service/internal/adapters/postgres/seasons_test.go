@@ -36,8 +36,8 @@ func TestASeasonThatIsTurnedOffIsNotShown(t *testing.T) {
 	}
 	// Their order is that of the calendar, which depends on the day of this test.
 	for _, state := range states {
-		if state.IsOn == (state.Season.Key == season.Christmas) {
-			t.Errorf("%s: is on %v", state.Season.Key, state.IsOn)
+		if state.IsOn == (state.Key == season.Christmas) {
+			t.Errorf("%s: is on %v", state.Key, state.IsOn)
 		}
 	}
 	if err := house().SwitchSeason(t.Context(), manager, season.Christmas, true); err != nil || !isShown(season.Christmas) {
