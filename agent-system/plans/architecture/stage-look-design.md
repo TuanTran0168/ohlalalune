@@ -37,7 +37,7 @@ Cần:
 
 ## 5. Thêm một ban nhạc mới
 
-Một dòng trong `stage-looks.json`, khóa của nó trong `scene.schema.json` và `domain/scene/look.go`, một mục trong `LINE_UPS` của phòng trà. Test so các danh sách này với nhau, còn TypeScript không biên dịch nếu thiếu hình.
+Một dòng trong `stage-looks.json`, khóa của nó trong `scene.schema.json` và `domain/scene/look.go`, một mục trong `LINE_UPS` của phòng trà (`band/lineUps.ts`). Tiếng của ban đó có ngay, vì được chia từ [những người trong đội hình](band-sound-design.md). Test so các danh sách này với nhau, còn TypeScript không biên dịch nếu thiếu hình.
 
 ## 6. Dàn ca sĩ của nhà
 
