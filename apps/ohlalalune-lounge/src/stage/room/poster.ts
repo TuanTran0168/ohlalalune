@@ -84,6 +84,7 @@ export function paintPoster(canvas: HTMLCanvasElement, { accentColor, look, scen
     stagingMode: undefined,
     serverNow: POSTER_TIME,
     deltaSeconds: SETTLED_SECONDS,
+    isStill: true,
     others: NOBODY_MOVES,
     energy: null,
     blendedVideo: null,

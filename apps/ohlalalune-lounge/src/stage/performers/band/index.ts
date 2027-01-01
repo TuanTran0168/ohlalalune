@@ -143,7 +143,7 @@ export class Band {
   private lineUp: LineUpKey | null = null;
 
   draw(frame: Frame, singerSize: number, lineUp: LineUpKey, deltaSeconds: number): void {
-    const { layout, mood, places } = frame;
+    const { isStill, layout, mood, places } = frame;
     const { centerX, halfStage, stageY, width } = layout;
     // Another band comes on while the eyes of the guests are closed.
     if (lineUp !== this.lineUp) this.presence.clear();
@@ -164,7 +164,7 @@ export class Band {
       if (presence * mood.band < UNSEEN) continue;
       // The first picture of somebody takes longest. One in each frame, and nobody notices that the door opens.
       const spotlight = this.spotlightOf(draw);
-      if (spotlight.isNew && hasNewcomer) continue;
+      if (spotlight.isNew && hasNewcomer && !isStill) continue;
       hasNewcomer ||= spotlight.isNew;
       const own = size * scale;
       const [footX, footY] = [centerX + x, stageY - size * depth];

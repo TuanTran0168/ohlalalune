@@ -33,6 +33,8 @@ export interface Scene {
   isSingerFirst?: boolean;
   serverNow: number;
   deltaSeconds: number;
+  /** A poster: a picture that no other follows. */
+  isStill?: boolean;
   others: OthersPart;
   /** How loud the music is, from 0 to 1; `null` when it cannot be measured. */
   energy: number | null;
@@ -116,7 +118,7 @@ export class RoomCamera {
   }
 
   drawRoom(scene: Scene): void {
-    const { content, cue, deltaSeconds, isSingerFirst, others, segment, serverNow, stagingMode } = scene;
+    const { content, cue, deltaSeconds, isSingerFirst, isStill = false, others, segment, serverNow, stagingMode } = scene;
     const places = this.places(stagingMode, isSingerFirst);
     const input: MoodInput = {
       segment,
@@ -144,6 +146,7 @@ export class RoomCamera {
       places: this.movingPlaces.follow(places, this.mood, this.layout, deltaSeconds),
       seconds: toSeconds(serverNow),
       deltaSeconds,
+      isStill,
       ownTable: this.ownTable,
       tablemates: this.tablemates,
       veil: this.veil,

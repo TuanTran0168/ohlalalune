@@ -48,6 +48,7 @@ export interface RoomPicture {
   places: StagePlaces;
   seconds: number;
   deltaSeconds: number;
+  isStill: boolean;
   ownTable: OwnTable;
   tablemates: Tablemates;
   /** Darkness over the whole room, from 0 to 1. The player is never covered. */
@@ -215,7 +216,7 @@ export class RoomPainter {
     this.drawVeil(veil);
   }
 
-  private frame({ mood, places, seconds }: RoomPicture, scene: Scene): Frame {
+  private frame({ isStill, mood, places, seconds }: RoomPicture, scene: Scene): Frame {
     const isMotionReduced = this.isMotionReduced.matches;
     return {
       brush: this.brush,
@@ -226,6 +227,7 @@ export class RoomPainter {
       seconds,
       drift: isMotionReduced ? 0 : seconds,
       isMotionReduced,
+      isStill,
     };
   }
 
