@@ -251,7 +251,6 @@ export const text = {
     notFound: "Không tìm thấy đêm diễn này.",
     failed: "Chưa vào được phòng. Phòng trà đang tự thử lại.",
     tryAgain: "Thử lại ngay",
-    invitationGone: "Link mời bàn không còn dùng được. Bạn vẫn vào phòng nghe được.",
   },
   room: {
     canvas: "Khung cảnh phòng trà nhìn từ bàn của bạn",
