@@ -97,6 +97,16 @@ func TestTheMostSungKindOfMusicComesFirst(t *testing.T) {
 	}
 }
 
+func TestATuneOfTheHouseHasItsKindOfMusicWithoutBeingTold(t *testing.T) {
+	music := room("", "swing", "named", "unknown")
+	music.Performances["swing"] = Performance{Source: Source{Kind: SourceSynthesized, ArrangementKey: "cellar_swing"}}
+	music.Performances["named"] = Performance{Genre: GenreAcoustic, Source: Source{Kind: SourceSynthesized, ArrangementKey: "cellar_swing"}}
+	music.Performances["unknown"] = Performance{Source: Source{Kind: SourceYouTube, VideoID: "video"}}
+	if genres := music.Genres(startsAt); !slices.Equal(genres, []Genre{GenreJazz, GenreAcoustic}) {
+		t.Errorf("%v", genres)
+	}
+}
+
 func TestARoomByTheHourHasTheMusicOfThisHour(t *testing.T) {
 	music := clockRoom()
 	for identifier, genre := range map[string]Genre{"one": GenreBallad, "two": GenreJazz, "three": GenreBolero} {

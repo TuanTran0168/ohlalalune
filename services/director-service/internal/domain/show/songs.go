@@ -69,7 +69,7 @@ func (timeline Timeline) Genres(now time.Time) []Genre {
 	sung := map[Genre]int{}
 	for _, segment := range timeline.Segments {
 		if segment.Kind == SegmentSong && !segment.IsRequestSlot && isSungNow(segment) {
-			sung[timeline.Performances[segment.PerformanceID].Genre]++
+			sung[timeline.Performances[segment.PerformanceID].KindOfMusic()]++
 		}
 	}
 	genres := slices.DeleteFunc(slices.Clone(Genres), func(genre Genre) bool { return sung[genre] == 0 })
