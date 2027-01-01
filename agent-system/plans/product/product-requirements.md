@@ -209,6 +209,8 @@ Chat được giữ lại, người vào sau đọc được; voice không ghi �
 | OPS-2 | Bỏ qua một bài hoặc hủy show khi đang diễn | P0 | Mọi khách nhận thay đổi trong 2 giây |
 | OPS-3 | Trang **Hậu trường** công khai: số kết nối, bản đang cầm nhịp, độ lệch giờ | P1 | Số thật, cập nhật mỗi vài giây, không lộ dữ liệu cá nhân |
 | OPS-4 | Chạy cả hệ thống trên máy cá nhân bằng một lệnh | P0 | Máy chỉ có Docker và Make vẫn chạy được |
+| OPS-5 | Dữ liệu cũ tự được dọn, [theo luật trong một file](../architecture/housekeeping-design.md) | P1 | Đổi thời hạn, thêm bảng hoặc tắt một luật không phải sửa code hay khởi động lại; luật viết sai thì không xóa gì |
+| OPS-6 | Log không làm đầy ổ | P1 | Mỗi container giữ tối đa 60 MB |
 
 ## 9. Khung cảnh và kiểu sân khấu
 

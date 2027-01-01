@@ -829,7 +829,7 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 |---|---|---|
 | `shows` | `title`, `mode`, `status`, `starts_at`, `revision`, `timeline`, `retired_at` | `revision` chỉ tăng; `timeline` chứa cả khung cảnh, bài hát và ánh sáng đã dựng |
 | `show_requestable_performances` | `show_id`, `performance_id`, `performance`, `rights_note` | Danh sách được xin trong đêm |
-| `show_events` | `show_id`, `revision`, `kind`, `timeline`, `created_at` | PK `(show_id, revision)`; chỉ thêm |
+| `show_events` | `show_id`, `revision`, `kind`, `timeline`, `created_at` | PK `(show_id, revision)`; chỉ thêm. Sau 30 ngày `timeline` được bỏ trống, dòng còn lại |
 | `show_table_counters` | `show_id`, `last_number` | Cấp số bàn liên tục mà không khóa cả show |
 | `show_leases` | `show_id`, `holder_id`, `expires_at` | PK `show_id`; đêm diễn do người điều khiển giữ, phòng 24/7 do người mời khách giả lập giữ |
 | `guests` | `display_name`, `session_token_hash`, `last_seen_at` | Không có IP; địa chỉ thư nằm riêng ở `mailboxes` |
@@ -859,6 +859,7 @@ Một database, chỉ Director truy cập. Ví điểm có database riêng; các
 - **Cuống vé không có bảng riêng.** Nó được ghép từ `attendances`, `shows` và `seat_assignments`, vì show đã kết thúc thì không đổi nữa.
 - Bài hát và khung cảnh không có bảng riêng: chúng nằm trọn trong `shows.timeline`, nên một bản timeline tự đủ nghĩa. `sceneryKey` là giá trị liệt kê trong contracts; frontend giữ phần vẽ.
 - Bản dựng nằm ở `internal/adapters/postgres/migrations`, nhúng trong chương trình; `cmd/migrate` chạy trước khi bật bản mới.
+- Bảng nào được dọn và sau bao lâu: [`housekeeping.yaml`](../../../services/director-service/housekeeping.yaml) của từng service ([thiết kế](housekeeping-design.md)).
 - Thời gian lưu bằng `timestamptz`, truyền bằng UTC. Múi giờ chỉ xử lý ở giao diện.
 - Ký tự U+0000 bị chặn khi kiểm tra đầu vào, vì hợp lệ trong JSON nhưng Postgres từ chối.
 
