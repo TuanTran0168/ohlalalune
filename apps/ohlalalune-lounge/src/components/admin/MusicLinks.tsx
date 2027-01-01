@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { RefusedError } from "@/api/call";
 import { house } from "@/api/staff";
-import { Elsewhere, nameOfProvider } from "@/components/common/Elsewhere";
+import { Elsewhere } from "@/components/common/Elsewhere";
 import type { TrackFacts } from "@/playback/trackPreview";
 import { formatLength } from "@/text/format";
 import { houseText } from "@/text/house";
@@ -207,7 +207,7 @@ function LinkRow({ canListen, isAlone, onAskAgain, onChange, onListen, onRemove,
         <strong>{name}</strong>
       )}
       {status === "asking" && <p role="status">{words.lookingUp}</p>}
-      {status === "trying" && track && <p role="status">{words.waiting(nameOfProvider(track.provider))}</p>}
+      {status === "trying" && <p role="status">{words.waiting}</p>}
       {status === "refused" && <p role="alert">{problem}</p>}
       {status === "taken" && <p role="alert">{words.taken}</p>}
       {status === "badLength" && <p role="alert">{words.badLength}</p>}

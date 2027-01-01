@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { type AskedSong, director, type LinkedTrack } from "@/api/director";
-import { Elsewhere, nameOfProvider } from "@/components/common/Elsewhere";
+import { Elsewhere } from "@/components/common/Elsewhere";
 import { TrackPreview } from "@/playback/trackPreview";
 import { explain, formatLength } from "@/text/format";
 import { text } from "@/text/vi";
@@ -65,7 +65,7 @@ export function GuestLink({ canAsk, onAsk, showId }: GuestLinkProps) {
       {found && (
         <article className="linkedTrack" ref={answer}>
           <h3>{found.track.title}</h3>
-          <small>{[found.track.artist, words.from(nameOfProvider(found.track.provider))].filter(Boolean).join(" · ")}</small>
+          {found.track.artist && <small>{found.track.artist}</small>}
           {found.track.similar.length > 0 && (
             <section>
               <h4>{words.similar}</h4>

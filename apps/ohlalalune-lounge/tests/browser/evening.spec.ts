@@ -294,13 +294,13 @@ test("a mouse over a running video brings up no buttons, until the guest needs t
   await expect.poll(isReached).toBe(true);
 });
 
-test("a guest can have the buttons of YouTube back, also the next time", async ({ page }) => {
+test("a guest can have the buttons of the player back, also the next time", async ({ page }) => {
   await openEvening(page, { current: song("youtube", "big_screen") });
   await goIn(page);
   const screen = page.locator(".screen");
   await expect(screen).toHaveAttribute("data-mouse-passes");
   await page.locator(".actions").getByRole("button", { name: "Âm thanh" }).click();
-  const choice = page.getByRole("checkbox", { name: /nút của YouTube/ });
+  const choice = page.getByRole("checkbox", { name: /Hiện nút điều khiển/ });
   await choice.check();
   await expect(screen).not.toHaveAttribute("data-mouse-passes");
   await page.reload();
