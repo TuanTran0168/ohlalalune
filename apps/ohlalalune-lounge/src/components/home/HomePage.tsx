@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { director, type ShowSummary } from "@/api/director";
 import { useSeason } from "@/components/common/useSeason";
@@ -11,6 +11,7 @@ import { text } from "@/text/vi";
 import { GenreFilter } from "./GenreFilter";
 import { OpenWindow } from "./OpenWindow";
 import { ShowCard } from "./ShowCard";
+import { FoundSongs, isSearching, SearchBox } from "./SongSearch";
 
 const REFRESH_EVERY = 60_000;
 
@@ -19,6 +20,8 @@ export function HomePage() {
   const [tickets, setTickets] = useState<ShowSummary[]>([]);
   const [wishedIds, setWishedIds] = useState<ReadonlySet<string>>(new Set());
   const [wantedGenre, setWantedGenre] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const searchBox = useRef<HTMLInputElement>(null);
   const [pageCount, setPageCount] = useState(1);
   const [isUnavailable, setIsUnavailable] = useState(false);
 
@@ -50,6 +53,12 @@ export function HomePage() {
     };
   }, [pageCount]);
 
+  const isLooking = isSearching(typed);
+  // On a phone the keyboard takes half of the window, and the songs need the other half.
+  useEffect(() => {
+    if (isLooking) searchBox.current?.scrollIntoView({ block: "start" });
+  }, [isLooking]);
+
   const seasonKey = useSeason();
   const shows = calendar?.shows;
   const heldIds = new Set(tickets.map((show) => show.showId));
@@ -76,7 +85,9 @@ export function HomePage() {
       </header>
       <main className="page home">
         {!shows && <p role="status">{isUnavailable ? text.home.unavailable : text.home.loading}</p>}
-        {shows && (
+        {shows && <SearchBox ref={searchBox} typed={typed} onType={setTyped} />}
+        {isLooking && <FoundSongs typed={typed} />}
+        {shows && !isLooking && (
           <>
             {tickets.length > 0 && (
               <section>

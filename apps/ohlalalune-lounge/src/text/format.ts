@@ -1,6 +1,6 @@
 import { GENRES } from "@ohlalalune/contracts";
 
-import { RefusedError } from "@/api/director";
+import { RefusedError, type SongHearing } from "@/api/director";
 
 import { text } from "./vi";
 
@@ -15,6 +15,15 @@ export function formatDate(milliseconds: number): string {
     milliseconds,
   );
   return date.charAt(0).toUpperCase() + date.slice(1);
+}
+
+/** Where and when a song can be heard. */
+export function describeHearing({ atMilliseconds, mode, showTitle }: SongHearing): string {
+  if (atMilliseconds <= Date.now()) return text.hearings.onStage(showTitle);
+  const at = formatTime(atMilliseconds);
+  return mode === "loop"
+    ? text.hearings.inRoom(showTitle, at)
+    : text.hearings.inEvening(showTitle, `${at}, ${formatDate(atMilliseconds)}`);
 }
 
 /** The hour, with the day in front unless it is today. */
