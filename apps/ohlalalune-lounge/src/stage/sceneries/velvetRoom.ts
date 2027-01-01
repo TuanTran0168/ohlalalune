@@ -8,7 +8,7 @@ export const velvetRoom: Scenery = {
   floor: { back: [26, 10, 14], front: [54, 23, 22], lip: [44, 16, 18] },
   ground: "#12060a",
   backdropGlow: 0.05,
-  lineUp: "lounge",
+  lineUp: "full",
   paintBackdrop: paintCurtain,
   paintForeground: paintValance,
   drawScreenFrame(frame, screen) {

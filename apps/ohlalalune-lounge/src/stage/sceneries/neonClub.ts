@@ -19,7 +19,7 @@ export const neonClub: Scenery = {
   floor: { back: [22, 18, 44], front: [48, 36, 84], lip: [34, 28, 62] },
   ground: "#0a0816",
   backdropGlow: 0.3,
-  lineUp: "full",
+  lineUp: "modern",
   paintBackdrop: paintClub,
   paintForeground: paintTruss,
   drawProps: drawWallOfLight,

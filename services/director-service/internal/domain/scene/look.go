@@ -20,7 +20,7 @@ type Look struct {
 var ErrUnknownLook = errors.New("unknown look of the stage")
 
 var (
-	Bands    = []string{"lounge", "acoustic", "full", "piano_solo", "jazz_trio", "guitar_duo"}
+	Bands    = []string{"lounge", "acoustic", "full", "piano_solo", "jazz_trio", "guitar_duo", "modern", "brass", "strings"}
 	Costumes = []string{"ivory_ao_dai", "crimson_ao_dai", "midnight_gown", "emerald_gown", "champagne_gown", "linen_casual"}
 	Flowers  = []string{"white_lotus", "red_rose", "yellow_daisy", "lavender"}
 	Weathers = []Weather{

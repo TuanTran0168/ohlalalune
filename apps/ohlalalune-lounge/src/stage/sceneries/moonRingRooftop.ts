@@ -41,7 +41,7 @@ export const moonRingRooftop: Scenery = {
   floor: { back: [30, 28, 46], front: [62, 52, 68], lip: [46, 38, 54] },
   ground: "#0b0d1c",
   backdropGlow: 0.4,
-  lineUp: "full",
+  lineUp: "modern",
   paintBackdrop: paintSkyline,
   drawProps(frame) {
     drawRing(frame);

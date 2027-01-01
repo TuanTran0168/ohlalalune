@@ -69,7 +69,10 @@
         "full",
         "piano_solo",
         "jazz_trio",
-        "guitar_duo"
+        "guitar_duo",
+        "modern",
+        "brass",
+        "strings"
       ]
     },
     "costumeKey": {
