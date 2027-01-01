@@ -1,4 +1,4 @@
-import { THEMES } from "@ohlalalune/contracts";
+import { type CueSegment, THEMES } from "@ohlalalune/contracts";
 import { expect, type Page, test } from "@playwright/test";
 
 import type { ThemeChange } from "@/api/director";
@@ -8,6 +8,15 @@ import { goIn, listed, openEvening, SHOW_ID } from "./pretendedBackend";
 
 const MINUTE = 60_000;
 const SETTLES = 1_200;
+
+const newSong = (): CueSegment => ({
+  segmentId: "next",
+  kind: "song",
+  performanceId: "house",
+  stagingMode: "singer_solo",
+  startsAtMilliseconds: Date.now(),
+  endsAtMilliseconds: Date.now() + MINUTE,
+});
 const LONG_AGO: ThemeChange = { startsAtMilliseconds: Date.now() - 60 * MINUTE };
 const colorOf = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const themeOfRoom = (page: Page) => page.locator(".visit");
@@ -35,20 +44,37 @@ for (const { key: themeKey } of THEMES.slice(1)) {
     });
     await goIn(page);
     await expect(themeOfRoom(page)).toHaveAttribute("data-theme", "lounge_night");
-    const now = Date.now();
-    backend.change({
-      segmentId: "next",
-      kind: "song",
-      performanceId: "house",
-      stagingMode: "singer_solo",
-      startsAtMilliseconds: now,
-      endsAtMilliseconds: now + MINUTE,
-    });
+    backend.change(newSong());
     await expect(themeOfRoom(page)).toHaveAttribute("data-theme", themeKey);
     await page.waitForTimeout(2 * SETTLES);
     await page.screenshot({ path: `test-results/theme-${themeKey}-room-${test.info().project.name}.png` });
   });
 }
+
+const buttonLight = (page: Page) =>
+  page.locator(".visit").evaluate((visit) => getComputedStyle(visit).getPropertyValue("--candle").trim());
+
+/** A darker lamp is made a little lighter, so that small words can be read in its colour. */
+for (const [sceneryKey, accentColor, light] of [
+  ["neon_club", "#b18cff", "rgba(195,166,255,1.000)"],
+  ["rainy_rooftop", "#8fd3ff", "rgba(143,211,255,1.000)"],
+  ["sunset_terrace", "#ff9a7a", "rgba(255,159,129,1.000)"],
+] as const) {
+  test(`the buttons take the light of the lamps in ${sceneryKey}`, async ({ page }) => {
+    await openEvening(page, { sceneryKey, scene: { accentColor }, current: newSong() });
+    await goIn(page);
+    await expect.poll(() => buttonLight(page)).toBe(light);
+    await page.getByRole("button", { name: "Bật đèn" }).click();
+    await page.waitForTimeout(2 * SETTLES);
+    await page.screenshot({ path: `test-results/lamps-${sceneryKey}-${test.info().project.name}.png` });
+  });
+}
+
+test("a theme with colours of its own keeps them in every room", async ({ page }) => {
+  await openEvening(page, { sceneryKey: "neon_club", themes: [{ ...LONG_AGO, themeKey: "lacquer" }] });
+  await goIn(page);
+  await expect.poll(() => buttonLight(page)).toBe("#e0ae55");
+});
 
 test("a page that is too old for a theme keeps the usual one", async ({ page }) => {
   await openEvening(page, { themes: [{ ...LONG_AGO, themeKey: "from_the_future" }] });

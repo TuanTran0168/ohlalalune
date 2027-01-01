@@ -57,6 +57,7 @@ const toneOf = (light: Color): Color => mix(light, [247, 190, 140], 0.72);
 
 /** A woodcut: deep green, cream and one orange, with the marks of the gouge left in. */
 export const woodcut: StageTheme = {
+  hasButtonsInLamplight: false,
   finishBackdrop: finish,
   finishHanging: finish,
   finishFront: finish,

@@ -13,6 +13,7 @@ const HANGING_SOFTNESS = 2;
 
 /** The usual look: warm lamps in the haze, and a polished floor. */
 export const loungeNight: StageTheme = {
+  hasButtonsInLamplight: true,
   finishBackdrop({ canvas, isUnderTheSky, pixelRatio }: StillLayer) {
     const { shade, softness } = BEHIND_THE_SINGER[isUnderTheSky ? "outdoors" : "indoors"];
     soften(canvas, softness * pixelRatio);

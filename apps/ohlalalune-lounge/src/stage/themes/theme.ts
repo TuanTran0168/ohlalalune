@@ -24,6 +24,8 @@ export interface PeopleFinish {
  * season, and knows none of them, so a new one is one file.
  */
 export interface StageTheme {
+  /** The buttons around the stage take the colour of its lamps. Other themes bring their own colours. */
+  hasButtonsInLamplight: boolean;
   /** What is behind the singer, what hangs above, and what stands in front or outside. */
   finishBackdrop(layer: StillLayer): void;
   finishHanging(layer: StillLayer): void;
@@ -35,7 +37,8 @@ export interface StageTheme {
   /** The moon of the house. Where it is `everywhere` it also hangs under the open sky. */
   moon: {
     isEverywhere: boolean;
-    /** With all lamps on. Above 1 it hides the wall before the last lamp is on. */ brightness: number;
+    /** With all lamps on. Above 1 it hides the wall before the last lamp is on. */
+    brightness: number;
     paint(canvas: Canvas): void;
   };
   drawFloor(frame: Frame, look: FloorLook): void;

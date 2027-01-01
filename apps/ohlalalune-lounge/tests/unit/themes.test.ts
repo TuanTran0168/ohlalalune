@@ -4,8 +4,9 @@ import { THEMES } from "@ohlalalune/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ThemeChange } from "@/api/director";
+import { lamplightOf } from "@/components/room/lamplight";
 import { ThemeCalendar } from "@/live/themeCalendar";
-import { type Color, parseColor } from "@/stage/drawing/color";
+import { type Color, contrastOf, parseColor } from "@/stage/drawing/color";
 import { isKnownTheme, USUAL_THEME } from "@/stage/themes";
 import { houseText } from "@/text/house";
 
@@ -86,17 +87,6 @@ function inksOf(themeKey: string): (name: string) => Color[] {
   };
 }
 
-const luminance = (color: Color) =>
-  color
-    .map((channel) => channel / 255)
-    .map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
-    .reduce((sum, channel, index) => sum + channel * ([0.2126, 0.7152, 0.0722][index] ?? 0), 0);
-
-const contrast = (one: Color, other: Color) => {
-  const [bright = 0, dark = 0] = [luminance(one), luminance(other)].sort((a, b) => b - a);
-  return (bright + 0.05) / (dark + 0.05);
-};
-
 describe.each(THEMES)("the pages in $key", ({ key }) => {
   const inks = inksOf(key);
   it.each([
@@ -115,6 +105,28 @@ describe.each(THEMES)("the pages in $key", ({ key }) => {
     const grounds = inks(ground);
     expect(grounds.length).toBeGreaterThan(0);
     for (const written of inks(words))
-      for (const below of grounds) expect(contrast(written, below)).toBeGreaterThan(EASY_TO_READ);
+      for (const below of grounds) expect(contrastOf(written, below)).toBeGreaterThan(EASY_TO_READ);
   });
+});
+
+/** Whatever colour somebody gives to the lamps of a new place. */
+const ANY_LAMP = ["00", "40", "80", "c0", "ff"].flatMap((red, _, steps) =>
+  steps.flatMap((green) => steps.map((blue) => `#${red}${green}${blue}`)),
+);
+const CREAM_WORDS = parseColor("#f7e3cf");
+const colorsIn = (value = ""): Color[] =>
+  [...value.matchAll(/rgba\((\d+),(\d+),(\d+)/g)].map(([, red, green, blue]) => [Number(red), Number(green), Number(blue)]);
+
+it.each(ANY_LAMP)("buttons and panels in the light of %s can be read", (accentColor) => {
+  const look = lamplightOf(accentColor);
+  const [lamp] = colorsIn(look["--candle"]);
+  const [ink] = colorsIn(look["--on-light"]);
+  if (!lamp || !ink) throw new Error("a colour is missing");
+  for (const name of ["--panel", "--raised", "--glass"] as const)
+    for (const below of colorsIn(look[name])) {
+      expect(contrastOf(CREAM_WORDS, below)).toBeGreaterThan(EASY_TO_READ);
+      expect(contrastOf(lamp, below)).toBeGreaterThan(EASY_TO_READ);
+    }
+  for (const below of [...colorsIn(look["--lamplight"]), ...colorsIn(look["--lamplight-touched"])])
+    expect(contrastOf(ink, below)).toBeGreaterThan(EASY_TO_READ);
 });

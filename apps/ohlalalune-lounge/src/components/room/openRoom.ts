@@ -1,8 +1,10 @@
 import { followLook, lookOf } from "@/components/common/useTheme";
 import type { Evening } from "@/live/evening";
 import { Room } from "@/stage/room/room";
+import { findTheme } from "@/stage/themes";
 import { text } from "@/text/vi";
 
+import { lamplightOf } from "./lamplight";
 import { recallSleep } from "./rememberedSleep";
 import { recallVideoChoice } from "./rememberedVideoChoices";
 import { recallVolumes } from "./rememberedVolumes";
@@ -22,9 +24,18 @@ export function openRoom(
   const room = new Room(canvas, screen, evening, lookOf(showId));
   const stopFollowing = followLook();
   const page = stage.parentElement;
+  let wornLook = "";
   const stopDressing = room.view.subscribe(() => {
-    const { themeKey } = room.view.read();
-    if (page && themeKey && page.dataset.theme !== themeKey) page.dataset.theme = themeKey;
+    const { accentColor, themeKey } = room.view.read();
+    if (!page || !themeKey || !accentColor) return;
+    const look = `${themeKey} ${accentColor}`;
+    if (look === wornLook) return;
+    wornLook = look;
+    page.dataset.theme = themeKey;
+    for (const [name, value] of Object.entries(lamplightOf(accentColor))) {
+      if (findTheme(themeKey).hasButtonsInLamplight) page.style.setProperty(name, value);
+      else page.style.removeProperty(name);
+    }
   });
   room.setVolumes(recallVolumes());
   room.sleepAt(recallSleep());
