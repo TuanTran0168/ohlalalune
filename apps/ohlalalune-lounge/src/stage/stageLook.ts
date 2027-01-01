@@ -1,6 +1,6 @@
 import { type Scene, STAGE_LOOKS } from "@ohlalalune/contracts";
 
-import { isOutdoor, type SceneryKey } from "@/stage/sceneries";
+import { isOutdoor, type SceneryKey } from "@/stage/sceneries/names";
 
 /** What a person decided about the stage. The house chooses what is missing. */
 export interface StageLook {

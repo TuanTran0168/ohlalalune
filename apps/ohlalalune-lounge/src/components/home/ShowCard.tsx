@@ -6,7 +6,7 @@ import { useSeason } from "@/components/common/useSeason";
 import { useHouseTheme } from "@/components/common/useTheme";
 import { WishButton } from "@/components/common/WishButton";
 import { isOpen } from "@/live/otherRooms";
-import { nameOfScenery } from "@/stage/sceneries";
+import { nameOfScenery } from "@/stage/sceneries/names";
 import { formatDate, formatTime, formatTimeZone, nameOfGenre } from "@/text/format";
 import { text } from "@/text/vi";
 

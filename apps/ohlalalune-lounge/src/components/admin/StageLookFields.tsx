@@ -3,7 +3,7 @@
 import { STAGE_LOOKS } from "@ohlalalune/contracts";
 import { useState } from "react";
 
-import { nameOfScenery, type SceneryKey } from "@/stage/sceneries";
+import { nameOfScenery, type SceneryKey } from "@/stage/sceneries/names";
 import { isWeatherIn, type StageLook } from "@/stage/stageLook";
 import { houseText } from "@/text/house";
 

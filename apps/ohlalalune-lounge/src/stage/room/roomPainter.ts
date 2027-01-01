@@ -6,12 +6,14 @@ import { clamp, smooth } from "@/stage/drawing/numbers";
 import { createRandom } from "@/stage/drawing/random";
 import { Band } from "@/stage/performers/band";
 import { Singer } from "@/stage/performers/singer";
-import { findScenery, isOutdoor, lineUpOf, type SceneryKey } from "@/stage/sceneries";
+import { findScenery, lineUpOf } from "@/stage/sceneries";
+import { isOutdoor, type SceneryKey } from "@/stage/sceneries/names";
 import { isDressedAlike } from "@/stage/stageLook";
 import type { Canvas, Scenery } from "@/stage/sceneries/scenery";
 import { paintSign } from "@/stage/sceneries/sign";
 import type { SeasonKey } from "@/stage/seasons";
-import { findTheme, type ThemeKey } from "@/stage/themes";
+import { findTheme } from "@/stage/themes";
+import type { ThemeKey } from "@/stage/themes/names";
 import type { StageTheme, StillLayer } from "@/stage/themes/theme";
 
 import { Audience } from "./audience";

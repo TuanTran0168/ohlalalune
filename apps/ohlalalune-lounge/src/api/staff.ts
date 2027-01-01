@@ -2,7 +2,7 @@ import type { Performance } from "@ohlalalune/contracts";
 
 import type { UploadPart } from "@/live/uploadDesk";
 import type { SingerKey } from "@/stage/performers/singerKey";
-import type { SceneryKey } from "@/stage/sceneries";
+import type { SceneryKey } from "@/stage/sceneries/names";
 import type { StageLook } from "@/stage/stageLook";
 
 import { call } from "./call";

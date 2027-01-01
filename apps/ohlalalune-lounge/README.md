@@ -17,6 +17,9 @@ claps. The lounge never decides any of this. Two rules follow, and tests check b
 
 A cue also names the next segment, so the show goes on for a while without a connection.
 
+Pages outside the rooms can be pressed before anything is drawn. They know places and themes only by
+name, from `names.ts`, and get the code that draws through `withPictures`. The linter keeps it so.
+
 ## Find your way
 
 | Folder in `src` | What is there                                                                                                                                                                   |

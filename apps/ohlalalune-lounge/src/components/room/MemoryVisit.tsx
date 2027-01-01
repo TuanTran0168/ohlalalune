@@ -7,7 +7,7 @@ import { director, type ShowMemory } from "@/api/director";
 import { useStore } from "@/components/common/useStore";
 import { Memory, warmthOf } from "@/live/memory";
 import type { Room } from "@/stage/room/room";
-import { nameOfScenery } from "@/stage/sceneries";
+import { nameOfScenery } from "@/stage/sceneries/names";
 import { explain, formatDate, formatLength, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
 

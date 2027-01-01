@@ -7,7 +7,7 @@ import type { ThemeChange } from "@/api/director";
 import { lamplightOf } from "@/components/room/lamplight";
 import { ThemeCalendar } from "@/live/themeCalendar";
 import { type Color, contrastOf, parseColor } from "@/stage/drawing/color";
-import { isKnownTheme, USUAL_THEME } from "@/stage/themes";
+import { isKnownTheme, USUAL_THEME } from "@/stage/themes/names";
 import { houseText } from "@/text/house";
 
 const CHANGES: ThemeChange[] = [

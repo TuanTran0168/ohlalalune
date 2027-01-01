@@ -80,6 +80,9 @@ always on top; the requirements and the system design say why.
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 | [Listening diary](../architecture/listening-diary-design.md): every song a guest was there for, by day, with a heart and the way to where it is sung next. One row for a song, a switch for the guest and one for the house | Done | PR 137 |
+| The database rests when nobody is in the house: no scan of the whole history every second, and far fewer pings | Done | PR 138 |
+| The Director tidied: one loop for work in rounds, requests by subject | Done | PR 139 |
+| The lounge tidied: style sheets by subject, one way to try something. The front page can be pressed before its pictures are here: 126 KB of script instead of 216 | Done | PR 140 |
 
 ## Next
 

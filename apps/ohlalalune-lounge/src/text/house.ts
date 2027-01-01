@@ -15,7 +15,7 @@ import type {
   StaffMember,
   StagingMode,
 } from "@/api/staff";
-import { isKnownTheme, type ThemeKey } from "@/stage/themes";
+import { isKnownTheme, type ThemeKey } from "@/stage/themes/names";
 
 import { formatDate, formatDuration, formatTime } from "./format";
 

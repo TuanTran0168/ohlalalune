@@ -5,7 +5,7 @@ import { type FormEvent, useState } from "react";
 
 import { house, type HouseSale, type HouseShow, type Permission, type SaleTerms } from "@/api/staff";
 import { ConfirmButton } from "@/components/common/ConfirmButton";
-import { nameOfScenery } from "@/stage/sceneries";
+import { nameOfScenery } from "@/stage/sceneries/names";
 import { formatDate, formatTime } from "@/text/format";
 import { houseText } from "@/text/house";
 

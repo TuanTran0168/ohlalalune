@@ -5,7 +5,7 @@ import { type FormEvent, useRef } from "react";
 import type { GuestSongSwitches } from "@/api/director";
 import { type DayPart, house, type MusicRoom, type Permission, type Recording } from "@/api/staff";
 import { ConfirmButton } from "@/components/common/ConfirmButton";
-import type { SceneryKey } from "@/stage/sceneries";
+import type { SceneryKey } from "@/stage/sceneries/names";
 import type { StageLook } from "@/stage/stageLook";
 import { formatLength, formatSpan, formatTime } from "@/text/format";
 import { houseText } from "@/text/house";

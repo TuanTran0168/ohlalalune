@@ -13,7 +13,7 @@ import { VoucherForm } from "@/components/common/VoucherForm";
 import { WishButton } from "@/components/common/WishButton";
 import type { TicketCounter } from "@/live/ticketCounter";
 import type { Wallet } from "@/live/wallet";
-import { nameOfScenery } from "@/stage/sceneries";
+import { nameOfScenery } from "@/stage/sceneries/names";
 import { formatDate, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
 

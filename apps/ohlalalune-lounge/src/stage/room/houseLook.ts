@@ -1,5 +1,5 @@
 import type { SeasonKey } from "@/stage/seasons";
-import type { ThemeKey } from "@/stage/themes";
+import type { ThemeKey } from "@/stage/themes/names";
 
 /** How the staff wants the house to look at a moment of the server's clock. */
 export interface HouseLook {

@@ -9,9 +9,10 @@ import { Performer, type PerformerState } from "@/playback/performer";
 import { volumeBeforeSleep } from "@/playback/sleepTimer";
 import { FULL_VOLUMES, SoundDesk, type Volumes } from "@/playback/soundDesk";
 import { clamp } from "@/stage/drawing/numbers";
-import { isOutdoor, lineUpOf, type SceneryKey } from "@/stage/sceneries";
+import { lineUpOf } from "@/stage/sceneries";
+import { isOutdoor, type SceneryKey } from "@/stage/sceneries/names";
 import { DOOR_SOUNDS } from "./doorSounds";
-import type { ThemeKey } from "@/stage/themes";
+import type { ThemeKey } from "@/stage/themes/names";
 
 import { FramePace } from "./framePace";
 import type { HouseLook } from "./houseLook";

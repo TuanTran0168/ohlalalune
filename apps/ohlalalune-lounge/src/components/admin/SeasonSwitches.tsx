@@ -2,8 +2,8 @@
 
 import { house, type SeasonSwitch } from "@/api/staff";
 import { PlacePoster } from "@/components/common/PlacePoster";
-import type { SceneryKey } from "@/stage/sceneries";
-import { USUAL_THEME } from "@/stage/themes";
+import type { SceneryKey } from "@/stage/sceneries/names";
+import { USUAL_THEME } from "@/stage/themes/names";
 import { formatDate } from "@/text/format";
 import { houseText } from "@/text/house";
 

@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import { house, type Wardrobe } from "@/api/staff";
 import { ownThemeAt, wornAt } from "@/live/themeCalendar";
-import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/stage/sceneries";
-import { isKnownTheme, type ThemeKey, USUAL_THEME } from "@/stage/themes";
+import { nameOfScenery, SCENERY_KEYS, type SceneryKey } from "@/stage/sceneries/names";
+import { isKnownTheme, type ThemeKey, USUAL_THEME } from "@/stage/themes/names";
 import { formatTime } from "@/text/format";
 import { houseText } from "@/text/house";
 
