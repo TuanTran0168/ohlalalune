@@ -114,6 +114,10 @@ func Compile(plan Programme, newID func() string) (Evening, error) {
 	byKey, identifiers := map[string]show.Performance{}, map[string]string{}
 	for _, planned := range plan.Performances {
 		performance, performanceErr := compilePerformance(planned)
+		// Whoever chose clothes chose them for the whole evening.
+		if plan.Look.Costume == "" {
+			performance.Costume = performance.DressForSong()
+		}
 		if performanceErr != nil {
 			reject("song %q: %w", planned.Key, performanceErr)
 		}

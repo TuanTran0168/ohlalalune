@@ -13,8 +13,10 @@ export interface Mood {
   stage: number;
   spot: number;
   singer: number;
-  /** Who that is. Changes only while nobody can be seen. */
+  /** Who that is, and in which clothes. Changes only while nobody can be seen. */
   singerKey: SingerKey;
+  /** Missing when the singer wears what belongs to the evening. */
+  costumeKey: CueSegment["costumeKey"];
   /** How many of the band have come on, from 0 to 1. */
   band: number;
   /** How far the screen has come down, from 0 to 1. */
@@ -99,6 +101,7 @@ export function createMood(input: MoodInput): Mood {
     ...TARGETS[input.segment.kind],
     singer: 0,
     singerKey: singerOf(input.segment),
+    costumeKey: input.segment.costumeKey,
     band: Number(input.hasBand),
     screen: 0,
     walk: Number(input.hasSinger && TARGETS[input.segment.kind].singer > 0),
@@ -128,8 +131,12 @@ export function advanceMood(mood: Mood, input: MoodInput): void {
   mood.stage = ease(mood.stage, targets.stage * (lighting?.intensity ?? 1), LIGHT_SPEED);
   mood.spot = ease(mood.spot, input.hasSinger ? targets.spot : 0, 2);
   const singerKey = singerOf(segment);
-  if (mood.singer < SINGER_GONE) mood.singerKey = singerKey;
-  const isOnStage = input.hasSinger && mood.singerKey === singerKey;
+  if (mood.singer < SINGER_GONE) {
+    mood.singerKey = singerKey;
+    mood.costumeKey = segment.costumeKey;
+  }
+  // Whoever has to change clothes goes into the wings for it.
+  const isOnStage = input.hasSinger && mood.singerKey === singerKey && mood.costumeKey === segment.costumeKey;
   const isWanted = isOnStage && targets.singer > 0;
   if (segment.kind === "walk_on") mood.walk = clamp((seconds - WALK_STARTS_AFTER) / WALK_SECONDS, 0, 1);
   // Nobody is seen to leave in the dark.

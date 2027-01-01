@@ -109,3 +109,26 @@ func TestAnEncoreIsPreparedButNotAnnounced(t *testing.T) {
 		}
 	}
 }
+
+func TestEverySongHasItsOwnClothesUnlessSomebodyChoseThem(t *testing.T) {
+	folk := plan()
+	folk.Performances[0].Genre = show.GenreFolk
+	evening, err := Compile(folk, counter())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sung := evening.Timeline.Segments[1]
+	if expected := folk.Performances[0].DressForSong(); expected == "" || sung.Costume != expected {
+		t.Errorf("sung in %q, expected %q", sung.Costume, expected)
+	}
+
+	folk.Look.Costume = "emerald_gown"
+	if evening, err = Compile(folk, counter()); err != nil {
+		t.Fatal(err)
+	}
+	for _, segment := range evening.Timeline.Segments {
+		if segment.Costume != "" {
+			t.Errorf("%s has clothes of its own, but one dress was chosen for the evening", segment.ID)
+		}
+	}
+}

@@ -82,6 +82,7 @@ type Segment struct {
 	PerformanceID string
 	StagingMode   StagingMode
 	Singer        Singer
+	Costume       string
 	IsRequestSlot bool
 	Caption       string
 	// EncoreShare is which part of the room has to ask for one more song. It is 0
@@ -109,6 +110,7 @@ type CueSegment struct {
 	PerformanceID string
 	StagingMode   StagingMode
 	Singer        Singer
+	Costume       string
 	Caption       string
 	EncoreShare   float64
 }
@@ -216,7 +218,7 @@ func (timeline Timeline) cueSegment(index int, loop int64) CueSegment {
 	startsAt := timeline.StartsAt.Add(time.Duration(loop)*timeline.TotalDuration() + segment.Offset)
 	return CueSegment{
 		SegmentID: segment.ID, Kind: segment.Kind, StartsAt: startsAt, EndsAt: startsAt.Add(segment.Duration),
-		PerformanceID: segment.PerformanceID, StagingMode: segment.StagingMode, Singer: segment.Singer, Caption: segment.Caption,
+		PerformanceID: segment.PerformanceID, StagingMode: segment.StagingMode, Singer: segment.Singer, Costume: segment.Costume, Caption: segment.Caption,
 		EncoreShare: segment.EncoreShare,
 	}
 }

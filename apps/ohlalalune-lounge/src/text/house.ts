@@ -313,8 +313,9 @@ export const houseText = {
   stageLook: {
     title: "Dàn dựng sân khấu",
     byHouse: "Để nhà chọn",
+    bySong: "Đổi theo từng bài",
     band: "Ban nhạc",
-    costume: "Trang phục ca sĩ nữ",
+    costume: "Trang phục ca sĩ",
     weather: "Thời tiết",
     flower: "Hoa khách tặng",
     seenIn: "Xem ở khung cảnh",

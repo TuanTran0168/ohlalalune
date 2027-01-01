@@ -64,6 +64,7 @@ func (timeline Timeline) HasProgrammeOf(other Timeline) bool {
 type songLabel struct {
 	title, artist  string
 	singer         Singer
+	costume        string
 	genre          Genre
 	beatsPerMinute int
 	duration       time.Duration
@@ -79,7 +80,7 @@ func (timeline Timeline) songsAsListed() map[Source]listedSong {
 	for _, segment := range timeline.Segments {
 		// A stored performance does not know how long it is; its segment does.
 		if performance, isSong := timeline.Performances[segment.PerformanceID]; isSong {
-			label := songLabel{performance.Title, performance.Artist, performance.Singer, performance.Genre, performance.Tempo(), segment.Duration}
+			label := songLabel{performance.Title, performance.Artist, performance.Singer, performance.Costume, performance.Genre, performance.Tempo(), segment.Duration}
 			songs[performance.Source] = listedSong{label, performance.Lighting}
 		}
 	}

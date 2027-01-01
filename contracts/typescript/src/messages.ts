@@ -206,6 +206,19 @@ export interface CueSegment {
     | "man_glasses"
     | "man_bun"
     | "man_silver";
+  costumeKey?:
+    | "ivory_ao_dai"
+    | "crimson_ao_dai"
+    | "midnight_gown"
+    | "emerald_gown"
+    | "champagne_gown"
+    | "linen_casual"
+    | "blush_lace_ao_dai"
+    | "violet_velvet_ao_dai"
+    | "jade_brocade_ao_dai"
+    | "pearl_silk"
+    | "teal_velvet"
+    | "tan_leather";
   caption?: string;
   /**
    * Which part of the room has to ask before a prepared song is added. Missing when there is none.
@@ -281,6 +294,19 @@ export interface Performance {
     | "man_glasses"
     | "man_bun"
     | "man_silver";
+  costumeKey?:
+    | "ivory_ao_dai"
+    | "crimson_ao_dai"
+    | "midnight_gown"
+    | "emerald_gown"
+    | "champagne_gown"
+    | "linen_casual"
+    | "blush_lace_ao_dai"
+    | "violet_velvet_ao_dai"
+    | "jade_brocade_ao_dai"
+    | "pearl_silk"
+    | "teal_velvet"
+    | "tan_leather";
   genreKey?: "ballad" | "bolero" | "jazz" | "bossa_nova" | "waltz" | "slow_rock" | "acoustic" | "folk";
   source:
     | {
