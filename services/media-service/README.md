@@ -54,9 +54,8 @@ who can try again. Why the files are not in a database:
 | `internal/adapters` | `ffmpeg`, `kafka`, `storage` |
 | `cmd` | `service`, and `prepare` for buckets and topics |
 
-`KAFKA_BROKERS`, the `OBJECT_STORE_…` settings, `ORIGINALS_BUCKET` and `PUBLISHED_BUCKET`
-are in the [compose file](docker-compose-local.yaml); the rest is in
-[`service.go`](internal/bootstrap/service.go). Port 9090 has `/readyz` and `/metrics`.
+Every setting is in [`.env.local`](.env.local), and for a server in
+[`.env.production.example`](.env.production.example). Port 9090 has `/readyz` and `/metrics`.
 
 ```sh
 go test ./...      # needs ffmpeg for the tests that convert

@@ -18,6 +18,7 @@ import (
 	"github.com/TuanTran0168/ohlalalune/services/wallet-service/internal/application"
 	"github.com/TuanTran0168/ohlalalune/services/wallet-service/internal/domain/wallet"
 	"github.com/TuanTran0168/ohlalalune/shared/go/database"
+	"github.com/TuanTran0168/ohlalalune/shared/go/outbox"
 )
 
 const testConnections = 20
@@ -61,7 +62,7 @@ func runWithDatabase(m *testing.M, address string) int {
 
 func execute(t *testing.T, command wallet.Command) (wallet.Outcome, bool) {
 	t.Helper()
-	outcome, isRepeated, err := application.ExecuteCommand{Work: UnitOfWork{pool}, Now: time.Now}.Execute(t.Context(), command)
+	outcome, isRepeated, err := application.ExecuteCommand{Work: UnitOfWork{pool, outbox.NewBell()}, Now: time.Now}.Execute(t.Context(), command)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -19,39 +19,13 @@ x-readiness: &readiness
   timeout: 3s
   retries: 30
 
-x-object-store: &object-store
-  OBJECT_STORE_ENDPOINT: http://object-store:8333
-  OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY:?}
-  OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY:?}
-  ORIGINALS_BUCKET: ${ORIGINALS_BUCKET:?}
-  PUBLISHED_BUCKET: ${PUBLISHED_BUCKET:?}
-
 x-director: &director
   <<: *instance
   image: ohlalalune-director
-  environment:
-    <<: *object-store
-    DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
-    KAFKA_BROKERS: kafka:9092
-    REDIS_URL: redis://redis:6379
-    ADMISSION_KEY_ID: production-1
-    ADMISSION_PRIVATE_KEY_FILE: /keys/admission-private.pem
-    CHAT_ELIGIBILITY: ${CHAT_ELIGIBILITY:-disabled}
-    CHAT_INVITATION_CODE: ${CHAT_INVITATION_CODE:-}
-    # Without a mail server the notices stay on the site.
-    SMTP_URL: ${SMTP_URL:-}
-    MAIL_FROM: ${MAIL_FROM:-}
-    PUBLIC_ORIGIN: ${PUBLIC_ADDRESS:?}
-    # Without a key nothing is pushed to phones.
-    PUSH_PRIVATE_KEY: ${PUSH_PRIVATE_KEY:-}
-    COMPANY_ROOM_URLS: ${COMPANY_ROOM_URLS-ws://realtime-1:8081/live,ws://realtime-2:8081/live}
-    TRUST_PROXY_HEADERS: "true"
-    LIVEKIT_PUBLIC_URL: wss://${VOICE_DOMAIN:?}
-    LIVEKIT_API_URL: http://livekit:7880
-    LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?}
-    LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?}
-    OBJECT_STORE_PUBLIC_ENDPOINT: ${PUBLIC_ADDRESS:?}
-    RECORDING_LIMIT_BYTES: ${RECORDING_LIMIT_BYTES:-30000000000}
+  # What can be set, and what happens without it, is written in these files.
+  env_file:
+    - ../../services/director-service/.env.production.example
+    - { path: ../../services/director-service/.env.production, required: false }
   volumes: ["admission-keys:/keys"]
 
 services:
@@ -91,8 +65,8 @@ services:
     # needs one: the address guests see is asked from a public STUN server.
     command: !override ["--config", "/etc/livekit.yaml"]
     ports: !override
-      - "${LIVEKIT_TCP_PORT:?}:${LIVEKIT_TCP_PORT:?}"
-      - "${LIVEKIT_UDP_PORT:?}:${LIVEKIT_UDP_PORT:?}/udp"
+      - "7881:7881"
+      - "7882:7882/udp"
     volumes: !override ["./livekit.yaml:/etc/livekit.yaml:ro"]
 
   proxy:
@@ -150,9 +124,9 @@ services:
     build: { context: ../.., dockerfile: services/wallet-service/Dockerfile.prod }
     restart: "no"
     command: ["migrate"]
-    environment:
-      DATABASE_URL: postgres://${WALLET_POSTGRES_USER:?}:${WALLET_POSTGRES_PASSWORD:?}@postgres:5432/${WALLET_POSTGRES_DB:?}
-      KAFKA_BROKERS: kafka:9092
+    env_file:
+      - ../../services/wallet-service/.env.production.example
+      - { path: ../../services/wallet-service/.env.production, required: false }
     depends_on:
       postgres-wallet-database: { condition: service_completed_successfully }
       kafka: { condition: service_healthy }
@@ -180,9 +154,9 @@ services:
     build: { context: ../.., dockerfile: services/media-service/Dockerfile.prod }
     restart: "no"
     command: ["prepare"]
-    environment:
-      <<: *object-store
-      KAFKA_BROKERS: kafka:9092
+    env_file:
+      - ../../services/media-service/.env.production.example
+      - { path: ../../services/media-service/.env.production, required: false }
     depends_on:
       object-store: { condition: service_healthy }
       kafka: { condition: service_healthy }
@@ -209,11 +183,9 @@ services:
     image: ohlalalune-realtime
     build: { context: ../.., dockerfile: services/realtime-service/Dockerfile.prod }
     hostname: realtime-1
-    environment:
-      KAFKA_BROKERS: kafka:9092
-      REDIS_URL: redis://redis:6379
-      ADMISSION_PUBLIC_KEY_FILES: production-1=/keys/admission-public.pem
-      RUST_LOG: info
+    env_file:
+      - ../../services/realtime-service/.env.production.example
+      - { path: ../../services/realtime-service/.env.production, required: false }
     volumes: ["admission-keys:/keys:ro"]
     ulimits: { nofile: 65536 }
     depends_on:

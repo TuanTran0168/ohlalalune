@@ -141,20 +141,39 @@ const maximumListedShows = 100
 
 // ListScheduled finds its place again by the show the last page ended with, so
 // pages neither repeat nor skip anything when the calendar changes in between.
-func (store showStore) ListScheduled(ctx context.Context, afterShowID string) (page application.ShowPage, err error) {
-	query, arguments := `SELECT timeline FROM shows WHERE status = 'scheduled' ORDER BY starts_at, id LIMIT $1`, []any{maximumListedShows + 1}
+func (store showStore) ListScheduled(ctx context.Context, afterShowID string) (application.ShowPage, error) {
+	return store.RefreshScheduled(ctx, afterShowID, nil)
+}
+
+func (store showStore) RefreshScheduled(ctx context.Context, afterShowID string, known []show.Timeline) (page application.ShowPage, err error) {
+	knownByID := make(map[string]show.Timeline, len(known))
+	showIDs, revisions := make([]string, len(known)), make([]int64, len(known))
+	for index, timeline := range known {
+		knownByID[timeline.ShowID] = timeline
+		showIDs[index], revisions[index] = timeline.ShowID, timeline.Revision
+	}
+	after, arguments := "", []any{maximumListedShows + 1, showIDs, revisions}
 	if afterShowID != "" {
-		query = `SELECT timeline FROM shows WHERE status = 'scheduled' AND (starts_at, id) > (SELECT starts_at, id FROM shows WHERE id = $2) ORDER BY starts_at, id LIMIT $1`
+		after = `AND (starts_at, shows.id) > (SELECT starts_at, id FROM shows WHERE id = $4)`
 		arguments = append(arguments, afterShowID)
 	}
-	rows, err := store.connection.Query(ctx, query, arguments...)
+	rows, err := store.connection.Query(ctx,
+		`SELECT shows.id::text, CASE WHEN known.id IS NULL THEN timeline END
+		 FROM shows LEFT JOIN unnest($2::uuid[], $3::bigint[]) AS known (id, revision) ON known.id = shows.id AND known.revision = shows.revision
+		 WHERE status = 'scheduled' `+after+` ORDER BY starts_at, shows.id LIMIT $1`, arguments...)
 	if err != nil {
 		return page, err
 	}
 	page.Shows, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (show.Timeline, error) {
-		var stored contracts.Timeline
-		err := row.Scan(&stored)
-		return contractmapping.ToTimeline(stored), err
+		var showID string
+		var changed *contracts.Timeline
+		if err := row.Scan(&showID, &changed); err != nil {
+			return show.Timeline{}, err
+		}
+		if changed == nil {
+			return knownByID[showID], nil
+		}
+		return contractmapping.ToTimeline(*changed), nil
 	})
 	if page.HasMore = len(page.Shows) > maximumListedShows; page.HasMore {
 		page.Shows = page.Shows[:maximumListedShows]

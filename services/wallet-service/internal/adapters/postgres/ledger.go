@@ -30,10 +30,13 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	return database.Migrate(ctx, pool, migrations)
 }
 
-type UnitOfWork struct{ Pool *pgxpool.Pool }
+type UnitOfWork struct {
+	Pool *pgxpool.Pool
+	Bell *outbox.Bell
+}
 
 func (unit UnitOfWork) Run(ctx context.Context, work func(ctx context.Context, stores application.Stores) error) error {
-	return pgx.BeginFunc(ctx, unit.Pool, func(transaction pgx.Tx) error {
+	return unit.Bell.Transact(ctx, unit.Pool, func(transaction pgx.Tx) error {
 		return work(ctx, ledger{transaction})
 	})
 }

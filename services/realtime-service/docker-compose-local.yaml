@@ -20,11 +20,7 @@ services:
     container_name: ohlalalune-realtime-1
     hostname: realtime-1
     command: ["/programs/realtime-service"]
-    environment:
-      KAFKA_BROKERS: kafka:9092
-      REDIS_URL: redis://redis:6379
-      ADMISSION_PUBLIC_KEY_FILES: local-1=/keys/admission-public.pem
-      RUST_LOG: ${RUST_LOG}
+    env_file: .env.local
     ulimits: { nofile: 65536 }
     restart: unless-stopped
     stop_grace_period: 25s

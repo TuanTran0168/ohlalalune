@@ -3,10 +3,10 @@ services:
     container_name: ohlalalune-postgres-database
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    ports: ["127.0.0.1:${POSTGRES_PORT}:5432"]
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-25432}:5432"]
     volumes: [postgres-data:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready --username $${POSTGRES_USER} --dbname $${POSTGRES_DB}"]
@@ -21,12 +21,12 @@ services:
     image: postgres:17-alpine
     environment:
       PGHOST: postgres
-      PGUSER: ${POSTGRES_USER}
-      PGPASSWORD: ${POSTGRES_PASSWORD}
-      PGDATABASE: ${POSTGRES_DB}
-      WALLET_USER: ${WALLET_POSTGRES_USER}
-      WALLET_PASSWORD: ${WALLET_POSTGRES_PASSWORD}
-      WALLET_DATABASE: ${WALLET_POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER:?}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: ${POSTGRES_DB:?}
+      WALLET_USER: ${WALLET_POSTGRES_USER:?}
+      WALLET_PASSWORD: ${WALLET_POSTGRES_PASSWORD:?}
+      WALLET_DATABASE: ${WALLET_POSTGRES_DB:?}
     volumes: ["./create-wallet-database.sh:/create-wallet-database.sh:ro"]
     command: ["sh", "/create-wallet-database.sh"]
     depends_on:

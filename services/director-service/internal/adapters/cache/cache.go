@@ -93,6 +93,13 @@ func (loader *Loader[Value]) find(key string) (value Value, isFresh bool) {
 	return found.value, exists && time.Now().Before(found.expiresAt)
 }
 
+// last is the newest value there was, however old.
+func (loader *Loader[Value]) last(key string) Value {
+	loader.mutex.RLock()
+	defer loader.mutex.RUnlock()
+	return loader.entries[key].value
+}
+
 func (loader *Loader[Value]) keep(key string, value Value) {
 	loader.mutex.Lock()
 	defer loader.mutex.Unlock()
@@ -150,6 +157,12 @@ func (seasons Seasons) ReadSwitches(ctx context.Context) (season.Switches, error
 	return seasons.switches.Get(ctx, "")
 }
 
+// ShowSource is the part of application.ShowStore that is read through the cache.
+type ShowSource interface {
+	Find(ctx context.Context, showID string) (show.Timeline, error)
+	RefreshScheduled(ctx context.Context, afterShowID string, known []show.Timeline) (application.ShowPage, error)
+}
+
 type Shows struct {
 	single *Loader[show.Timeline]
 	pages  *Loader[application.ShowPage]
@@ -157,11 +170,12 @@ type Shows struct {
 
 // NewShows wraps a reader. Callers must treat the timelines as read-only, which
 // the domain does: every change works on a copy.
-func NewShows(source application.ShowReader) *Shows {
-	return &Shows{
-		single: NewLoader(source.Find),
-		pages:  NewLoader(source.ListScheduled),
-	}
+func NewShows(source ShowSource) *Shows {
+	shows := &Shows{single: NewLoader(source.Find)}
+	shows.pages = NewLoader(func(ctx context.Context, afterShowID string) (application.ShowPage, error) {
+		return source.RefreshScheduled(ctx, afterShowID, shows.pages.last(afterShowID).Shows)
+	})
+	return shows
 }
 
 func (shows *Shows) Find(ctx context.Context, showID string) (show.Timeline, error) {

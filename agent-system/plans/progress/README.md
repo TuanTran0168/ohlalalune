@@ -71,6 +71,7 @@ always on top; the requirements and the system design say why.
 | Videos without captions, which a guest can switch on | Done | `feat/fe/captions-off` |
 | [The singer dresses for every song](../architecture/stage-look-design.md#trang-phục-theo-từng-bài), and goes into the wings to change | Done | `feat/be/costume-per-song` |
 | [Five more seasons](../architecture/seasons-design.md): Valentine, the 8th of March, lotus and flamboyant, Halloween, daisies. Only one at a time, and Tet goes first | Done | `feat/be/more-seasons` |
+| [Quiet when nobody is there](../architecture/free-deployment.md#4-cách-c-cần-gì-trước): the outbox waits to be told, and a page loads only the shows that changed. PostgreSQL sends 1.8 KB a second instead of 59 | Done | `refactor/be/quiet-when-empty` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
 
@@ -81,6 +82,7 @@ Ideas that were looked at and left for later, with the reason:
 | Idea | Why later |
 |---|---|
 | Own singers and own lounges, set up by the staff | Listening comes first. Programmes are kept as `jsonb`, so new fields need no migration |
+| [Themes of the house](../architecture/theme-design.md): lacquer, old print and woodcut, chosen by the staff | Designed and drawn as samples. The look of today had to be improved first |
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |
 
