@@ -534,6 +534,18 @@ paths:
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/songs:
+    get:
+      operationId: searchSongs
+      summary: Where a song can be heard
+      description: >-
+        Finds songs by title and singer, with or without accents. Every word must begin a word of one of them.
+        Evenings with tickets are left out, because only who holds a ticket may know what is sung there.
+      security: []
+      parameters: [{ name: words, in: query, required: true, description: Two characters or more. Less finds nothing, schema: { type: string, maxLength: 80 } }]
+      responses:
+        "200": { description: "At most 20 songs: titles that begin with the words first, and among them what is heard soonest", content: { application/json: { schema: { type: object, required: [songs], properties: { songs: { type: array, items: { $ref: "#/components/schemas/FoundSong" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/favourite-songs:
     get:
       operationId: listFavouriteSongs
@@ -827,6 +839,10 @@ components:
       type: object
       required: [favouriteSongId, title, artist]
       properties: { favouriteSongId: { type: string }, title: { type: string }, artist: { type: string }, hearing: { $ref: "#/components/schemas/SongHearing" } }
+    FoundSong:
+      type: object
+      required: [title, artist, hearings]
+      properties: { title: { type: string }, artist: { type: string }, hearings: { type: array, description: "At most four rooms and evenings, soonest first", minItems: 1, items: { $ref: "#/components/schemas/SongHearing" } } }
     SongHearing:
       type: object
       description: Where the song can be heard first. Missing when no open show has it

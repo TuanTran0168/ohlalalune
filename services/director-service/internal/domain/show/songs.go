@@ -8,18 +8,25 @@ import (
 // MaximumFavourites is how many songs one guest keeps.
 const MaximumFavourites = 100
 
-// SongKeys names what everybody may know is played. An encore is not part of it
+// KnownSong is a song and what the house calls it.
+type KnownSong struct {
+	Key    string
+	Title  string
+	Artist string
+}
+
+// KnownSongs names what everybody may know is played. An encore is not part of it
 // until the room has asked for it.
-func (timeline Timeline) SongKeys() []string {
-	known, keys := map[string]bool{}, []string{}
+func (timeline Timeline) KnownSongs() []KnownSong {
+	known, songs := map[string]bool{}, []KnownSong{}
 	for _, segment := range timeline.Segments {
 		performance, exists := timeline.Performances[segment.PerformanceID]
 		if key := performance.Source.SongKey(); exists && !known[key] {
 			known[key] = true
-			keys = append(keys, key)
+			songs = append(songs, KnownSong{key, performance.Title, performance.Artist})
 		}
 	}
-	return keys
+	return songs
 }
 
 // NextHearing is when a guest can hear the song next. It is in the past while

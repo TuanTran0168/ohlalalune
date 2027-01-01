@@ -38,6 +38,7 @@ type UseCases struct {
 	Mailboxes     application.Mailboxes
 	Devices       application.Devices
 	Favourites    application.Favourites
+	SongSearch    application.SongSearch
 	Seasons       application.Seasons
 	Statistics    application.Statistics
 	Backstage     application.BackstageReader
@@ -143,6 +144,7 @@ var routes = []route{
 	{http.MethodGet, "/api/v1/show-wishes", groupRead, asGuestOr(noWishes, (*API).listWishes)},
 	{http.MethodPut, "/api/v1/shows/{showId}/wish", groupWrite, asGuest((*API).putWish)},
 	{http.MethodDelete, "/api/v1/shows/{showId}/wish", groupWrite, asGuest((*API).removeWish)},
+	{http.MethodGet, "/api/v1/songs", groupRead, (*API).searchSongs},
 	{http.MethodGet, "/api/v1/favourite-songs", groupRead, asGuestOr(noFavourites, (*API).listFavourites)},
 	{http.MethodDelete, "/api/v1/favourite-songs/{favouriteSongId}", groupWrite, asGuest((*API).dropFavourite)},
 	{http.MethodGet, "/api/v1/shows/{showId}/favourite-songs", groupRead, asGuestOr(noFavourites, (*API).listFavouritesOfShow)},
