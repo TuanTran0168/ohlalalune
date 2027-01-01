@@ -459,7 +459,7 @@ Bốn cách gộp, mỗi cách là một Strategy trong Rust:
 
 1. Trình duyệt phản hồi ngay cho chính khách.
 2. Realtime kiểm tra giới hạn và thời điểm được phép, rồi cộng vào bộ đếm. Phần vượt giới hạn bị bỏ, không báo lỗi. Giới hạn thuộc về khách, không thuộc về kết nối: mở thêm tab hay nối lại không được thêm lượt, và hai tab cùng bật đèn vẫn là một ngọn đèn.
-3. Mỗi 250 ms, bản nào có thay đổi thì gửi **một** tin chứa mọi thao tác, kể cả cử chỉ trong bàn (`tableGestures`, vì người cùng bàn có thể ở hai bản khác nhau), lên Redis kênh `pulse:{showId}`. Thêm loại thao tác không làm tăng số tin.
+3. Mỗi 250 ms, bản nào có thay đổi thì gửi **một** tin chứa mọi thao tác, kể cả cử chỉ trong bàn (`tableGestures`, vì người cùng bàn có thể ở hai bản khác nhau), lên Redis kênh `pulse:{showId}`. Thêm loại thao tác không làm tăng số tin. Phòng không có ở bản nào khác thì không gửi; bản mới mở phòng sẽ chào để được nghe (`adapters/src/neighbours.rs`).
 4. Mỗi bản cộng số mới nhất từ mọi bản, bỏ số cũ hơn 2 giây.
 5. Gửi xuống phòng một `room_pulse` nếu kết quả đổi đủ nhiều.
 
