@@ -1,21 +1,11 @@
-import type { Paint } from "@/stage/drawing/brush";
 import { type Color, css, mix, WHITE } from "@/stage/drawing/color";
 import { FULL_TURN } from "@/stage/drawing/numbers";
-import type { Random } from "@/stage/drawing/random";
 import type { Frame } from "@/stage/room/frame";
 
+import { paintTowers } from "./materials";
 import { dot, paintTree } from "./openAir";
-import {
-  doorHeight,
-  drawBorder,
-  drawScreenLight,
-  drawStringLights,
-  fillRectangle,
-  fillSky,
-  halo,
-  paintDoor,
-  paintStars,
-} from "./pieces";
+import { drawBorder, drawScreenLight, drawStringLights, fillRectangle, fillSky, halo, paintStars } from "./pieces";
+import { moonRingRooftopEntrance } from "./entrances/moonRingRooftop";
 import type { Canvas, Scenery } from "./scenery";
 
 const SKY = ["#070b1e", "#141d44", "#34356a", "#6a4a78"] as const;
@@ -57,26 +47,7 @@ export const moonRingRooftop: Scenery = {
     drawBorder(paint, screen, 10, "#23233c");
     drawBorder(paint, screen, 3, css(mix(frame.mood.light, WHITE, 0.4), 0.9));
   },
-  entrance: {
-    ground: 0.73,
-    sign: { color: "#ffe9c4", glow: "#f0a850", light: "#fffaf0" },
-    paint({ layout: { centerX, height, width }, paint, random }) {
-      const ground = height * 0.73;
-      fillSky(paint, width, ground, SKY);
-      paintStars(paint, random, width, ground * 0.5, 90);
-      paintBlocks(paint, random, width, ground, height * 0.36, "#151733");
-      const door = doorHeight(width, height);
-      const radius = door * 0.8;
-      halo(paint, centerX, ground - radius * 0.76, radius * 2.2, FAIRY_LIGHT, 0.45);
-      paint.strokeStyle = "#fff1d2";
-      paint.lineWidth = 9;
-      paint.beginPath();
-      paint.arc(centerX, ground - radius * 0.76, radius, 0, FULL_TURN);
-      paint.stroke();
-      for (const side of [-1, 1]) paintTree(paint, random, centerX + side * door * 1.15, ground, door * 1.05, LEAVES);
-      paintDoor(paint, centerX, ground, door, { frame: "#1b1a30", leaf: "#3a3556", light: ["#ffe6b8", "#d98f5c"] });
-    },
-  },
+  entrance: moonRingRooftopEntrance,
 };
 
 function paintSkyline({ layout: { centerX, halfStage, stageY, width }, paint, random }: Canvas): void {
@@ -84,8 +55,8 @@ function paintSkyline({ layout: { centerX, halfStage, stageY, width }, paint, ra
   fillSky(paint, width, base, SKY);
   paintStars(paint, random, width, stageY * 0.45, 80);
   halo(paint, width * 0.5, base, width * 0.55, [255, 150, 120], 0.3);
-  paintBlocks(paint, random, width, base, stageY * 0.56, "#232650");
-  paintBlocks(paint, random, width, base, stageY * 0.36, "#161836");
+  paintTowers(paint, random, width, base, stageY * 0.56, "#232650", WINDOWS);
+  paintTowers(paint, random, width, base, stageY * 0.36, "#161836", WINDOWS);
   // A low wall with planters.
   fillRectangle(paint, 0, stageY * 0.86, width, base - stageY * 0.86, ["#2e2c48", "#1a1a2e"]);
   paint.fillStyle = "#454268";
@@ -97,25 +68,6 @@ const treesAt = (centerX: number, halfStage: number, width: number): number[] =>
   const distance = Math.min(halfStage * 1.02, width * 0.47);
   return [centerX - distance, centerX + distance];
 };
-
-function paintBlocks(paint: Paint, random: Random, width: number, base: number, tall: number, color: string): void {
-  for (let x = -20; x < width;) {
-    const blockWidth = 34 + random() * 62;
-    const height = tall * (0.3 + random() * 0.7);
-    paint.fillStyle = color;
-    paint.fillRect(x, base - height, blockWidth, height);
-    if (random() < 0.3) paint.fillRect(x + blockWidth / 2 - 1, base - height - 18, 2, 18);
-    for (let y = base - height + 9; y < base - 6; y += 11) {
-      for (let column = x + 6; column < x + blockWidth - 6; column += 9) {
-        const window = WINDOWS[Math.floor(random() * WINDOWS.length)];
-        if (random() > 0.24 || !window) continue;
-        paint.fillStyle = css(window, 0.25 + random() * 0.5);
-        paint.fillRect(column, y, 4, 5);
-      }
-    }
-    x += blockWidth + random() * 8;
-  }
-}
 
 function drawRing({ brush, drift, layout: { centerX, halfStage, stageY, usable }, mood, places }: Frame): void {
   const { paint } = brush;

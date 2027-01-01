@@ -24,6 +24,19 @@ const GLASS_IS_SET_DOWN_AFTER = 1.45;
 const POUR = { from: 420, to: 1_500, seconds: 2, loudness: 0.12 };
 /** Shoes on a wooden floor, as the one who wears them hears it. */
 const STEPS = { count: 3, every: 0.36, loudness: 0.5, pitch: 88, seconds: 0.11 };
+interface Struck {
+  partials: readonly number[];
+  loudness: number;
+  seconds: number;
+}
+const BRASS_RING: Struck = { partials: [3_100, 5_240], loudness: 0.03, seconds: 0.16 };
+const LATCH: Struck = { partials: [420, 980, 1_730], loudness: 0.14, seconds: 0.07 };
+const THUD: Struck = { partials: [74, 118], loudness: 0.4, seconds: 0.24 };
+const WOOD_KNOCK: Struck = { partials: [310, 640], loudness: 0.16, seconds: 0.09 };
+/** Two notes, as in every lift that has reached its floor. */
+const LIFT_BELL = [1_319, 1_047] as const;
+/** Five tubes that the wind moves. They fit every key of the house band. */
+const CHIMES = [1_568, 1_760, 2_093, 2_349, 2_637] as const;
 const GLASS_PARTIALS = [
   [2350, 0.05],
   [4180, 0.035],
@@ -127,6 +140,48 @@ function gulp({ context, out, random }: Booth, startsAt: number): void {
   throat.stop(startsAt + GULP.seconds * 2);
 }
 
+/** One thing of metal, glass or wood that is struck once. */
+function strike({ context, echo, out }: Booth, startsAt: number, { loudness, partials, seconds }: Struck): void {
+  partials.forEach((pitch, index) => {
+    const tone = context.createOscillator();
+    const envelope = context.createGain();
+    tone.frequency.value = pitch;
+    envelope.gain.setValueAtTime(0, startsAt);
+    envelope.gain.linearRampToValueAtTime(loudness / (index + 1), startsAt + 0.004);
+    envelope.gain.exponentialRampToValueAtTime(0.0002, startsAt + seconds / (1 + index * 0.5));
+    tone.connect(envelope).connect(out);
+    envelope.connect(echo);
+    tone.start(startsAt);
+    tone.stop(startsAt + seconds + 0.05);
+  });
+}
+
+/** Old hinges: a thin tone that slides up and trembles. */
+function creak({ context, out }: Booth, startsAt: number, { from, loudness, seconds, to }: typeof POUR): void {
+  const hinge = context.createOscillator();
+  const tremble = context.createOscillator();
+  const depth = context.createGain();
+  const tone = context.createBiquadFilter();
+  const envelope = context.createGain();
+  hinge.type = "sawtooth";
+  hinge.frequency.setValueAtTime(from, startsAt);
+  hinge.frequency.linearRampToValueAtTime(to, startsAt + seconds);
+  tremble.frequency.value = 23;
+  depth.gain.value = from * 0.14;
+  tone.type = "bandpass";
+  tone.frequency.value = 1_300;
+  tone.Q.value = 5;
+  envelope.gain.setValueAtTime(0, startsAt);
+  envelope.gain.linearRampToValueAtTime(loudness, startsAt + seconds * 0.3);
+  envelope.gain.linearRampToValueAtTime(0, startsAt + seconds);
+  tremble.connect(depth).connect(hinge.frequency);
+  hinge.connect(tone).connect(envelope).connect(out);
+  for (const source of [hinge, tremble]) {
+    source.start(startsAt);
+    source.stop(startsAt + seconds + 0.05);
+  }
+}
+
 function step({ context, out, random }: Booth, startsAt: number): void {
   const heel = context.createOscillator();
   const envelope = context.createGain();
@@ -160,6 +215,45 @@ export const GUEST_SOUNDS = {
     for (let index = 0; index < STEPS.count; index += 1) step(booth, startsAt + index * STEPS.every);
   },
   pour: (booth, startsAt) => rush(booth, startsAt, POUR),
+  // Every place opens with a sound of its own.
+  curtain_rings(booth, startsAt) {
+    rush(booth, startsAt, { from: 900, to: 2_200, seconds: 0.9, loudness: 0.1 });
+    for (let ring = 0; ring < 9; ring += 1) strike(booth, startsAt + ring * 0.085 + booth.random() * 0.02, BRASS_RING);
+  },
+  heavy_door(booth, startsAt) {
+    strike(booth, startsAt, LATCH);
+    creak(booth, startsAt + 0.12, { from: 84, to: 128, seconds: 0.8, loudness: 0.13 });
+    strike(booth, startsAt + 0.95, THUD);
+  },
+  sliding_door: (booth, startsAt) => rush(booth, startsAt, { from: 340, to: 900, seconds: 0.8, loudness: 0.16 }),
+  garden_gate(booth, startsAt) {
+    strike(booth, startsAt, LATCH);
+    creak(booth, startsAt + 0.08, { from: 210, to: 330, seconds: 0.55, loudness: 0.09 });
+  },
+  wind_chime(booth, startsAt) {
+    CHIMES.forEach((_, index) => {
+      const pitch = CHIMES[(index * 3) % CHIMES.length] ?? CHIMES[0];
+      strike(booth, startsAt + index * 0.17 + booth.random() * 0.06, {
+        partials: [pitch, pitch * 2.76],
+        loudness: 0.045,
+        seconds: 1.5,
+      });
+    });
+  },
+  lift_bell(booth, startsAt) {
+    LIFT_BELL.forEach((pitch, index) =>
+      strike(booth, startsAt + index * 0.24, { partials: [pitch, pitch * 2], loudness: 0.1, seconds: 0.9 }),
+    );
+    rush(booth, startsAt + 0.45, { from: 300, to: 760, seconds: 0.8, loudness: 0.14 });
+  },
+  wooden_boards(booth, startsAt) {
+    for (const after of [0, 0.16, 0.34, 0.5]) strike(booth, startsAt + after, WOOD_KNOCK);
+    creak(booth, startsAt + 0.2, { from: 120, to: 170, seconds: 0.6, loudness: 0.1 });
+  },
+  water_steps(booth, startsAt) {
+    for (const after of [0, 0.5, 1.05]) rush(booth, startsAt + after, { from: 520, to: 260, seconds: 0.55, loudness: 0.08 });
+    strike(booth, startsAt + 0.3, WOOD_KNOCK);
+  },
 } satisfies Record<string, Sound>;
 
 export type GuestSound = keyof typeof GUEST_SOUNDS;

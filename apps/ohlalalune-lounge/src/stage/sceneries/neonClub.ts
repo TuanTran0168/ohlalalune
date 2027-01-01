@@ -3,7 +3,8 @@ import { type Color, css, mix, parseColor, WHITE } from "@/stage/drawing/color";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 import type { Frame } from "@/stage/room/frame";
 
-import { doorHeight, drawBorder, drawScreenLight, fillRectangle, fillSky, halo, paintDoor } from "./pieces";
+import { drawBorder, drawScreenLight, fillRectangle, fillSky } from "./pieces";
+import { neonClubEntrance } from "./entrances/neonClub";
 import type { Canvas, Scenery } from "./scenery";
 
 const VIOLET: Color = [126, 78, 232];
@@ -28,35 +29,7 @@ export const neonClub: Scenery = {
     drawBorder(frame.brush.paint, screen, 9, "#14122a");
     drawBorder(frame.brush.paint, screen, 3, css(mix(parseColor(frame.scene.accentColor), WHITE, 0.2)));
   },
-  entrance: {
-    ground: 0.74,
-    sign: { color: "#d9c4ff", glow: "#7a4dff", light: "#ffffff" },
-    paint({ layout: { centerX, height, width }, paint }) {
-      const ground = height * 0.74;
-      fillSky(paint, width, ground, ["#0c0a1c", "#191434", "#120f26"]);
-      const door = doorHeight(width, height);
-      // Tubes of light in the shape of the door, one inside the other.
-      for (let frame = 3; frame >= 1; frame -= 1) {
-        const [half, tall] = [door * (0.36 + frame * 0.17), door * (1.02 + frame * 0.13)];
-        const color = frame % 2 ? VIOLET : BLUE;
-        halo(paint, centerX, ground - tall, half * 1.3, color, 0.25);
-        for (const [thickness, alpha] of [
-          [16, 0.16],
-          [4, 0.95],
-        ] as const) {
-          paint.strokeStyle = css(mix(color, WHITE, thickness < 10 ? 0.45 : 0), alpha);
-          paint.lineWidth = thickness;
-          paint.beginPath();
-          paint.moveTo(centerX - half, ground);
-          paint.lineTo(centerX - half, ground - tall);
-          paint.lineTo(centerX + half, ground - tall);
-          paint.lineTo(centerX + half, ground);
-          paint.stroke();
-        }
-      }
-      paintDoor(paint, centerX, ground, door, { frame: "#0d0b1c", leaf: "#241d44", light: ["#cbb6ff", "#5a4bd8"] });
-    },
-  },
+  entrance: neonClubEntrance,
 };
 
 const wallOf = ({ centerX, halfStage, stageY }: Frame["layout"]) => ({

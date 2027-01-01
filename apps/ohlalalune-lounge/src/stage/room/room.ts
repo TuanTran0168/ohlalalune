@@ -10,6 +10,7 @@ import { volumeBeforeSleep } from "@/playback/sleepTimer";
 import { FULL_VOLUMES, SoundDesk, type Volumes } from "@/playback/soundDesk";
 import { clamp } from "@/stage/drawing/numbers";
 import { isOutdoor, lineUpOf } from "@/stage/sceneries";
+import { DOOR_SOUNDS } from "./doorSounds";
 import type { SeasonKey } from "@/stage/seasons";
 
 import { FramePace } from "./framePace";
@@ -63,6 +64,7 @@ const LEAVE_SECONDS = 2.1;
 const LEAVE_SECONDS_WITHOUT_MOTION = 0.4;
 /** The guest stands up first. */
 const STEPS_AFTER_SECONDS = 1;
+const DOOR_OPENS_AFTER_SECONDS = 0.35;
 /** A tab that was hidden must not make the room jump. */
 const LONGEST_FRAME_SECONDS = 0.1;
 
@@ -204,7 +206,10 @@ export class Room {
     this.applyVolumes();
     this.arrival = arrival;
     this.walkSeconds = WALK_SECONDS[arrival];
-    if (arrival !== "straight") desk.play("steps");
+    if (arrival !== "straight") {
+      desk.play("steps");
+      if (cue) desk.play(DOOR_SOUNDS[cue.sceneryKey], DOOR_OPENS_AFTER_SECONDS);
+    }
     this.walkStartedAt = performance.now();
     this.view.change({ phase: "walking_in" });
   }
