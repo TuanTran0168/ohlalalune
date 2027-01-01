@@ -21,6 +21,10 @@ const (
 	statementTimeout = 5 * time.Second
 	lockTimeout      = 2 * time.Second
 	connectTimeout   = 5 * time.Second
+	// A connection that rests longer is asked whether it still lives before it is used.
+	// By default that is one second, and then services that look for work every second
+	// or two ask with nearly every statement: twice the way to a database far away.
+	restBeforePing = 30 * time.Second
 )
 
 func Connect(ctx context.Context, address, applicationName string, maximumConnections int) (*pgxpool.Pool, error) {
@@ -30,6 +34,9 @@ func Connect(ctx context.Context, address, applicationName string, maximumConnec
 	}
 	config.MaxConns = int32(maximumConnections)
 	config.ConnConfig.ConnectTimeout = connectTimeout
+	config.ShouldPing = func(_ context.Context, connection pgxpool.ShouldPingParams) bool {
+		return connection.IdleDuration > restBeforePing
+	}
 	parameters := config.ConnConfig.RuntimeParams
 	parameters["application_name"] = applicationName
 	parameters["statement_timeout"] = fmt.Sprint(statementTimeout.Milliseconds())

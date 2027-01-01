@@ -108,7 +108,7 @@ func TestAPeriodIsComparedWithTheOneBefore(t *testing.T) {
 			t.Fatal(err)
 		}
 		heard = append(heard, application.Attendance{ShowID: evening.ShowID, GuestID: visitor.ID, SegmentID: song.ID, PerformanceID: song.PerformanceID})
-		if _, err := pool.Exec(t.Context(), `UPDATE shows SET status = 'finished' WHERE id = $1`, evening.ShowID); err != nil {
+		if _, err := pool.Exec(t.Context(), `UPDATE shows SET status = 'finished', ended_at = now() WHERE id = $1`, evening.ShowID); err != nil {
 			t.Fatal(err)
 		}
 	}
