@@ -83,7 +83,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 
 	bell := outbox.NewBell()
 	work := postgres.NewUnitOfWork(pool, identifiers, clock, bell)
-	history := postgres.History{Pool: pool}
+	history := postgres.History{Pool: pool, KeepsDiaries: configuration.KeepsDiaries}
 	shows := cache.NewShows(work.Direct().Shows)
 	sales := cache.NewSales(work.Sales())
 	door := application.Door{Work: work, Sales: sales, Clock: clock}
@@ -145,6 +145,10 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		logger.Info("messages are not kept: CHAT_HISTORY is off")
 	}
 
+	if !configuration.KeepsDiaries {
+		logger.Info("diaries are not kept: LISTENING_DIARY is off")
+	}
+
 	links, err := musicproviders.New(configuration.MusicProviders)
 	if err != nil {
 		return err
@@ -181,6 +185,7 @@ func RunService(ctx context.Context, configuration Configuration, logger *slog.L
 		Memories:    application.Memories{Shows: shows, Moments: work.Direct().Moments, Attendance: history},
 		Notices:     application.Notices{Work: work, Limiter: limiter, Clock: clock},
 		Favourites:  application.Favourites{Work: work, Shows: shows, Limiter: limiter, Clock: clock},
+		Diary:       application.ListeningDiary{Work: work, Shows: shows, Limiter: limiter, Clock: clock, IsOffered: configuration.KeepsDiaries},
 		SongSearch:  application.SongSearch{Index: work.Direct().Songs, Shows: shows, Clock: clock},
 		Seasons:     application.Seasons{Switches: cache.NewSeasons(work.Direct().Seasons), Clock: clock},
 		Themes:      application.Themes{Reader: cache.NewThemes(work.Direct().Themes), Clock: clock},

@@ -35,6 +35,8 @@ type SongIndex interface {
 	// without accents. It leaves out evenings with tickets: only who holds one may
 	// know what is sung there.
 	Search(ctx context.Context, words string, limit int) ([]FoundSong, error)
+	// ListWhereabouts names, for each song, every always-open room and the first evenings.
+	ListWhereabouts(ctx context.Context, songKeys []string) ([]Whereabouts, error)
 }
 
 // SongWithPlaces is a song, and where it can be heard, soonest first.

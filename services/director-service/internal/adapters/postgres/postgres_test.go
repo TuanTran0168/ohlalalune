@@ -477,7 +477,7 @@ func TestAnEveningFromRequestToTicketStub(t *testing.T) {
 		heard = append(heard, application.Attendance{ShowID: timeline.ShowID, GuestID: visitor.ID, SegmentID: segment.ID, PerformanceID: segment.PerformanceID})
 	}
 	heard = append(heard, application.Attendance{ShowID: timeline.ShowID, GuestID: identifiers.NewID(), SegmentID: "s1", PerformanceID: wanted})
-	history := History{pool}
+	history := History{Pool: pool, KeepsDiaries: true}
 	for range 2 { // Kafka may deliver twice
 		if err := history.Record(t.Context(), heard); err != nil {
 			t.Fatal(err)
@@ -539,14 +539,14 @@ func TestForgettingAGuestRemovesEverythingAboutThem(t *testing.T) {
 	stores := work().Direct()
 	if err := errors.Join(
 		stores.Guests.MarkSeen(t.Context(), visitor.ID, longAgo),
-		(History{pool}).Record(t.Context(), []application.Attendance{{ShowID: timeline.ShowID, GuestID: visitor.ID, SegmentID: "s1", PerformanceID: wanted}}),
+		(History{Pool: pool, KeepsDiaries: true}).Record(t.Context(), []application.Attendance{{ShowID: timeline.ShowID, GuestID: visitor.ID, SegmentID: "s1", PerformanceID: wanted}}),
 	); err != nil {
 		t.Fatal(err)
 	}
 	tidy(t, time.Now())
 	var left int
 	if err := pool.QueryRow(t.Context(),
-		`SELECT (SELECT count(*) FROM guests WHERE id = $1) + (SELECT count(*) FROM seat_assignments WHERE guest_id = $1) + (SELECT count(*) FROM attendances WHERE guest_id = $1)`, visitor.ID).Scan(&left); err != nil || left != 0 {
+		`SELECT (SELECT count(*) FROM guests WHERE id = $1) + (SELECT count(*) FROM seat_assignments WHERE guest_id = $1) + (SELECT count(*) FROM attendances WHERE guest_id = $1) + (SELECT count(*) FROM heard_songs WHERE guest_id = $1)`, visitor.ID).Scan(&left); err != nil || left != 0 {
 		t.Errorf("%d rows are left, %v", left, err)
 	}
 }
