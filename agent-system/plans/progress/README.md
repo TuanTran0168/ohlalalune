@@ -81,6 +81,7 @@ Ideas that were looked at and left for later, with the reason:
 | Idea | Why later |
 |---|---|
 | Own singers and own lounges, set up by the staff | Listening comes first. Programmes are kept as `jsonb`, so new fields need no migration |
+| [Themes of the house](../architecture/theme-design.md): lacquer, old print and woodcut, chosen by the staff | Designed and drawn as samples. The look of today had to be improved first |
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |
 
