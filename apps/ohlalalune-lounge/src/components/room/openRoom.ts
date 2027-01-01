@@ -4,7 +4,7 @@ import { Room } from "@/stage/room/room";
 import { text } from "@/text/vi";
 
 import { recallSleep } from "./rememberedSleep";
-import { recallVideoButtons } from "./rememberedVideoButtons";
+import { recallVideoChoice } from "./rememberedVideoChoices";
 import { recallVolumes } from "./rememberedVolumes";
 
 export interface StageElements {
@@ -23,7 +23,8 @@ export function openRoom(
   const stopSeasons = seasonCalendar.follow();
   room.setVolumes(recallVolumes());
   room.sleepAt(recallSleep());
-  room.setVideoPressable(recallVideoButtons());
+  room.setVideoPressable(recallVideoChoice("buttons"));
+  room.setCaptions(recallVideoChoice("captions"));
   const resize = () => {
     const { actionBarHeight, hasTwoRows, headerHeight } = room.resize(stage.clientWidth, stage.clientHeight, mayHaveTwoRows);
     stage.parentElement?.style.setProperty("--bar", `${actionBarHeight}px`);

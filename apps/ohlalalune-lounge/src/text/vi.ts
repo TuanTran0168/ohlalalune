@@ -278,6 +278,7 @@ export const text = {
     room: "Tiếng phòng",
     contents: { music: "Ca sĩ, ban nhạc và video", room: "Mưa gió, tiếng khách, tiếng ly và tiếng vỗ tay" },
     keepAwake: "Giữ màn hình sáng khi đang nghe",
+    captions: "Hiện phụ đề của video",
     videoButtons: "Hiện nút điều khiển khi rê chuột vào video",
     sleep: {
       title: "Hẹn giờ tắt nhạc",

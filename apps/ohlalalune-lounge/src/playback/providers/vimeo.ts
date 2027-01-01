@@ -1,4 +1,4 @@
-import { type OpenTrackPlayer, playerFrame, Playhead, providerScript } from "./trackPlayer";
+import { chooseCaptions, type OpenTrackPlayer, playerFrame, Playhead, providerScript } from "./trackPlayer";
 
 /** https://github.com/vimeo/player.js */
 interface VimeoPlayer {
@@ -9,6 +9,9 @@ interface VimeoPlayer {
   /** From 0 to 1. */
   setVolume(volume: number): Promise<unknown>;
   getDuration(): Promise<number>;
+  getTextTracks(): Promise<{ language: string }[]>;
+  enableTextTrack(language: string): Promise<unknown>;
+  disableTextTrack(): Promise<unknown>;
   destroy(): Promise<void>;
 }
 
@@ -72,6 +75,10 @@ export const openVimeo: OpenTrackPlayer = async ({ events, holder, startsAt, tra
     playhead.move(position);
     ask(player.setCurrentTime(position / SECOND));
   };
+  const showCaptions = async () => {
+    const chosen = chooseCaptions(await player.getTextTracks());
+    if (chosen) await player.enableTextTrack(chosen.language);
+  };
   if (startsAt > 0) seekTo(startsAt);
   return {
     get position() {
@@ -83,6 +90,7 @@ export const openVimeo: OpenTrackPlayer = async ({ events, holder, startsAt, tra
     play: () => void player.play().catch((error: unknown) => nameOf(error) === BLOCKED && events.onBlocked()),
     seekTo,
     setVolume: (volume) => ask(player.setVolume(volume)),
+    setCaptions: (isOn) => ask(isOn ? showCaptions() : player.disableTextTrack()),
     dispose: () => {
       ask(player.destroy());
       holder.replaceChildren();

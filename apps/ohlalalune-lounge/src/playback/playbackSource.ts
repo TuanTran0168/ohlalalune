@@ -24,5 +24,7 @@ export interface PlaybackSource {
   playFrom(position: number): void;
   /** From 0, which is silent, to 1. */
   setVolume(volume: number): void;
+  /** Only the players of other places have captions. */
+  setCaptions?(isOn: boolean): void;
   dispose(): void;
 }

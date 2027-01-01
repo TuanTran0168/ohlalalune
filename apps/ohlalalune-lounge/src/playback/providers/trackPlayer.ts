@@ -24,6 +24,8 @@ export interface TrackPlayer {
   seekTo(position: number): void;
   /** From 0, which is silent, to 1. */
   setVolume(volume: number): void;
+  /** Missing where a track never has captions. Words that are part of the picture always stay. */
+  setCaptions?(isOn: boolean): void;
   dispose(): void;
 }
 
@@ -38,6 +40,16 @@ export interface TrackRequest {
 
 /** Resolves when the player listens, and rejects when it is out of reach. */
 export type OpenTrackPlayer = (request: TrackRequest) => Promise<TrackPlayer>;
+
+interface CaptionTrack {
+  language: string;
+}
+
+const HOUSE_LANGUAGE = "vi";
+
+/** The words in the language of the house, or else the first there are. */
+export const chooseCaptions = <Track extends CaptionTrack>(tracks: readonly Track[]): Track | undefined =>
+  tracks.find(({ language }) => language.split("-")[0] === HOUSE_LANGUAGE) ?? tracks[0];
 
 const LOAD_WITHIN_MILLISECONDS = 10_000;
 

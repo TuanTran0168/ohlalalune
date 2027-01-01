@@ -5,7 +5,7 @@ import type { Volumes } from "@/playback/soundDesk";
 import type { Room } from "@/stage/room/room";
 import { text } from "@/text/vi";
 
-import { rememberVideoButtons } from "./rememberedVideoButtons";
+import { rememberVideoChoice } from "./rememberedVideoChoices";
 import { rememberVolume } from "./rememberedVolumes";
 import { SleepChoice } from "./SleepChoice";
 
@@ -29,14 +29,18 @@ export const needsPlayer = (content: StageContent | null): boolean =>
 
 /** Some come for the singer alone, others for the rain on the roof. */
 export function SoundPanel({ hasPlayer, isAwake, onAwake, room }: SoundPanelProps) {
-  const { isVideoPressable, volumes } = useStore(room.view);
+  const { hasCaptions, isVideoPressable, volumes } = useStore(room.view);
   const change = (name: keyof Volumes, volume: number) => {
     room.setVolumes({ ...volumes, [name]: volume });
     rememberVolume(name, volume);
   };
   const turnVideoButtons = (isOn: boolean) => {
     room.setVideoPressable(isOn);
-    rememberVideoButtons(isOn);
+    rememberVideoChoice("buttons", isOn);
+  };
+  const turnCaptions = (isOn: boolean) => {
+    room.setCaptions(isOn);
+    rememberVideoChoice("captions", isOn);
   };
   return (
     <div className="sound">
@@ -66,10 +70,16 @@ export function SoundPanel({ hasPlayer, isAwake, onAwake, room }: SoundPanelProp
         {text.sound.keepAwake}
       </label>
       {hasPlayer && (
-        <label className="choice">
-          <input type="checkbox" checked={isVideoPressable} onChange={(event) => turnVideoButtons(event.target.checked)} />
-          {text.sound.videoButtons}
-        </label>
+        <>
+          <label className="choice">
+            <input type="checkbox" checked={hasCaptions} onChange={(event) => turnCaptions(event.target.checked)} />
+            {text.sound.captions}
+          </label>
+          <label className="choice">
+            <input type="checkbox" checked={isVideoPressable} onChange={(event) => turnVideoButtons(event.target.checked)} />
+            {text.sound.videoButtons}
+          </label>
+        </>
       )}
     </div>
   );

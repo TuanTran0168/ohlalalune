@@ -46,6 +46,7 @@ export class EmbeddedSource implements PlaybackSource {
   private seekedAt = Number.NEGATIVE_INFINITY;
   private movedAt = Number.NEGATIVE_INFINITY;
   private volume = 1;
+  private hasCaptions = false;
   private readonly watch = setInterval(() => this.look(), WATCH_MILLISECONDS);
   private isLoading = false;
   private readonly startCheck = setInterval(() => this.checkStart(), CHECK_START_MILLISECONDS);
@@ -84,6 +85,11 @@ export class EmbeddedSource implements PlaybackSource {
     this.player?.setVolume(volume);
   }
 
+  setCaptions(isOn: boolean): void {
+    this.hasCaptions = isOn;
+    this.player?.setCaptions?.(isOn);
+  }
+
   dispose(): void {
     this.isDisposed = true;
     clearInterval(this.watch);
@@ -118,6 +124,7 @@ export class EmbeddedSource implements PlaybackSource {
     }
     this.player = player;
     player.setVolume(this.volume);
+    player.setCaptions?.(this.hasCaptions);
     // The guest may have gone elsewhere while the player was loading.
     if (this.wanted !== opened) this.seekToWanted();
     player.play();
