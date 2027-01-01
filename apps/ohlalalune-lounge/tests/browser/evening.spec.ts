@@ -46,6 +46,19 @@ test("a guest goes in with one click and the show follows the cue", async ({ pag
   await expect(page.locator(".screen iframe")).toHaveCount(0);
 });
 
+test("a room that did not answer is tried again with one click", async ({ page }) => {
+  await openEvening(page);
+  let isDown = true;
+  await page.route("**/stage", (route) => (isDown ? route.abort() : route.fallback()));
+  await page.reload();
+  const again = page.getByRole("button", { name: "Thử lại ngay" });
+  await expect(again).toBeVisible();
+  await expect(page.getByRole("link", { name: "Xem các đêm khác" })).toBeVisible();
+  isDown = false;
+  await again.click();
+  await expect(page.getByRole("button", { name: "Vào thẳng" })).toBeVisible();
+});
+
 test("the show goes on in a tab nobody looks at", async ({ page }) => {
   // A hidden tab gets no animation frames at all.
   await page.addInitScript(() => {
