@@ -113,7 +113,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-13 | Xem trước sân khấu ngay khi chọn | P1 | Hình do chính mã vẽ phòng thật vẽ ra |
 | STG-14 | Chọn độ dài và nhịp cho bài của ban nhạc nhà | P2 | Từ 1 tới 10 phút; nhanh hoặc chậm hơn bản gốc |
 | STG-15 | Ca sĩ đổi cử chỉ theo từng câu nhạc, ban nhạc đung đưa theo nhịp | P2 | Cả phòng thấy cùng một cử chỉ ở cùng một lúc; đổi bài không giật; người chọn giảm chuyển động thì đứng yên |
-| STG-16 | Bài của ban nhạc nhà có tiếng của đúng những người đang đứng trên sân khấu; kèn, violin hoặc guitar điện đáp lời ca sĩ và dạo nửa bài ở lượt sau | P1 | Đổi ban thì đổi tiếng; cả phòng nghe giống nhau dù màn hình rộng hay hẹp; không ai chen lúc ca sĩ vào nốt |
+| STG-16 | Bài của ban nhạc nhà có tiếng của đúng những người đang đứng trên sân khấu; người solo của ban (kèn, violin, cello, sáo trúc, đàn tranh, guitar điện) đáp lời ca sĩ và dạo nửa bài ở lượt sau | P1 | Đổi ban thì đổi tiếng; cả phòng nghe giống nhau dù màn hình rộng hay hẹp; không ai chen lúc ca sĩ vào nốt |
 | STG-17 | Rê chuột vào video đang chạy thì không hiện nút, dù video đến từ đâu. Khách muốn đổi độ nét thì bật nút lại trong bảng Âm thanh | P2 | Không có gì nằm trước khung; khung nhận chuột lại khi video dừng, đứng (có thể là quảng cáo), lệch khỏi phòng hoặc chờ khách bấm phát; bàn phím vẫn vào được khung |
 | STG-18 | Video không hiện phụ đề. Khách muốn đọc lời thì bật trong bảng Âm thanh, lần sau vẫn nhớ | P2 | Ưu tiên phụ đề tiếng Việt, không có thì lấy bản đầu tiên. Chữ nằm sẵn trong hình (như MV karaoke) không tắt được |
 | STG-9 | Khách mở file trên máy mình, xem một mình | P2 | File không rời khỏi máy khách |
@@ -138,7 +138,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | SCN-3 | Biến tấu theo show: thời tiết, hoa, màu rèm, trang phục | P1 | Mọi khách trong cùng show thấy giống nhau |
 | SCN-4 | Bên ngoài, tấm vé và cách tắt đèn đổi theo khung cảnh | P1 | Có đủ ở mọi khung cảnh |
 | SCN-6 | Chuyển cảnh không giật | P1 | Ca sĩ đi tới chỗ mới, màn hình hạ từ trên xuống, bảng trượt ra; không lần nào hình đứng quá 50 ms (`make measure-room`), trừ lúc trình duyệt mở loa lần đầu |
-| SCN-7 | Mỗi khung cảnh có ban nhạc hợp với nó | P1 | Trống, guitar điện và kèn ở phần lớn các nơi; bộ mộc ở hiên phố và bãi biển, đàn dây ở bến trăng, violin trên đồi; sân khấu hẹp thì bớt người chứ không chồng lên nhau |
+| SCN-7 | Mỗi khung cảnh có ban nhạc hợp với nó | P1 | Trống, guitar điện và kèn ở phần lớn các nơi; đàn tranh và sáo trúc ở hiên phố, accordion ở vườn mây, cello ở nhà hát xưa, bộ mộc ở bãi biển, đàn dây ở bến trăng, violin trên đồi; nhạc công mặc theo dịp diễn; sân khấu hẹp thì bớt người chứ không chồng lên nhau |
 | SCN-8 | Đổi phòng là bước ra khỏi nơi này rồi bước vào nơi khác | P1 | Mỗi khung cảnh có cổng, cách mở và tiếng cửa của riêng nó; ai giảm chuyển động thì không có đoạn đi bộ |
 | SCN-9 | Chỗ ngồi hợp với nơi diễn | P2 | Ghế và cách xếp hàng khác nhau giữa phòng trà, hầm nhạc, đồi và bãi biển |
 | SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu; tự vào mùa theo giờ Việt Nam, mỗi mùa có công tắc và xem trước được ở `/admin` |

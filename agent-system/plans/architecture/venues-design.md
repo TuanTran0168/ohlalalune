@@ -69,15 +69,37 @@ Từ đó có các đội hình sau. Nơi nào cũng có ban riêng, để đổ
 | `brass` | Saxophone, trumpet, trống, piano, contrabass | Hầm jazz |
 | `jazz_trio` | Piano, contrabass, trống | Sân thượng vầng trăng |
 | `strings` | Piano, violin, guitar mộc | Bến trăng |
-| `full` | Trống, piano, contrabass, saxophone, guitar điện | Phòng nhung, nhà hát xưa |
-| `acoustic` | Đàn phím, guitar mộc, cajón | Vườn mây, bãi biển chiều |
-| `guitar_duo` | Guitar mộc, cajón | Hiên đèn lồng |
+| `full` | Trống, piano, contrabass, saxophone, guitar điện | Phòng nhung |
+| `acoustic` | Đàn phím, guitar mộc, cajón | Bãi biển chiều |
+| `folk` | Đàn tranh, sáo trúc, guitar mộc, contrabass | Hiên đèn lồng |
+| `cafe` | Accordion, guitar mộc, violin, contrabass | Vườn mây |
+| `salon` | Piano, cello, violin, contrabass | Nhà hát xưa |
+| `guitar_duo`, `piano_solo`, `lounge` | Guitar mộc và cajón; một mình piano; piano, guitar mộc, contrabass | Người soạn chọn khi cần |
 
 Mỗi nhạc công là một hàm vẽ riêng. Guitar cầm cần đàn bên tay trái của người chơi, nên nhìn từ bàn khách thì cần đàn chĩa sang phải. Một **đội hình** là danh sách nhạc công và chỗ đứng của họ; khung cảnh chọn đội hình bằng khóa. Thêm một nhạc cụ không phải sửa nhạc cụ khác.
 
 Sân khấu hẹp (điện thoại) không đủ chỗ cho năm người. Mỗi chỗ đứng khai báo bề ngang tối thiểu, ai không đủ chỗ thì không ra sân khấu. Trống và piano hoặc đàn phím luôn được giữ lại.
 
 Bài của ban nhạc nhà có tiếng của đúng những người trong đội hình: [thiết kế tiếng ban nhạc](band-sound-design.md). Với bản thu và bài từ nơi khác thì hình chỉ là minh họa: có người chơi saxophone không có nghĩa bản thu có saxophone.
+
+### Nhạc công mặc gì
+
+**Cần gì.** Cùng một người chơi trống ở phòng nhung và ở sân thượng mà mặc y hệt nhau thì nơi nào cũng như nơi nào. Ảnh thật cho thấy quần áo đi theo **dịp diễn**: phòng trà thì vest và nơ, sân nhỏ thì áo da và áo thun, nhạc dân tộc thì áo dài.
+
+Mỗi đội hình thuộc một dịp (`OCCASIONS` trong `band/lineUps.ts`), và mỗi người có đồ cho từng dịp (`PEOPLE` trong `band/people.ts`). Dịp nào người đó không có đồ riêng thì mặc đồ quen của mình, nên thêm một dịp không phải sửa mọi người.
+
+| Dịp | Mặc | Đội hình |
+|---|---|---|
+| `evening` | Vest đen với nơ, vest nhung, váy lụa không tay | `full`, `lounge`, `strings`, `salon`, `piano_solo` |
+| `street` | Áo khoác da hoặc bò, áo thun, quần jeans | `modern`, `acoustic` |
+| `heritage` | Áo dài, khăn vấn | `folk` |
+| `house` | Áo ghi-lê, áo cổ lọ, sơ mi | Các ban còn lại |
+
+### Ca sĩ mặc gì
+
+Mười hai bộ, mỗi bộ có bản cho nữ và cho nam. Một bộ là **màu**, **kiểu cắt** (áo dài, lễ phục, thường ngày, lụa, đường phố) và **chất vải** (nhung, gấm, ren, lụa, da). Chất vải vẽ chồng lên kiểu cắt nào cũng được (`performers/fabrics.ts`), nên thêm một màu nhung mới chỉ là một dòng trong `costumes.ts`.
+
+Áo dài ren nhạt dần ở vai và đậm ở gấu, áo dài nhung tím và gấm lục có khăn vấn: lấy ý từ ảnh áo dài biểu diễn thật, không chép bộ nào của ai.
 
 ### Ghế ngồi
 
