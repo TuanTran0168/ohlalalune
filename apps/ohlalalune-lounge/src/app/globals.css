@@ -1553,6 +1553,18 @@ p {
   gap: 10px;
 }
 
+/* Between two rooms it is dark for a moment. Only a slow line is worth a word. */
+.isBetweenRooms {
+  opacity: 0;
+  animation: comesLate 400ms ease-out 900ms forwards;
+}
+
+@keyframes comesLate {
+  to {
+    opacity: 1;
+  }
+}
+
 .ticketPaper {
   display: flex;
   color: var(--print);
