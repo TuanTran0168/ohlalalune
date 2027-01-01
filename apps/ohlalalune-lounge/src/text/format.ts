@@ -75,3 +75,14 @@ export function formatTimeZone(): string {
 
 export const explain = (error: unknown): string =>
   (error instanceof RefusedError ? text.problems[error.code] : undefined) ?? text.problems.other ?? "";
+
+/** Whether a guest may mean this name: accents and capitals are often left out. */
+export const isNameLike = (name: string, searched: string): boolean =>
+  withoutAccents(name).includes(withoutAccents(searched.trim()));
+
+const withoutAccents = (words: string): string =>
+  words
+    .normalize("NFD")
+    .replace(/\p{Mn}/gu, "")
+    .toLowerCase()
+    .replaceAll("đ", "d");

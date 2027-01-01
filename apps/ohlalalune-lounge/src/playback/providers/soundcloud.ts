@@ -47,17 +47,18 @@ export const openSoundCloud: OpenTrackPlayer = async ({ events, holder, startsAt
     playhead.move(playhead.position, state === "playing");
     events.onState(state);
   };
+  const position = () => (wanted ? wanted.position + performance.now() - wanted.at : playhead.position);
   const goToWanted = () => {
     hasPlayed = true;
     if (!wanted) return;
-    const position = wanted.position + performance.now() - wanted.at;
+    const target = position();
     wanted = null;
-    playhead.move(position);
-    widget.seekTo(position);
+    playhead.move(target);
+    widget.seekTo(target);
   };
   widget.bind("error", () => events.onFailure("player_error"));
   widget.bind("play", () => tell("playing"));
-  widget.bind("pause", () => tell(playhead.position >= duration - END_MILLISECONDS ? "ended" : "paused"));
+  widget.bind("pause", () => tell(position() >= duration - END_MILLISECONDS ? "ended" : "paused"));
   widget.bind("finish", () => tell("ended"));
   widget.bind("playProgress", (told) => {
     playhead.move(told?.currentPosition ?? playhead.position, true);
@@ -67,14 +68,14 @@ export const openSoundCloud: OpenTrackPlayer = async ({ events, holder, startsAt
   duration = await new Promise<number>((resolve) => widget.getDuration(resolve));
   return {
     get position() {
-      return playhead.position;
+      return position();
     },
     get duration() {
       return duration;
     },
     play: () => widget.play(),
-    seekTo: (position) => {
-      wanted = { position, at: performance.now() };
+    seekTo: (target) => {
+      wanted = { position: target, at: performance.now() };
       if (hasPlayed) goToWanted();
     },
     setVolume: (volume) => widget.setVolume(Math.round(volume * LOUDEST)),

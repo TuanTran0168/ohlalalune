@@ -7,6 +7,7 @@ Một bài hát có hai lớp quyền: **bài hát** (giai điệu, lời) và *
 | Sáu bài của nhà | Viết riêng cho dự án | Trình duyệt tự chơi từ nốt nhạc |
 | Năm bài xưa bên dưới | Hết hạn từ lâu | Như trên: không dùng bản thu của ai |
 | Video YouTube | Của chủ kênh | Phát bằng khung của YouTube, không tải về. Xem [phần pháp lý](product-requirements.md) |
+| Bài khách xin bằng link | Của người đăng | Phát bằng khung của chính YouTube, SoundCloud hoặc Vimeo, không tải về. Người đăng tắt nhúng thì bài không xin được. [Vì sao Spotify và Zing MP3 không phát được](../architecture/guest-songs-design.md#3-nguồn-nhạc-là-một-chiến-lược) |
 | Bản thu tải lên | Người tải lên xác nhận quyền (REC-7) | Như bên trái |
 
 ## Năm bài xưa của Anh và Mỹ

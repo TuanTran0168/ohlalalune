@@ -61,6 +61,26 @@ test("a manager opens a music room and changes it while guests listen", async ({
     expect(await current()).toMatchObject({ ...before });
   });
 
+  await test.step("a guest asks for a song, and everybody sees when it comes", async () => {
+    const [asking, listening] = guests;
+    if (!asking || !listening) throw new Error("nobody came");
+    for (const guest of guests) await guest.locator(".actions").getByRole("button", { name: "Xin bài" }).click();
+    // This place is recognised by its address alone, so the test needs no other server.
+    await asking.getByRole("tab", { name: "Dán link" }).click();
+    await asking.getByLabel("Link bài hát").fill("https://zingmp3.vn/bai-hat/Dieu-Bolero-Duoi-Trang/ZW6ABC.html");
+    await asking.getByRole("button", { name: "Xem bài" }).click();
+    await expect(asking.getByText("Zing MP3 chưa có trình phát cho trang khác dùng.")).toBeVisible();
+    await asking.locator(".linkedTrack").getByRole("button", { name: "Xin bài Điệu bolero dưới trăng" }).click();
+    for (const guest of guests) {
+      await expect(guest.getByRole("region", { name: "Đang chờ tới lượt" })).toContainText("Điệu bolero dưới trăng");
+    }
+    await expect(listening.getByRole("button", { name: "Rút lại" })).toHaveCount(0);
+    await expect(slip.getByRole("region", { name: "Khách đang xin" })).toContainText("Điệu bolero dưới trăng");
+    expect(await current()).toMatchObject({ ...before });
+    await asking.getByRole("button", { name: "Rút lại" }).click();
+    for (const guest of guests) await expect(guest.getByRole("region", { name: "Đang chờ tới lượt" })).toHaveCount(0);
+  });
+
   await test.step("simulated guests fill the room, are marked, and answer", async () => {
     await slip.getByLabel("Khách giả lập").selectOption("Cho đủ 5 người");
     for (const guest of guests) {
