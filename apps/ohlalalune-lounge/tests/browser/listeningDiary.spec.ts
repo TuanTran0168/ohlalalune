@@ -43,8 +43,8 @@ class PretendedDiary {
   }
 }
 
-/** Noon, so that an hour more or less stays on the same day. */
-const NOON = new Date(2027, 0, 20, 12).getTime();
+/** Noon where the browser is, so that an hour more or less stays on the same day. */
+const NOON = Date.parse("2027-01-20T12:00:00+07:00");
 
 const heard = (heardSongId: string, title: string, hoursAgo: number, more: Partial<HeardSong> = {}): HeardSong => ({
   heardSongId,
