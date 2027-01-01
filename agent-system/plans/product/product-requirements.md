@@ -168,7 +168,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 |---|---|---|---|
 | TLK-1 | Chat trong bàn | P1 | Bốn người thấy tin theo cùng thứ tự |
 | TLK-2 | Chat với những người ngồi quanh, theo khu khoảng 200 người | P1 | Phòng ít người thì cả phòng chung một khu |
-| TLK-3 | Voice trong bàn, mic tắt sẵn, giữ nút để nói | P1 | Bốn người ở bốn mạng khác nhau nghe được nhau |
+| TLK-3 | Voice trong bàn, mic tắt sẵn, giữ nút để nói | P1 | Bốn người ở bốn mạng khác nhau nghe được nhau; nhà không có voice thì không hiện nút |
 | TLK-4 | Chặn, báo cáo, lọc nội dung, giới hạn tần suất | P1, bắt buộc có cùng lúc với TLK-2 | Người bị chặn không gửi được tin hay tiếng tới người chặn |
 | TLK-5 | Tắt chat và voice cho riêng mình | P1 | Một lần bấm, nhớ cho lần sau |
 | TLK-6 | Chat thu lại lúc đèn tắt, mờ đi trong bài | P1 | Không đè lên khung YouTube ở mọi cỡ màn hình |
