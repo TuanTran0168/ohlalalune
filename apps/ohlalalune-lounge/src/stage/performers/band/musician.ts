@@ -169,13 +169,20 @@ interface Body {
 const NECK_BELOW = 0.078;
 const HEAD_SCALE = 0.9;
 const LOOKS_AT_BEATS = 16;
+/** How far the shoulders go with a nod, and how much further the head goes. */
+const SHOULDERS_NOD = 0.7;
+const HEAD_NODS = { aside: 0.3, down: 0.35 };
+/** Half of the opening of the collar, as a share of half the shoulders. */
+const COLLAR = 0.3;
 
 /** Somebody from the hips up: a jacket, or a waistcoat over a white shirt. */
 export function drawPerson(playing: Playing, body: Body, outfit: "jacket" | "waistcoat", musician: Musician): void {
   const { beat, colors, groove, nod, paint } = playing;
   const {
     facing,
+    half,
     head: [headX, headY],
+    shoulders: [shoulderX],
   } = body;
   const inLight = (color: Color, tint: number) =>
     mix(mix(mix(color, DARKEST_LIGHT, 0.72), color, colors.brightness), colors.light, tint);
@@ -192,7 +199,8 @@ export function drawPerson(playing: Playing, body: Body, outfit: "jacket" | "wai
   };
   const atHead = (tilt: number, draw: () => void) => {
     paint.save();
-    paint.translate(headX + nod * 1.3 * (facing || 1), headY + NECK_BELOW + nod * 0.7);
+    // The head sits on the shoulders: it goes where they go, and a little further.
+    paint.translate(headX + nod * (SHOULDERS_NOD + HEAD_NODS.aside * (facing || 1)), headY + NECK_BELOW + nod * HEAD_NODS.down);
     paint.rotate(tilt);
     paint.scale(HEAD_SCALE, HEAD_SCALE);
     draw();
@@ -200,7 +208,11 @@ export function drawPerson(playing: Playing, body: Body, outfit: "jacket" | "wai
   };
   const tilt = nod * 3.4 * (facing || 1) + (isLookingUp ? 0 : facing * 0.05);
   atHead(tilt, () => musician.drawHairBehind?.(paint, head));
-  atHead(tilt * 0.4, () => drawNeck(paint, head, musician.look));
+  const intoCollar = {
+    x: (shoulderX - headX - nod * HEAD_NODS.aside * (facing || 1)) / HEAD_SCALE,
+    half: (half * COLLAR * 0.94) / HEAD_SCALE,
+  };
+  atHead(0, () => drawNeck(paint, head, musician.look, intoCollar));
   drawTorso(playing, body, outfit);
   atHead(tilt, () => {
     drawFace(paint, head, musician.look, facing);
@@ -213,7 +225,7 @@ const FLOWER: Color = [236, 214, 204];
 function drawTorso({ paint, colors, nod }: Playing, { half, hips, shoulders }: Body, outfit: "jacket" | "waistcoat"): void {
   const [hipX, hipY] = hips;
   const [shoulderX, shoulderY] = shoulders;
-  const top = shoulderX + nod * 0.7;
+  const top = shoulderX + nod * SHOULDERS_NOD;
   const outline = (inset: number) => {
     paint.beginPath();
     paint.moveTo(hipX - half * 0.78 + inset, hipY);
@@ -225,8 +237,8 @@ function drawTorso({ paint, colors, nod }: Playing, { half, hips, shoulders }: B
       top - half + inset,
       shoulderY + 0.02,
     );
-    paint.quadraticCurveTo(top - half * 0.66, shoulderY - 0.016, top - half * 0.3, shoulderY - 0.03);
-    paint.quadraticCurveTo(top, shoulderY - 0.002, top + half * 0.3, shoulderY - 0.03);
+    paint.quadraticCurveTo(top - half * 0.66, shoulderY - 0.016, top - half * COLLAR, shoulderY - 0.03);
+    paint.quadraticCurveTo(top, shoulderY - 0.002, top + half * COLLAR, shoulderY - 0.03);
     paint.quadraticCurveTo(top + half * 0.66, shoulderY - 0.016, top + half - inset, shoulderY + 0.02);
     paint.bezierCurveTo(
       top + half * 1.05 - inset,
@@ -264,20 +276,21 @@ function drawTorso({ paint, colors, nod }: Playing, { half, hips, shoulders }: B
   const middle = (top + hipX) / 2;
   paint.fillStyle = css(mix(linen.shade, linen.bright, 0.8));
   paint.beginPath();
-  paint.moveTo(top - half * 0.3, shoulderY - 0.028);
-  paint.quadraticCurveTo(top, shoulderY - 0.002, top + half * 0.3, shoulderY - 0.028);
+  paint.moveTo(top - half * COLLAR, shoulderY - 0.028);
+  paint.quadraticCurveTo(top, shoulderY - 0.002, top + half * COLLAR, shoulderY - 0.028);
   paint.lineTo(middle, shoulderY + 0.14);
   paint.closePath();
   paint.fill();
   paint.fillStyle = css(mix(jacket.shade, jacket.bright, 0.7));
   for (const side of [-1, 1]) {
     paint.beginPath();
-    paint.moveTo(top + side * half * 0.3, shoulderY - 0.032);
+    paint.moveTo(top + side * half * COLLAR, shoulderY - 0.032);
     paint.lineTo(top + side * half * 0.56, shoulderY + 0.045);
     paint.lineTo(middle, shoulderY + 0.145);
     paint.closePath();
     paint.fill();
   }
+  drawCollar(paint, colors, [top, shoulderY], half);
   if (outfit === "waistcoat") return;
   paint.fillStyle = colors.black;
   paint.beginPath();
@@ -288,6 +301,23 @@ function drawTorso({ paint, colors, nod }: Playing, { half, hips, shoulders }: B
     paint.closePath();
   }
   paint.fill();
+}
+
+/** The two wings of a shirt collar, folded down around the neck. */
+function drawCollar(paint: Paint, { linen }: BandColors, [x, y]: Point, half: number): void {
+  for (const side of [-1, 1]) {
+    paint.fillStyle = css(mix(linen.shade, linen.bright, side < 0 ? 1 : 0.82));
+    paint.beginPath();
+    paint.moveTo(x + side * half * (COLLAR - 0.03), y - 0.042);
+    paint.quadraticCurveTo(x + side * half * 0.16, y - 0.016, x + side * 0.001, y - 0.009);
+    paint.lineTo(x + side * half * 0.2, y + 0.016);
+    paint.lineTo(x + side * half * (COLLAR + 0.1), y - 0.022);
+    paint.closePath();
+    paint.fill();
+    paint.strokeStyle = css(linen.shade, 0.7);
+    paint.lineWidth = 0.0014;
+    paint.stroke();
+  }
 }
 
 /** The cloth of the arms that go with an outfit. */
