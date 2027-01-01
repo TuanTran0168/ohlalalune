@@ -32,7 +32,7 @@ export interface RoomView {
   comingUp: Performance | null;
   /** What this part of the day is called, in a room whose music follows the hour. */
   theme: string | undefined;
-  /** Chosen by this guest: the singer and the band take the stage, and a video only its corner. */
+  /** The singer and the band take the stage, and a video only its corner, until this guest turns to the video. */
   isSingerFirst: boolean;
   /** Where the player is, relative to the canvas. */
   screen: Rectangle | null;
@@ -110,7 +110,7 @@ export class Room {
     comingUp: null,
     stagingMode: undefined,
     theme: undefined,
-    isSingerFirst: false,
+    isSingerFirst: true,
     screen: null,
     hasRoomForWords: true,
     isWaitingForGuest: false,
