@@ -42,7 +42,7 @@ interface Stage {
 }
 
 /** A place as it looks while somebody sings there. */
-export function usualStage(sceneryKey: SceneryKey, accentColor: string, look: StageLook = {}): Stage {
+function usualStage(sceneryKey: SceneryKey, accentColor: string, look: StageLook = {}): Stage {
   const { costumeKey, singerKey, weather } = USUAL[sceneryKey];
   const usual: Scene = {
     costumeKey,

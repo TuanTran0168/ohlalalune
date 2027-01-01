@@ -18,7 +18,7 @@ import { Store } from "./store";
 
 export type ChatScope = ChatEntry["scope"];
 
-export interface VisitState extends EveningState {
+interface VisitState extends EveningState {
   connection: ConnectionState;
   refusal: string | null;
   displayName: string;

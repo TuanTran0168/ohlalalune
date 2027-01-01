@@ -5,9 +5,11 @@ import { type FormEvent, type ReactNode, useState } from "react";
 
 import type { Table } from "@/api/director";
 import { ConfirmButton } from "@/components/common/ConfirmButton";
-import { recallName, LONGEST_NAME } from "@/components/common/guestName";
+import { recallName } from "@/components/common/guestName";
 import { formatDate, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
+
+import { NameField } from "./NameField";
 
 export interface TicketDetails {
   title: string;
@@ -59,16 +61,7 @@ export function Ticket({ details, extra, invitation, isTorn, notice, onEnter, on
             {mode === "once" && startsAtMilliseconds === null && !closedBecause && text.ticket.playing}
           </p>
           {invitation && <p className="ticketInvitation">{text.ticket.invited(invitation.tableNumber)}</p>}
-          <label>
-            {text.ticket.yourName}
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={LONGEST_NAME}
-              placeholder={text.ticket.defaultName}
-              autoComplete="nickname"
-            />
-          </label>
+          <NameField name={name} onChange={setName} />
         </div>
         {closedBecause ? (
           <div className="ticketStub isClosed">

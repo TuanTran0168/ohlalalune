@@ -4,7 +4,7 @@ import type { VoiceAccess } from "@/api/director";
 
 import { Store } from "./store";
 
-export interface VoiceState {
+interface VoiceState {
   status: "idle" | "connecting" | "joined" | "failed";
   isTalking: boolean;
   isMicrophoneRefused: boolean;

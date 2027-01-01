@@ -23,7 +23,7 @@ import { RoomCamera } from "./roomCamera";
 import { findStaging, hangsInFrame, type StagingMode } from "./staging";
 import { type WayOut, wayOut } from "./walk";
 
-export type RoomPhase = "outside" | "walking_in" | "inside" | "walking_out";
+type RoomPhase = "outside" | "walking_in" | "inside" | "walking_out";
 
 /** How a guest comes in: with the whole scene at the door, from another room, or without any of it. */
 export type Arrival = "street" | "next_door" | "straight";

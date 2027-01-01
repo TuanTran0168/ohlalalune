@@ -7,7 +7,7 @@ import type { PeopleFinish } from "@/stage/themes/theme";
 const GROWS_BY = 96;
 const SHADE: Color = [14, 5, 16];
 
-export interface Lamp {
+interface Lamp {
   color: Color;
   /** From 0, in the dark, to 1. */
   strength: number;

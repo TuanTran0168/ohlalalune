@@ -4,7 +4,7 @@ import { CANDLE, type Color, css, mix, WHITE } from "@/stage/drawing/color";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 import type { Random } from "@/stage/drawing/random";
 import { dot, paintBlossom } from "@/stage/sceneries/openAir";
-import { fillRectangle, halo } from "@/stage/sceneries/pieces";
+import { fillRectangle } from "@/stage/sceneries/pieces";
 import type { DoorPlace } from "@/stage/sceneries/scenery";
 
 export const SIDES = [-1, 1] as const;
@@ -93,18 +93,6 @@ export function strokeNeon(paint: Paint, color: Color, thickness: number, alpha:
     paint.stroke();
   }
   paint.restore();
-}
-
-/** A lamp on a wall, between two caps of brass. */
-export function paintWallLamp(paint: Paint, x: number, y: number, size: number, light: Color): void {
-  halo(paint, x, y, size * 4.5, light, 0.6);
-  paint.fillStyle = css(mix(light, WHITE, 0.55));
-  paint.beginPath();
-  paint.roundRect(x - size * 0.32, y - size * 0.6, size * 0.64, size * 1.2, size * 0.3);
-  paint.fill();
-  paint.fillStyle = "#8a5a2c";
-  paint.fillRect(x - size * 0.4, y - size * 0.74, size * 0.8, size * 0.18);
-  paint.fillRect(x - size * 0.4, y + size * 0.56, size * 0.8, size * 0.18);
 }
 
 /** Two boards that are nailed to a door crosswise are enough to tell that somebody made it. */

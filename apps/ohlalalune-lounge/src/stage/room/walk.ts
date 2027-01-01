@@ -32,7 +32,7 @@ const DARK_FROM = 0.7;
 /** At this zoom the door is larger than the window. */
 const DOOR_ZOOM = 4.2;
 /** Eyes are a little above the handle of the door. */
-export const EYE_LEVEL = 0.52;
+const EYE_LEVEL = 0.52;
 const STRIDES = 3;
 const STRIDE_HEIGHT = 0.012;
 const SITS_DOWN_WITHIN_SECONDS = 1.3;

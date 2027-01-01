@@ -32,7 +32,7 @@ const SEEPS = 5;
 const LOOKED_AT = 7;
 const OPAQUE = 200;
 /** How one ink gives way to the next: where the grain is brighter, the brighter ink begins earlier. */
-export interface Screen {
+interface Screen {
   grain: Grain;
   /** Over how many shades, of 256. */
   reach: number;

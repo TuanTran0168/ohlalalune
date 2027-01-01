@@ -56,7 +56,7 @@ export interface Place {
   themeKey: ThemeKey;
 }
 
-export interface RoomPicture {
+interface RoomPicture {
   mood: Mood;
   places: StagePlaces;
   seconds: number;

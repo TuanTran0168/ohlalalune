@@ -65,12 +65,12 @@ export function drawPerson(playing: Playing, body: Body, musician: Musician): vo
 }
 
 /** The two bones of an arm, and how wide its sleeve is. Everybody has the same. */
-export const ARM_BONES = [0.158, 0.148] as const;
+const ARM_BONES = [0.158, 0.148] as const;
 const ARM_WIDTH = 0.05;
 /** Where the arm is fixed: inside the shoulder, so that no gap can open. */
 const SHOULDER = { across: 0.83, below: 0.034 } as const;
 
-export const shoulderOf = (body: Body, nod: number, side: -1 | 1): Point => [
+const shoulderOf = (body: Body, nod: number, side: -1 | 1): Point => [
   topOf(body, nod) + side * body.half * SHOULDER.across,
   body.shoulders[1] + SHOULDER.below,
 ];
@@ -89,12 +89,12 @@ const SLEEVES: Record<Outfit, number> = {
 const LONG_SLEEVE = 0.9;
 
 /** Where a hand is, and where it points. */
-export interface Hand {
+interface Hand {
   wrist: Point;
   angle: number;
 }
 
-export interface Reach {
+interface Reach {
   elbow?: ElbowPlace;
   /** How long the arm looks. Less than 1 when a part of it points at the tables. */
   seen?: number;
