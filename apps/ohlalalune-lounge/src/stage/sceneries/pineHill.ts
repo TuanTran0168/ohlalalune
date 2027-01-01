@@ -1,18 +1,8 @@
 import { css } from "@/stage/drawing/color";
 
-import {
-  doorHeight,
-  drawBorder,
-  drawScreenLight,
-  drawStringLights,
-  fillRectangle,
-  fillSky,
-  halo,
-  paintMoon,
-  paintPine,
-  paintRidge,
-  paintStars,
-} from "./pieces";
+import { drawBorder, drawScreenLight, drawStringLights, fillSky, paintMoon, paintRidge, paintStars } from "./pieces";
+import { paintPines } from "./openAir";
+import { pineHillEntrance } from "./entrances/pineHill";
 import type { Canvas, Scenery } from "./scenery";
 
 const SKY = ["#071318", "#12303a", "#3a5560"] as const;
@@ -23,7 +13,8 @@ export const pineHill: Scenery = {
   floor: { back: [24, 24, 20], front: [58, 46, 32], lip: [44, 34, 24] },
   ground: "#0a1412",
   backdropGlow: 0.42,
-  lineUp: "modern",
+  lineUp: "hillside",
+  seating: { chair: "bench", color: [150, 104, 68], hasTables: false },
   paintBackdrop: paintForest,
   drawProps(frame) {
     drawStringLights(frame, frame.layout.stageY * 0.05, 34, [255, 196, 116], 3);
@@ -54,27 +45,7 @@ export const pineHill: Scenery = {
     }
     paint.stroke();
   },
-  entrance: {
-    ground: 0.72,
-    sign: { color: "#ffd79a", glow: "#ff9d3c", light: "#fff6e2" },
-    paint(canvas) {
-      const {
-        layout: { centerX, height, width },
-        paint,
-        random,
-        scene,
-      } = canvas;
-      const ground = height * 0.72;
-      fillSky(paint, width, ground, SKY);
-      paintStars(paint, random, width, ground * 0.5, 90);
-      paintMoon(paint, scene.moon, width * 0.22, ground * 0.7, Math.min(width, height) * 0.04, "#173640");
-      paintRidge(paint, random, width, ground, height * 0.2, "#17323a");
-      paintTrees(canvas, ground, height * 0.5, "#0c2025");
-      const size = doorHeight(width, height);
-      paintCabin(paint, centerX, ground, size);
-      paintTrees(canvas, ground + 8, height * 0.75, "#061013", 0.3);
-    },
-  },
+  entrance: pineHillEntrance,
 };
 
 function paintForest(canvas: Canvas): void {
@@ -93,42 +64,7 @@ function paintForest(canvas: Canvas): void {
     [0.8, "#0e2329"],
     [1.02, "#081519"],
   ] as const) {
-    paintTrees(canvas, stageY + 4, stageY * tall, color);
+    paintPines(canvas, stageY + 4, stageY * tall, color);
     fillSky(paint, width, stageY + 4, ["#8fa9ad00", "#8fa9ad00", "#8fa9ad2e"]);
   }
-}
-
-/** `clearing` keeps a share of the width in the middle free of trees. */
-function paintTrees(
-  { layout: { centerX, width }, paint, random }: Canvas,
-  base: number,
-  tall: number,
-  color: string,
-  clearing = 0,
-): void {
-  const count = Math.ceil(width / (tall * 0.17));
-  for (let index = 0; index <= count; index += 1) {
-    const x = ((index + (random() - 0.5) * 0.8) / count) * width;
-    const height = tall * (0.65 + random() * 0.35);
-    if (Math.abs(x - centerX) > width * clearing) paintPine(paint, x, base, height, color);
-  }
-}
-
-function paintCabin(paint: Canvas["paint"], x: number, ground: number, size: number): void {
-  halo(paint, x, ground - size * 0.5, size * 1.8, [255, 176, 96], 0.5);
-  fillRectangle(paint, x - size * 0.7, ground - size * 0.7, size * 1.4, size * 0.7, ["#4a3222", "#2c1d15"]);
-  paint.fillStyle = "#1c120d";
-  for (let plank = 1; plank < 8; plank += 1)
-    paint.fillRect(x - size * 0.7, ground - size * 0.7 + plank * size * 0.0875, size * 1.4, 1.5);
-  paint.beginPath();
-  paint.moveTo(x - size * 0.9, ground - size * 0.66);
-  paint.lineTo(x, ground - size * 1.2);
-  paint.lineTo(x + size * 0.9, ground - size * 0.66);
-  paint.fill();
-  fillRectangle(paint, x - size * 0.16, ground - size * 0.5, size * 0.32, size * 0.5, ["#ffd796", "#e08a42"]);
-  for (const side of [-1, 1])
-    fillRectangle(paint, x + side * size * 0.44 - size * 0.12, ground - size * 0.5, size * 0.24, size * 0.2, [
-      "#ffd796",
-      "#e08a42",
-    ]);
 }

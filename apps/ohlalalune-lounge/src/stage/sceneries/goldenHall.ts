@@ -3,7 +3,8 @@ import { type Color, css, mix } from "@/stage/drawing/color";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 import type { Frame } from "@/stage/room/frame";
 
-import { doorHeight, drawBorder, drawScreenLight, fillRectangle, fillSky, halo, paintDoor } from "./pieces";
+import { drawBorder, drawScreenLight, fillRectangle, fillSky, halo } from "./pieces";
+import { goldenHallEntrance } from "./entrances/goldenHall";
 import type { Canvas, Scenery } from "./scenery";
 
 const GOLD: Color = [232, 176, 88];
@@ -19,6 +20,7 @@ export const goldenHall: Scenery = {
   ground: "#1a0b0a",
   backdropGlow: 0.2,
   lineUp: "full",
+  seating: { chair: "theatre", color: [168, 38, 42], hasTables: false, curve: 0.02 },
   paintBackdrop: paintHall,
   paintForeground: paintDrapes,
   drawProps: drawChandeliers,
@@ -38,25 +40,7 @@ export const goldenHall: Scenery = {
     drawBorder(paint, screen, 14, carved);
     drawBorder(paint, screen, 4, "#3a1d10");
   },
-  entrance: {
-    ground: 0.74,
-    sign: { color: "#ffd98f", glow: "#ff9d2e", light: "#fff7e0" },
-    paint({ layout: { centerX, height, width }, paint }) {
-      const ground = height * 0.74;
-      fillSky(paint, width, ground, ["#1b0e10", "#3a1c18", "#2a1412"]);
-      const door = doorHeight(width, height);
-      // Columns carry an arch over the door.
-      for (const share of [-1.7, -1, 1, 1.7]) {
-        const x = centerX + share * door * 0.62;
-        fillRectangle(paint, x - door * 0.05, ground - door * 1.35, door * 0.1, door * 1.35, ["#c08a4a", "#5e3620"]);
-        fillRectangle(paint, x - door * 0.075, ground - door * 1.4, door * 0.15, door * 0.06, ["#e3b56c", "#8a5a30"]);
-        fillRectangle(paint, x - door * 0.075, ground - door * 0.05, door * 0.15, door * 0.05, ["#a8743c", "#5e3620"]);
-      }
-      fillRectangle(paint, centerX - door * 1.2, ground - door * 1.5, door * 2.4, door * 0.1, ["#d9a55c", "#7a4a26"]);
-      paintDoor(paint, centerX, ground, door, { frame: "#5e3620", leaf: "#8c2a28", light: ["#ffe6ae", "#e89a48"] });
-      for (const side of [-1, 1]) halo(paint, centerX + side * door * 0.84, ground - door * 0.9, door * 0.5, CANDLE_LIGHT, 0.6);
-    },
-  },
+  entrance: goldenHallEntrance,
 };
 
 function paintHall({ layout: { centerX, halfStage, stageY, width }, paint }: Canvas): void {

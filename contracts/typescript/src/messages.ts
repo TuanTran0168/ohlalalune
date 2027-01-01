@@ -179,7 +179,9 @@ export interface StageCue {
     | "cloud_garden"
     | "moon_ring_rooftop"
     | "neon_club"
-    | "golden_hall";
+    | "golden_hall"
+    | "valley_dome"
+    | "beach_evening";
   /**
    * What this part of the day is called. Missing in a room whose music does not follow the hour.
    */
@@ -233,10 +235,21 @@ export interface Scene {
   /**
    * Who plays. Missing where the usual band of the scenery does.
    */
-  bandKey?: "lounge" | "acoustic" | "full" | "piano_solo" | "jazz_trio" | "guitar_duo" | "modern" | "brass" | "strings";
+  bandKey?:
+    | "lounge"
+    | "acoustic"
+    | "full"
+    | "piano_solo"
+    | "jazz_trio"
+    | "guitar_duo"
+    | "modern"
+    | "brass"
+    | "strings"
+    | "hillside";
   costumeKey: "ivory_ao_dai" | "crimson_ao_dai" | "midnight_gown" | "emerald_gown" | "champagne_gown" | "linen_casual";
   flowerKey: "white_lotus" | "red_rose" | "yellow_daisy" | "lavender";
-  ambienceKey: "murmuring_guests" | "river_night" | "pine_wind" | "city_rain" | "night_street" | "bar_counter";
+  ambienceKey:
+    "murmuring_guests" | "river_night" | "pine_wind" | "city_rain" | "night_street" | "bar_counter" | "sea_waves";
   accentColor: string;
   crowdSeed: number;
 }

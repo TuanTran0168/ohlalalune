@@ -4,6 +4,7 @@ import type { Scene } from "@ohlalalune/contracts";
 import { useEffect, useRef } from "react";
 
 import { createRandom } from "@/stage/drawing/random";
+import { paintFront } from "@/stage/room/doorway";
 import { layOut } from "@/stage/room/layout";
 import { findScenery, type SceneryKey } from "@/stage/sceneries";
 
@@ -25,15 +26,16 @@ export function SceneryPicture({ accentColor, sceneryKey }: { sceneryKey: Scener
     const element = canvas.current;
     const paint = element?.getContext("2d");
     if (!element || !paint) return;
-    const { entrance } = findScenery(sceneryKey);
+    const scenery = findScenery(sceneryKey);
     const width = element.clientWidth;
     // Drawn taller than the frame, because the ground below the door is left out.
-    const height = element.clientHeight / entrance.ground;
+    const height = element.clientHeight / scenery.entrance.ground;
     element.width = width * PIXEL_RATIO;
     element.height = element.clientHeight * PIXEL_RATIO;
     paint.scale(PIXEL_RATIO, PIXEL_RATIO);
     const scene: Scene = { ...PLAIN_SCENE, accentColor };
-    entrance.paint({ paint, layout: layOut(width, height), scene, random: createRandom(scene.crowdSeed) });
+    const front = { paint, layout: layOut(width, height), scene, random: createRandom(scene.crowdSeed) };
+    paintFront(front, scenery, PIXEL_RATIO);
   }, [accentColor, sceneryKey]);
   return <canvas className="sceneryPicture" ref={canvas} aria-hidden="true" />;
 }

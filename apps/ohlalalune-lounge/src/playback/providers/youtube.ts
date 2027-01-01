@@ -90,6 +90,7 @@ export const openYouTube: OpenTrackPlayer = async ({ events, holder, isPreview, 
     });
   });
   return {
+    hasButtonsUnderMouse: true,
     get position() {
       return player.getCurrentTime() * SECOND;
     },

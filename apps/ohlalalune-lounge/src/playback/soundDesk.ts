@@ -22,6 +22,7 @@ const AMBIENCES: Record<AmbienceKey, Ambience> = {
   city_rain: { noise: { type: "bandpass", frequency: 2400, sharpness: 0.4, loudness: 0.12, swellSeconds: 12 }, murmur: 0.5 },
   night_street: { noise: { type: "bandpass", frequency: 900, sharpness: 0.3, loudness: 0.05, swellSeconds: 8 }, murmur: 0.8 },
   bar_counter: { noise: { type: "lowpass", frequency: 240, sharpness: 0.3, loudness: 0.02, swellSeconds: 9 }, murmur: 0.95 },
+  sea_waves: { noise: { type: "lowpass", frequency: 760, sharpness: 0.4, loudness: 0.2, swellSeconds: 6 }, murmur: 0.45 },
 };
 
 const OUTSIDE_CUTOFF = 260;
@@ -148,6 +149,11 @@ export class SoundDesk {
     const time = this.context.currentTime;
     this.door.frequency.setTargetAtTime(INSIDE_CUTOFF, time + 1, 0.5);
     this.weather.gain.setTargetAtTime(this.ambience.noise.loudness * (isOutdoor ? 0.7 : 0.15), time + 0.6, 0.7);
+  }
+
+  /** The door falls shut behind the guest, and the room is heard through it. */
+  leaveRoom(seconds: number): void {
+    this.door.frequency.setTargetAtTime(OUTSIDE_CUTOFF, this.context.currentTime + seconds * 0.4, seconds * 0.2);
   }
 
   setCrowd(level: number, seconds: number): void {

@@ -61,6 +61,14 @@ export const LINE_UPS = {
     { musician: "saxophonist", share: -0.88, distance: 1.24, depth: 0.03, scale: 0.97, needs: 1.25 },
     { musician: "electric_bassist", share: -1.1, distance: 1.72, depth: 0.05, scale: 0.97, needs: 2 },
   ],
+  /** Small drums, a violin and a wooden guitar: what sounds well where there are no walls. */
+  hillside: [
+    { musician: "drummer", share: 0.5, distance: 0.72, depth: 0.1, scale: 0.86 },
+    { musician: "keyboardist", share: -0.5, distance: 0.72, depth: 0.06, scale: 0.96 },
+    { musician: "violinist", share: -0.88, distance: 1.24, depth: 0.03, scale: 0.97, needs: 1.25 },
+    { musician: "guitarist", share: 0.88, distance: 1.3, depth: 0.03, scale: 0.97, needs: 1.25 },
+    { musician: "electric_bassist", share: -1.1, distance: 1.72, depth: 0.05, scale: 0.97, needs: 2 },
+  ],
   /** Horns in front of a rhythm section: for swing and for cellars. */
   brass: [
     { musician: "drummer", share: 0.5, distance: 0.72, depth: 0.1, scale: 0.88 },

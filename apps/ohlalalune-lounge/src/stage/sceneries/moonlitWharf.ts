@@ -1,4 +1,3 @@
-import type { Paint } from "@/stage/drawing/brush";
 import { css } from "@/stage/drawing/color";
 import type { Frame } from "@/stage/room/frame";
 
@@ -8,15 +7,14 @@ import {
   drawStringLights,
   fillRectangle,
   fillSky,
-  paintLantern,
   paintMoon,
   paintRidge,
   paintStars,
 } from "./pieces";
+import { moonlitWharfEntrance } from "./entrances/moonlitWharf";
 import type { Canvas, Scenery } from "./scenery";
 
 const SKY = ["#060c22", "#122247", "#2c4468"] as const;
-const LANTERN_SILK = ["#fff0c2", "#f2a65a", "#8a4a2c"] as const;
 const HORIZON = 0.72;
 
 /** A stage on the river, under the moon of that very evening. */
@@ -26,6 +24,7 @@ export const moonlitWharf: Scenery = {
   ground: "#0a1020",
   backdropGlow: 0.45,
   lineUp: "strings",
+  seating: { chair: "rattan", color: [150, 112, 70], hasTables: true },
   paintBackdrop: paintRiver,
   drawProps(frame) {
     drawRipples(frame);
@@ -50,40 +49,7 @@ export const moonlitWharf: Scenery = {
     }
     paint.stroke();
   },
-  entrance: {
-    ground: 0.68,
-    sign: { color: "#ffe2a8", glow: "#ffb74f", light: "#fffaf0" },
-    paint(canvas) {
-      const { layout, paint, random, scene } = canvas;
-      const { centerX, height, width } = layout;
-      const ground = height * 0.68;
-      fillSky(paint, width, ground, SKY);
-      paintStars(paint, random, width, ground * 0.7, 140);
-      paintMoon(paint, scene.moon, width * 0.78, ground * 0.75, Math.min(width, height) * 0.045, "#1a2c50");
-      paintRidge(paint, random, width, ground, height * 0.1, "#0b1730");
-      // The jetty leads towards the light.
-      const reach = height * 0.24;
-      paint.fillStyle = "#3a281d";
-      paint.beginPath();
-      paint.moveTo(centerX - width * 0.05, ground - reach);
-      paint.lineTo(centerX + width * 0.05, ground - reach);
-      paint.lineTo(centerX + Math.min(width * 0.34, 300), ground);
-      paint.lineTo(centerX - Math.min(width * 0.34, 300), ground);
-      paint.fill();
-      for (let post = 0; post < 4; post += 1) {
-        const share = post / 3;
-        const spread = width * 0.05 + share * (Math.min(width * 0.34, 300) - width * 0.05);
-        const y = ground - reach * (1 - share);
-        const size = 6 + share * 12;
-        for (const side of [-1, 1]) {
-          paint.fillStyle = "#241811";
-          paint.fillRect(centerX + side * spread - size * 0.15, y - size * 4, size * 0.3, size * 4);
-          paintLantern(paint, centerX + side * spread, y - size * 4, size, LANTERN_SILK);
-        }
-      }
-      paintBoat(paint, centerX, ground - reach, Math.min(width * 0.3, height * 0.24));
-    },
-  },
+  entrance: moonlitWharfEntrance,
 };
 
 function paintRiver({ layout: { height, stageY, width }, paint, random, scene }: Canvas): void {
@@ -124,22 +90,4 @@ function drawRipples({ brush, drift, layout: { stageY, width } }: Frame): void {
       );
     }
   });
-}
-
-function paintBoat(paint: Paint, x: number, waterline: number, size: number): void {
-  paint.fillStyle = "#1c120e";
-  paint.beginPath();
-  paint.moveTo(x - size, waterline - size * 0.16);
-  paint.quadraticCurveTo(x, waterline + size * 0.14, x + size, waterline - size * 0.16);
-  paint.lineTo(x + size * 0.7, waterline + size * 0.08);
-  paint.lineTo(x - size * 0.7, waterline + size * 0.08);
-  paint.fill();
-  fillRectangle(paint, x - size * 0.42, waterline - size * 0.36, size * 0.84, size * 0.36, ["#ffd59a", "#d07a3c"]);
-  paint.fillStyle = "#33211a";
-  paint.beginPath();
-  paint.moveTo(x - size * 0.56, waterline - size * 0.34);
-  paint.quadraticCurveTo(x, waterline - size * 0.74, x + size * 0.56, waterline - size * 0.34);
-  paint.fill();
-  for (const post of [-0.42, -0.14, 0.12, 0.4])
-    paint.fillRect(x + size * post, waterline - size * 0.36, size * 0.03, size * 0.36);
 }

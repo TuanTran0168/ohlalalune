@@ -10,6 +10,7 @@ import { volumeBeforeSleep } from "@/playback/sleepTimer";
 import { FULL_VOLUMES, SoundDesk, type Volumes } from "@/playback/soundDesk";
 import { clamp } from "@/stage/drawing/numbers";
 import { isOutdoor, lineUpOf } from "@/stage/sceneries";
+import { DOOR_SOUNDS } from "./doorSounds";
 import type { SeasonKey } from "@/stage/seasons";
 
 import { FramePace } from "./framePace";
@@ -19,8 +20,12 @@ import { type OthersPart, Pace, withoutOwnPart } from "./otherGuests";
 import { REFILL_AFTER_SECONDS, SIP_SECONDS } from "./ownTable";
 import { RoomCamera } from "./roomCamera";
 import { findStaging, hangsInFrame, type StagingMode } from "./staging";
+import { type WayOut, wayOut } from "./walk";
 
-export type RoomPhase = "outside" | "walking_in" | "inside";
+export type RoomPhase = "outside" | "walking_in" | "inside" | "walking_out";
+
+/** How a guest comes in: with the whole scene at the door, from another room, or without any of it. */
+export type Arrival = "street" | "next_door" | "straight";
 
 /** What React needs to know; it changes a few times a song, not every frame. */
 export interface RoomView {
@@ -32,8 +37,10 @@ export interface RoomView {
   comingUp: Performance | null;
   /** What this part of the day is called, in a room whose music follows the hour. */
   theme: string | undefined;
-  /** Chosen by this guest: the singer and the band take the stage, and a video only its corner. */
+  /** The singer and the band take the stage, and a video only its corner, until this guest turns to the video. */
   isSingerFirst: boolean;
+  /** This guest wants to press the buttons of the player, and sees them whenever the mouse is on it. */
+  isVideoPressable: boolean;
   /** Where the player is, relative to the canvas. */
   screen: Rectangle | null;
   /** On a very low window the player ends where the actions begin. */
@@ -51,7 +58,13 @@ export interface RoomView {
   isAskingForEncore: boolean;
 }
 
-const WALK_SECONDS = 3.2;
+const WALK_SECONDS: Record<Arrival, number> = { street: 3.2, next_door: 1.9, straight: 0.01 };
+const LEAVE_SECONDS = 2.1;
+/** Without the walk there is only the dark between two rooms. */
+const LEAVE_SECONDS_WITHOUT_MOTION = 0.4;
+/** The guest stands up first. */
+const STEPS_AFTER_SECONDS = 1;
+const DOOR_OPENS_AFTER_SECONDS = 0.35;
 /** A tab that was hidden must not make the room jump. */
 const LONGEST_FRAME_SECONDS = 0.1;
 
@@ -110,7 +123,8 @@ export class Room {
     comingUp: null,
     stagingMode: undefined,
     theme: undefined,
-    isSingerFirst: false,
+    isSingerFirst: true,
+    isVideoPressable: false,
     screen: null,
     hasRoomForWords: true,
     isWaitingForGuest: false,
@@ -131,7 +145,8 @@ export class Room {
   private desk: SoundDesk | null = null;
   private performer: Performer | null = null;
   private walkStartedAt = 0;
-  private walkSeconds = WALK_SECONDS;
+  private walkSeconds = WALK_SECONDS.street;
+  private arrival: Arrival = "street";
   private pulse: RoomPulse = { gestures: {} };
   private readonly ownPaces: Partial<Record<GestureKey, Pace>> = { clap: new Pace(), cheer: new Pace() };
   private readonly framePace = new FramePace();
@@ -173,7 +188,7 @@ export class Room {
     void this.openDesk().wake();
   }
 
-  walkIn(isStraight: boolean): void {
+  walkIn(arrival: Arrival): void {
     // The guest may have left the page while the ticket was being torn.
     if (this.isDisposed || this.view.read().phase !== "outside") return;
     const desk = this.openDesk();
@@ -189,9 +204,25 @@ export class Room {
       desk.enterRoom(isOutdoor(cue.sceneryKey));
     }
     this.applyVolumes();
-    this.walkSeconds = isStraight ? 0.01 : WALK_SECONDS;
+    this.arrival = arrival;
+    this.walkSeconds = WALK_SECONDS[arrival];
+    if (arrival !== "straight") {
+      desk.play("steps");
+      if (cue) desk.play(DOOR_SOUNDS[cue.sceneryKey], DOOR_OPENS_AFTER_SECONDS);
+    }
     this.walkStartedAt = performance.now();
     this.view.change({ phase: "walking_in" });
+  }
+
+  /** Resolves when the guest is out of the door. What comes next is up to the page. */
+  async walkOut(): Promise<void> {
+    if (this.view.read().phase !== "inside") return;
+    this.walkSeconds = this.camera.prefersStillness ? LEAVE_SECONDS_WITHOUT_MOTION : LEAVE_SECONDS;
+    this.walkStartedAt = performance.now();
+    this.desk?.leaveRoom(this.walkSeconds);
+    if (!this.camera.prefersStillness) this.desk?.play("steps", STEPS_AFTER_SECONDS);
+    this.view.change({ phase: "walking_out" });
+    await new Promise((resolve) => setTimeout(resolve, this.walkSeconds * 1_000));
   }
 
   gesture(key: GestureKey): void {
@@ -249,6 +280,11 @@ export class Room {
     this.arrangeStage();
   }
 
+  setVideoPressable(isVideoPressable: boolean): void {
+    this.view.change({ isVideoPressable });
+    this.letMousePass();
+  }
+
   returnToShow(): void {
     this.performer?.returnToShow();
   }
@@ -274,8 +310,9 @@ export class Room {
   }
 
   private applyVolumes(): void {
-    const { isMuted, sleepsAtMilliseconds, volumes: chosen } = this.view.read();
-    const left = volumeBeforeSleep(sleepsAtMilliseconds, Date.now());
+    const { isMuted, phase, sleepsAtMilliseconds, volumes: chosen } = this.view.read();
+    const stays = phase === "walking_out" ? 1 - clamp(this.walked(performance.now()), 0, 1) : 1;
+    const left = volumeBeforeSleep(sleepsAtMilliseconds, Date.now()) * stays;
     const volumes = { music: chosen.music * left, room: chosen.room * left };
     this.desk?.setMuted(isMuted);
     this.desk?.setVolumes(volumes);
@@ -303,11 +340,19 @@ export class Room {
   private look(): void {
     this.follow();
     this.fallAsleep();
+    if (this.view.read().phase === "walking_out") this.applyVolumes();
+    this.letMousePass();
     const { reportIntervalMilliseconds } = this.evening.store.read();
     const now = performance.now();
     if (!this.performer || now - this.reportedAt < reportIntervalMilliseconds) return;
     this.reportedAt = now;
     this.performer.report();
+  }
+
+  /** Nothing may lie over the player, so the player itself lets the mouse through. */
+  private letMousePass(): void {
+    const isPassing = !this.view.read().isVideoPressable && (this.performer?.canMissMouse ?? false);
+    this.screen.toggleAttribute("data-mouse-passes", isPassing);
   }
 
   private fallAsleep(): void {
@@ -347,7 +392,8 @@ export class Room {
       for (const [key, lit] of heldGestures) this.camera.hold(key, held[lit] ?? false);
     }
     if (view.phase === "walking_in" && this.walked(globalThis.performance.now()) >= 1) {
-      this.camera.close();
+      if (this.arrival === "straight") this.camera.close();
+      else this.camera.arrive();
       this.view.change({ phase: "inside" });
       this.beginSegment(segment, performance);
     } else if (view.phase === "inside" && isNew) {
@@ -384,7 +430,8 @@ export class Room {
   private arrangeStage(): void {
     const { isSingerFirst, phase, segment, stagingMode } = this.view.read();
     const { screen } = this.camera.places(stagingMode, isSingerFirst);
-    const isShown = phase === "inside" && segment?.kind === "song" && screen && stagingMode !== "blended_video";
+    const isInRoom = phase === "inside" || phase === "walking_out";
+    const isShown = isInRoom && segment?.kind === "song" && screen && stagingMode !== "blended_video";
     this.screen.hidden = !isShown;
     if (screen) {
       Object.assign(this.screen.style, {
@@ -400,14 +447,14 @@ export class Room {
 
   private draw(now: number, deltaSeconds: number): void {
     const { isSingerFirst, performance: song, phase, segment, stagingMode } = this.view.read();
-    if (phase !== "inside") {
-      this.camera.drawEntrance(now, phase === "outside" ? null : this.walked(now));
+    if (phase === "outside" || phase === "walking_in") {
+      this.camera.drawEntrance(now, phase === "outside" ? null : this.walked(now), this.arrival === "next_door");
       return;
     }
     const { cue, content, guestId, table } = this.evening.store.read();
     if (!segment || !cue || !content) return;
     this.camera.sit(table, guestId, this.evening.serverNow());
-    this.camera.drawRoom({
+    const screen = this.camera.drawRoom({
       cue,
       content,
       segment,
@@ -419,7 +466,29 @@ export class Room {
       others: this.others(),
       energy: hangsInFrame(findStaging(stagingMode)) ? null : (this.performer?.energy ?? 0),
       blendedVideo: this.performer?.blendedVideo ?? null,
+      wayOut: phase === "walking_out" ? this.wayOut(now) : null,
     });
+    this.carryPlayer(screen);
+  }
+
+  private wayOut(now: number): WayOut {
+    const walked = clamp(this.walked(now), 0, 1);
+    const { layout, prefersStillness } = this.camera;
+    return prefersStillness ? { ...wayOut(0, layout), veil: walked } : wayOut(walked, layout);
+  }
+
+  /** The player has its final size all the time: another one in every frame would cost it its picture. */
+  private carryPlayer(seen: Rectangle | null): void {
+    const { screen: place } = this.view.read();
+    if (!place) return;
+    if (!seen) {
+      this.screen.hidden = true;
+      return;
+    }
+    const isThere = Math.abs(seen.x - place.x) + Math.abs(seen.y - place.y) + Math.abs(seen.width - place.width) < 1;
+    const scale = `${seen.width / place.width}, ${seen.height / place.height}`;
+    const transform = isThere ? "" : `translate(${seen.x - place.x}px, ${seen.y - place.y}px) scale(${scale})`;
+    if (this.screen.style.transform !== transform) this.screen.style.transform = transform;
   }
 
   private others(): OthersPart {

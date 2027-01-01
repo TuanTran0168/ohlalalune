@@ -23,7 +23,7 @@ interface ActionBarProps {
   /** Missing while nobody sings. */
   song: { isLiked: boolean; onLike(): void } | null;
   /** Missing in a room that plays no video. */
-  singerView: { isOn: boolean; onToggle(): void } | null;
+  singerView: { isOn: boolean; onTurn(): void } | null;
   onGesture(key: GestureKey): void;
   onSip(): void;
   onPanel(name: PanelName): void;
@@ -72,8 +72,13 @@ export function ActionBar(props: ActionBarProps) {
           <Action icon="sip" label={text.room.sip} onPress={onSip} />
         </div>
         <div className="actionGroup">
+          {/* It names what a press brings: a lit "singer" would take the singer away. */}
           {singerView && (
-            <Action icon="singer" label={text.room.singerView} isPressed={singerView.isOn} onPress={singerView.onToggle} />
+            <Action
+              icon={singerView.isOn ? "video" : "singer"}
+              label={singerView.isOn ? text.room.videoView : text.room.singerView}
+              onPress={singerView.onTurn}
+            />
           )}
           {panels.map((name) => (
             <Action

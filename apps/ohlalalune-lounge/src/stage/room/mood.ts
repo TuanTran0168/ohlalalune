@@ -15,6 +15,7 @@ export interface Mood {
   singer: number;
   /** Who that is. Changes only while nobody can be seen. */
   singerKey: SingerKey;
+  /** How many of the band have come on, from 0 to 1. */
   band: number;
   /** How far the screen has come down, from 0 to 1. */
   screen: number;
@@ -53,6 +54,12 @@ const BLACKOUT_SPEED = 1.3;
 const LIGHT_SPEED = 1.6;
 const WALK_STARTS_AFTER = 0.6;
 const WALK_SECONDS = 3.6;
+/** In the middle of an evening a singer comes on, or leaves, without ceremony. */
+const STROLL_SECONDS = 1.7;
+/** Nearer to the wings than this the dark hides them. */
+const IN_THE_WINGS = 0.1;
+/** The musicians come on one after the other. */
+const BAND_SECONDS = 1.7;
 /** Below this the singer has left, and another one may come in. */
 const SINGER_GONE = 0.04;
 const REST_BEATS_PER_SECOND = 1.1;
@@ -94,7 +101,7 @@ export function createMood(input: MoodInput): Mood {
     singerKey: singerOf(input.segment),
     band: Number(input.hasBand),
     screen: 0,
-    walk: 1,
+    walk: Number(input.hasSinger && TARGETS[input.segment.kind].singer > 0),
     beat: beatOf(input),
     beatBehind: 0,
     energy: 0,
@@ -123,11 +130,15 @@ export function advanceMood(mood: Mood, input: MoodInput): void {
   const singerKey = singerOf(segment);
   if (mood.singer < SINGER_GONE) mood.singerKey = singerKey;
   const isOnStage = input.hasSinger && mood.singerKey === singerKey;
-  mood.singer = ease(mood.singer, isOnStage ? targets.singer : 0, 2.4);
-  mood.band = ease(mood.band, Number(input.hasBand), 2.4);
+  const isWanted = isOnStage && targets.singer > 0;
+  if (segment.kind === "walk_on") mood.walk = clamp((seconds - WALK_STARTS_AFTER) / WALK_SECONDS, 0, 1);
+  // Nobody is seen to leave in the dark.
+  else if (segment.kind !== "blackout") mood.walk = approachEvenly(mood.walk, Number(isWanted), deltaSeconds / STROLL_SECONDS);
+  const isInSight = segment.kind === "blackout" ? isWanted : mood.walk > IN_THE_WINGS;
+  mood.singer = ease(mood.singer, Number(isInSight), 2.4);
+  mood.band = approachEvenly(mood.band, Number(input.hasBand), deltaSeconds / BAND_SECONDS);
   mood.screen = approachEvenly(mood.screen, Number(input.hasScreen), deltaSeconds / SCREEN_SECONDS);
   mood.groove = ease(mood.groove, targets.groove, 1.2);
-  mood.walk = segment.kind === "walk_on" ? clamp((seconds - WALK_STARTS_AFTER) / WALK_SECONDS, 0, 1) : 1;
 
   const isWelcome =
     (segment.kind === "walk_on" || segment.kind === "interlude" || segment.kind === "finale") && seconds < POLITE_SECONDS;

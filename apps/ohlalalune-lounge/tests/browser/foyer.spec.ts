@@ -33,6 +33,9 @@ test("a guest finds a room by the kind of music", async ({ page }, info) => {
   await expect(page.getByRole("article").getByRole("heading")).toHaveText([WINDOW.title, JAZZ.title]);
   await expect(page.getByText("Chưa có đêm diễn nào có dòng nhạc này.")).toBeVisible();
 
+  await filter.getByRole("button", { name: "Ballad" }).click();
+  await expect(page.getByRole("article").getByRole("heading")).toHaveText([WINDOW.title, EVENING.title]);
+
   await filter.getByRole("button", { name: "Tất cả" }).click();
   await expect(page.getByRole("article")).toHaveCount(3);
   expect(await isAsWideAsTheWindow(page)).toBe(true);

@@ -15,6 +15,7 @@ const song = (performanceId: string, stagingMode: CueSegment["stagingMode"], sta
 interface PretendedPlayer {
   calls: string[];
   press(isPlaying: boolean): void;
+  advertise(): void;
   seekTo(seconds: number): void;
   getCurrentTime(): number;
 }
@@ -165,23 +166,27 @@ for (const [width, height] of [
     await goIn(page);
     const screen = page.locator(".screen");
     await expect(screen.locator("iframe")).toBeVisible();
-    const button = page.getByRole("button", { name: "Ca sĩ", exact: true });
-    await expect(button).toHaveAttribute("aria-pressed", "true");
+    const toVideo = page.getByRole("button", { name: "Video", exact: true });
+    const toSinger = page.getByRole("button", { name: "Ca sĩ", exact: true });
+    await expect(toSinger).toHaveCount(0);
     // It plays in its corner, whole and in sight.
     expect(await coveredBy(page)).toEqual([]);
     const small = (await screen.boundingBox())?.width ?? 0;
     await page.waitForTimeout(1_200);
     await page.screenshot({ path: `test-results/singer-${width}.png` });
 
-    await button.click();
+    await toVideo.click();
     await expect.poll(async () => (await screen.boundingBox())?.width).toBeGreaterThan(small);
     expect(await coveredBy(page)).toEqual([]);
+    await toSinger.click();
+    await expect.poll(async () => (await screen.boundingBox())?.width).toBe(small);
 
-    // The same guest wants the same the next time, and can turn back.
+    // Turning to the video once must not take the singer away from every room after it.
+    await toVideo.click();
+    await expect(toSinger).toBeVisible();
     await page.reload();
     await goIn(page);
-    await expect(button).toHaveAttribute("aria-pressed", "false");
-    await button.click();
+    await expect(toVideo).toBeVisible();
     await expect.poll(async () => (await screen.boundingBox())?.width).toBe(small);
   });
 }
@@ -190,7 +195,7 @@ test("a room without videos has nothing to turn away from", async ({ page }) => 
   await openEvening(page, { current: song("house", "singer_solo"), performances: { house: HOUSE_SONG } });
   await goIn(page);
   await expect(page.getByRole("button", { name: "Bàn", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ca sĩ", exact: true })).toHaveCount(0);
+  for (const name of ["Ca sĩ", "Video"]) await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
 });
 
 /** Browsers round the edges of a box. */
@@ -264,6 +269,44 @@ test("a guest may pause, and come back to the show", async ({ page }) => {
   await expect
     .poll(() => backend.messages("playback_report").at(-1)?.data)
     .toMatchObject({ playerState: "playing", isFollowingShow: true });
+});
+
+test("a mouse over a running video brings up no buttons, until the guest needs them", async ({ page }) => {
+  await openEvening(page, { current: song("youtube", "big_screen") });
+  await goIn(page);
+  const isReached = () =>
+    page.evaluate(() => {
+      const frame = document.querySelector(".screen iframe");
+      const { height, left, top, width } = frame?.getBoundingClientRect() ?? new DOMRect();
+      return document.elementFromPoint(left + width / 2, top + height / 2) === frame;
+    });
+  await expect(page.locator(".screen")).toHaveAttribute("data-mouse-passes");
+  await expect.poll(isReached).toBe(false);
+
+  // Whoever stopped the video can start it again.
+  await player(page, (current) => current.press(false));
+  await expect.poll(isReached).toBe(true);
+  await page.getByRole("button", { name: "Quay lại đêm diễn" }).click();
+  await expect.poll(isReached).toBe(false);
+
+  // An advertisement lets the song stand still, and may have a button to skip it.
+  await player(page, (current) => current.advertise());
+  await expect.poll(isReached).toBe(true);
+});
+
+test("a guest can have the buttons of YouTube back, also the next time", async ({ page }) => {
+  await openEvening(page, { current: song("youtube", "big_screen") });
+  await goIn(page);
+  const screen = page.locator(".screen");
+  await expect(screen).toHaveAttribute("data-mouse-passes");
+  await page.locator(".actions").getByRole("button", { name: "Âm thanh" }).click();
+  const choice = page.getByRole("checkbox", { name: /nút của YouTube/ });
+  await choice.check();
+  await expect(screen).not.toHaveAttribute("data-mouse-passes");
+  await page.reload();
+  await goIn(page);
+  await page.waitForTimeout(1_500);
+  await expect(screen).not.toHaveAttribute("data-mouse-passes");
 });
 
 test("a guest may look around in the song without being pulled back", async ({ page }) => {

@@ -1,11 +1,12 @@
 import type { Scene } from "@ohlalalune/contracts";
 
-import type { Paint } from "@/stage/drawing/brush";
+import type { Brush, Paint } from "@/stage/drawing/brush";
 import type { Color } from "@/stage/drawing/color";
 import type { Random } from "@/stage/drawing/random";
 import type { LineUpKey } from "@/stage/performers/band/lineUps";
 import type { Frame } from "@/stage/room/frame";
 import type { Layout, Rectangle } from "@/stage/room/layout";
+import type { Seating } from "@/stage/room/seating";
 import type { FloorColors } from "@/stage/room/stageFloor";
 
 /** What a scenery needs to paint a layer that does not move. */
@@ -16,12 +17,55 @@ export interface Canvas {
   random: Random;
 }
 
-/** The street, the river bank or the hill in front of the entrance. */
+/** What moves at the way in. `open` has no doors: the guest walks through. */
+export type OpeningKey = "swing" | "slide" | "curtain" | "open";
+
+/** The way in. All measures are heights of a usual door. */
+export interface Doorway {
+  width: number;
+  height: number;
+  /** How far above the street it starts, on top of steps. */
+  lift?: number;
+  isArched?: boolean;
+  /** One sees the open air through its doors, and no hallway. */
+  isOpenAir?: boolean;
+  opens: OpeningKey;
+}
+
+/** Where that way in is in this window. */
+export interface DoorPlace {
+  x: number;
+  top: number;
+  /** Its lower edge. The street is lower still where there are steps. */
+  ground: number;
+  street: number;
+  width: number;
+  height: number;
+  /** The height of a usual door, in pixels. Everything around the door is measured with it. */
+  unit: number;
+}
+
+/** What moves while a guest stands outside. It is drawn in every frame, so there is little of it. */
+export interface Street {
+  brush: Brush;
+  layout: Layout;
+  door: DoorPlace;
+  /** Seconds that stand still for a guest who wants no motion. */
+  drift: number;
+}
+
+/** The street, the river bank or the hill in front of a place, and its way in. */
 export interface Entrance {
   /** Where the ground starts, as a share of the height. */
   ground: number;
-  paint(canvas: Canvas): void;
   sign: { color: string; glow: string; light: string };
+  doorway: Doorway;
+  paintStreet(canvas: Canvas, door: DoorPlace): void;
+  /** Everything around the way in. A guest who leaves sees it once more, from inside. */
+  paintGate(canvas: Canvas, door: DoorPlace): void;
+  /** The closed doors. Nothing may be painted outside of the way in. */
+  paintDoors?(paint: Paint, door: DoorPlace): void;
+  drawLife?(street: Street): void;
 }
 
 /**
@@ -41,6 +85,8 @@ export interface Scenery {
   daylight?: number;
   /** Who plays here when nobody chose another band. */
   lineUp: LineUpKey;
+  /** What the guests sit on. */
+  seating: Seating;
   /** What hangs in front of the stage, painted once. */
   paintForeground?(canvas: Canvas): void;
   /** Things that move, between the backdrop and the band. */

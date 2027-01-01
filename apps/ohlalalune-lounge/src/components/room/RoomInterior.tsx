@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { director } from "@/api/director";
 import { recall, remember } from "@/components/common/remembered";
@@ -9,6 +10,7 @@ import { useStore } from "@/components/common/useStore";
 import { NoticeWatch } from "@/live/noticeBoard";
 import type { ChatScope, Visit } from "@/live/visit";
 import type { VoiceCall } from "@/live/voiceCall";
+import { walkOverTo } from "@/live/walkOver";
 import type { Room } from "@/stage/room/room";
 import { explain, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
@@ -23,7 +25,7 @@ import { PlaybackHint } from "./PlaybackHint";
 import { RequestPanel } from "./RequestPanel";
 import { RoomsPanel } from "./RoomsPanel";
 import { SetListPanel } from "./SetListPanel";
-import { SoundPanel } from "./SoundPanel";
+import { playsYouTube, SoundPanel } from "./SoundPanel";
 import { StubPanel } from "./StubPanel";
 import { TablePanel } from "./TablePanel";
 import { useAwakeScreen } from "./useAwakeScreen";
@@ -35,7 +37,6 @@ import { VoicePanel } from "./VoicePanel";
 const YOURSELF = 1;
 const CHAT_OFF_KEY = "isChatOff";
 const MURMURS_OFF_KEY = "areMurmursOff";
-const SINGER_FIRST_KEY = "isSingerFirst";
 /** These hang in a frame, unless the show blends them into the room. */
 const VIDEO_SOURCES = new Set(["youtube", "embedded", "licensed_video"]);
 const BLOCKED_KEY = "blockedGuests";
@@ -56,6 +57,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
   const view = useStore(room.view);
   const state = useStore(visit.store);
   const { status: voiceStatus } = useStore(call.store);
+  const router = useRouter();
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [isChatOff, setIsChatOff] = useState(() => recall(CHAT_OFF_KEY) === "yes");
   const [hasMurmurs, setHasMurmurs] = useState(() => recall(MURMURS_OFF_KEY) !== "yes");
@@ -87,15 +89,10 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
     };
   }, [say, visit]);
 
-  // People come for the stage. Only whoever turned to the video before gets the large one.
-  useEffect(() => room.setSingerFirst(recall(SINGER_FIRST_KEY) !== "no"), [room]);
-  const turnToSinger = () => {
-    const isSingerFirst = !view.isSingerFirst;
-    remember(SINGER_FIRST_KEY, isSingerFirst ? "yes" : "no");
-    room.setSingerFirst(isSingerFirst);
-  };
   // The button stays for the whole evening: one that came and went with the songs would move its neighbours.
   const hasFramedVideo = Object.values(content?.performances ?? {}).some(({ source }) => VIDEO_SOURCES.has(source.kind));
+
+  const hasYouTube = playsYouTube(content);
 
   // A place that is free again, or another evening that begins soon.
   useEffect(() => {
@@ -133,6 +130,21 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
     } catch (error) {
       say(explain(error));
     }
+  };
+  const walkTo = (address: string) => {
+    // The next page is fetched on the way to the door.
+    router.prefetch(address);
+    void room.walkOut().then(() => router.push(address));
+  };
+  const goNextDoor = (showId: string) => {
+    walkOverTo(showId);
+    walkTo(`/shows/${showId}`);
+  };
+  const goHome = (event: MouseEvent) => {
+    // Another tab, or another window, is no reason to get up.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    walkTo("/");
   };
   const performanceId = kind === "song" ? view.segment?.performanceId : undefined;
   const likeSong = async (id: string, title = content?.performances[id]?.title ?? "") => {
@@ -183,7 +195,9 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
           <button type="button" aria-pressed={view.isMuted} onClick={() => room.toggleMute()}>
             {view.isMuted ? text.room.unmute : text.room.mute}
           </button>
-          <Link href="/">{text.room.leave}</Link>
+          <Link href="/" onClick={goHome}>
+            {text.room.leave}
+          </Link>
         </div>
       </header>
       <PlaybackHint room={room} view={view} />
@@ -211,7 +225,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
         unreadCount={isChatOff ? 0 : unread.length}
         lit={view}
         song={performanceId ? { isLiked: favourites.liked.has(performanceId), onLike: () => void likeSong(performanceId) } : null}
-        singerView={hasFramedVideo ? { isOn: view.isSingerFirst, onToggle: turnToSinger } : null}
+        singerView={hasFramedVideo ? { isOn: view.isSingerFirst, onTurn: () => room.setSingerFirst(!view.isSingerFirst) } : null}
         onGesture={(key) => room.gesture(key)}
         onSip={() => room.sip()}
         onPanel={(name) => setPanel(panel === name ? null : name)}
@@ -248,8 +262,8 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
           )}
           {shownPanel === "request" && isOnce && <RequestPanel showId={visit.showId} serverNow={visit.serverNow} />}
           {shownPanel === "request" && !isOnce && view.segment && <GuestSongsPanel visit={visit} segment={view.segment} />}
-          {shownPanel === "rooms" && <RoomsPanel showId={visit.showId} serverNow={visit.serverNow} />}
-          {shownPanel === "sound" && <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} />}
+          {shownPanel === "rooms" && <RoomsPanel showId={visit.showId} serverNow={visit.serverNow} onGo={goNextDoor} />}
+          {shownPanel === "sound" && <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} hasYouTube={hasYouTube} />}
           {shownPanel === "stub" && <StubPanel showId={visit.showId} />}
           {shownPanel === "table" && (
             <>

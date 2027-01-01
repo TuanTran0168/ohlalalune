@@ -17,6 +17,8 @@ export interface PlaybackSource {
   readonly isWaitingForGuest: boolean;
   /** It has all it needs and still stands still: this computer has too much to do. */
   readonly isStarved: boolean;
+  /** It plays by itself, and a mouse would only bring up buttons over the picture. */
+  readonly canMissMouse: boolean;
   /** How loudly somebody sings, from 0 to 1. */
   readonly energy: number;
   playFrom(position: number): void;

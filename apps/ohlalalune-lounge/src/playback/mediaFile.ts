@@ -49,6 +49,9 @@ export class MediaFile implements PlaybackSource {
     return this.element.currentTime * 1000;
   }
 
+  /** The element shows no buttons of its own. */
+  readonly canMissMouse = false;
+
   get isStarved(): boolean {
     if (this.state !== "buffering") return false;
     const { buffered, currentTime } = this.element;

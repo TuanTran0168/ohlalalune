@@ -1,0 +1,100 @@
+# Ballads that masked singers sang on television, from the channels of the producer
+# (Vie Channel, Vie Channel - MUSIC). Artists are named as they were announced then.
+# Nothing is copied: YouTube's own player shows the videos, and views and
+# advertisements stay with the channel. When one is taken down, the house band plays
+# a tune of its own in that place. A room with videos can never sell tickets.
+# Every video was played inside the lounge on 2027-01-01.
+title: Ballad đêm sương
+mode: loop
+sceneries: [pine_hill, valley_dome, rainy_rooftop]
+seed: 2703
+startsAt: 2026-01-01T00:12:00+07:00
+
+songs:
+  - key: hoa_va_vay
+    title: Hoa và váy
+    artist: Mad Long
+    genre: ballad
+    duration: 4m52s
+    mood: dreamy
+    source: { kind: youtube, videoId: 9zgZ-wsqZgQ }
+  - key: ke_say_tinh
+    title: Kẻ say tình
+    artist: Dol-La-La
+    singer: man
+    genre: ballad
+    duration: 5m10s
+    mood: melancholy
+    source: { kind: youtube, videoId: TCbeku84Z0g }
+  - key: trai_tim_nay_cung_da_lanh_vet_thuong
+    title: Trái tim này cũng đã lành vết thương
+    artist: Mad Long
+    genre: ballad
+    duration: 5m49s
+    mood: warm
+    source: { kind: youtube, videoId: lcvw75UjzDg }
+  - key: ngay_gio_giong
+    title: Ngày gió giông
+    artist: Koalaoke
+    genre: ballad
+    duration: 4m23s
+    mood: melancholy
+    source: { kind: youtube, videoId: CWnEkeoDyes }
+  - key: dang_thuong
+    title: Đáng thương
+    artist: Cậu Tư Lành
+    singer: man
+    genre: ballad
+    duration: 5m10s
+    mood: melancholy
+    source: { kind: youtube, videoId: AH35dIFTLHQ }
+  - key: em_oi_ve_thoi
+    title: Em ơi về thôi
+    artist: Lion Vui Tươi
+    genre: ballad
+    duration: 5m22s
+    mood: warm
+    source: { kind: youtube, videoId: LsfVwufyBg8 }
+  - key: chi_em_biet_em_dau
+    title: Chỉ em biết em đau
+    artist: Báo Berry
+    genre: ballad
+    duration: 5m47s
+    mood: melancholy
+    source: { kind: youtube, videoId: UeABZbkbmEA }
+  - key: da_lo_yeu_em_nhieu
+    title: Đã lỡ yêu em nhiều
+    artist: Gauci
+    genre: ballad
+    duration: 4m13s
+    mood: dreamy
+    source: { kind: youtube, videoId: U1A7DYhibn8 }
+  - key: thanh_pho_phieu_bong
+    title: Thành phố phiêu bồng
+    artist: Cậu Tư Lành
+    singer: man
+    genre: ballad
+    duration: 4m54s
+    mood: lively
+    source: { kind: youtube, videoId: zgRVQtV4FFs }
+
+runningOrder:
+  - { kind: walk_on }
+  - { kind: song, song: hoa_va_vay, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: ke_say_tinh, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: trai_tim_nay_cung_da_lanh_vet_thuong, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: ngay_gio_giong, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: dang_thuong, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: em_oi_ve_thoi, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: chi_em_biet_em_dau, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: da_lo_yeu_em_nhieu, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: thanh_pho_phieu_bong, staging: big_screen }
+  - { kind: finale }

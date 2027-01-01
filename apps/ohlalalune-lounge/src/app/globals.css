@@ -584,6 +584,7 @@ p {
 
 .screen {
   position: absolute;
+  transform-origin: 0 0;
   background: #000;
 }
 
@@ -597,6 +598,10 @@ p {
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+.screen[data-mouse-passes] > iframe {
+  pointer-events: none;
 }
 
 .roomHeader {
@@ -1546,6 +1551,18 @@ p {
   translate: -50% 0;
   display: grid;
   gap: 10px;
+}
+
+/* Between two rooms it is dark for a moment. Only a slow line is worth a word. */
+.isBetweenRooms {
+  opacity: 0;
+  animation: comesLate 400ms ease-out 900ms forwards;
+}
+
+@keyframes comesLate {
+  to {
+    opacity: 1;
+  }
 }
 
 .ticketPaper {

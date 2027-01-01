@@ -1,7 +1,9 @@
 import type { Paint } from "@/stage/drawing/brush";
 import type { Random } from "@/stage/drawing/random";
 
-import { doorHeight, drawBorder, drawScreenLight, fillRectangle, fillSky, halo, paintDoor, paintLantern } from "./pieces";
+import { drawBorder, drawScreenLight, fillSky, paintLantern } from "./pieces";
+import { paintShutter, paintTiles, paintWall } from "./materials";
+import { lanternPorchEntrance } from "./entrances/lanternPorch";
 import type { Scenery } from "./scenery";
 
 const SILKS = [
@@ -17,7 +19,8 @@ export const lanternPorch: Scenery = {
   floor: { back: [34, 20, 14], front: [70, 40, 24], lip: [54, 28, 18] },
   ground: "#160c0a",
   backdropGlow: 0.24,
-  lineUp: "acoustic",
+  lineUp: "guitar_duo",
+  seating: { chair: "bentwood", color: [156, 92, 52], hasTables: true },
   paintBackdrop({ layout: { stageY, width }, paint, random }) {
     paintWall(paint, random, width, stageY + 4);
     const shutterWidth = Math.min(width * 0.12, 110);
@@ -52,74 +55,8 @@ export const lanternPorch: Scenery = {
     for (const x of [screen.x - 16 - leaf, screen.x + screen.width + 16])
       paintShutter(paint, x + leaf / 2, screen.y, leaf, screen.height);
   },
-  entrance: {
-    ground: 0.72,
-    sign: { color: "#ffc46b", glow: "#ff8a2a", light: "#fff4dc" },
-    paint({ layout: { centerX, height, width }, paint, random }) {
-      const ground = height * 0.72;
-      fillSky(paint, width, ground, ["#0e1226", "#2a2038"]);
-      const wallTop = ground - height * 0.5;
-      paint.save();
-      paint.translate(0, wallTop);
-      paintWall(paint, random, width, ground - wallTop);
-      paintTiles(paint, width, 26);
-      paint.restore();
-      const door = doorHeight(width, height);
-      for (const side of [-1, 1]) paintShutter(paint, centerX + side * door * 1.15, ground - door * 0.9, door * 0.42, door * 0.5);
-      paintDoor(paint, centerX, ground, door, { frame: "#2a1710", leaf: "#5c3620", light: ["#ffe2a6", "#e98f3f"] });
-      for (let index = 0; index < 6; index += 1) {
-        const offset = index - 2.5;
-        paintLantern(
-          paint,
-          centerX + offset * door * 0.42,
-          ground - door * (1.16 + 0.05 * Math.abs(offset)),
-          door * 0.07,
-          SILKS[index % SILKS.length] ?? SILKS[0],
-        );
-      }
-      halo(paint, centerX, ground, door * 1.4, [255, 190, 110], 0.3);
-    },
-  },
+  entrance: lanternPorchEntrance,
 };
-
-function paintWall(paint: Paint, random: Random, width: number, height: number): void {
-  paint.save();
-  paint.beginPath();
-  paint.rect(0, 0, width, height);
-  paint.clip();
-  fillRectangle(paint, 0, 0, width, height, ["#d99a3a", "#a86a24"]);
-  for (let index = 0; index < 120; index += 1) {
-    paint.fillStyle = random() < 0.5 ? "#7a481a1c" : "#ffdc9018";
-    paint.beginPath();
-    paint.ellipse(random() * width, random() * height, 14 + random() * 80, 8 + random() * 40, random() * 3, 0, Math.PI * 2);
-    paint.fill();
-  }
-  paint.restore();
-}
-
-function paintShutter(paint: Paint, x: number, y: number, width: number, height: number): void {
-  paint.fillStyle = "#1d2a22";
-  paint.fillRect(x - width / 2 - 4, y - 4, width + 8, height + 8);
-  fillRectangle(paint, x - width / 2, y, width, height, ["#4d7a5e", "#355745"]);
-  paint.fillStyle = "#23392e";
-  const slats = Math.max(5, Math.round(height / 13));
-  for (let slat = 0; slat < slats; slat += 1)
-    paint.fillRect(x - width / 2 + 4, y + 5 + (slat * (height - 8)) / slats, width - 8, 3);
-  paint.fillRect(x - 1, y, 2, height);
-}
-
-function paintTiles(paint: Paint, width: number, drop: number): void {
-  const tile = 22;
-  for (let row = 0; row < 2; row += 1) {
-    for (let x = (row * -tile) / 2; x < width + tile; x += tile) {
-      paint.fillStyle = row ? "#7c3a24" : "#5c2a1c";
-      paint.beginPath();
-      paint.arc(x + tile / 2, (drop * (row + 1)) / 2 - tile / 4, tile / 2, 0, Math.PI);
-      paint.rect(x, (drop * row) / 2 - tile, tile, drop / 2 + tile * 0.75);
-      paint.fill();
-    }
-  }
-}
 
 function paintVine(paint: Paint, random: Random, width: number, top: number): void {
   for (const side of [0, 1]) {

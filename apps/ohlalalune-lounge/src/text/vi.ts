@@ -249,6 +249,7 @@ export const text = {
     shortPanels: { rooms: "Phòng" } as Record<string, string | undefined>,
     closePanel: "Đóng",
     singerView: "Ca sĩ",
+    videoView: "Video",
   },
   rooms: {
     yourTickets: "Bạn có vé",
@@ -277,6 +278,7 @@ export const text = {
     room: "Tiếng phòng",
     contents: { music: "Ca sĩ, ban nhạc và video", room: "Mưa gió, tiếng khách, tiếng ly và tiếng vỗ tay" },
     keepAwake: "Giữ màn hình sáng khi đang nghe",
+    videoButtons: "Hiện nút của YouTube khi rê chuột vào video",
     sleep: {
       title: "Hẹn giờ tắt nhạc",
       about: "Nhạc nhỏ dần trong nửa phút cuối rồi tắt.",

@@ -108,12 +108,13 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-7 | Khách tự dừng hoặc tua thì hệ thống không ép tua lại | P0 | Hiện nút **Quay lại đêm diễn** |
 | STG-8 | Video không phát được thì ban nhạc 2D lấp chỗ tới bài sau | P0 | Khách không gặp màn hình lỗi, các bài sau vẫn đúng giờ |
 | STG-10 | Chín ca sĩ hư cấu, mỗi người một dáng, một cách mặc và một giọng; chọn theo từng bài | P1 | Không chọn thì nhà tìm giọng hợp dòng nhạc, và một bài luôn có cùng một người hát. Người hát bài sau đã đứng trên sân khấu từ lúc giao lưu; giọng ngân nga của ban nhạc đổi theo người hát |
-| STG-11 | Bài phát từ YouTube, SoundCloud hoặc Vimeo thì **mặc định khung nhỏ ở góc**, ca sĩ và ban nhạc là chính. Khách bấm một nút để xem khung lớn | P1 | Khung vẫn phát, đủ lớn và không bị che ở mọi cỡ màn hình; chỉ đổi trên máy của khách đó và được nhớ cho lần sau |
+| STG-11 | Bài phát từ YouTube, SoundCloud hoặc Vimeo thì **mặc định khung nhỏ ở góc**, ca sĩ và ban nhạc là chính. Khách bấm nút **Video** để xem khung lớn, nút đó thành **Ca sĩ** để quay về | P1 | Khung vẫn phát, đủ lớn và không bị che ở mọi cỡ màn hình; chỉ đổi trên máy của khách đó, trong lần ngồi đó. Lần vào phòng nào cũng bắt đầu bằng ca sĩ |
 | STG-12 | Người soạn chọn ban nhạc, trang phục, thời tiết và hoa cho đêm diễn hoặc phòng | P1 | Mục không chọn thì nhà tự chọn như trước; mưa chỉ rơi ở nơi có bầu trời |
 | STG-13 | Xem trước sân khấu ngay khi chọn | P1 | Hình do chính mã vẽ phòng thật vẽ ra |
 | STG-14 | Chọn độ dài và nhịp cho bài của ban nhạc nhà | P2 | Từ 1 tới 10 phút; nhanh hoặc chậm hơn bản gốc |
 | STG-15 | Ca sĩ đổi cử chỉ theo từng câu nhạc, ban nhạc đung đưa theo nhịp | P2 | Cả phòng thấy cùng một cử chỉ ở cùng một lúc; đổi bài không giật; người chọn giảm chuyển động thì đứng yên |
 | STG-16 | Bài của ban nhạc nhà có tiếng của đúng những người đang đứng trên sân khấu; kèn, violin hoặc guitar điện đáp lời ca sĩ và dạo nửa bài ở lượt sau | P1 | Đổi ban thì đổi tiếng; cả phòng nghe giống nhau dù màn hình rộng hay hẹp; không ai chen lúc ca sĩ vào nốt |
+| STG-17 | Rê chuột vào video YouTube đang chạy thì không hiện nút. Khách muốn đổi phụ đề hay độ nét thì bật nút lại trong bảng Âm thanh | P2 | Không có gì nằm trước khung; khung nhận chuột lại khi video dừng, đứng (có thể là quảng cáo), lệch khỏi phòng hoặc chờ khách bấm phát; bàn phím vẫn vào được khung |
 | STG-9 | Khách mở file trên máy mình, xem một mình | P2 | File không rời khỏi máy khách |
 
 ### Nghe thoải mái
@@ -136,7 +137,9 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | SCN-3 | Biến tấu theo show: thời tiết, hoa, màu rèm, trang phục | P1 | Mọi khách trong cùng show thấy giống nhau |
 | SCN-4 | Bên ngoài, tấm vé và cách tắt đèn đổi theo khung cảnh | P1 | Có đủ ở mọi khung cảnh |
 | SCN-6 | Chuyển cảnh không giật | P1 | Ca sĩ đi tới chỗ mới, màn hình hạ từ trên xuống, bảng trượt ra; không lần nào hình đứng quá 50 ms (`make measure-room`), trừ lúc trình duyệt mở loa lần đầu |
-| SCN-7 | Mỗi khung cảnh có ban nhạc hợp với nó | P1 | Trống, guitar điện và kèn ở phần lớn các nơi; bộ mộc ở hiên phố, đàn dây ở bến trăng; sân khấu hẹp thì bớt người chứ không chồng lên nhau |
+| SCN-7 | Mỗi khung cảnh có ban nhạc hợp với nó | P1 | Trống, guitar điện và kèn ở phần lớn các nơi; bộ mộc ở hiên phố và bãi biển, đàn dây ở bến trăng, violin trên đồi; sân khấu hẹp thì bớt người chứ không chồng lên nhau |
+| SCN-8 | Đổi phòng là bước ra khỏi nơi này rồi bước vào nơi khác | P1 | Mỗi khung cảnh có cổng, cách mở và tiếng cửa của riêng nó; ai giảm chuyển động thì không có đoạn đi bộ |
+| SCN-9 | Chỗ ngồi hợp với nơi diễn | P2 | Ghế và cách xếp hàng khác nhau giữa phòng trà, hầm nhạc, đồi và bãi biển |
 | SCN-5 | Khung cảnh theo mùa | P2 | Giáng sinh, Tết, Trung thu; tự vào mùa theo giờ Việt Nam, mỗi mùa có công tắc và xem trước được ở `/admin` |
 
 ### Cùng nhau
@@ -407,7 +410,7 @@ Nguồn, đọc ngày 24/12/2026: [chức năng tối thiểu](https://developer
 | Khung tối thiểu 200×200 px, 16:9 nên từ 480×270 px | Điện thoại hẹp: khung tràn hết chiều ngang |
 | Chỉ tự phát khi hơn nửa khung đang hiện, mỗi trang một khung tự phát | Khung chỉ xuất hiện khi tới bài, không nạp sẵn khung thứ hai để tự phát |
 | Không bắt làm gì ngoài bấm phát | Có lối Vào thẳng; ghế không quyết định quyền xem |
-| Không cản chức năng chuẩn của trình phát | Tôn trọng khi khách dừng hoặc tua |
+| Không cản chức năng chuẩn của trình phát | Tôn trọng khi khách dừng hoặc tua. Khung bỏ qua chuột lúc đang chạy ([STG-17](#sân-khấu-và-phát-nhạc)) là **vùng chưa rõ**: quy định cấm vật che, không nói tới chuột, nhưng cũng cấm đổi trình phát ngoài tài liệu API. Vì vậy khách luôn bật lại được; hỏi YouTube trước khi mở công khai |
 | Không chặn quảng cáo | Chấp nhận quảng cáo, đồng bộ lại sau đó |
 | Có link điều khoản YouTube và chính sách riêng tư | Hai trang này phải có trước khi mở cho người ngoài |
 

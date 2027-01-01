@@ -1,0 +1,249 @@
+# Songs that Bùi Anh Tuấn sang in lounges, filmed by people in the audience: the
+# channels "data 3T" (@data3T-allinBAT) and "Nhất Trí cùng Bùi Anh Tuấn" (@NTcBAT).
+# These are channels of fans, NOT of the singer or of anybody who owns the songs. The
+# owner of this project chose them. Before the lounge is open to the public, ask the
+# singer's side, or put videos of the official channel in their place.
+# Nothing is copied: YouTube's own player shows the videos, and views and
+# advertisements stay with the channel. When one is taken down, the house band plays
+# a tune of its own in that place. A room with videos can never sell tickets.
+# Every video was played inside the lounge on 2027-01-01.
+title: Nhạc Bùi Anh Tuấn, góc người hâm mộ
+mode: loop
+sceneries: [beach_evening, velvet_room, valley_dome, sunset_terrace]
+seed: 2704
+startsAt: 2026-01-01T00:15:00+07:00
+
+songs:
+  - key: noi_tinh_yeu_bat_dau_noi_tinh_yeu_ket_thuc
+    title: Nơi tình yêu bắt đầu, nơi tình yêu kết thúc
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 5m2s
+    mood: melancholy
+    source: { kind: youtube, videoId: XEB7W1yJjDw }
+  - key: nhan_gio_may_rang_anh_yeu_em
+    title: Nhắn gió mây rằng anh yêu em
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m28s
+    mood: warm
+    source: { kind: youtube, videoId: zey-ggdnyPc }
+  - key: con_mo_bang_gia
+    title: Cơn mơ băng giá
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m43s
+    mood: melancholy
+    source: { kind: youtube, videoId: sdz1G3jRmvI }
+  - key: con_duong_hanh_phuc
+    title: Con đường hạnh phúc
+    artist: Bùi Anh Tuấn, Trung Quân
+    singer: man
+    genre: ballad
+    duration: 4m52s
+    mood: warm
+    source: { kind: youtube, videoId: uhMlgoxp_9Y }
+  - key: pho_khong_mua
+    title: Phố không mùa
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 6m0s
+    mood: dreamy
+    source: { kind: youtube, videoId: l9bPBegdz-Q }
+  - key: mua
+    title: Mưa
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m39s
+    mood: melancholy
+    source: { kind: youtube, videoId: 73zImGiG_FI }
+  - key: phia_sau_mot_co_gai
+    title: Phía sau một cô gái
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m6s
+    mood: dreamy
+    source: { kind: youtube, videoId: ON1h1SZXg3U }
+  - key: chuyen_cua_mua_dong
+    title: Chuyện của mùa đông
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 5m59s
+    mood: melancholy
+    source: { kind: youtube, videoId: 5Llu_wACsz4 }
+  - key: lang_tham_mot_tinh_yeu
+    title: Lặng thầm một tình yêu
+    artist: Bùi Anh Tuấn, Gigi Hương Giang
+    singer: man
+    genre: ballad
+    duration: 3m44s
+    mood: warm
+    source: { kind: youtube, videoId: VCH_dFLKNv4 }
+  - key: chi_la_giac_mo
+    title: Chỉ là giấc mơ
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 3m58s
+    mood: dreamy
+    source: { kind: youtube, videoId: pmAvpeHw8f0 }
+  - key: dung_xoa_ten_anh
+    title: Đừng xóa tên anh
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m48s
+    mood: melancholy
+    source: { kind: youtube, videoId: sRsRTLNYQfk }
+  - key: thuan_theo_y_troi
+    title: Thuận theo ý trời
+    artist: Bùi Anh Tuấn, Myra Trần
+    singer: man
+    genre: ballad
+    duration: 4m6s
+    mood: lively
+    source: { kind: youtube, videoId: XtkCxRLLgZc }
+  - key: chi_con_nhung_mua_nho
+    title: Chỉ còn những mùa nhớ
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m45s
+    mood: melancholy
+    source: { kind: youtube, videoId: 8IAbmTRSECc }
+  - key: sao_ta_lang_im
+    title: Sao ta lặng im
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m7s
+    mood: melancholy
+    source: { kind: youtube, videoId: k-RD-xD5-Ps }
+  - key: chi_con_lai_tinh_yeu
+    title: Chỉ còn lại tình yêu
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 5m10s
+    mood: warm
+    source: { kind: youtube, videoId: KyzZ2Zlc528 }
+  - key: tuyet_roi_mua_he
+    title: Tuyết rơi mùa hè
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m34s
+    mood: melancholy
+    source: { kind: youtube, videoId: 4FMh2kpkScM }
+  - key: con_mua_tinh_yeu
+    title: Cơn mưa tình yêu
+    artist: Bùi Anh Tuấn, Myra Trần
+    singer: man
+    genre: ballad
+    duration: 4m56s
+    mood: warm
+    source: { kind: youtube, videoId: BN0dKVkMF3M }
+  - key: han_gan
+    title: Hàn gắn
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 3m50s
+    mood: melancholy
+    source: { kind: youtube, videoId: CbjWDgF_hkU }
+  - key: tinh_em_la_dai_duong
+    title: Tình em là đại dương
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m40s
+    mood: lively
+    source: { kind: youtube, videoId: uLzC-MKl9kc }
+  - key: da_sai_tu_luc_dau
+    title: Đã sai từ lúc đầu
+    artist: Bùi Anh Tuấn, Trung Quân
+    singer: man
+    genre: ballad
+    duration: 4m45s
+    mood: melancholy
+    source: { kind: youtube, videoId: hSNEFHk34a4 }
+  - key: tim_lai_giac_mo
+    title: Tìm lại giấc mơ
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m27s
+    mood: dreamy
+    source: { kind: youtube, videoId: LrbVdjWIYME }
+  - key: dung_lai_thoi
+    title: Dừng lại thôi
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 5m19s
+    mood: melancholy
+    source: { kind: youtube, videoId: QrVmfzj_LhU }
+  - key: tan_bien
+    title: Tan biến
+    artist: Bùi Anh Tuấn
+    singer: man
+    genre: ballad
+    duration: 4m34s
+    mood: melancholy
+    source: { kind: youtube, videoId: a0ecD0otDkI }
+
+runningOrder:
+  - { kind: walk_on }
+  - { kind: song, song: noi_tinh_yeu_bat_dau_noi_tinh_yeu_ket_thuc, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: nhan_gio_may_rang_anh_yeu_em, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: con_mo_bang_gia, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: con_duong_hanh_phuc, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: pho_khong_mua, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: mua, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: phia_sau_mot_co_gai, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: chuyen_cua_mua_dong, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: lang_tham_mot_tinh_yeu, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: chi_la_giac_mo, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: dung_xoa_ten_anh, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: thuan_theo_y_troi, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: chi_con_nhung_mua_nho, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: sao_ta_lang_im, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: chi_con_lai_tinh_yeu, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: tuyet_roi_mua_he, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: con_mua_tinh_yeu, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: han_gan, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: tinh_em_la_dai_duong, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: da_sai_tu_luc_dau, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: tim_lai_giac_mo, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: dung_lai_thoi, staging: big_screen }
+  - { kind: interlude }
+  - { kind: song, song: tan_bien, staging: big_screen }
+  - { kind: finale }

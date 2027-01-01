@@ -15,6 +15,7 @@ import type { SeasonKey } from "@/stage/seasons";
 import { Audience } from "./audience";
 import { BlendedVideo } from "./blendedVideo";
 import { Decorations } from "./decorations";
+import { entranceDoor, FrontDoor, paintExit } from "./doorway";
 import { Flowers } from "./flowers";
 import type { Frame } from "./frame";
 import { isBelow, type Layout, layOut, type Rectangle, type StagePlaces } from "./layout";
@@ -23,6 +24,7 @@ import { heightAbove } from "./movingPlaces";
 import { drawGlass, drawOwnTable, glassAt, type OwnTable } from "./ownTable";
 import { drawBeams, drawFloor, drawHouseLight, drawLamps, drawLip } from "./stageFloor";
 import type { Tablemates } from "./tablemates";
+import { AT_THE_TABLE, type Eyes, strideAt, type WayOut } from "./walk";
 import { drawWeather } from "./weather";
 
 const MAXIMUM_PIXEL_RATIO = 2;
@@ -33,6 +35,8 @@ const REFLECTION_STRIP = 3;
 const SINGER_BEAM = 0.22;
 const SINGER_GLOW = 0.08;
 const ENTRANCE_ZOOM = 3.2;
+/** Where a singer waits out of sight, from their place on stage, in halves of the stage. */
+const WINGS = 1.05;
 /** Some of the dark edge stays in daylight, so that the eye still goes to the stage. */
 const SHADE_AT_NOON = 0.35;
 
@@ -54,6 +58,7 @@ export interface RoomPicture {
   /** Darkness over the whole room, from 0 to 1. The player is never covered. */
   veil: number;
   blendedVideo: HTMLVideoElement | null;
+  eyes: Eyes;
 }
 
 /** Draws one place. It knows nothing about shows, sockets or React. */
@@ -78,12 +83,19 @@ export class RoomPainter {
     entrance: HTMLCanvasElement;
     vignette: HTMLCanvasElement;
   } | null = null;
+  /** Painted when a guest gets up. Most of them stay for hours. */
+  private exitDoor: HTMLCanvasElement | null = null;
+  private frontDoor: FrontDoor | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const paint = canvas.getContext("2d", { alpha: false });
     if (!paint) throw new Error("this browser cannot draw");
     this.paint = paint;
     this.brush = new Brush(paint);
+  }
+
+  get prefersStillness(): boolean {
+    return this.isMotionReduced.matches;
   }
 
   resize(width: number, height: number, mayHaveTwoRows = false): void {
@@ -94,7 +106,7 @@ export class RoomPainter {
       return;
     }
     // While a panel slides in the size changes with every frame. The old layers are stretched until it rests.
-    this.audience.seat(this.layout, this.place.scene.crowdSeed);
+    this.audience.seat(this.layout, this.place.scene.crowdSeed, findScenery(this.place.sceneryKey).seating);
     clearTimeout(this.restTimer);
     this.restTimer = setTimeout(() => this.paintLayers(), REST_MILLISECONDS);
   }
@@ -120,7 +132,7 @@ export class RoomPainter {
     const { centerX, halfStage, height, singerSize, stageY, usable, width } = this.layout;
     const { mood, places } = picture;
 
-    this.reset();
+    this.reset(picture.eyes);
     paint.fillStyle = scenery.ground;
     paint.fillRect(0, 0, width, height);
     paint.globalAlpha = clamp(scenery.backdropGlow + mood.house * 0.34 + mood.stage * 0.4, 0, 1);
@@ -140,7 +152,7 @@ export class RoomPainter {
     if (isBandInFront) drawBandHere();
     if (places.singer && mood.singer > 0.01) {
       const { size, x } = places.singer;
-      const walked = x + (1 - smooth(mood.walk)) * halfStage * 1.05;
+      const walked = x + (frame.isMotionReduced ? 0 : 1 - smooth(mood.walk)) * halfStage * WINGS;
       this.singer.draw(frame, walked - size * 0.05, stageY + usable * 0.012, size, picture.deltaSeconds);
       brush.addLight(() => {
         brush.beam(
@@ -190,26 +202,47 @@ export class RoomPainter {
     this.drawVeil(picture.veil);
   }
 
+  /** What a guest sees who turns away from the stage and leaves. */
+  drawWayOut({ door, hasTurned, veil }: WayOut): void {
+    if (!this.place || !this.layers) return;
+    const { height, width } = this.layout;
+    const scenery = findScenery(this.place.sceneryKey);
+    this.exitDoor ??= this.paintLayer(height, (canvas) => paintExit(canvas, scenery, this.pixelRatio));
+    this.reset(door, !hasTurned);
+    this.paint.drawImage(this.exitDoor, 0, 0, width, height);
+    this.reset(AT_THE_TABLE, true);
+    this.drawVeil(veil);
+  }
+
   /** `progress` goes from standing outside (0) to walking in (1). */
   drawEntrance(seconds: number, progress: number, veil: number): void {
     if (!this.place || !this.layers) return;
     const { height, width } = this.layout;
-    const { entrance, ground: dark } = findScenery(this.place.sceneryKey);
+    const scenery = findScenery(this.place.sceneryKey);
+    const { entrance, ground: dark } = scenery;
     const { paint } = this;
     const ground = height * entrance.ground;
     const isStill = this.isMotionReduced.matches;
     const walked = smooth(progress);
     const zoom = isStill ? 1 : 1 + walked * walked * (ENTRANCE_ZOOM - 1);
     const focusY = ground * 0.8;
+    const stride = isStill || progress === 0 || progress === 1 ? 0 : strideAt(progress) * height;
 
     this.reset();
     paint.fillStyle = dark;
     paint.fillRect(0, 0, width, height);
     paint.save();
-    paint.translate(width / 2, focusY + (height / 2 - focusY) * walked);
+    paint.translate(width / 2, focusY + (height / 2 - focusY) * walked + stride);
     paint.scale(zoom, zoom);
     paint.translate(-width / 2, -focusY);
     paint.drawImage(this.layers.entrance, 0, 0, width, ground);
+    this.frontDoor?.drawOpening(paint, progress);
+    entrance.drawLife?.({
+      brush: this.brush,
+      layout: this.layout,
+      door: entranceDoor(scenery, this.layout),
+      drift: isStill ? 0 : seconds,
+    });
     this.decorations.drawDoorLights(this.brush, isStill ? 0 : seconds);
     this.drawReflection(this.layers.entrance, ground, isStill ? 0 : seconds);
     paint.restore();
@@ -280,38 +313,45 @@ export class RoomPainter {
   }
 
   /** A canvas is emptied when its size changes, so that happens right before it is drawn again. */
-  private reset(): void {
+  private reset({ x, y, zoom }: Eyes = AT_THE_TABLE, isSamePicture = false): void {
     const [width, height] = [this.layout.width, this.layout.height].map((length) => Math.round(length * this.pixelRatio));
-    if (this.canvas.width !== width && width) this.canvas.width = width;
-    if (this.canvas.height !== height && height) this.canvas.height = height;
-    this.paint.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    if (!isSamePicture && this.canvas.width !== width && width) this.canvas.width = width;
+    if (!isSamePicture && this.canvas.height !== height && height) this.canvas.height = height;
+    const ratio = this.pixelRatio;
+    this.paint.setTransform(ratio * zoom, 0, 0, ratio * zoom, ratio * x, ratio * y);
     this.paint.globalAlpha = 1;
     this.paint.globalCompositeOperation = "source-over";
   }
 
   private paintLayers(): void {
     if (!this.place || this.layout.width <= 1) return;
-    const { height, stageY, width } = this.layout;
+    const { height, stageY } = this.layout;
     const { scene, sceneryKey, seasonKey } = this.place;
     const scenery = findScenery(sceneryKey);
-    const paintLayer = (layerHeight: number, draw: (canvas: Canvas) => void) => {
-      const { canvas, paint } = createLayer(width, layerHeight, this.pixelRatio);
-      draw({ paint, layout: this.layout, scene, random: createRandom(scene.crowdSeed) });
-      return canvas;
-    };
+    const paintLayer = (layerHeight: number, draw: (canvas: Canvas) => void) => this.paintLayer(layerHeight, draw);
+    this.exitDoor = null;
+    const frontDoor = new FrontDoor(scenery);
+    this.frontDoor = frontDoor;
     const { paintForeground } = scenery;
     this.decorations.putUp(seasonKey, this.layout, this.pixelRatio, scene.crowdSeed);
     this.layers = {
       backdrop: paintLayer(stageY + 4, scenery.paintBackdrop),
       foreground: paintForeground ? paintLayer(stageY, paintForeground) : null,
       entrance: paintLayer(height * scenery.entrance.ground, (canvas) => {
-        scenery.entrance.paint(canvas);
+        frontDoor.paint(canvas, this.pixelRatio);
         this.decorations.paintEntrance(canvas.paint, this.layout, height * scenery.entrance.ground, scene.crowdSeed);
         paintSign(canvas, scenery.entrance.sign);
       }),
       vignette: this.paintVignette(),
     };
-    this.audience.seat(this.layout, scene.crowdSeed);
+    this.audience.seat(this.layout, scene.crowdSeed, scenery.seating);
+  }
+
+  private paintLayer(height: number, draw: (canvas: Canvas) => void): HTMLCanvasElement {
+    const { canvas, paint } = createLayer(this.layout.width, height, this.pixelRatio);
+    const scene = this.place?.scene;
+    if (scene) draw({ paint, layout: this.layout, scene, random: createRandom(scene.crowdSeed) });
+    return canvas;
   }
 
   private paintVignette(): HTMLCanvasElement {

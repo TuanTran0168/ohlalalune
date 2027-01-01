@@ -8,21 +8,47 @@
 - **Ban nhạc phải hợp với chỗ diễn.** Trước đây mọi nơi đều là piano, guitar và contrabass, vẽ gần như bóng đen.
 - **Phòng phát YouTube cũng muốn nhìn ca sĩ đứng hát cùng ban nhạc,** không chỉ nhìn khung video.
 
-## 2. Năm khung cảnh mới
+## 2. Các khung cảnh mới
 
 Tham khảo ảnh các phòng trà và sân khấu ngoài trời thật ở TP.HCM, Đà Lạt và Hà Nội để lấy ánh sáng, vật liệu và cách bày ban nhạc. Không chép ảnh, không dùng tên hay logo của nơi nào.
 
 | Khóa | Tên | Nét chính lấy từ ngoài đời | Ban nhạc |
 |---|---|---|---|
-| `sunset_terrace` | Đồi hoàng hôn | Sàn gỗ trên đồi, thung lũng đầy đèn nhà, trời cam tím, hoa trắng dọc sân khấu | Hiện đại |
-| `cloud_garden` | Vườn mây | Ban ngày, biển mây, cây thông đứng một mình, ghế và dù trắng, bụi cẩm tú cầu | Hiện đại |
-| `moon_ring_rooftop` | Sân thượng vầng trăng | Vòng sáng lớn sau lưng ca sĩ, cây quấn đèn, thành phố phía xa | Hiện đại |
+| `sunset_terrace` | Đồi hoàng hôn | Sàn gỗ trên đồi, thung lũng đầy đèn nhà, trời cam tím, hoa trắng dọc sân khấu | Trên đồi |
+| `cloud_garden` | Vườn mây | Ban ngày, biển mây, cây thông đứng một mình, ghế và dù trắng, bụi cẩm tú cầu | Mộc |
+| `moon_ring_rooftop` | Sân thượng vầng trăng | Vòng sáng lớn sau lưng ca sĩ, cây quấn đèn, thành phố phía xa | Tam tấu jazz |
 | `neon_club` | Phòng đèn màu | Tường LED xanh tím, giàn đèn, sàn bóng, trống trên bục | Hiện đại |
 | `golden_hall` | Nhà hát xưa | Phông tia nắng, vòm vàng, đèn chùm, màn đỏ hai bên | Đầy đủ |
+| `valley_dome` | Vòm thung lũng | Mái vòm trong suốt trên khung trắng đan, thung lũng sương tím lúc chạng vạng, hoa trắng dọc sân khấu | Hiện đại |
+| `beach_evening` | Bãi biển chiều | Sàn gỗ trên cát, hai hàng dừa, mặt trời chạm biển, đuốc, sóng vào bờ | Mộc |
 
 Mỗi cảnh vẫn là **một file** theo cùng giao diện `Scenery`. Thêm khóa vào hợp đồng mà quên vẽ thì không biên dịch được.
 
 Cảnh ban ngày khai báo `daylight`: đèn sân khấu và viền tối quanh màn hình nhạt đi theo số đó. Phần vẽ chung không biết tên cảnh nào.
+
+### Cổng vào của từng nơi
+
+**Cần gì.** Khách đổi phòng phải thấy mình **bước ra khỏi nơi này và bước vào nơi khác**. Trước đây mọi nơi chung một cánh cửa, chỉ khác màu, nên đi đâu cũng như nhau.
+
+| Khung cảnh | Cổng | Mở ra thế nào |
+|---|---|---|
+| Phòng nhung đỏ | Vòm bóng đèn, rèm nhung, dây chắn đồng | Rèm kéo sang hai bên |
+| Hầm jazz | Cửa vòm thấp, lan can sắt, mũi tên neon | Hai cánh mở vào trong |
+| Phòng đèn màu | Khối đen nghiêng, các thanh neon chạy sóng | Cửa gương trượt |
+| Nhà hát xưa | Bậc thềm trải thảm, cột, trán tường | Hai cánh cửa cao |
+| Hiên phố đèn lồng | Cửa gỗ tấm của nhà phố cổ, mái ngói, đèn lồng đung đưa | Hai cánh gỗ |
+| Sân thượng mưa | Cửa thang máy dưới mái tôn, mưa nhỏ giọt | Cửa thép trượt |
+| Sân thượng vầng trăng | Vòng sáng cao bằng căn nhà | Đi xuyên qua |
+| Bến trăng | Cổng tre đầu cầu gỗ, lưới phơi, thuyền chờ | Đi xuyên qua |
+| Đồi thông | Hai thân gỗ bắt chéo phủ hoa, lửa trại | Đi xuyên qua |
+| Đồi hoàng hôn | Cột gỗ phủ hoa leo, bảng gỗ tròn dưới đèn | Cổng nan thấp |
+| Vườn mây | Vòm cẩm tú cầu trắng | Cổng rào trắng |
+| Vòm thung lũng | Mặt trước nhà vòm trong suốt | Rèm voan trắng |
+| Bãi biển chiều | Cổng tre treo vải trắng, hai ngọn đuốc | Đi xuyên qua |
+
+Cách làm: mỗi khung cảnh khai báo một `entrance` trong file riêng (`sceneries/entrances`), gồm kích thước cửa, cách vẽ và **khóa cách mở**. Các cách mở là một danh mục trong `room/doorway.ts`: thêm cách mới là thêm một mục. Lúc khách đi ra, đúng cái cổng đó được vẽ lại từ phía trong, nên không có cảnh nào phải vẽ hai lần. Tiếng cửa nằm ở danh mục riêng (`room/doorSounds.ts`), vì khung cảnh chỉ vẽ, không phát tiếng.
+
+Khách bật chế độ giảm chuyển động thì không có đoạn đi bộ.
 
 ## 3. Ban nhạc là danh mục, không phải một hình
 
@@ -34,21 +60,41 @@ Cảnh ban ngày khai báo `daylight`: đèn sân khấu và viền tối quanh 
 | Câu lạc bộ nhỏ | Trống ở giữa phía sau, guitar điện và bass điện đứng hai bên, kèn lên solo |
 | Sân khấu ngoài trời | Trống nhỏ, đàn phím, guitar có loa riêng, micro đứng, đèn dây và hoa |
 
-Từ đó có ba đội hình mới, và trống có mặt ở 9 trong 11 nơi:
+Từ đó có các đội hình sau. Nơi nào cũng có ban riêng, để đổi phòng là nghe và thấy khác:
 
 | Khóa | Ai chơi | Nơi dùng mặc định |
 |---|---|---|
-| `modern` | Trống, đàn phím, guitar điện, saxophone, bass điện | Vườn mây, đồi hoàng hôn, đồi thông, hai sân thượng, phòng đèn màu |
+| `modern` | Trống, đàn phím, guitar điện, saxophone, bass điện | Sân thượng mưa, phòng đèn màu, vòm thung lũng |
+| `hillside` | Trống, đàn phím, violin, guitar mộc, bass điện | Đồi hoàng hôn, đồi thông |
 | `brass` | Saxophone, trumpet, trống, piano, contrabass | Hầm jazz |
+| `jazz_trio` | Piano, contrabass, trống | Sân thượng vầng trăng |
 | `strings` | Piano, violin, guitar mộc | Bến trăng |
 | `full` | Trống, piano, contrabass, saxophone, guitar điện | Phòng nhung, nhà hát xưa |
-| `acoustic` | Đàn phím, guitar mộc, cajón | Hiên đèn lồng |
+| `acoustic` | Đàn phím, guitar mộc, cajón | Vườn mây, bãi biển chiều |
+| `guitar_duo` | Guitar mộc, cajón | Hiên đèn lồng |
 
 Mỗi nhạc công là một hàm vẽ riêng. Guitar cầm cần đàn bên tay trái của người chơi, nên nhìn từ bàn khách thì cần đàn chĩa sang phải. Một **đội hình** là danh sách nhạc công và chỗ đứng của họ; khung cảnh chọn đội hình bằng khóa. Thêm một nhạc cụ không phải sửa nhạc cụ khác.
 
 Sân khấu hẹp (điện thoại) không đủ chỗ cho năm người. Mỗi chỗ đứng khai báo bề ngang tối thiểu, ai không đủ chỗ thì không ra sân khấu. Trống và piano hoặc đàn phím luôn được giữ lại.
 
 Bài của ban nhạc nhà có tiếng của đúng những người trong đội hình: [thiết kế tiếng ban nhạc](band-sound-design.md). Với bản thu và bài từ nơi khác thì hình chỉ là minh họa: có người chơi saxophone không có nghĩa bản thu có saxophone.
+
+### Ghế ngồi
+
+**Cần gì.** Ảnh các nơi thật cho thấy chỗ ngồi nói lên kiểu đêm nhạc rõ như sân khấu: phòng trà cũ có ghế bành tròn quanh bàn nhỏ có nến, sân khấu trên đồi có các hàng ghế trắng uốn cong, rừng thông có ghế băng.
+
+| Ghế | Nơi dùng | Bàn nến |
+|---|---|---|
+| Ghế bành tròn | Phòng nhung, sân thượng vầng trăng | Có |
+| Ghế gỗ uốn | Hầm jazz, hiên đèn lồng | Có |
+| Ghế mây | Bến trăng | Có |
+| Ghế cao | Sân thượng mưa, phòng đèn màu | Có |
+| Ghế rạp | Nhà hát xưa | Không, ngồi theo hàng |
+| Ghế lưng chéo | Vườn mây; đồi hoàng hôn và vòm thung lũng ngồi theo hàng | Tùy nơi |
+| Ghế băng | Đồi thông | Không |
+| Ghế vải | Bãi biển | Không |
+
+Ghế là danh mục trong `room/seating.ts`. Khung cảnh chọn khóa, màu, có bàn hay không và độ cong của hàng. Ghế trống vẫn được vẽ.
 
 ## 4. Xem ca sĩ khi bài phát từ YouTube
 

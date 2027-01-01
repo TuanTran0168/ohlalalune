@@ -97,6 +97,10 @@ export class Performer {
     return this.source?.isStarved ?? false;
   }
 
+  get canMissMouse(): boolean {
+    return this.source?.canMissMouse ?? false;
+  }
+
   /** The recording to blend into the room, if there is one. */
   get blendedVideo(): HTMLVideoElement | null {
     const { source, stagingMode } = this;

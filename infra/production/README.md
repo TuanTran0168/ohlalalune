@@ -35,8 +35,8 @@ To save typing: `alias lounge='docker compose --env-file .env.production -f infr
 | To | Do |
 |---|---|
 | Make an account for `/admin` | `lounge exec director-1 stage-manager create-staff --username lan --role manager` |
-| Open the four music rooms of the house band; the last one follows the hour | `lounge exec director-1 stage-manager import-programme /programmes/always-open-room.yaml /programmes/cellar-room.yaml /programmes/quiet-room.yaml /programmes/around-the-clock-room.yaml` |
-| Open the room of Vietnamese ballads. Its videos are official ones on YouTube, but ask VCPMC whether a public site may show them first | `lounge exec director-1 stage-manager import-programme /programmes/ballad-room.yaml` |
+| Open the four music rooms of the house band, or bring them up to date after a change; the last one follows the hour | `lounge exec director-1 stage-manager seed-rooms /programmes/always-open-room.yaml /programmes/cellar-room.yaml /programmes/quiet-room.yaml /programmes/around-the-clock-room.yaml` |
+| Open the rooms of Vietnamese ballads. Their videos are official ones on YouTube, but ask VCPMC whether a public site may show them first | `lounge exec director-1 stage-manager seed-rooms /programmes/ballad-room.yaml /programmes/masked-ballads-room.yaml /programmes/untold-love-room.yaml /programmes/misty-night-room.yaml` |
 | Add an evening from a file | `lounge exec director-1 stage-manager import-programme --starts-in 2h /programmes/velvet-night.yaml` |
 | See what runs | `lounge ps` |
 | Follow the logs | `lounge logs --follow --tail 50` |

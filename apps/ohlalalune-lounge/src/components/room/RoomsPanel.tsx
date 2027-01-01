@@ -1,9 +1,7 @@
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { director, type ShowSummary } from "@/api/director";
 import { findOtherRooms, isOpen, type OtherRooms } from "@/live/otherRooms";
-import { walkOverTo } from "@/live/walkOver";
 import { formatDate, formatTime } from "@/text/format";
 import { text } from "@/text/vi";
 
@@ -12,11 +10,11 @@ const REFRESH_EVERY = 30_000;
 interface RoomsPanelProps {
   showId: string;
   serverNow(): number;
+  onGo(showId: string): void;
 }
 
 /** The other doors in the hallway. */
-export function RoomsPanel({ serverNow, showId }: RoomsPanelProps) {
-  const router = useRouter();
+export function RoomsPanel({ onGo, serverNow, showId }: RoomsPanelProps) {
   const [rooms, setRooms] = useState<(OtherRooms & { now: number }) | null>(null);
   const [isUnavailable, setIsUnavailable] = useState(false);
 
@@ -36,10 +34,6 @@ export function RoomsPanel({ serverNow, showId }: RoomsPanelProps) {
   }, [serverNow, showId]);
 
   if (!rooms) return <p role="status">{isUnavailable ? text.rooms.unavailable : text.rooms.loading}</p>;
-  const go = (show: ShowSummary) => {
-    walkOverTo(show.showId);
-    router.push(`/shows/${show.showId}`);
-  };
   const lists = [
     [text.rooms.yourTickets, rooms.tickets],
     [text.rooms.open, rooms.open],
@@ -60,7 +54,7 @@ export function RoomsPanel({ serverNow, showId }: RoomsPanelProps) {
                       <small>{describe(show, rooms.now)}</small>
                     </div>
                     {isOpen(show, rooms.now) && (
-                      <button type="button" aria-label={text.rooms.goTo(show.title)} onClick={() => go(show)}>
+                      <button type="button" aria-label={text.rooms.goTo(show.title)} onClick={() => onGo(show.showId)}>
                         {text.rooms.go}
                       </button>
                     )}

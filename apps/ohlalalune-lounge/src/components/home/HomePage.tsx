@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { director, type ShowSummary } from "@/api/director";
 import { useSeason } from "@/components/common/useSeason";
-import { genresToChoose, plays } from "@/live/genreFilter";
+import { genresToChoose, withGenre } from "@/live/genreFilter";
 import { text } from "@/text/vi";
 
 import { GenreFilter } from "./GenreFilter";
@@ -61,8 +61,8 @@ export function HomePage() {
   // The last show with that music may have ended.
   const genre = wantedGenre !== null && genreKeys.includes(wantedGenre) ? wantedGenre : null;
   // Whoever looks for one kind of music wants every room that has it, also the one in the window.
-  const rooms = genre === null ? otherRooms : openRooms.filter((show) => plays(show, genre));
-  const evenings = allEvenings.filter((show) => plays(show, genre));
+  const rooms = genre === null ? otherRooms : withGenre(openRooms, genre);
+  const evenings = withGenre(allEvenings, genre);
   return (
     <>
       <header className="openWindow" data-is-empty={calendar !== null && !shownRoom}>
