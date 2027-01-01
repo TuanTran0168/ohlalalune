@@ -61,6 +61,8 @@ const FASTEST_BEATS_PER_SECOND = 8;
 /** One sway from side to side and back takes this many beats, for everybody: a new song may then start counting again. */
 export const SWAY_BEATS = 4;
 const BEAT_SPEED = 1.8;
+/** A mouth follows a voice within two or three frames, on every screen. */
+const VOICE_SPEED = 26;
 const SCREEN_SECONDS = 0.9;
 /** Part of the intensity that follows the beat; the rest is steady. */
 const PULSE_DEPTH = 0.16;
@@ -132,7 +134,7 @@ export function advanceMood(mood: Mood, input: MoodInput): void {
   mood.applause = ease(mood.applause, Math.max(isWelcome ? POLITE_APPLAUSE : 0, input.clapping), 2.5);
   mood.phones = ease(mood.phones, input.phones, 1.5);
   mood.sway = ease(mood.sway, input.swaying, 1);
-  mood.energy += (input.energy - mood.energy) * 0.35;
+  mood.energy = ease(mood.energy, input.energy, VOICE_SPEED);
   followBeat(mood, beatOf(input), deltaSeconds);
 
   const colorSpeed = 1 - Math.exp(-deltaSeconds * 1.4);

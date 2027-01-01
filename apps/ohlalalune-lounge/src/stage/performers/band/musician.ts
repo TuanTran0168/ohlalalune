@@ -6,6 +6,8 @@ import { type Complexion, drawFace, drawNeck, type DrawOnFace, type Head, type L
 import { fold, inside, roundLimb, soft } from "@/stage/performers/modelling";
 import type { Frame } from "@/stage/room/frame";
 
+import { lookAt } from "./strokes";
+
 /** The colours of the band in the light of this moment. */
 export interface BandColors {
   light: Color;
@@ -95,12 +97,6 @@ export function playingOf(frame: Frame): Playing {
   };
 }
 
-/** 1 at the moment of a stroke, and falling back to 0 until the next one. */
-export const strokeAt = (beat: number, everyBeats: number, offset = 0): number => {
-  const phase = ((((beat + offset) / everyBeats) % 1) + 1) % 1;
-  return (1 - phase) ** 3;
-};
-
 export function oval(paint: Paint, x: number, y: number, radiusX: number, radiusY: number, fill: string, turn = 0): void {
   paint.fillStyle = fill;
   paint.beginPath();
@@ -168,7 +164,8 @@ interface Body {
 /** From the middle of a head to the top of its neck. */
 const NECK_BELOW = 0.078;
 const HEAD_SCALE = 0.9;
-const LOOKS_AT_BEATS = 16;
+/** How far eyes are open that look at the instrument, and at the singer. */
+const GAZE = { down: 0.18, up: 0.8 };
 /** How far the shoulders go with a nod, and how much further the head goes. */
 const SHOULDERS_NOD = 0.7;
 const HEAD_NODS = { aside: 0.3, down: 0.35 };
@@ -187,7 +184,7 @@ export function drawPerson(playing: Playing, body: Body, outfit: "jacket" | "wai
   const inLight = (color: Color, tint: number) =>
     mix(mix(mix(color, DARKEST_LIGHT, 0.72), color, colors.brightness), colors.light, tint);
   // Eyes on the instrument, and now and then on the singer.
-  const isLookingUp = groove > 0 && Math.floor(beat) % LOOKS_AT_BEATS > LOOKS_AT_BEATS * 0.7;
+  const lookingUp = groove > 0 ? lookAt(beat) : 0;
   const head: Head = {
     skin: inLight(musician.skin, 0.18),
     skinShade: inLight(musician.skinShade, 0.14),
@@ -195,7 +192,7 @@ export function drawPerson(playing: Playing, body: Body, outfit: "jacket" | "wai
     light: colors.light,
     flower: inLight(FLOWER, 0.1),
     energy: 0,
-    gaze: isLookingUp ? 0.8 : 0.18,
+    gaze: GAZE.down + (GAZE.up - GAZE.down) * lookingUp,
   };
   const atHead = (tilt: number, draw: () => void) => {
     paint.save();
@@ -206,7 +203,7 @@ export function drawPerson(playing: Playing, body: Body, outfit: "jacket" | "wai
     draw();
     paint.restore();
   };
-  const tilt = nod * 3.4 * (facing || 1) + (isLookingUp ? 0 : facing * 0.05);
+  const tilt = nod * 3.4 * (facing || 1) + facing * 0.05 * (1 - lookingUp);
   atHead(tilt, () => musician.drawHairBehind?.(paint, head));
   const intoCollar = {
     x: (shoulderX - headX - nod * HEAD_NODS.aside * (facing || 1)) / HEAD_SCALE,

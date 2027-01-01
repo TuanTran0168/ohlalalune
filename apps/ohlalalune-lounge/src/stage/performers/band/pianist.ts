@@ -1,5 +1,6 @@
-import { clothed, drawPerson, hand, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { clothed, drawPerson, hand, type Playing, shoe, sleeve } from "./musician";
 import { PIANIST } from "./people";
+import { liftAt } from "./strokes";
 
 const KEYS = { from: -0.2, to: -0.075, y: -0.372 };
 const KEY_COUNT = 9;
@@ -90,8 +91,8 @@ export function drawPianist(playing: Playing): void {
     "jacket",
     PIANIST,
   );
-  const left = strokeAt(beat, 1) * 0.034 * groove;
-  const right = strokeAt(beat, 0.5, 0.25) * 0.03 * groove;
+  const left = liftAt(beat, 1) * 0.034 * groove;
+  const right = liftAt(beat, 0.5, 0.25) * 0.03 * groove;
   const arms = sleeve(colors, "jacket");
   clothed(
     paint,

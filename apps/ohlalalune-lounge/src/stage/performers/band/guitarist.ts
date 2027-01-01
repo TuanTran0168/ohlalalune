@@ -1,5 +1,6 @@
-import { clothed, drawPerson, hand, limb, oval, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { clothed, drawPerson, hand, limb, oval, type Playing, shoe, sleeve } from "./musician";
 import { GUITARIST } from "./people";
+import { strokeAt } from "./strokes";
 
 /** Sits on a high stool with an acoustic guitar. */
 export function drawGuitarist(playing: Playing): void {

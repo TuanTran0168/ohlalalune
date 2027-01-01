@@ -1,8 +1,9 @@
 import type { Paint } from "@/stage/drawing/brush";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 
-import { clothed, drawPerson, hand, limb, oval, type Playing, sleeve, strokeAt, type BandColors } from "./musician";
+import { clothed, drawPerson, hand, limb, oval, type Playing, sleeve, type BandColors } from "./musician";
 import { DRUMMER } from "./people";
+import { strokeAt } from "./strokes";
 
 const RISER = 0.1;
 
