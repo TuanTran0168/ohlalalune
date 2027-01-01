@@ -88,7 +88,7 @@ func Performance(performance show.Performance) contracts.Performance {
 		source.StartMilliseconds = &start
 	}
 	return contracts.Performance{
-		Title: performance.Title, Artist: performance.Artist, SingerKey: string(performance.Singer), GenreKey: string(performance.Genre), Source: source, BeatsPerMinute: performance.BeatsPerMinute,
+		Title: performance.Title, Artist: performance.Artist, SingerKey: string(performance.Singer), GenreKey: string(performance.Genre), Source: source, BeatsPerMinute: performance.Tempo(),
 		FallbackStagingMode: string(show.StagingBandInterlude), Lighting: lighting,
 	}
 }
