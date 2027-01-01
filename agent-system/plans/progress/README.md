@@ -47,7 +47,10 @@ always on top; the requirements and the system design say why.
 | The singer has gestures, one for each phrase, and the band sways. A new gesture is one entry in `singingGestures.ts` | Done, [pull request 55](https://github.com/TuanTran0168/ohlalalune/pull/55) | `feat/fe/singing-gestures` |
 | [The guest finds the songs](../architecture/guest-experience-design.md#2-bài-hát-trong-phòng): what was sung, what is sung and what comes, each with a heart | Done | PR 59 |
 | [Finding a room](../architecture/guest-experience-design.md#4-tìm-phòng-ở-trang-chủ): low cards, a filter by kind of music, and one way to everything a guest owns | Done | PR 61 |
+| [A cast of nine fictional singers](../architecture/stage-look-design.md#6-dàn-ca-sĩ-của-nhà): looks, clothes and voices of their own, cast by kind of music | Done | PR 63 |
+| [People on stage look like people](../architecture/stage-look-design.md#7-người-trên-sân-khấu-trông-như-người): modelled faces, hair and cloth, stage light over everybody, and a manner of singing for each | Done | PR 66 |
 | [A closed chat is not a silent room](../architecture/guest-experience-design.md#3-biết-có-người-đang-nói): unread count, the newest words above the actions, and phrases for whoever has not spoken | Done | PR 60 |
+| [Guests ask for songs in a music room](../architecture/guest-songs-design.md), from its list or by link. Every place with music is one strategy: YouTube, SoundCloud and Vimeo play, Spotify, Zing MP3, NhacCuaTui and Apple Music are told apart and explained | Done. The three players were tried with real links in Edge; not on a real phone | PR 67, 68 and `feat/fe/guest-songs` |
 | A film of a visit in the README, and new pictures of all eleven places | Done | `feat/docs/visit-film` |
 | Listening: two volumes, screen, headset keys | Done, [pull request 9](https://github.com/TuanTran0168/ohlalalune/pull/9) | `feat/fe/listening` |
 | [One more song, and old evenings](../architecture/room-memory-design.md): encore, room moments, replay | Done, [pull request 6](https://github.com/TuanTran0168/ohlalalune/pull/6) | `feat/repo/encore` |
@@ -59,7 +62,6 @@ Ideas that were looked at and left for later, with the reason:
 | Idea | Why later |
 |---|---|
 | Own singers and own lounges, set up by the staff | Listening comes first. Programmes are kept as `jsonb`, so new fields need no migration |
-| Song requests in a music room | A room needs nobody to run it, and that is what keeps it playing when every Director is down |
 | Dedications paid with points | The saga is there, but a kind word should not cost something before anybody asked for it |
 | A real evening with real guests | Only people can do it: phones, voice from outside, a rented machine |
 

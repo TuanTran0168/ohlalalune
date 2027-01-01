@@ -43,6 +43,8 @@ type Configuration struct {
 	Push                    push.Settings
 	// CompanyRoomURLs are the realtime instances that simulated guests visit.
 	CompanyRoomURLs []string
+	// MusicProviders are places that guests may paste links from. Empty means all.
+	MusicProviders []string
 }
 
 const (
@@ -98,6 +100,7 @@ func ReadConfiguration() (Configuration, error) {
 		PrivateKey: reader.Text("PUSH_PRIVATE_KEY", ""), Origin: loaded.Mail.Origin, ExtraServices: reader.List("PUSH_EXTRA_SERVICES"),
 	}
 	loaded.CompanyRoomURLs = reader.List("COMPANY_ROOM_URLS")
+	loaded.MusicProviders = reader.List("MUSIC_PROVIDERS")
 	loaded.IsSecure = reader.Text("IS_SECURE", yes) == yes
 	loaded.TrustsProxyHeaders = reader.Text("TRUST_PROXY_HEADERS", "") == yes
 	loaded.VoicePublicURL = reader.Text("LIVEKIT_PUBLIC_URL", "")

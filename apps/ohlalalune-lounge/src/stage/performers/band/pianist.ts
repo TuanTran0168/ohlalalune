@@ -1,4 +1,5 @@
-import { drawHead, drawTorso, hand, limb, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { clothed, drawPerson, hand, type Playing, shoe, sleeve, strokeAt } from "./musician";
+import { PIANIST } from "./people";
 
 const KEYS = { from: -0.2, to: -0.075, y: -0.372 };
 const KEY_COUNT = 9;
@@ -72,7 +73,7 @@ export function drawPianist(playing: Playing): void {
   paint.fillRect(-0.43, -0.215, 0.2, 0.03);
   paint.fillRect(-0.41, -0.19, 0.018, 0.19);
   paint.fillRect(-0.27, -0.19, 0.018, 0.19);
-  limb(
+  clothed(
     paint,
     [
       [-0.32, -0.215],
@@ -80,15 +81,19 @@ export function drawPianist(playing: Playing): void {
       [-0.155, -0.03],
     ],
     0.062,
-    colors.suitShade,
+    colors.trousers,
   );
   shoe(paint, -0.15, -0.012, 1, colors);
-  drawTorso(playing, { hips: [-0.335, -0.19], shoulders: [-0.315, -0.53], half: 0.082 }, "jacket");
-  drawHead(playing, -0.295, -0.635, 1, "short");
+  drawPerson(
+    playing,
+    { hips: [-0.335, -0.19], shoulders: [-0.315, -0.53], half: 0.082, head: [-0.295, -0.635], facing: 1 },
+    "jacket",
+    PIANIST,
+  );
   const left = strokeAt(beat, 1) * 0.034 * groove;
   const right = strokeAt(beat, 0.5, 0.25) * 0.03 * groove;
   const arms = sleeve(colors, "jacket");
-  limb(
+  clothed(
     paint,
     [
       [-0.33, -0.48],
@@ -96,10 +101,10 @@ export function drawPianist(playing: Playing): void {
       [-0.175, -0.385 - left],
     ],
     0.044,
-    colors.suitShade,
+    colors.trousers,
   );
   hand(paint, -0.16, -0.386 - left, colors);
-  limb(
+  clothed(
     paint,
     [
       [-0.3, -0.48],

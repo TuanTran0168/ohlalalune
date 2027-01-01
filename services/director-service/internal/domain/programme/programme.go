@@ -205,7 +205,7 @@ func compilePerformance(planned PlannedPerformance) (show.Performance, error) {
 	if err := performance.Validate(); err != nil {
 		return performance, err
 	}
-	singer, err := show.ParseSinger(string(performance.Singer))
+	singer, err := performance.CastSinger()
 	if err != nil {
 		return performance, err
 	}
@@ -215,7 +215,7 @@ func compilePerformance(planned PlannedPerformance) (show.Performance, error) {
 			return performance, err
 		}
 	}
-	lighting, err := scene.ComposeLighting(planned.Mood, performance.BeatsPerMinute, performance.Duration)
+	lighting, err := scene.ComposeLighting(planned.Mood, performance.Tempo(), performance.Duration)
 	performance.Lighting = lighting
 	return performance, err
 }

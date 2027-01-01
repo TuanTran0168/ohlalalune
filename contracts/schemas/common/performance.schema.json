@@ -24,7 +24,14 @@
       "type": "string",
       "enum": [
         "woman",
-        "man"
+        "woman_bob",
+        "woman_braid",
+        "woman_curly",
+        "man",
+        "man_curly",
+        "man_glasses",
+        "man_bun",
+        "man_silver"
       ]
     },
     "genreKey": {
@@ -128,6 +135,31 @@
                 "aura_lea",
                 "saints_march"
               ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "provider",
+            "trackId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "embedded"
+            },
+            "provider": {
+              "type": "string",
+              "enum": [
+                "soundcloud",
+                "vimeo"
+              ]
+            },
+            "trackId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
             }
           }
         }

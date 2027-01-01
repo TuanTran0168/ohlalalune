@@ -198,7 +198,7 @@ Director dựng sẵn `scenes` và `lighting` lúc nạp chương trình, rồi 
 
 - **Khung cảnh:** từ `seed` của show, trong các giới hạn an toàn của từng cảnh. Pha trăng tính theo ngày diễn. Cùng `seed` luôn cho cùng kết quả, nên mọi khách thấy giống nhau. Kết quả được khóa bằng golden fixture.
 - **Ánh sáng:** từ nhịp, bảng màu và các mốc trong bài do người soạn khai báo.
-- **Ai đứng trên sân khấu:** mỗi bài khai báo ca sĩ nữ hoặc nam. Director xếp người cho từng đoạn, kể cả lúc giao lưu và khi bài khách xin thay bài mặc định; cue mang theo `singerKey` nên mọi khách thấy cùng một người.
+- **Ai đứng trên sân khấu:** mỗi bài có thể chọn một ca sĩ trong `contracts/singers.json`; không chọn thì Director tìm người hợp dòng nhạc của bài. Director xếp người cho từng đoạn, kể cả lúc giao lưu và khi bài khách xin thay bài mặc định; cue mang theo `singerKey` nên mọi khách thấy cùng một người.
 - **Cử động miệng và độ lớn tiếng hát** (chỉ với file nhạc được phép dùng): phân tích một lần lúc nạp, lưu thành file trên CDN. Không làm được với YouTube, vì không được tải hay tách tiếng của họ; ca sĩ 2D khi đó đung đưa theo nhịp khai báo.
 
 ## 4. Đồng bộ thời gian
@@ -230,7 +230,7 @@ sequenceDiagram
 - Lệch quá 1,5 giây thì ra lệnh tua. Lệnh mang vị trí **tại một mốc giờ server**, nên độ trễ mạng không làm sai.
 - Sau mỗi lệnh, chờ 10 giây mới xét tiếp; tối đa ba lần mỗi bài. YouTube tua tới khung hình gần nhất nên có thể không trúng tuyệt đối.
 - Đang tải đệm thì không tính là lệch.
-- **Khách tự dừng hoặc tua:** trình duyệt báo `followingShow: false`; Realtime ngừng ra lệnh và giao diện hiện nút *Quay lại đêm diễn*.
+- **Khách tự dừng:** trình phát YouTube không hiện thanh điều khiển (`controls: 0`, tham số chính thức), nhưng bấm vào hình vẫn dừng được. Khi đó trình duyệt báo `followingShow: false`; Realtime ngừng ra lệnh và giao diện hiện nút *Quay lại đêm diễn*.
 - **Quảng cáo:** tài liệu YouTube không nói `getCurrentTime()` trả về gì khi đang có quảng cáo. Phải đo ở đợt 2.
 - Ngưỡng nằm trong cấu hình của Realtime, chỉnh được mà không phải phát hành lại giao diện.
 
@@ -259,6 +259,7 @@ Khi WebSocket không nối được, trình duyệt hỏi cue qua HTTP mỗi 10 
 | `DELETE` | `/api/v1/tables/{tableId}/seat` | Rời bàn |
 | `GET` | `/api/v1/shows/{showId}/song-request` | Các bài được xin và số người đã xin |
 | `PUT` | `/api/v1/shows/{showId}/song-request` | Gửi hoặc đổi giấy xin bài |
+| `GET`, `POST` | `/api/v1/shows/{showId}/guest-songs` | Phòng 24/7: hàng chờ, và xin một bài. `POST …/links` hỏi một link là bài gì, `DELETE …/{requestId}` rút lại, [thiết kế](guest-songs-design.md) |
 | `POST` | `/api/v1/tables/{tableId}/voice-access` | Thẻ vào voice của bàn đang ngồi |
 | `PUT`, `DELETE` | `/api/v1/blocked-guests/{guestId}` | Chặn, bỏ chặn một người |
 | `POST` | `/api/v1/chat-reports` | Báo cáo một tin nhắn |
@@ -765,6 +766,7 @@ Vỏ của tin Kafka (phiên bản, kiểm tra) nằm trong `contracts/`, vì n�
 | **Strategy + Registry** | `SceneComposer` (Go), mỗi khung cảnh một bản | Thêm khung cảnh không sửa code cũ |
 | **Strategy** | `GestureAggregator` (Rust): `rate`, `share`, `burst`, `table` | Thêm thao tác không sửa đường xử lý |
 | **Strategy** | `PulseTopology` (Rust): hiện là nghe chéo; aggregator thêm sau cùng port | Đổi cách gộp khi thêm máy |
+| **Strategy + Registry** | `MusicProvider` (Go) và `TrackPlayer` (TypeScript), mỗi nơi có nhạc một bản | Thêm một nguồn nhạc cho link khách dán mà [không sửa phần còn lại](guest-songs-design.md#3-nguồn-nhạc-là-một-chiến-lược) |
 | **Strategy** | `PlaybackSource`, `Staging` (TypeScript) | Giao diện đổi nguồn và kiểu sân khấu theo cue |
 | **Ports and Adapters** | Repository, message bus, pulse bus | Logic không biết Postgres, Kafka hay Redis; test bằng bản trong bộ nhớ |
 | **Chain of Responsibility** | Các bước kiểm duyệt tin nhắn | Thêm, bớt, đổi thứ tự luật mà không sửa luật khác |
@@ -895,6 +897,7 @@ flowchart TB
 | **Đổi khóa ký** | Thẻ mang mã khóa; Realtime nhận hai khóa cùng lúc trong thời gian chuyển |
 | **WebSocket** | Không dùng cookie: phải có thẻ vào cửa trong tin đầu tiên, nên trang khác không mượn được phiên của khách và không cần kiểm tra `Origin`. Giới hạn kích thước tin, tần suất, số kết nối mỗi khách và số kết nối chưa xưng danh |
 | **API** | Từ chối yêu cầu ghi do trang khác gửi (`CrossOriginProtection`); tối đa 120 khách mới mỗi phút từ một địa chỉ mạng, đủ cho nhiều người chung mạng di động |
+| **Link nhạc khách dán** | Director không mở địa chỉ đó: chỉ tách mã bài rồi hỏi địa chỉ cố định của nguồn, có hạn giờ và giới hạn kích thước |
 | **Link mời bàn** | Mã ngẫu nhiên 128 bit, giới hạn số lần thử theo địa chỉ mạng |
 | **Tên hiển thị** | Tối đa 24 ký tự, bỏ ký tự điều khiển, chỉ người cùng bàn thấy |
 | **Địa chỉ thư** | Chỉ nhận sau khi gõ đúng mã 6 số; không vào log hay Kafka. Mã tắt thư nằm sau dấu `#` của link nên không tới log nào, và chỉ làm được việc tắt thư |

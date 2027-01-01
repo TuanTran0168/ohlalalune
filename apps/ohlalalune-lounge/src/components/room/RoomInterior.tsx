@@ -17,6 +17,7 @@ import { ActionBar, type PanelName } from "./ActionBar";
 import { Caption } from "./Caption";
 import { ChatPanel } from "./ChatPanel";
 import { EncoreMeter } from "./EncoreMeter";
+import { GuestSongsPanel } from "./GuestSongsPanel";
 import { Murmur } from "./Murmur";
 import { PlaybackHint } from "./PlaybackHint";
 import { RequestPanel } from "./RequestPanel";
@@ -36,7 +37,7 @@ const CHAT_OFF_KEY = "isChatOff";
 const MURMURS_OFF_KEY = "areMurmursOff";
 const SINGER_FIRST_KEY = "isSingerFirst";
 /** These hang in a frame, unless the show blends them into the room. */
-const VIDEO_SOURCES = new Set(["youtube", "licensed_video"]);
+const VIDEO_SOURCES = new Set(["youtube", "embedded", "licensed_video"]);
 const BLOCKED_KEY = "blockedGuests";
 const TOAST_MILLISECONDS = 3_500;
 const READING_MILLISECONDS_PER_LETTER = 70;
@@ -151,9 +152,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
     setHasMurmurs(isOn);
   };
 
-  const panels: PanelName[] = isOnce
-    ? ["songs", "request", "table", "chat", "rooms", "sound"]
-    : ["songs", "table", "chat", "rooms", "sound"];
+  const panels: PanelName[] = ["songs", "request", "table", "chat", "rooms", "sound"];
   if (kind === "finished" && isOnce) panels.unshift("stub");
   // In the dark nothing asks for attention.
   const shownPanel = kind === "blackout" ? null : panel;
@@ -246,7 +245,8 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
               onRequest={isOnce ? () => setPanel("request") : undefined}
             />
           )}
-          {shownPanel === "request" && <RequestPanel showId={visit.showId} serverNow={visit.serverNow} />}
+          {shownPanel === "request" && isOnce && <RequestPanel showId={visit.showId} serverNow={visit.serverNow} />}
+          {shownPanel === "request" && !isOnce && view.segment && <GuestSongsPanel visit={visit} segment={view.segment} />}
           {shownPanel === "rooms" && <RoomsPanel showId={visit.showId} serverNow={visit.serverNow} />}
           {shownPanel === "sound" && <SoundPanel room={room} isAwake={isAwake} onAwake={setIsAwake} />}
           {shownPanel === "stub" && <StubPanel showId={visit.showId} />}

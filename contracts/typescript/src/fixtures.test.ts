@@ -41,6 +41,25 @@ test("the scenery catalogue and the schema name the same sceneries", () => {
   assert.deepEqual(catalogue, readJson("schemas/common/timeline.schema.json").properties.sceneryKeys.items.enum);
 });
 
+test("the catalogue of singers and the schemas name the same singers", () => {
+  const catalogue = readJson("singers.json").singers.map((singer: { key: string }) => singer.key);
+  for (const properties of [
+    readJson("schemas/common/performance.schema.json").properties,
+    readJson("schemas/common/stage-cue.schema.json").$defs.segment.properties,
+    readJson("schemas/common/timeline.schema.json").properties.segments.items.properties,
+  ]) {
+    assert.deepEqual(catalogue, properties.singerKey.enum);
+  }
+});
+
+test("every provider with a player of its own is in the catalogue as playable", () => {
+  const providers = readJson("music-providers.json").musicProviders as { key: string; isPlayable: boolean }[];
+  const playable = providers.filter((provider) => provider.isPlayable).map((provider) => provider.key);
+  const sources = readJson("schemas/common/performance.schema.json").properties.source.oneOf;
+  const embedded = sources.find((source: { properties: { kind: { const: string } } }) => source.properties.kind.const === "embedded");
+  assert.deepEqual(playable, ["youtube", ...embedded.properties.provider.enum]);
+});
+
 test("the catalogue of stage looks and the schema name the same choices", () => {
   const looks = readJson("stage-looks.json");
   const scene = readJson("schemas/common/scene.schema.json").properties;

@@ -214,7 +214,7 @@ func TestEmptyTablesOfARoomAreForgotten(t *testing.T) {
 
 	tidy := func() {
 		t.Helper()
-		maintenance := application.Maintenance{Work: work(), Tables: tables(), Outbox: outbox.Cleaner{Pool: pool}, Clock: system.Clock{}}
+		maintenance := application.Maintenance{Work: work(), Tables: tables(), Outbox: outbox.Cleaner{Pool: pool}, Songs: guestSongs(time.Now()), Clock: system.Clock{}}
 		if err := maintenance.Tidy(t.Context()); err != nil {
 			t.Fatal(err)
 		}

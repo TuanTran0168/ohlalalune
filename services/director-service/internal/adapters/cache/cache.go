@@ -175,3 +175,16 @@ func (shows *Shows) FindSince(ctx context.Context, showID string, revision int64
 func (shows *Shows) ListScheduled(ctx context.Context, afterShowID string) (application.ShowPage, error) {
 	return shows.pages.Get(ctx, afterShowID)
 }
+
+// Rooms answers everybody who looks at the songs of a room right after it changed.
+type Rooms struct {
+	single *Loader[application.OpenRoom]
+}
+
+func NewRooms(load func(ctx context.Context, showID string) (application.OpenRoom, error)) *Rooms {
+	return &Rooms{NewLoader(load)}
+}
+
+func (rooms *Rooms) FindSince(ctx context.Context, showID string, revision int64) (application.OpenRoom, error) {
+	return rooms.single.GetWhen(ctx, showID, func(room application.OpenRoom) bool { return room.Timeline.Revision >= revision })
+}

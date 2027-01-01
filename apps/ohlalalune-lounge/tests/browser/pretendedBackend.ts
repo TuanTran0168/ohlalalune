@@ -10,7 +10,7 @@ import type {
 } from "@ohlalalune/contracts";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
-import type { Season, SetList, ShowMemory, ShowSummary } from "@/api/director";
+import type { GuestSongBook, Season, SetList, ShowMemory, ShowSummary } from "@/api/director";
 
 export const SHOW_ID = "show-1";
 export const GUEST_ID = "guest-1";
@@ -41,6 +41,8 @@ export interface Evening {
   tickets?: ShowSummary[];
   seasons?: Season[];
   setList?: SetList;
+  /** What guests of a room that never closes asked for. */
+  guestSongs?: GuestSongBook;
   /** Makes the pretended browser refuse to play by itself. */
   isAutoplayBlocked?: boolean;
   /** The video loads and does not get to playing. */
@@ -187,6 +189,7 @@ export class PretendedBackend {
         );
         return json({ messages: said.slice(-CHAT_PAGE), hasEarlier: said.length > CHAT_PAGE });
       }
+      if (path.endsWith("/guest-songs") && this.evening.guestSongs) return json(this.evening.guestSongs);
       if (path.endsWith("/song-request")) {
         return request.method() === "GET"
           ? json({
@@ -300,8 +303,8 @@ export function pretendYouTube(evening: { youTubeError?: number; isAutoplayBlock
     ) {
       this.seconds = options.playerVars.start;
       this.frame.title = "YouTube";
+      if (!element.closest(".trackTrial")) (window as unknown as { player: Player }).player = this;
       element.replaceWith(this.frame);
-      (window as unknown as { player: Player }).player = this;
       setTimeout(
         () => (evening.youTubeError ? options.events.onError({ data: evening.youTubeError }) : options.events.onReady()),
         50,
@@ -381,8 +384,11 @@ export const coveredBy = (page: Page) =>
         // Elements that ignore the pointer would be missed, so all are asked for.
         for (const element of document.querySelectorAll<HTMLElement>("main *")) {
           if (screen.contains(element) || element.contains(screen) || element.tagName === "CANVAS") continue;
-          const box = element.getBoundingClientRect();
-          if (x > box.left && x < box.right && y > box.top && y < box.bottom) others.add(element.className || element.tagName);
+          // What was scrolled out of a panel is not seen. The panel itself is looked at like everything else.
+          const panel = element.parentElement?.closest(".dock");
+          const boxes = [element, ...(panel ? [panel] : [])].map((part) => part.getBoundingClientRect());
+          const isThere = boxes.every((box) => x > box.left && x < box.right && y > box.top && y < box.bottom);
+          if (isThere) others.add(element.className || element.tagName);
         }
       }
     }

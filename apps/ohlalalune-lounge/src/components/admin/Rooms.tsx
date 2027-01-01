@@ -2,11 +2,12 @@
 
 import { type FormEvent, useRef } from "react";
 
+import type { GuestSongSwitches } from "@/api/director";
 import { type DayPart, house, type MusicRoom, type Permission, type Recording } from "@/api/staff";
 import { ConfirmButton } from "@/components/common/ConfirmButton";
 import type { SceneryKey } from "@/stage/sceneries";
 import type { StageLook } from "@/stage/stageLook";
-import { formatLength, formatSpan } from "@/text/format";
+import { formatLength, formatSpan, formatTime } from "@/text/format";
 import { houseText } from "@/text/house";
 
 import { ByHour, canFollow } from "./ByHour";
@@ -138,6 +139,22 @@ function RoomSlip({ mayClose, offersCompany, onChange, onChanged, onSignedOut, o
           <small>{words.companyHint}</small>
         </label>
       )}
+      <GuestSongs
+        open={open}
+        isBusy={isBusy}
+        onSwitch={(switches) =>
+          void change(async () => {
+            await house.switchGuestSongs(open.showId, switches);
+            await onChanged();
+          })
+        }
+        onRemove={(requestId) =>
+          void change(async () => {
+            await house.removeGuestSong(open.showId, requestId);
+            await onChanged();
+          })
+        }
+      />
       {problem && <p role="alert">{problem}</p>}
       <div className="choices">
         <a className="button" href={`/shows/${open.showId}`} target="_blank" rel="noopener">
@@ -155,6 +172,60 @@ function RoomSlip({ mayClose, offersCompany, onChange, onChanged, onSignedOut, o
         )}
       </div>
     </article>
+  );
+}
+
+interface GuestSongsProps {
+  open: MusicRoom;
+  isBusy: boolean;
+  onSwitch(switches: GuestSongSwitches): void;
+  onRemove(requestId: string): void;
+}
+
+/** What guests may ask for in this room, and what they did. */
+function GuestSongs({ isBusy, onRemove, onSwitch, open }: GuestSongsProps) {
+  const { queue, takesGuestSongs, takesLinks } = open;
+  const about = words.guestSongs;
+  return (
+    <div className="guestSongs">
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={takesGuestSongs}
+          disabled={isBusy}
+          onChange={(event) => onSwitch({ takesGuestSongs: event.target.checked, takesLinks })}
+        />
+        {about.takes}
+      </label>
+      {takesGuestSongs && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={takesLinks}
+            disabled={isBusy}
+            onChange={(event) => onSwitch({ takesGuestSongs, takesLinks: event.target.checked })}
+          />
+          {about.takesLinks}
+        </label>
+      )}
+      {queue.length > 0 && (
+        <section aria-label={about.queue}>
+          <h4>{about.queue}</h4>
+          <ol>
+            {queue.map(({ artist, requestId, startsAtMilliseconds, title }) => (
+              <li key={requestId}>
+                <span>
+                  {formatTime(startsAtMilliseconds)} {title} <small>{artist}</small>
+                </span>
+                <ConfirmButton className="button" question={about.confirmRemove} onConfirm={() => onRemove(requestId)}>
+                  {about.removeShort}
+                </ConfirmButton>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
   );
 }
 

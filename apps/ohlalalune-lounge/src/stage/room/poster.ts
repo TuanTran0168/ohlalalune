@@ -1,5 +1,6 @@
 import type { Scene, StageContent, StageCue } from "@ohlalalune/contracts";
 
+import type { SingerKey } from "@/stage/performers/singerKey";
 import type { SceneryKey } from "@/stage/sceneries";
 import type { SeasonKey } from "@/stage/seasons";
 import { picture, type StageLook } from "@/stage/stageLook";
@@ -7,21 +8,23 @@ import { picture, type StageLook } from "@/stage/stageLook";
 import { NOBODY_MOVES } from "./otherGuests";
 import { RoomCamera } from "./roomCamera";
 
-type Dress = Pick<Scene, "costumeKey" | "weather">;
+interface Dress extends Pick<Scene, "costumeKey" | "weather"> {
+  singerKey: SingerKey;
+}
 
 /** The details of an evening are only known inside, so each place has its usual ones. */
 const USUAL: Record<SceneryKey, Dress> = {
-  velvet_room: { costumeKey: "crimson_ao_dai", weather: { kind: "smoke", intensity: 0.3 } },
-  moonlit_wharf: { costumeKey: "ivory_ao_dai", weather: { kind: "fireflies", intensity: 0.6 } },
-  pine_hill: { costumeKey: "emerald_gown", weather: { kind: "mist", intensity: 0.5 } },
-  rainy_rooftop: { costumeKey: "midnight_gown", weather: { kind: "rain", intensity: 0.6 } },
-  lantern_porch: { costumeKey: "crimson_ao_dai", weather: { kind: "petals", intensity: 0.5 } },
-  jazz_cellar: { costumeKey: "midnight_gown", weather: { kind: "smoke", intensity: 0.5 } },
-  sunset_terrace: { costumeKey: "linen_casual", weather: { kind: "clear", intensity: 0 } },
-  cloud_garden: { costumeKey: "linen_casual", weather: { kind: "clear", intensity: 0 } },
-  moon_ring_rooftop: { costumeKey: "champagne_gown", weather: { kind: "smoke", intensity: 0.2 } },
-  neon_club: { costumeKey: "midnight_gown", weather: { kind: "smoke", intensity: 0.4 } },
-  golden_hall: { costumeKey: "champagne_gown", weather: { kind: "clear", intensity: 0 } },
+  velvet_room: { costumeKey: "crimson_ao_dai", singerKey: "woman", weather: { kind: "smoke", intensity: 0.3 } },
+  moonlit_wharf: { costumeKey: "ivory_ao_dai", singerKey: "woman_braid", weather: { kind: "fireflies", intensity: 0.6 } },
+  pine_hill: { costumeKey: "emerald_gown", singerKey: "man_glasses", weather: { kind: "mist", intensity: 0.5 } },
+  rainy_rooftop: { costumeKey: "midnight_gown", singerKey: "woman_bob", weather: { kind: "rain", intensity: 0.6 } },
+  lantern_porch: { costumeKey: "crimson_ao_dai", singerKey: "man", weather: { kind: "petals", intensity: 0.5 } },
+  jazz_cellar: { costumeKey: "midnight_gown", singerKey: "woman_curly", weather: { kind: "smoke", intensity: 0.5 } },
+  sunset_terrace: { costumeKey: "linen_casual", singerKey: "man_curly", weather: { kind: "clear", intensity: 0 } },
+  cloud_garden: { costumeKey: "linen_casual", singerKey: "woman_braid", weather: { kind: "clear", intensity: 0 } },
+  moon_ring_rooftop: { costumeKey: "champagne_gown", singerKey: "woman", weather: { kind: "smoke", intensity: 0.2 } },
+  neon_club: { costumeKey: "midnight_gown", singerKey: "man_bun", weather: { kind: "smoke", intensity: 0.4 } },
+  golden_hall: { costumeKey: "champagne_gown", singerKey: "man_silver", weather: { kind: "clear", intensity: 0 } },
 };
 const SEED = 7;
 /** Nobody presses anything on a picture, so the row for the actions lies below its edge. */
@@ -37,8 +40,10 @@ interface Stage {
 
 /** A place as it looks while somebody sings there. */
 export function usualStage(sceneryKey: SceneryKey, accentColor: string, look: StageLook = {}): Stage {
+  const { costumeKey, singerKey, weather } = USUAL[sceneryKey];
   const usual: Scene = {
-    ...USUAL[sceneryKey],
+    costumeKey,
+    weather,
     moon: { phase: 0.4, altitude: 0.7 },
     flowerKey: "white_lotus",
     ambienceKey: "murmuring_guests",
@@ -47,7 +52,11 @@ export function usualStage(sceneryKey: SceneryKey, accentColor: string, look: St
   };
   const scene = picture(look, usual, sceneryKey);
   return {
-    cue: { order: [0, 0, 0], sceneryKey, current: { segmentId: "poster", kind: "song", startsAtMilliseconds: POSTER_TIME } },
+    cue: {
+      order: [0, 0, 0],
+      sceneryKey,
+      current: { segmentId: "poster", kind: "song", startsAtMilliseconds: POSTER_TIME, singerKey },
+    },
     content: { showId: "", title: "", mode: "once", scenes: { [sceneryKey]: scene }, performances: {} },
   };
 }

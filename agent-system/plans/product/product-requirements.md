@@ -61,7 +61,7 @@ ohlalalune là trang web cho bạn đi nghe nhạc phòng trà từ xa. Bạn b�
 | **Khi nào** | Theo lịch, có giờ mở cửa và giờ diễn | Lúc nào cũng mở |
 | **Nội dung** | 4–5 bài, có mở màn, lời dẫn và kết **(đề xuất)** | Tới 50 bài, máy chủ xếp thứ tự; mở được nhiều phòng |
 | **Khung cảnh** | Một cảnh cho cả đêm | Đổi cảnh sau mỗi vòng, khoảng 6 giờ |
-| **Xin bài** | Có | Không ở bản đầu |
+| **Xin bài** | Có, vào chỗ dành sẵn | Có, lên ngay sau bài đang hát |
 | **Cuống vé** | Có | Không ở bản đầu |
 | **Đồng bộ giờ** | Có | Có |
 
@@ -107,7 +107,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-6 | Trình duyệt chặn tự phát thì hiện nút phát trên sân khấu | P0 | Bấm xong vào đúng đoạn đang diễn |
 | STG-7 | Khách tự dừng hoặc tua thì hệ thống không ép tua lại | P0 | Hiện nút **Quay lại đêm diễn** |
 | STG-8 | Video không phát được thì ban nhạc 2D lấp chỗ tới bài sau | P0 | Khách không gặp màn hình lỗi, các bài sau vẫn đúng giờ |
-| STG-10 | Ca sĩ nữ hoặc nam, chọn theo từng bài | P1 | Người hát bài sau đã đứng trên sân khấu từ lúc giao lưu; giọng ngân nga của ban nhạc đổi theo người hát |
+| STG-10 | Chín ca sĩ hư cấu, mỗi người một dáng, một cách mặc và một giọng; chọn theo từng bài | P1 | Không chọn thì nhà tìm giọng hợp dòng nhạc, và một bài luôn có cùng một người hát. Người hát bài sau đã đứng trên sân khấu từ lúc giao lưu; giọng ngân nga của ban nhạc đổi theo người hát |
 | STG-11 | Bài phát từ video thì khách đổi được sang xem ca sĩ hát cùng ban nhạc | P1 | Khung video vẫn phát, đủ lớn và không bị che ở mọi cỡ màn hình; chỉ đổi trên máy của khách đó và được nhớ cho lần sau |
 | STG-12 | Người soạn chọn ban nhạc, trang phục, thời tiết và hoa cho đêm diễn hoặc phòng | P1 | Mục không chọn thì nhà tự chọn như trước; mưa chỉ rơi ở nơi có bầu trời |
 | STG-13 | Xem trước sân khấu ngay khi chọn | P1 | Hình do chính mã vẽ phòng thật vẽ ra |
@@ -251,6 +251,22 @@ YouTube không cho tách tiếng khỏi hình hay đè hiệu ứng lên khung p
 | ROM-13 | Khách biết buổi nào đang diễn ra và buổi nào sắp tới | P2 | Hiện theo giờ trên máy của khách, ở trang chủ và trong phòng |
 
 Thiết kế của ROM-10 tới ROM-13: [nhạc theo giờ](../architecture/music-by-hour-design.md).
+
+### Xin bài trong phòng nhạc
+
+[Thiết kế](../architecture/guest-songs-design.md). Người đang nghe được góp một bài cho cả phòng.
+
+| Mã | Yêu cầu | Ưu tiên | Đạt khi |
+|---|---|---|---|
+| ASK-1 | Xin một bài của phòng | P1 | Bài lên ngay sau bài đang hát và các bài xin trước, mọi người nghe cùng lúc |
+| ASK-2 | Dán link từ YouTube, SoundCloud, Vimeo | P1 | Khách nghe thử và thấy tên bài trước khi xin; bài phát bằng trình phát của chính nơi đó |
+| ASK-3 | Dán link từ nơi không cho phát chung | P1 | Nói rõ vì sao, gợi ý bài giống tên và cách tìm trên YouTube |
+| ASK-4 | Thêm một nguồn nhạc mới là thêm một plug-in | P1 | Không sửa hàng chờ, timeline, Realtime hay giao diện |
+| ASK-5 | Không ai chiếm phòng | P1 | Mỗi khách một bài chờ, hàng chờ 10 bài, mỗi bài 1 tới 10 phút |
+| ASK-6 | Phòng theo giờ vẫn đổi buổi đúng giờ | P1 | Bài xin lấy chỗ của bài khác trong buổi |
+| ASK-7 | Rút lại và gỡ bỏ | P1 | Khách rút bài của mình trước khi bài lên; nhân viên bỏ được bài bất kỳ, kể cả đang phát |
+| ASK-8 | Bật tắt cho từng phòng | P1 | Một công tắc cho xin bài, một cho link |
+| ASK-9 | Tắt mọi bản Director, bài đã xin vẫn lên | P1 | Khách đang ngồi không nhận ra |
 
 ### Khách giả lập trong phòng nhạc
 
@@ -399,7 +415,7 @@ Các trang trên không nói gì về việc nhiều người xem đồng bộ. 
 
 - **Chưa rõ:** nhúng YouTube trên trang miễn phí có cần xin phép tác quyền không. Chưa tìm được nguồn trả lời trực tiếp. Cần hỏi VCPMC trước khi mở công khai.
 - **Chat và voice:** [Nghị định 147/2024](https://vov.vn/xa-hoi/tu-hom-nay-nguoi-dung-mxh-phai-xac-thuc-moi-duoc-dang-bai-binh-luan-post1144421.vov) yêu cầu mạng xã hội xác thực số điện thoại thì người dùng mới được đăng bài, bình luận. Chưa rõ ohlalalune có thuộc diện này không; cần hỏi luật sư trước khi mở chat cho công chúng. Đêm thử chỉ mở cho khách mời.
-- Không dùng tên, hình ảnh hay nét nhận diện của ca sĩ, phòng trà thật khi chưa được phép. Ca sĩ 2D là nhân vật hư cấu.
+- Không dùng tên, hình ảnh hay nét nhận diện của ca sĩ, phòng trà thật khi chưa được phép. Ca sĩ 2D là nhân vật hư cấu, không vẽ theo ai có thật.
 - **Ngoại lệ, từ 25/12/2026:** video chính thức trên YouTube được ghi đúng tên bài và tên người hát, như chính YouTube ghi. Tên đó chỉ là lời ghi nguồn: phòng luôn miễn phí, không tự nhận có quan hệ với ca sĩ, ca sĩ 2D không đóng vai họ và không hát bài của họ. Không tải video hay tiếng về máy chủ.
 - Nhạc cho kiểu Ca sĩ 2D hát phải có quyền với **cả bài hát lẫn bản thu**. Bản diễn thử có thể dùng nhạc tự tạo trong demo. Từng bài đang có và lý do được dùng: [Quyền với nhạc trong nhà](music-rights.md).
 

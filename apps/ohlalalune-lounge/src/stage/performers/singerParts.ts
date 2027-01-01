@@ -2,10 +2,11 @@ import type { Scene } from "@ohlalalune/contracts";
 
 import type { Paint } from "@/stage/drawing/brush";
 import { type Color, css, mix, WHITE } from "@/stage/drawing/color";
-import { FULL_TURN, type Point } from "@/stage/drawing/numbers";
-import type { Frame } from "@/stage/room/frame";
-import { SWAY_BEATS } from "@/stage/room/mood";
+import { clamp, FULL_TURN, type Point } from "@/stage/drawing/numbers";
+import { type Mood, SWAY_BEATS } from "@/stage/room/mood";
 
+import type { Complexion, Head } from "./face";
+import { fold, inside, roundLimb, soft } from "./modelling";
 import type { FreeArm } from "./singingGestures";
 
 export interface Cloth {
@@ -20,18 +21,20 @@ const FLOWER_COLORS: Record<Scene["flowerKey"], Color> = {
   yellow_daisy: [250, 200, 78],
   lavender: [178, 146, 224],
 };
-const SKIN: Color = [236, 184, 152];
-const SKIN_SHADE: Color = [150, 82, 70];
-const BLUSH: Color = [226, 104, 96];
-const HAIR_COLOR: Color = [30, 14, 18];
-export const HAIR = css(HAIR_COLOR);
-const FEATURES = "#33141a";
-export const NECK_HEIGHT = -0.83;
+const NECK_HEIGHT = -0.85;
 const SHOULDER_HEIGHT = -0.775;
-const MICROPHONE_HAND = { x: 0.052, y: -0.79 } as const;
+const MICROPHONE_HAND = { x: 0.052, y: -0.808 } as const;
+
+/** What a posture depends on. A portrait has no room around it. */
+interface Moment {
+  isMotionReduced: boolean;
+  seconds: number;
+  mood: Pick<Mood, "beat" | "energy" | "groove" | "light" | "walk">;
+  scene: Pick<Scene, "flowerKey">;
+}
 
 /** How a singer stands at this moment. Lengths are shares of their height. */
-export interface Posture {
+export interface Posture extends Head {
   sway: number;
   /** Swings from -1 to 1 while walking, and is 0 otherwise. */
   step: number;
@@ -41,22 +44,32 @@ export interface Posture {
   /** How far the knees give on the beat, as a share of the height. */
   dip: number;
   freeArm: FreeArm;
-  /** How far the mouth is open. */
-  energy: number;
-  light: Color;
-  skin: Color;
-  /** Skin that the lamps do not reach. */
-  skinShade: Color;
-  flower: Color;
 }
 
 const SWAY_SIZE = 0.03;
+/** Hair takes little of the colour of the lamps; its shine takes the rest. */
+const HAIR_UNDER_LIGHT = 0.03;
 const LEAN_SIZE = 0.022;
 const DIP_SIZE = 0.006;
+/** Heads are a little smaller than they are drawn, so that the body is as tall as a grown-up's. */
+const HEAD_SCALE = 0.95;
 
-export function postureOf({ isMotionReduced, mood, scene, seconds }: Frame, freeArm: FreeArm): Posture {
+const RESTING_GAZE = 0.72;
+const BLINK_EVERY_SECONDS = 4.3;
+const BLINK_SECONDS = 0.16;
+/** Singers look at the room, and close their eyes for some of the lines. */
+function gazeAt(seconds: number): number {
+  if (seconds % BLINK_EVERY_SECONDS < BLINK_SECONDS) return 0;
+  return clamp(0.62 + Math.sin(seconds * 0.43) * 0.9, 0, 0.85);
+}
+
+export function postureOf(
+  { isMotionReduced, mood, scene, seconds }: Moment,
+  freeArm: FreeArm,
+  { hair, liveliness, skin, skinShade }: Complexion & { liveliness: number },
+): Posture {
   const { beat, energy, groove, light, walk } = mood;
-  const music = isMotionReduced ? 0 : groove;
+  const music = isMotionReduced ? 0 : groove * liveliness;
   const side = Math.sin((beat / SWAY_BEATS) * FULL_TURN);
   const sway = side * SWAY_SIZE * music;
   return {
@@ -67,10 +80,12 @@ export function postureOf({ isMotionReduced, mood, scene, seconds }: Frame, free
     dip: (0.5 - 0.5 * Math.cos(beat * FULL_TURN)) * DIP_SIZE * music,
     freeArm,
     energy,
+    gaze: isMotionReduced ? RESTING_GAZE : gazeAt(seconds),
     light,
-    skin: mix(SKIN, light, 0.18),
-    skinShade: mix(SKIN_SHADE, light, 0.14),
+    skin: mix(skin, light, 0.18),
+    skinShade: mix(skinShade, light, 0.14),
     flower: mix(FLOWER_COLORS[scene.flowerKey], light, 0.15),
+    hair: mix(hair, light, HAIR_UNDER_LIGHT),
   };
 }
 
@@ -99,102 +114,47 @@ export function skinTone(paint: Paint, { skin, skinShade }: Posture, half: numbe
   return tone;
 }
 
-export interface Look {
-  /** Half of the width of the jaw and of the neck. */
-  jaw: number;
-  neck: number;
-  lips: string;
-  brow: number;
-  lashes: number;
-  /** Painted lips, and lashes that turn up at the end. */
-  hasMakeUp: boolean;
+/** The neck follows only a part of what the head does. */
+export const NECK_TILT = 0.35;
+
+/** Draws from the top of the neck, where the head turns. */
+export function atHead(paint: Paint, tilt: number, draw: () => void): void {
+  paint.save();
+  paint.translate(0, NECK_HEIGHT);
+  paint.rotate(tilt);
+  paint.scale(HEAD_SCALE, HEAD_SCALE);
+  draw();
+  paint.restore();
 }
 
-/** Neck, face, eyes and a mouth that sings. The hair belongs to each singer. */
-export function drawFace(paint: Paint, posture: Posture, { brow, hasMakeUp, jaw, lashes, lips, neck }: Look): void {
-  const { energy, skin, skinShade } = posture;
-  paint.fillStyle = css(mix(skin, skinShade, 0.55), 1);
-  paint.beginPath();
-  paint.moveTo(-neck, -0.045);
-  paint.lineTo(neck, -0.045);
-  paint.quadraticCurveTo(neck, 0.01, neck * 1.5, 0.022);
-  paint.lineTo(-neck * 1.5, 0.022);
-  paint.quadraticCurveTo(-neck, 0.01, -neck, -0.045);
-  paint.fill();
-  // Ears, then the face over them.
-  for (const side of [-1, 1]) {
-    paint.fillStyle = css(mix(skin, skinShade, side < 0 ? 0.25 : 0.6), 1);
-    paint.beginPath();
-    paint.ellipse(side * 0.047, -0.066, 0.008, 0.013, 0, 0, FULL_TURN);
-    paint.fill();
-  }
-  paint.fillStyle = skinTone(paint, posture, 0.05);
-  paint.beginPath();
-  paint.moveTo(-0.046, -0.084);
-  paint.bezierCurveTo(-0.048, -0.034, -jaw, -0.004, 0, -0.004);
-  paint.bezierCurveTo(jaw, -0.004, 0.048, -0.034, 0.046, -0.084);
-  paint.bezierCurveTo(0.045, -0.138, -0.045, -0.138, -0.046, -0.084);
-  paint.fill();
-  paint.fillStyle = css(BLUSH, 0.2);
-  for (const side of [-1, 1]) {
-    paint.beginPath();
-    paint.ellipse(side * 0.028, -0.05, 0.011, 0.007, 0, 0, FULL_TURN);
-    paint.fill();
-  }
-
-  // Eyes closed in the song, with the crease of the lid above.
-  paint.strokeStyle = FEATURES;
-  paint.lineCap = "round";
-  paint.lineWidth = lashes;
-  paint.beginPath();
-  for (const side of [-1, 1]) {
-    paint.moveTo(side * 0.011, -0.069);
-    paint.quadraticCurveTo(side * 0.021, -0.0605, side * 0.033, -0.07);
-    if (hasMakeUp) paint.lineTo(side * 0.036, -0.0725);
-  }
-  paint.stroke();
-  paint.strokeStyle = css(skinShade, 0.6);
-  paint.lineWidth = 0.0025;
-  paint.beginPath();
-  for (const side of [-1, 1]) {
-    paint.moveTo(side * 0.013, -0.076);
-    paint.quadraticCurveTo(side * 0.022, -0.081, side * 0.032, -0.077);
-  }
-  paint.moveTo(0.002, -0.072);
-  paint.quadraticCurveTo(0.009, -0.054, 0.006, -0.05);
-  paint.quadraticCurveTo(0.001, -0.047, -0.004, -0.05);
-  paint.stroke();
-  paint.strokeStyle = HAIR;
-  paint.lineWidth = brow;
-  paint.beginPath();
-  for (const side of [-1, 1]) {
-    paint.moveTo(side * 0.011, -0.088);
-    paint.quadraticCurveTo(side * 0.024, -0.096, side * 0.037, -0.088);
-  }
-  paint.stroke();
-
-  const open = 0.0035 + energy * 0.012;
-  paint.fillStyle = lips;
-  paint.beginPath();
-  paint.ellipse(0, -0.031, hasMakeUp ? 0.013 : 0.012, open + (hasMakeUp ? 0.003 : 0.0015), 0, 0, FULL_TURN);
-  paint.fill();
-  paint.fillStyle = "#3c0a14";
-  paint.beginPath();
-  paint.ellipse(0, -0.031, 0.009, open * 0.7, 0, 0, FULL_TURN);
-  paint.fill();
+/** How wide and how long a piece of clothing is, so that it can be shaded. */
+interface Extent {
+  half: number;
+  top: number;
+  waist: number;
+  bottom: number;
 }
 
-/** The lamps shine on the crown of the head. */
-export function drawHairShine(paint: Paint, light: Color, y: number, width: number): void {
-  paint.strokeStyle = css(mix(HAIR_COLOR, light, 0.55), 0.75);
-  paint.lineWidth = 0.004;
-  paint.lineCap = "round";
-  paint.beginPath();
-  for (const offset of [0, 0.009]) {
-    paint.moveTo(-width, y + 0.012 + offset);
-    paint.quadraticCurveTo(-width * 0.3, y - 0.012 + offset, width * 0.45, y - 0.002 + offset);
-  }
-  paint.stroke();
+/** Makes the shape that was just filled as round as the body in it. */
+export function modelBody(paint: Paint, { bright, shadow }: Cloth, { bottom, half, top, waist }: Extent): void {
+  const length = bottom - top;
+  inside(paint, () => {
+    soft(paint, half * 1.05, top + length * 0.5, half * 0.95, length * 0.7, shadow, 0.75);
+    soft(paint, -half * 1.15, top + length * 0.6, half * 0.5, length * 0.6, shadow, 0.5);
+    soft(paint, -half * 0.45, top + 0.045, half * 0.7, 0.06, mix(bright, WHITE, 0.35), 0.34);
+    soft(paint, 0, top + 0.01, half * 0.42, 0.028, shadow, 0.4);
+    // Cloth is drawn together at the waist, and pulled from the arms.
+    fold(paint, shadow, 0.005, 0.38, () => {
+      paint.moveTo(half * 0.85, waist - 0.03);
+      paint.quadraticCurveTo(half * 0.3, waist + 0.006, -half * 0.15, waist - 0.004);
+      paint.moveTo(-half * 0.85, waist - 0.014);
+      paint.quadraticCurveTo(-half * 0.45, waist + 0.016, -half * 0.05, waist + 0.02);
+      for (const side of [-1, 1]) {
+        paint.moveTo(side * half * 0.95, top + 0.085);
+        paint.quadraticCurveTo(side * half * 0.72, top + 0.12, side * half * 0.5, top + 0.125);
+      }
+    });
+  });
 }
 
 export interface Arms {
@@ -204,79 +164,115 @@ export interface Arms {
   sleeve: number;
 }
 
+/** Above this share, a sleeve covers the elbow. */
+const LONG_SLEEVE = 0.75;
+
 /** One arm follows the music, the other holds the microphone. */
-export function drawArms(paint: Paint, posture: Posture, { bright, middle }: Cloth, { shoulder, sleeve, width }: Arms): void {
-  const { freeArm, skin, skinShade } = posture;
-  const arm = (from: Point, elbow: Point, wrist: Point, cloth: Color, bare: Color) => {
-    paint.lineCap = "round";
-    paint.lineJoin = "round";
-    paint.strokeStyle = css(bare, 1);
-    paint.lineWidth = width * 0.74;
-    paint.beginPath();
-    paint.moveTo(...from);
-    paint.quadraticCurveTo(...elbow, ...wrist);
-    paint.stroke();
-    if (sleeve <= 0) return;
-    // The first part of the same curve.
-    const between = (one: Point, other: Point): Point => [
-      one[0] + (other[0] - one[0]) * sleeve,
-      one[1] + (other[1] - one[1]) * sleeve,
-    ];
-    const bend = between(from, elbow);
-    paint.strokeStyle = css(cloth, 1);
-    paint.lineWidth = width;
-    paint.beginPath();
-    paint.moveTo(...from);
-    paint.quadraticCurveTo(...bend, ...between(bend, between(elbow, wrist)));
-    paint.stroke();
+export function drawArms(
+  paint: Paint,
+  posture: Posture,
+  { bright, middle, shadow }: Cloth,
+  { shoulder, sleeve, width }: Arms,
+): void {
+  const { freeArm, light, skin, skinShade } = posture;
+  const bare = { bright: mix(mix(skin, light, 0.2), WHITE, 0.12), shade: mix(skin, skinShade, 0.75) };
+  const between = (one: Point, other: Point): Point => [
+    one[0] + (other[0] - one[0]) * sleeve,
+    one[1] + (other[1] - one[1]) * sleeve,
+  ];
+  const arm = (from: Point, elbow: Point, wrist: Point, cloth: Color, isForearmInFront: boolean) => {
+    // One curve, cut in two where the sleeve ends.
+    const [bend, bareBend] = [between(from, elbow), between(elbow, wrist)];
+    const cuff = between(bend, bareBend);
+    const drawBare = () =>
+      roundLimb(paint, [cuff, bareBend, wrist], { ...bare, widths: [width * (0.84 - 0.3 * sleeve), width * 0.5] });
+    const creases = sleeve > LONG_SLEEVE ? [0.36, 0.47, 0.58, 0.9] : [0.55, 0.72];
+    const drawSleeve = () =>
+      roundLimb(paint, [from, bend, cuff], { bright: cloth, shade: shadow, widths: [width * 1.04, width * 0.84], creases });
+    if (sleeve <= 0) drawBare();
+    else for (const draw of isForearmInFront ? [drawSleeve, drawBare] : [drawBare, drawSleeve]) draw();
   };
   const freeHand = freeArm.hand;
   const freeElbow: Point = [-shoulder - freeArm.elbow[0], freeArm.elbow[1]];
-  arm([-shoulder, SHOULDER_HEIGHT], freeElbow, freeHand, bright, skin);
-  drawOpenHand(paint, freeHand, Math.atan2(freeHand[1] - freeElbow[1], freeHand[0] - freeElbow[0]), skin);
+  drawOpenHand(paint, freeHand, Math.atan2(freeHand[1] - freeElbow[1], freeHand[0] - freeElbow[0]), posture);
+  arm([-shoulder, SHOULDER_HEIGHT], freeElbow, freeHand, mix(bright, middle, 0.3), false);
+
+  const shoulderCloth = sleeve > 0 ? mix(bright, middle, 0.25) : skin;
+  soft(paint, -shoulder + width * 0.42, SHOULDER_HEIGHT + width * 0.02, width * 0.72, width * 0.8, shoulderCloth, 0.95);
 
   drawMicrophone(paint);
   const hand: Point = [MICROPHONE_HAND.x, MICROPHONE_HAND.y];
-  arm([shoulder, SHOULDER_HEIGHT], [shoulder + 0.105, -0.6], hand, middle, mix(skin, skinShade, 0.35));
-  // Fingers closed around the handle.
-  paint.fillStyle = css(skin, 1);
-  paint.beginPath();
-  paint.ellipse(hand[0], hand[1], 0.019, 0.021, -0.4, 0, FULL_TURN);
-  paint.fill();
-  paint.strokeStyle = css(skinShade, 0.6);
-  paint.lineWidth = 0.0028;
-  paint.beginPath();
-  for (const finger of [-0.008, 0, 0.008]) {
-    paint.moveTo(hand[0] - 0.016, hand[1] + finger - 0.003);
-    paint.lineTo(hand[0] + 0.002, hand[1] + finger + 0.003);
-  }
-  paint.stroke();
+  arm([shoulder, SHOULDER_HEIGHT], [shoulder + 0.105, -0.6], [hand[0] + 0.006, hand[1] + 0.008], middle, sleeve < LONG_SLEEVE);
+  soft(
+    paint,
+    shoulder - width * 0.4,
+    SHOULDER_HEIGHT,
+    width * 0.7,
+    width * 0.7,
+    mix(shoulderCloth, sleeve > 0 ? shadow : skinShade, 0.25),
+    0.8,
+  );
+  drawFist(paint, hand, posture);
 }
 
-/** A palm and four fingers that point where the arm points. */
-function drawOpenHand(paint: Paint, [x, y]: readonly [number, number], angle: number, skin: Color): void {
+/** Fingers closed around the handle. */
+function drawFist(paint: Paint, [x, y]: Point, { light, skin, skinShade }: Posture): void {
+  paint.fillStyle = css(mix(skin, skinShade, 0.45), 1);
+  paint.beginPath();
+  paint.ellipse(x + 0.003, y + 0.001, 0.0165, 0.019, -0.4, 0, FULL_TURN);
+  paint.fill();
+  paint.lineCap = "round";
+  for (const [color, width, lift] of [
+    [mix(skin, skinShade, 0.8), 0.0086, 0.0006],
+    [skin, 0.0068, 0],
+    [mix(mix(skin, light, 0.3), WHITE, 0.2), 0.0022, -0.0014],
+  ] as const) {
+    paint.strokeStyle = css(color, 1);
+    paint.lineWidth = width;
+    paint.beginPath();
+    for (const finger of [-0.0125, -0.0045, 0.0035, 0.011]) {
+      paint.moveTo(x - 0.0115, y + finger - 0.003 + lift);
+      paint.quadraticCurveTo(x - 0.002, y + finger - 0.0035 + lift, x + 0.005, y + finger + 0.002 + lift);
+    }
+    paint.stroke();
+  }
+}
+
+/** How far each finger is spread, and how long it is. The last one is the thumb. */
+const FINGERS = [
+  [-0.3, 0.034],
+  [-0.1, 0.04],
+  [0.1, 0.039],
+  [0.3, 0.032],
+  [1.05, 0.023],
+] as const;
+
+/** A palm and fingers that point where the arm points. */
+function drawOpenHand(paint: Paint, [x, y]: Point, angle: number, { light, skin, skinShade }: Posture): void {
   paint.save();
   paint.translate(x, y);
   paint.rotate(angle);
-  paint.fillStyle = css(skin, 1);
-  paint.beginPath();
-  paint.ellipse(0.006, 0, 0.018, 0.014, 0, 0, FULL_TURN);
-  paint.fill();
-  paint.strokeStyle = css(skin, 1);
-  paint.lineWidth = 0.0072;
   paint.lineCap = "round";
+  const fingers = () => {
+    paint.beginPath();
+    for (const [spread, length] of FINGERS) {
+      const [reachX, reachY] = [Math.cos(spread) * length, Math.sin(spread) * length * 0.8];
+      paint.moveTo(0.01 + Math.cos(spread) * 0.004, Math.sin(spread) * 0.011);
+      paint.quadraticCurveTo(0.01 + reachX * 0.55, reachY * 0.9, 0.008 + reachX, reachY + 0.0022);
+    }
+    paint.stroke();
+  };
+  paint.strokeStyle = css(mix(skin, skinShade, 0.7), 1);
+  paint.lineWidth = 0.0076;
+  fingers();
+  paint.fillStyle = css(mix(skin, skinShade, 0.25), 1);
   paint.beginPath();
-  for (const [spread, length] of [
-    [-0.42, 0.036],
-    [-0.14, 0.043],
-    [0.12, 0.041],
-    [0.4, 0.034],
-    [1.1, 0.024],
-  ] as const) {
-    paint.moveTo(0.012 + Math.cos(spread) * 0.004, Math.sin(spread) * 0.01);
-    paint.lineTo(0.008 + Math.cos(spread) * length, Math.sin(spread) * length * 0.85);
-  }
-  paint.stroke();
+  paint.ellipse(0.005, 0, 0.0165, 0.0118, 0, 0, FULL_TURN);
+  paint.fill();
+  paint.strokeStyle = css(mix(mix(skin, light, 0.15), WHITE, 0.06), 1);
+  paint.lineWidth = 0.0052;
+  fingers();
+  soft(paint, 0.004, -0.002, 0.014, 0.009, mix(skin, light, 0.3), 0.7);
   paint.restore();
 }
 
@@ -286,15 +282,15 @@ function drawMicrophone(paint: Paint): void {
   paint.lineWidth = 0.015;
   paint.beginPath();
   paint.moveTo(MICROPHONE_HAND.x + 0.008, MICROPHONE_HAND.y + 0.028);
-  paint.lineTo(0.03, -0.828);
+  paint.lineTo(0.03, -0.846);
   paint.stroke();
-  const mesh = paint.createRadialGradient(0.021, -0.843, 0.001, 0.025, -0.838, 0.017);
+  const mesh = paint.createRadialGradient(0.021, -0.861, 0.001, 0.025, -0.856, 0.017);
   mesh.addColorStop(0, "#fffdf8");
   mesh.addColorStop(0.5, "#b9aeb0");
   mesh.addColorStop(1, "#5c5055");
   paint.fillStyle = mesh;
   paint.beginPath();
-  paint.arc(0.025, -0.838, 0.0155, 0, FULL_TURN);
+  paint.arc(0.025, -0.856, 0.0155, 0, FULL_TURN);
   paint.fill();
 }
 

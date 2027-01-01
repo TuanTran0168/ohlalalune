@@ -22,6 +22,15 @@ const HOUR = 3_600_000;
 
 const described = (room: RoomDraft) => ({ title: room.title, songCount: room.songs.length, room });
 
+const QUEUED = {
+  requestId: "request-1",
+  title: "Mưa trên phố",
+  artist: "Kênh của nghệ sĩ",
+  startsAtMilliseconds: Date.now() + 120_000,
+  endsAtMilliseconds: Date.now() + 360_000,
+  isMine: false,
+};
+
 /** The Director, as far as the music rooms go. */
 class PretendedRooms {
   readonly bodies: unknown[] = [];
@@ -66,6 +75,9 @@ class PretendedRooms {
           roundMilliseconds: 6 * HOUR,
           currentSongTitle: "Đèn khuya",
           companySeats: 0,
+          takesGuestSongs: true,
+          takesLinks: true,
+          queue: [QUEUED],
           ...described(body as RoomDraft),
         },
       ];
@@ -82,6 +94,12 @@ class PretendedRooms {
       open.companySeats = (body as { seats: number }).seats;
       return [204];
     }
+    if (route === "PUT /rooms/room-1/guest-song-switches" && open) {
+      this.bodies.push(body);
+      Object.assign(open, body);
+      return [204];
+    }
+    if (route === "DELETE /rooms/room-1/guest-songs/request-1" && open) open.queue = [];
     if (route === "POST /shows/room-1/cancellation") this.rooms = [];
     return route.startsWith("GET /") ? [200, { shows: [], programmes: [] }] : [204];
   }
@@ -147,6 +165,27 @@ test("a music room is opened, changed and closed", async ({ page }, info) => {
   await slip.getByRole("button", { name: "Đóng phòng" }).click();
   await slip.getByRole("button", { name: "Bấm lần nữa", exact: false }).click({ delay: 600 });
   await expect(slip).toHaveCount(0);
+});
+
+test("the staff decide what guests may ask for, and take a song out", async ({ page }, info) => {
+  const backend = new PretendedRooms(page);
+  await backend.open();
+  await page.getByLabel("Tên phòng").fill("Jazz khuya");
+  await page.getByLabel("Thêm bài").selectOption("moon_bolero");
+  await page.getByRole("button", { name: "Thêm", exact: true }).click();
+  await page.getByRole("button", { name: "Mở phòng" }).click();
+  const slip = page.getByRole("article", { name: "Jazz khuya" });
+  await expect(slip.getByRole("region", { name: "Khách đang xin" })).toContainText("Mưa trên phố");
+  await page.screenshot({ path: `test-results/room-requests-${info.project.name}.png`, fullPage: true });
+  await slip.getByLabel("Nhận cả link khách dán").click();
+  await expect(slip.getByLabel("Nhận cả link khách dán")).not.toBeChecked();
+  expect(backend.bodies.at(-1)).toEqual({ takesGuestSongs: true, takesLinks: false });
+  await slip.getByLabel("Nhận khách xin bài").click();
+  await expect(slip.getByLabel("Nhận cả link khách dán")).toHaveCount(0);
+  await slip.getByRole("button", { name: "Bỏ", exact: true }).click();
+  await slip.getByRole("button", { name: "Bấm lần nữa để bỏ" }).click({ delay: 600 });
+  await expect(slip.getByRole("region", { name: "Khách đang xin" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("the music of a room follows the hour", async ({ page }, info) => {
@@ -244,7 +283,7 @@ test("the stage of a room is dressed while looking at it", async ({ page }, info
 test("simulated guests are invited into a room and sent home", async ({ page }, info) => {
   const backend = new PretendedRooms(page);
   const fromFile = { title: "Hầm nhạc jazz", songCount: 4 };
-  backend.rooms = [{ showId: "room-1", revision: 1, roundMilliseconds: 6 * HOUR, companySeats: 0, ...fromFile }];
+  backend.rooms = [{ showId: "room-1", revision: 1, roundMilliseconds: 6 * HOUR, companySeats: 0, queue: [], ...fromFile }];
   await backend.open();
   const slip = page.getByRole("article", { name: "Hầm nhạc jazz" });
   await expect(slip).toContainText("4 bài");

@@ -1,7 +1,9 @@
 /** What every musician has in common: light, clothes, a head and arms. */
 import type { Paint } from "@/stage/drawing/brush";
 import { type Color, css, mix } from "@/stage/drawing/color";
-import { clamp, FULL_TURN } from "@/stage/drawing/numbers";
+import { clamp, FULL_TURN, type Point } from "@/stage/drawing/numbers";
+import { type Complexion, drawFace, drawNeck, type DrawOnFace, type Head, type Look } from "@/stage/performers/face";
+import { fold, inside, roundLimb, soft } from "@/stage/performers/modelling";
 import type { Frame } from "@/stage/room/frame";
 
 /** The colours of the band in the light of this moment. */
@@ -11,9 +13,6 @@ export interface BandColors {
   suitShade: string;
   shirt: string;
   edge: string;
-  skin: string;
-  skinShade: string;
-  hair: string;
   wood: string;
   darkWood: string;
   black: string;
@@ -21,6 +20,11 @@ export interface BandColors {
   brassShade: string;
   chrome: string;
   ivory: string;
+  /** What is worn, as light and shade. */
+  jacket: Material;
+  trousers: Material;
+  linen: Material;
+  brightness: number;
 }
 
 /** What a musician needs to play one moment. Lengths are shares of the singer's height. */
@@ -37,25 +41,35 @@ export interface Playing {
 
 export type DrawMusician = (playing: Playing) => void;
 
-type Hair = "short" | "long" | "bun" | "cap";
+/** Cloth in the light and out of it. */
+export interface Material {
+  bright: Color;
+  shade: Color;
+}
 
+/** Who plays. Nobody here is drawn after a real person. */
+export interface Musician extends Complexion {
+  look: Look;
+  drawHairBehind?: DrawOnFace;
+  drawHair: DrawOnFace;
+}
+
+const CREASES = [0.45, 0.56] as const;
 const DARKEST_LIGHT: Color = [30, 12, 16];
-const NOD_SIZE = 0.014;
+const NOD_SIZE = 0.02;
 
 export function bandColors({ mood }: Frame): BandColors {
   const brightness = clamp(mood.stage * 0.9 + mood.house * 0.3, 0, 1);
   const light = mix(DARKEST_LIGHT, mood.light, brightness);
   /** Its colour in the dark, in full light, and how much of the lamps it takes on. */
-  const lit = (dark: Color, bright: Color, tint: number) => css(mix(mix(dark, bright, brightness), light, tint));
+  const litColor = (dark: Color, bright: Color, tint: number) => mix(mix(dark, bright, brightness), light, tint);
+  const lit = (dark: Color, bright: Color, tint: number) => css(litColor(dark, bright, tint));
   return {
     light,
     suit: lit([22, 14, 18], [52, 42, 54], 0.12),
     suitShade: lit([14, 8, 11], [30, 23, 31], 0.08),
     shirt: lit([64, 50, 50], [226, 214, 202], 0.25),
-    edge: css(light, 0.7),
-    skin: lit([72, 42, 36], [222, 164, 132], 0.22),
-    skinShade: lit([48, 26, 24], [168, 108, 86], 0.18),
-    hair: lit([14, 7, 9], [38, 24, 26], 0.08),
+    edge: css(light, 0.28),
     wood: lit([48, 20, 14], [172, 88, 46], 0.18),
     darkWood: lit([32, 13, 11], [104, 46, 28], 0.14),
     black: lit([12, 7, 9], [24, 17, 22], 0.08),
@@ -63,6 +77,10 @@ export function bandColors({ mood }: Frame): BandColors {
     brassShade: lit([44, 26, 10], [168, 112, 42], 0.15),
     chrome: lit([50, 44, 50], [214, 210, 220], 0.25),
     ivory: lit([80, 66, 60], [250, 242, 230], 0.15),
+    jacket: { bright: litColor([30, 20, 25], [78, 64, 78], 0.14), shade: litColor([12, 7, 10], [24, 18, 26], 0.05) },
+    trousers: { bright: litColor([22, 14, 18], [56, 46, 58], 0.1), shade: litColor([10, 6, 8], [18, 13, 20], 0.04) },
+    linen: { bright: litColor([76, 62, 60], [238, 226, 214], 0.22), shade: litColor([46, 34, 36], [138, 120, 122], 0.14) },
+    brightness,
   };
 }
 
@@ -101,93 +119,101 @@ export function limb(paint: Paint, points: readonly (readonly [number, number])[
   paint.stroke();
 }
 
-export function hand(paint: Paint, x: number, y: number, { skin }: BandColors): void {
-  oval(paint, x, y, 0.02, 0.017, skin);
+/** A leg or a sleeve along these points: round, and thinner towards the end. */
+export function clothed(paint: Paint, points: readonly [Point, Point, Point?], width: number, material: Material): void {
+  const [from, middle, end] = points;
+  const to = end ?? middle;
+  // Three points are joints, and a bend has to reach further than the joint it goes through.
+  const bend: Point = end
+    ? [middle[0] * 1.5 - (from[0] + end[0]) * 0.25, middle[1] * 1.5 - (from[1] + end[1]) * 0.25]
+    : [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+  roundLimb(paint, [from, bend, to], { ...material, widths: [width * 1.06, width * 0.74], creases: end ? CREASES : [] });
+}
+
+const SKIN_LIT: Color = [226, 170, 138];
+const SKIN_SHADE: Color = [142, 84, 68];
+
+/** A hand at work, seen from the tables: the back of it, and the knuckles. */
+export function hand(paint: Paint, x: number, y: number, { brightness, light }: BandColors): void {
+  const inLight = (color: Color) => mix(mix(mix(color, DARKEST_LIGHT, 0.7), color, brightness), light, 0.18);
+  const shade = inLight(SKIN_SHADE);
+  oval(paint, x, y + 0.001, 0.0205, 0.0165, css(shade));
+  paint.lineCap = "round";
+  paint.strokeStyle = css(inLight(SKIN_LIT));
+  paint.lineWidth = 0.0066;
+  paint.beginPath();
+  for (const finger of [-0.0125, -0.0042, 0.0042, 0.0125]) {
+    paint.moveTo(x + finger * 0.75, y - 0.008);
+    paint.lineTo(x + finger, y + 0.0095 - Math.abs(finger) * 0.25);
+  }
+  paint.stroke();
+  soft(paint, x - 0.003, y - 0.007, 0.014, 0.009, inLight(SKIN_LIT), 0.9);
 }
 
 export function shoe(paint: Paint, x: number, y: number, direction: 1 | -1, { black }: BandColors): void {
   oval(paint, x + direction * 0.014, y, 0.038, 0.013, black);
 }
 
-/** A head on its neck, turned a little to one side: `facing` is -1, 0 or 1. */
-export function drawHead({ paint, colors, nod }: Playing, x: number, y: number, facing: -1 | 0 | 1, hair: Hair): void {
-  paint.save();
-  paint.translate(x + nod * 1.6 * (facing || 1), y + nod);
-  paint.rotate(nod * 3 * (facing || 1));
-  paint.fillStyle = colors.skinShade;
-  paint.fillRect(-0.018, 0.02, 0.036, 0.06);
-  if (hair === "long") {
-    // Beside the face and over the shoulders, never under the chin.
-    for (const side of [-1, 1])
-      limb(
-        paint,
-        [
-          [side * 0.04, -0.02],
-          [side * 0.049, 0.05],
-          [side * 0.044, 0.105],
-        ],
-        0.026,
-        colors.hair,
-      );
-  }
-  oval(paint, 0, 0, 0.044, 0.055, colors.skin);
-  oval(paint, facing * 0.012, 0.012, 0.03, 0.036, colors.skin);
-  // Closed eyes: everybody listens.
-  paint.strokeStyle = colors.hair;
-  paint.lineWidth = 0.0055;
-  paint.lineCap = "round";
-  paint.beginPath();
-  for (const side of [-1, 1]) {
-    const eye = facing * 0.014 + side * 0.016;
-    paint.moveTo(eye - 0.008, 0.002);
-    paint.quadraticCurveTo(eye, 0.007, eye + 0.008, 0.002);
-  }
-  paint.stroke();
-  paint.strokeStyle = colors.skinShade;
-  paint.beginPath();
-  paint.moveTo(facing * 0.016 - 0.009, 0.03);
-  paint.quadraticCurveTo(facing * 0.016, 0.034, facing * 0.016 + 0.009, 0.03);
-  paint.stroke();
-  drawHair(paint, colors, facing, hair);
-  paint.restore();
-}
-
-function drawHair(paint: Paint, { hair: color, edge, suit }: BandColors, facing: number, hair: Hair): void {
-  paint.fillStyle = color;
-  paint.beginPath();
-  paint.moveTo(-0.05, 0.006);
-  paint.bezierCurveTo(-0.062, -0.075, 0.062, -0.075, 0.05, 0.006);
-  paint.bezierCurveTo(0.044 + facing * 0.004, -0.02, 0.03 + facing * 0.012, -0.03, facing * 0.012, -0.03);
-  paint.bezierCurveTo(-0.03 + facing * 0.012, -0.03, -0.044 + facing * 0.004, -0.02, -0.05, 0.006);
-  paint.fill();
-  if (hair === "bun") oval(paint, -facing * 0.034, -0.054, 0.024, 0.022, color);
-  if (hair === "cap") {
-    oval(paint, 0, -0.034, 0.056, 0.026, suit);
-    oval(paint, facing * 0.03, -0.022, 0.04, 0.009, suit);
-  }
-  // The lamps catch the top of the head.
-  paint.strokeStyle = edge;
-  paint.lineWidth = 0.005;
-  paint.beginPath();
-  paint.arc(0, hair === "cap" ? -0.012 : -0.004, 0.051, Math.PI * 1.15, Math.PI * 1.85);
-  paint.stroke();
-}
-
 interface Body {
   /** The middle of the hips and of the shoulders. */
-  hips: readonly [number, number];
-  shoulders: readonly [number, number];
+  hips: Point;
+  shoulders: Point;
   /** Half of the width at the shoulders. */
   half: number;
+  /** The middle of the head, and where it looks: to the left, ahead or to the right. */
+  head: Point;
+  facing: -1 | 0 | 1;
 }
 
-/** A jacket or a waistcoat over a white shirt. */
-export function drawTorso(
-  { paint, colors, nod }: Playing,
-  { half, hips: [hipX, hipY], shoulders: [shoulderX, shoulderY] }: Body,
-  look: "jacket" | "waistcoat",
-): void {
-  const top = shoulderX + nod;
+/** From the middle of a head to the top of its neck. */
+const NECK_BELOW = 0.078;
+const HEAD_SCALE = 0.9;
+const LOOKS_AT_BEATS = 16;
+
+/** Somebody from the hips up: a jacket, or a waistcoat over a white shirt. */
+export function drawPerson(playing: Playing, body: Body, outfit: "jacket" | "waistcoat", musician: Musician): void {
+  const { beat, colors, groove, nod, paint } = playing;
+  const {
+    facing,
+    head: [headX, headY],
+  } = body;
+  const inLight = (color: Color, tint: number) =>
+    mix(mix(mix(color, DARKEST_LIGHT, 0.72), color, colors.brightness), colors.light, tint);
+  // Eyes on the instrument, and now and then on the singer.
+  const isLookingUp = groove > 0 && Math.floor(beat) % LOOKS_AT_BEATS > LOOKS_AT_BEATS * 0.7;
+  const head: Head = {
+    skin: inLight(musician.skin, 0.18),
+    skinShade: inLight(musician.skinShade, 0.14),
+    hair: inLight(musician.hair, 0.04),
+    light: colors.light,
+    flower: inLight(FLOWER, 0.1),
+    energy: 0,
+    gaze: isLookingUp ? 0.8 : 0.18,
+  };
+  const atHead = (tilt: number, draw: () => void) => {
+    paint.save();
+    paint.translate(headX + nod * 1.3 * (facing || 1), headY + NECK_BELOW + nod * 0.7);
+    paint.rotate(tilt);
+    paint.scale(HEAD_SCALE, HEAD_SCALE);
+    draw();
+    paint.restore();
+  };
+  const tilt = nod * 3.4 * (facing || 1) + (isLookingUp ? 0 : facing * 0.05);
+  atHead(tilt, () => musician.drawHairBehind?.(paint, head));
+  atHead(tilt * 0.4, () => drawNeck(paint, head, musician.look));
+  drawTorso(playing, body, outfit);
+  atHead(tilt, () => {
+    drawFace(paint, head, musician.look, facing);
+    musician.drawHair(paint, head);
+  });
+}
+
+const FLOWER: Color = [236, 214, 204];
+
+function drawTorso({ paint, colors, nod }: Playing, { half, hips, shoulders }: Body, outfit: "jacket" | "waistcoat"): void {
+  const [hipX, hipY] = hips;
+  const [shoulderX, shoulderY] = shoulders;
+  const top = shoulderX + nod * 0.7;
   const outline = (inset: number) => {
     paint.beginPath();
     paint.moveTo(hipX - half * 0.78 + inset, hipY);
@@ -199,8 +225,9 @@ export function drawTorso(
       top - half + inset,
       shoulderY + 0.02,
     );
-    paint.quadraticCurveTo(top - half * 0.6, shoulderY - 0.015, top, shoulderY - 0.02);
-    paint.quadraticCurveTo(top + half * 0.6, shoulderY - 0.015, top + half - inset, shoulderY + 0.02);
+    paint.quadraticCurveTo(top - half * 0.66, shoulderY - 0.016, top - half * 0.3, shoulderY - 0.03);
+    paint.quadraticCurveTo(top, shoulderY - 0.002, top + half * 0.3, shoulderY - 0.03);
+    paint.quadraticCurveTo(top + half * 0.66, shoulderY - 0.016, top + half - inset, shoulderY + 0.02);
     paint.bezierCurveTo(
       top + half * 1.05 - inset,
       shoulderY + 0.1,
@@ -211,26 +238,58 @@ export function drawTorso(
     );
     paint.closePath();
   };
-  outline(0);
-  paint.fillStyle = look === "jacket" ? colors.suit : colors.shirt;
-  paint.fill();
-  if (look === "waistcoat") {
-    outline(half * 0.2);
-    paint.fillStyle = colors.suit;
+  const fill = ({ bright, shade }: Material, inset: number) => {
+    const round = paint.createLinearGradient(top - half, 0, top + half, 0);
+    round.addColorStop(0, css(mix(shade, bright, 0.55)));
+    round.addColorStop(0.32, css(bright));
+    round.addColorStop(0.68, css(mix(shade, bright, 0.5)));
+    round.addColorStop(1, css(shade));
+    outline(inset);
+    paint.fillStyle = round;
     paint.fill();
-  }
-  paint.fillStyle = colors.shirt;
+    inside(paint, () => {
+      soft(paint, (top + hipX) / 2, hipY, half * 1.2, 0.1, shade, 0.7);
+      fold(paint, shade, 0.005, 0.6, () => {
+        paint.moveTo(hipX - half * 0.6, hipY - 0.07);
+        paint.quadraticCurveTo(hipX, hipY - 0.03, hipX + half * 0.5, hipY - 0.085);
+        paint.moveTo(top + half * 0.8, shoulderY + 0.1);
+        paint.quadraticCurveTo(top + half * 0.5, shoulderY + 0.135, top + half * 0.2, shoulderY + 0.13);
+      });
+    });
+  };
+  const { jacket, linen } = colors;
+  fill(outfit === "jacket" ? jacket : linen, 0);
+  if (outfit === "waistcoat") fill(jacket, half * 0.24);
+  // The shirt in the opening, and the edges of the cloth around it.
+  const middle = (top + hipX) / 2;
+  paint.fillStyle = css(mix(linen.shade, linen.bright, 0.8));
   paint.beginPath();
-  paint.moveTo(top - half * 0.32, shoulderY - 0.018);
-  paint.lineTo(top + half * 0.32, shoulderY - 0.018);
-  paint.lineTo((top + hipX) / 2, shoulderY + 0.13);
+  paint.moveTo(top - half * 0.3, shoulderY - 0.028);
+  paint.quadraticCurveTo(top, shoulderY - 0.002, top + half * 0.3, shoulderY - 0.028);
+  paint.lineTo(middle, shoulderY + 0.14);
   paint.closePath();
   paint.fill();
-  outline(0);
-  paint.strokeStyle = colors.edge;
-  paint.lineWidth = 0.007;
-  paint.stroke();
+  paint.fillStyle = css(mix(jacket.shade, jacket.bright, 0.7));
+  for (const side of [-1, 1]) {
+    paint.beginPath();
+    paint.moveTo(top + side * half * 0.3, shoulderY - 0.032);
+    paint.lineTo(top + side * half * 0.56, shoulderY + 0.045);
+    paint.lineTo(middle, shoulderY + 0.145);
+    paint.closePath();
+    paint.fill();
+  }
+  if (outfit === "waistcoat") return;
+  paint.fillStyle = colors.black;
+  paint.beginPath();
+  for (const side of [-1, 1]) {
+    paint.moveTo(top, shoulderY - 0.006);
+    paint.lineTo(top + side * 0.024, shoulderY - 0.019);
+    paint.lineTo(top + side * 0.024, shoulderY + 0.008);
+    paint.closePath();
+  }
+  paint.fill();
 }
 
-/** The colour of the arms that go with a look. */
-export const sleeve = ({ shirt, suit }: BandColors, look: "jacket" | "waistcoat"): string => (look === "jacket" ? suit : shirt);
+/** The cloth of the arms that go with an outfit. */
+export const sleeve = ({ jacket, linen }: BandColors, outfit: "jacket" | "waistcoat"): Material =>
+  outfit === "jacket" ? jacket : linen;

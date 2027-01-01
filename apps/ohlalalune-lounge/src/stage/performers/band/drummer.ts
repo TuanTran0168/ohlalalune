@@ -1,7 +1,8 @@
 import type { Paint } from "@/stage/drawing/brush";
 import { FULL_TURN } from "@/stage/drawing/numbers";
 
-import { type BandColors, drawHead, drawTorso, hand, limb, oval, type Playing, sleeve, strokeAt } from "./musician";
+import { clothed, drawPerson, hand, limb, oval, type Playing, sleeve, strokeAt, type BandColors } from "./musician";
+import { DRUMMER } from "./people";
 
 const RISER = 0.1;
 
@@ -18,8 +19,7 @@ export function drawDrummer(playing: Playing): void {
 
   paint.save();
   paint.translate(0, -RISER);
-  drawTorso(playing, { hips: [0, -0.28], shoulders: [0, -0.56], half: 0.09 }, "waistcoat");
-  drawHead(playing, 0, -0.66, 0, "short");
+  drawPerson(playing, { hips: [0, -0.28], shoulders: [0, -0.56], half: 0.09, head: [0, -0.66], facing: 0 }, "waistcoat", DRUMMER);
 
   const ride = strokeAt(beat, 1) * groove;
   const snare = strokeAt(beat, 2, 1) * groove;
@@ -46,7 +46,7 @@ export function drawDrummer(playing: Playing): void {
 
   const left = -0.34 - (1 - snare) * 0.07;
   const right = -0.63 - (1 - ride) * 0.05;
-  limb(
+  clothed(
     paint,
     [
       [-0.085, -0.52],
@@ -56,7 +56,7 @@ export function drawDrummer(playing: Playing): void {
     0.042,
     arms,
   );
-  limb(
+  clothed(
     paint,
     [
       [0.085, -0.52],

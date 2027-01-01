@@ -285,7 +285,7 @@ export const houseText = {
     length: "Độ dài",
     genre: "Dòng nhạc",
     noGenre: "Chưa chọn",
-    singers: { woman: "Nữ", man: "Nam" },
+    singerByHouse: "Nhà chọn giọng hợp bài",
     captionAfter: "Lời dẫn trước bài kế tiếp",
     earlier: (title: string) => `Đưa “${title}” lên trước`,
     later: (title: string) => `Đưa “${title}” ra sau`,
@@ -332,6 +332,13 @@ export const houseText = {
     confirmClose: "Bấm lần nữa: mọi khách phải ra về",
     company: "Khách giả lập",
     companySeats: (seats: number) => (seats ? `Cho đủ ${count(seats)} người` : "Không có"),
+    guestSongs: {
+      takes: "Nhận khách xin bài",
+      takesLinks: "Nhận cả link khách dán",
+      queue: "Khách đang xin",
+      removeShort: "Bỏ",
+      confirmRemove: "Bấm lần nữa để bỏ",
+    },
     byHour: {
       turnOn: "Nhạc theo giờ",
       hint: "Mỗi buổi có dòng nhạc và khung cảnh riêng, kéo dài tới khi buổi sau bắt đầu.",
@@ -386,6 +393,11 @@ export const houseText = {
         seats
           ? `mời khách giả lập vào phòng “${title ?? ""}” cho đủ ${count(seats)} người`
           : `cho khách giả lập rời phòng “${title ?? ""}”`,
+      guest_song_removed: ({ song, title }) => `bỏ bài “${song ?? ""}” khách xin trong phòng “${title ?? ""}”`,
+      guest_songs_switched: ({ takesGuestSongs, takesLinks, title }) =>
+        takesGuestSongs
+          ? `cho khách xin bài trong phòng “${title ?? ""}”, ${takesLinks ? "nhận cả link" : "không nhận link"}`
+          : `ngừng nhận xin bài trong phòng “${title ?? ""}”`,
       notice_switched: ({ channel, isOn }, subject) =>
         `${isOn ? "bật" : "tắt"} “${NOTICE_KINDS[subject as NoticeKind]?.title ?? subject}” ${(channel ? CHANNELS[channel] : "").toLowerCase()}`,
       season_switched: ({ isOn }, subject) =>
@@ -435,6 +447,7 @@ export const houseText = {
     too_many_rooms: "Đã có 20 phòng. Đóng bớt một phòng nhé.",
     room_not_found: "Phòng này đã đóng.",
     room_from_file: "Phòng này mở từ tệp chương trình, nên chỉ đổi bài được trong tệp.",
+    no_such_guest_song: "Bài này đã hát xong hoặc khách vừa rút lại.",
     no_company: "Nhà này chưa bật khách giả lập.",
     invalid_seats: "Chỉ mời được tới 60 người.",
     changed_elsewhere: "Có người vừa đổi phòng này. Bấm “Đổi bài” để lấy danh sách mới nhất rồi sửa lại nhé.",

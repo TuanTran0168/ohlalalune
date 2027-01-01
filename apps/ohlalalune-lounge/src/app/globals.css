@@ -1894,3 +1894,68 @@ button.ticketStub:disabled {
     transition-duration: 0.01s !important;
   }
 }
+
+/* Songs that guests ask for in a room that never closes. */
+.guestSongs,
+.guestSongs form,
+.linkedTrack {
+  display: grid;
+  gap: 12px;
+}
+
+.dock .guestSongs :is(p, h3, h4, ol) {
+  margin: 0;
+}
+
+.guestSongs ol {
+  padding: 0;
+  list-style: none;
+}
+
+.guestSongs [aria-current] strong {
+  color: var(--candle);
+}
+
+.guestSongs li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.guestSongs form button,
+.linkedTrack > button {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+
+.linkedTrack > button {
+  background: var(--cream);
+  color: var(--print);
+}
+
+.linkedTrack {
+  /* The header of the panel stays above it. */
+  scroll-margin-top: 64px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.linkedTrack > a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.trackTrial {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #000;
+}
+
+.trackTrial iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

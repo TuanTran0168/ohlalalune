@@ -1,22 +1,23 @@
 import type { CueSegment, Performance } from "@ohlalalune/contracts";
 
 import type { PlaybackReport } from "@/live/evening";
-import { type SingerKey, singerOf } from "@/stage/performers/singer";
+import type { SingerKey } from "@/stage/performers/singerKey";
+import { singerOf } from "@/stage/performers/singerKey";
 import type { StagingMode } from "@/stage/room/staging";
 
 import { ARRANGEMENTS, type ArrangementKey } from "./arrangements";
+import { EmbeddedSource } from "./embeddedSource";
 import { HouseBand } from "./houseBand";
 import { MediaFile } from "./mediaFile";
 import type { PlaybackListener, PlaybackSource } from "./playbackSource";
 import type { SoundDesk } from "./soundDesk";
-import { YouTubeSource } from "./youtubeSource";
 
 type SourceKind = Performance["source"]["kind"];
 type SourceOf<Kind extends SourceKind> = Extract<Performance["source"], { kind: Kind }>;
 
 interface Stage {
   desk: SoundDesk;
-  /** Where the YouTube player lives: above the canvas, with nothing over it. */
+  /** Where the players of other places live: above the canvas, with nothing over it. */
   screen: HTMLElement;
   serverNow(): number;
 }
@@ -30,7 +31,9 @@ interface Song {
 type Factory<Kind extends SourceKind> = (source: SourceOf<Kind>, song: Song, stage: Stage) => PlaybackSource;
 
 const FACTORIES: { [Kind in SourceKind]: Factory<Kind> } = {
-  youtube: (source, { listener }, { screen }) => new YouTubeSource(screen, source.videoId, source.startMilliseconds, listener),
+  youtube: (source, { listener }, { screen }) =>
+    new EmbeddedSource(screen, "youtube", source.videoId, source.startMilliseconds, listener),
+  embedded: (source, { listener }, { screen }) => new EmbeddedSource(screen, source.provider, source.trackId, 0, listener),
   licensed_audio: (source, { listener }, { desk }) =>
     new MediaFile(new Audio(), source.url, source.voiceTrackUrl, desk, listener),
   licensed_video: (source, { listener, segment }, { desk, screen }) => {

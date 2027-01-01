@@ -481,7 +481,7 @@ func TestForgettingAGuestRemovesEverythingAboutThem(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	maintenance := application.Maintenance{Work: work(), Tables: tables(), Outbox: outbox.Cleaner{Pool: pool}, Clock: system.Clock{}, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	maintenance := application.Maintenance{Work: work(), Tables: tables(), Outbox: outbox.Cleaner{Pool: pool}, Songs: guestSongs(time.Now()), Clock: system.Clock{}, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	if err := maintenance.Tidy(t.Context()); err != nil {
 		t.Fatal(err)
 	}

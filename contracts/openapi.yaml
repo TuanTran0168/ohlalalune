@@ -161,6 +161,40 @@ paths:
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/guest-songs:
+    parameters: [{ $ref: "#/components/parameters/showId" }]
+    get:
+      operationId: readGuestSongs
+      summary: What guests asked for in a music room, and what can be asked for
+      parameters: [{ name: revision, in: query, required: false, description: As in readSetList, schema: { type: integer } }]
+      responses:
+        "200": { description: The songs of the room and its queue, content: { application/json: { schema: { $ref: "#/components/schemas/GuestSongBook" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: askForSong
+      summary: Ask for a song of the room, or for one behind a link
+      description: The song comes after the one on stage and after earlier requests. Nothing else has to happen for it to be played.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { performanceId: { type: string, description: Either this or a link }, link: { type: string, maxLength: 500 }, durationMilliseconds: { type: integer, minimum: 0, maximum: 600000, description: "What the player of the provider says, for a link whose length lookUpLink did not tell" } } } } } }
+      responses:
+        "201": { description: It is in the running order, content: { application/json: { schema: { type: object, required: [requestId, startsAtMilliseconds, revision], properties: { requestId: { type: string }, startsAtMilliseconds: { type: integer }, revision: { type: integer, description: Of the show from now on } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/guest-songs/links:
+    parameters: [{ $ref: "#/components/parameters/showId" }]
+    post:
+      operationId: lookUpLink
+      summary: What a link leads to, before anybody asks for it
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [link], properties: { link: { type: string, maxLength: 500 } } } } } }
+      responses:
+        "200": { description: A song that this house can name, content: { application/json: { schema: { $ref: "#/components/schemas/LinkedTrack" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/shows/{showId}/guest-songs/{requestId}:
+    parameters: [{ $ref: "#/components/parameters/showId" }, { $ref: "#/components/parameters/requestId" }]
+    delete:
+      operationId: takeBackSong
+      summary: Take back a request whose song has not begun
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
   /api/v1/blocked-guests/{guestId}:
     put:
       operationId: blockGuest
@@ -375,6 +409,25 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [seats], properties: { seats: { type: integer, minimum: 0, maximum: 60, description: "Up to how many guests, people included" } } } } } }
       responses:
         "204": { description: They come or go within a minute }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/rooms/{showId}/guest-song-switches:
+    parameters: [{ $ref: "#/components/parameters/showId" }]
+    put:
+      operationId: switchGuestSongs
+      summary: Whether guests may ask for songs in this room, and for links
+      security: [{ staffSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [takesGuestSongs, takesLinks], properties: { takesGuestSongs: { type: boolean }, takesLinks: { type: boolean } } } } } }
+      responses:
+        "204": { description: Songs that wait already are still played }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/v1/staff/rooms/{showId}/guest-songs/{requestId}:
+    parameters: [{ $ref: "#/components/parameters/showId" }, { $ref: "#/components/parameters/requestId" }]
+    delete:
+      operationId: removeGuestSong
+      summary: Take the song of a guest out of the queue, or end it while it is played
+      security: [{ staffSession: [] }]
+      responses:
+        "204": { description: Done for everybody in the room }
         default: { $ref: "#/components/responses/Problem" }
   /api/v1/staff/recordings:
     get:
@@ -707,6 +760,7 @@ components:
   parameters:
     showId: { name: showId, in: path, required: true, schema: { type: string } }
     tableId: { name: tableId, in: path, required: true, schema: { type: string } }
+    requestId: { name: requestId, in: path, required: true, schema: { type: string } }
     orderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
     recordingId: { name: recordingId, in: path, required: true, schema: { type: string } }
     programmeKey: { name: programmeKey, in: path, required: true, schema: { type: string } }
@@ -881,9 +935,37 @@ components:
         theme: { type: string, minLength: 1, maxLength: 60 }
         genreKeys: { type: array, minItems: 1, items: { type: string }, description: Keys of genres.json. At least one song of the room has one of them }
         sceneryKey: { type: string }
+    RoomSong:
+      type: object
+      required: [performanceId, title, artist, durationMilliseconds]
+      properties: { performanceId: { type: string }, title: { type: string }, artist: { type: string }, genreKey: { type: string }, durationMilliseconds: { type: integer } }
+    QueuedSong:
+      type: object
+      required: [requestId, title, artist, startsAtMilliseconds, endsAtMilliseconds, isMine]
+      properties: { requestId: { type: string }, title: { type: string }, artist: { type: string }, startsAtMilliseconds: { type: integer }, endsAtMilliseconds: { type: integer }, isMine: { type: boolean, description: Always false for the staff } }
+    GuestSongBook:
+      type: object
+      required: [takesGuestSongs, takesLinks, songs, queue, maximumWaiting]
+      properties:
+        takesGuestSongs: { type: boolean }
+        takesLinks: { type: boolean }
+        songs: { type: array, description: "By title; only those that are neither too short nor too long", items: { $ref: "#/components/schemas/RoomSong" } }
+        queue: { type: array, description: "On stage or still to come, in the order of playing", items: { $ref: "#/components/schemas/QueuedSong" } }
+        maximumWaiting: { type: integer }
+    LinkedTrack:
+      type: object
+      required: [provider, isPlayable, title, similar]
+      properties:
+        provider: { type: string, description: A key of music-providers.json }
+        isPlayable: { type: boolean, description: Whether the provider lets a whole room listen together }
+        trackId: { type: string, description: For its player; missing when it is not playable }
+        title: { type: string }
+        artist: { type: string }
+        durationMilliseconds: { type: integer, description: Missing when only the player knows it }
+        similar: { type: array, description: Songs of this room with that name, items: { $ref: "#/components/schemas/RoomSong" } }
     Room:
       type: object
-      required: [showId, title, songCount, revision, roundMilliseconds, companySeats]
+      required: [showId, title, songCount, revision, roundMilliseconds, companySeats, takesGuestSongs, takesLinks, queue]
       properties:
         showId: { type: string }
         title: { type: string }
@@ -894,8 +976,11 @@ components:
         currentSongTitle: { type: string }
         currentTheme: { type: string, description: Of a room whose music follows the hour }
         companySeats: { type: integer, description: Up to how many guests simulated ones fill the room }
+        takesGuestSongs: { type: boolean }
+        takesLinks: { type: boolean }
+        queue: { type: array, items: { $ref: "#/components/schemas/QueuedSong" } }
         room: { description: Missing for a room that was opened from a file; its songs cannot be changed, allOf: [{ $ref: "#/components/schemas/RoomDraft" }] }
-    DraftSong: { type: object, required: [mood], properties: { recordingId: { type: string }, arrangementKey: { enum: [rain_waltz, moon_bolero, late_ballad, pine_slow_rock, porch_bossa, cellar_swing, greensleeves, auld_lang_syne, amazing_grace, aura_lea, saints_march] }, videoId: { type: string, pattern: "^[A-Za-z0-9_-]{6,20}$", description: A video on YouTube. An evening or room with one is always free }, durationMilliseconds: { type: integer, minimum: 10000, maximum: 1200000, description: "Needed for a video: what YouTube's player says. For an arrangement how long the band plays, 90000 when it is missing" }, tempo: { enum: [slower, faster], description: Of an arrangement; missing for the tempo in which it was written }, title: { type: string, maxLength: 120, description: For an arrangement or a video; a recording has its own }, artist: { type: string, maxLength: 120 }, singer: { enum: [woman, man] }, genreKey: { type: string, description: A key of genres.json. A tune of the house band has its own }, mood: { enum: [warm, melancholy, dreamy, lively] }, stagingMode: { enum: [big_screen, singer_beside_screen, singer_solo, blended_video] }, captionAfter: { type: string, maxLength: 160 } } }
+    DraftSong: { type: object, required: [mood], properties: { recordingId: { type: string }, arrangementKey: { enum: [rain_waltz, moon_bolero, late_ballad, pine_slow_rock, porch_bossa, cellar_swing, greensleeves, auld_lang_syne, amazing_grace, aura_lea, saints_march] }, videoId: { type: string, pattern: "^[A-Za-z0-9_-]{6,20}$", description: A video on YouTube. An evening or room with one is always free }, durationMilliseconds: { type: integer, minimum: 10000, maximum: 1200000, description: "Needed for a video: what YouTube's player says. For an arrangement how long the band plays, 90000 when it is missing" }, tempo: { enum: [slower, faster], description: Of an arrangement; missing for the tempo in which it was written }, title: { type: string, maxLength: 120, description: For an arrangement or a video; a recording has its own }, artist: { type: string, maxLength: 120 }, singer: { type: string, description: A key of singers.json. The house chooses when it is missing }, genreKey: { type: string, description: A key of genres.json. A tune of the house band has its own }, mood: { enum: [warm, melancholy, dreamy, lively] }, stagingMode: { enum: [big_screen, singer_beside_screen, singer_solo, blended_video] }, captionAfter: { type: string, maxLength: 160 } } }
     Backstage:
       type: object
       required: [measuredAtMilliseconds, directorInstance, isRealtimeKnown, outboxBacklog, oldestUnsentMilliseconds, databaseLatencyMilliseconds, shows, realtimeServers]

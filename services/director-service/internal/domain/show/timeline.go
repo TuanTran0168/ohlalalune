@@ -87,6 +87,8 @@ type Segment struct {
 	// EncoreShare is which part of the room has to ask for one more song. It is 0
 	// when there is none.
 	EncoreShare float64
+	// RequestID names the wish of a guest for which a music room plays this.
+	RequestID string
 }
 
 // Cue tells a browser what is on stage now and what follows. Order grows with
