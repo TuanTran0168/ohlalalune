@@ -35,7 +35,6 @@ import { VoicePanel } from "./VoicePanel";
 const YOURSELF = 1;
 const CHAT_OFF_KEY = "isChatOff";
 const MURMURS_OFF_KEY = "areMurmursOff";
-const SINGER_FIRST_KEY = "isSingerFirst";
 /** These hang in a frame, unless the show blends them into the room. */
 const VIDEO_SOURCES = new Set(["youtube", "embedded", "licensed_video"]);
 const BLOCKED_KEY = "blockedGuests";
@@ -87,13 +86,6 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
     };
   }, [say, visit]);
 
-  // People come for the stage. Only whoever turned to the video before gets the large one.
-  useEffect(() => room.setSingerFirst(recall(SINGER_FIRST_KEY) !== "no"), [room]);
-  const turnToSinger = () => {
-    const isSingerFirst = !view.isSingerFirst;
-    remember(SINGER_FIRST_KEY, isSingerFirst ? "yes" : "no");
-    room.setSingerFirst(isSingerFirst);
-  };
   // The button stays for the whole evening: one that came and went with the songs would move its neighbours.
   const hasFramedVideo = Object.values(content?.performances ?? {}).some(({ source }) => VIDEO_SOURCES.has(source.kind));
 
@@ -211,7 +203,7 @@ export function RoomInterior({ call, room, visit }: RoomInteriorProps) {
         unreadCount={isChatOff ? 0 : unread.length}
         lit={view}
         song={performanceId ? { isLiked: favourites.liked.has(performanceId), onLike: () => void likeSong(performanceId) } : null}
-        singerView={hasFramedVideo ? { isOn: view.isSingerFirst, onToggle: turnToSinger } : null}
+        singerView={hasFramedVideo ? { isOn: view.isSingerFirst, onTurn: () => room.setSingerFirst(!view.isSingerFirst) } : null}
         onGesture={(key) => room.gesture(key)}
         onSip={() => room.sip()}
         onPanel={(name) => setPanel(panel === name ? null : name)}

@@ -108,7 +108,7 @@ Mức ưu tiên: **P0** cần cho đêm diễn thử, **P1** cần để mở c�
 | STG-7 | Khách tự dừng hoặc tua thì hệ thống không ép tua lại | P0 | Hiện nút **Quay lại đêm diễn** |
 | STG-8 | Video không phát được thì ban nhạc 2D lấp chỗ tới bài sau | P0 | Khách không gặp màn hình lỗi, các bài sau vẫn đúng giờ |
 | STG-10 | Chín ca sĩ hư cấu, mỗi người một dáng, một cách mặc và một giọng; chọn theo từng bài | P1 | Không chọn thì nhà tìm giọng hợp dòng nhạc, và một bài luôn có cùng một người hát. Người hát bài sau đã đứng trên sân khấu từ lúc giao lưu; giọng ngân nga của ban nhạc đổi theo người hát |
-| STG-11 | Bài phát từ YouTube, SoundCloud hoặc Vimeo thì **mặc định khung nhỏ ở góc**, ca sĩ và ban nhạc là chính. Khách bấm một nút để xem khung lớn | P1 | Khung vẫn phát, đủ lớn và không bị che ở mọi cỡ màn hình; chỉ đổi trên máy của khách đó và được nhớ cho lần sau |
+| STG-11 | Bài phát từ YouTube, SoundCloud hoặc Vimeo thì **mặc định khung nhỏ ở góc**, ca sĩ và ban nhạc là chính. Khách bấm nút **Video** để xem khung lớn, nút đó thành **Ca sĩ** để quay về | P1 | Khung vẫn phát, đủ lớn và không bị che ở mọi cỡ màn hình; chỉ đổi trên máy của khách đó, trong lần ngồi đó. Lần vào phòng nào cũng bắt đầu bằng ca sĩ |
 | STG-12 | Người soạn chọn ban nhạc, trang phục, thời tiết và hoa cho đêm diễn hoặc phòng | P1 | Mục không chọn thì nhà tự chọn như trước; mưa chỉ rơi ở nơi có bầu trời |
 | STG-13 | Xem trước sân khấu ngay khi chọn | P1 | Hình do chính mã vẽ phòng thật vẽ ra |
 | STG-14 | Chọn độ dài và nhịp cho bài của ban nhạc nhà | P2 | Từ 1 tới 10 phút; nhanh hoặc chậm hơn bản gốc |

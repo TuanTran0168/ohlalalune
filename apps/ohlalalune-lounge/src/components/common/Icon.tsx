@@ -11,6 +11,7 @@ export type IconName =
   | "sound"
   | "favourite"
   | "singer"
+  | "video"
   | "songs"
   | "home"
   | "wallet"
@@ -37,6 +38,7 @@ const PATHS: Record<IconName, string> = {
   rooms: "M4 21h16M6 21V4l8-1.500v20M14 5h4v16M11 12h.01M20.500 9.500l2 2-2 2",
   singer:
     "M12 6.500a2.500 2.500 0 1 0 0-.01M8.500 21l1-6-1.500-3 2-2.500h4l3-2M14 9.500l1.500 5.500-1 6M12 15v6M17.500 7l1.500-2.500",
+  video: "M3 5h18v12H3zM10 8.500v5l4.500-2.500zM8.500 21h7M12 17v4",
   songs: "M4 6h10M4 11h7M4 16h5M18 17V6.500l3 1.500M18 17a2.200 2.200 0 1 1-4.400 0 2.200 2.200 0 0 1 4.400 0",
   home: "M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-5.500h4V20",
   wallet: "M4 7.500V18a2 2 0 0 0 2 2h14V8H5.500a1.500 1.500 0 0 1 0-3.500H18V8M16 14h.01",

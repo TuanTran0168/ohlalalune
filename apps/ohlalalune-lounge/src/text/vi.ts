@@ -249,6 +249,7 @@ export const text = {
     shortPanels: { rooms: "Phòng" } as Record<string, string | undefined>,
     closePanel: "Đóng",
     singerView: "Ca sĩ",
+    videoView: "Video",
   },
   rooms: {
     yourTickets: "Bạn có vé",

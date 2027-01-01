@@ -165,23 +165,27 @@ for (const [width, height] of [
     await goIn(page);
     const screen = page.locator(".screen");
     await expect(screen.locator("iframe")).toBeVisible();
-    const button = page.getByRole("button", { name: "Ca sĩ", exact: true });
-    await expect(button).toHaveAttribute("aria-pressed", "true");
+    const toVideo = page.getByRole("button", { name: "Video", exact: true });
+    const toSinger = page.getByRole("button", { name: "Ca sĩ", exact: true });
+    await expect(toSinger).toHaveCount(0);
     // It plays in its corner, whole and in sight.
     expect(await coveredBy(page)).toEqual([]);
     const small = (await screen.boundingBox())?.width ?? 0;
     await page.waitForTimeout(1_200);
     await page.screenshot({ path: `test-results/singer-${width}.png` });
 
-    await button.click();
+    await toVideo.click();
     await expect.poll(async () => (await screen.boundingBox())?.width).toBeGreaterThan(small);
     expect(await coveredBy(page)).toEqual([]);
+    await toSinger.click();
+    await expect.poll(async () => (await screen.boundingBox())?.width).toBe(small);
 
-    // The same guest wants the same the next time, and can turn back.
+    // Turning to the video once must not take the singer away from every room after it.
+    await toVideo.click();
+    await expect(toSinger).toBeVisible();
     await page.reload();
     await goIn(page);
-    await expect(button).toHaveAttribute("aria-pressed", "false");
-    await button.click();
+    await expect(toVideo).toBeVisible();
     await expect.poll(async () => (await screen.boundingBox())?.width).toBe(small);
   });
 }
@@ -190,7 +194,7 @@ test("a room without videos has nothing to turn away from", async ({ page }) => 
   await openEvening(page, { current: song("house", "singer_solo"), performances: { house: HOUSE_SONG } });
   await goIn(page);
   await expect(page.getByRole("button", { name: "Bàn", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ca sĩ", exact: true })).toHaveCount(0);
+  for (const name of ["Ca sĩ", "Video"]) await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
 });
 
 /** Browsers round the edges of a box. */
