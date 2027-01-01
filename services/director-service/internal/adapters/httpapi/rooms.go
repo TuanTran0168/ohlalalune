@@ -80,11 +80,8 @@ func (api *API) changeRoom(response http.ResponseWriter, request *http.Request, 
 	if err != nil {
 		return err
 	}
-	if _, err := api.useCases.Rooms.Change(request.Context(), member, request.PathValue("showId"), body.Revision, draftdocument.ToRoom(body.Room)); err != nil {
-		return err
-	}
-	writeNothing(response)
-	return nil
+	_, err = api.useCases.Rooms.Change(request.Context(), member, request.PathValue("showId"), body.Revision, draftdocument.ToRoom(body.Room))
+	return answerNothing(response, err)
 }
 
 func (api *API) inviteCompany(response http.ResponseWriter, request *http.Request, member staff.Member) error {
@@ -94,9 +91,5 @@ func (api *API) inviteCompany(response http.ResponseWriter, request *http.Reques
 	if err != nil {
 		return err
 	}
-	if err := api.useCases.Rooms.InviteCompany(request.Context(), member, request.PathValue("showId"), body.Seats); err != nil {
-		return err
-	}
-	writeNothing(response)
-	return nil
+	return answerNothing(response, api.useCases.Rooms.InviteCompany(request.Context(), member, request.PathValue("showId"), body.Seats))
 }

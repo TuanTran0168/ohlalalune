@@ -93,8 +93,7 @@ func (api *API) closeStaffSession(response http.ResponseWriter, request *http.Re
 		return err
 	}
 	api.setStaffCookie(response, "", 0)
-	writeNothing(response)
-	return nil
+	return answerNothing(response, nil)
 }
 
 type saleTermsBody struct {
@@ -184,19 +183,12 @@ func (api *API) putTicketSale(response http.ResponseWriter, request *http.Reques
 	if err != nil {
 		return err
 	}
-	if err := api.useCases.House.Sell(request.Context(), member, request.PathValue("showId"), body.terms()); err != nil {
-		return err
-	}
-	writeNothing(response)
-	return nil
+	return answerNothing(response, api.useCases.House.Sell(request.Context(), member, request.PathValue("showId"), body.terms()))
 }
 
 func (api *API) cancelShow(response http.ResponseWriter, request *http.Request, member staff.Member) error {
-	if _, err := api.useCases.House.Cancel(request.Context(), member, request.PathValue("showId")); err != nil {
-		return err
-	}
-	writeNothing(response)
-	return nil
+	_, err := api.useCases.House.Cancel(request.Context(), member, request.PathValue("showId"))
+	return answerNothing(response, err)
 }
 
 type plannedEvening struct {

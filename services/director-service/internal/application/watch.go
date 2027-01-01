@@ -53,9 +53,7 @@ func (watch watch) run(ctx context.Context) error {
 			watch.Logger.Warn("cannot release the shows", "holder", watch.HolderID, "error", err)
 		}
 	}()
-	ticker := time.NewTicker(holdEvery)
-	defer ticker.Stop()
-	for {
+	return inRounds(ctx, holdEvery, func() {
 		held, err := watch.hold(ctx)
 		switch {
 		case err == nil:
@@ -64,12 +62,7 @@ func (watch watch) run(ctx context.Context) error {
 			// Whoever is at work goes on: only the revision decides who is right.
 			watch.Logger.Warn("cannot look for shows to attend", "holder", watch.HolderID, "error", err)
 		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-		}
-	}
+	})
 }
 
 func (watch watch) hold(ctx context.Context) ([]ConductedShow, error) {
