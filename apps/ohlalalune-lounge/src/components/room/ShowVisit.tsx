@@ -192,7 +192,12 @@ function Doorway({ invitation, stay: { counter, room, visit, wallet } }: { stay:
       <div className="ticket">
         <p className="ticketFoot">
           <span>{isMissing ? text.ticket.notFound : isUnreachable ? text.ticket.failed : text.ticket.loading}</span>
-          {isMissing && <Link href="/">{text.ticket.backHome}</Link>}
+          {!isMissing && isUnreachable && (
+            <button type="button" onClick={peek}>
+              {text.ticket.tryAgain}
+            </button>
+          )}
+          {(isMissing || isUnreachable) && <Link href="/">{text.ticket.backHome}</Link>}
         </p>
       </div>
     );

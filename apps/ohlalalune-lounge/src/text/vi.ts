@@ -208,7 +208,8 @@ export const text = {
     backHome: "Xem các đêm khác",
     loading: "Đang tìm phòng…",
     notFound: "Không tìm thấy đêm diễn này.",
-    failed: "Chưa vào được phòng. Thử lại giúp nhé.",
+    failed: "Chưa vào được phòng. Phòng trà đang tự thử lại.",
+    tryAgain: "Thử lại ngay",
     invitationGone: "Link mời bàn không còn dùng được. Bạn vẫn vào phòng nghe được.",
   },
   room: {
