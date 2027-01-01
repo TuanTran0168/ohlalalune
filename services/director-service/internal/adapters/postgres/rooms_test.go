@@ -109,6 +109,52 @@ func TestARoomFromAFileIsListedButItsSongsStay(t *testing.T) {
 	}
 }
 
+func TestSeedingARoomTwiceOpensItOnce(t *testing.T) {
+	now := moment()
+	house := rooms(now)
+	title := "Seeded " + identifiers.NewID()
+	planOf := func(artist string, videoIDs ...string) programme.Programme {
+		plan := programme.Programme{Title: title, Mode: show.ModeLoop, SceneryKeys: []string{"velvet_room", "jazz_cellar"}, Seed: 5, StartsAt: now.Add(-time.Hour)}
+		for _, videoID := range videoIDs {
+			plan.Performances = append(plan.Performances, programme.PlannedPerformance{Key: videoID, Mood: scene.MoodWarm, Performance: show.Performance{
+				Title: videoID, Artist: artist, Genre: show.GenreBallad, Duration: 3 * time.Minute, Source: show.Source{Kind: show.SourceYouTube, VideoID: videoID},
+			}})
+			plan.RunningOrder = append(plan.RunningOrder, programme.PlannedSegment{Kind: show.SegmentSong, SongKey: videoID, StagingMode: show.StagingBigScreen})
+		}
+		return plan
+	}
+	var showID string
+	for _, step := range []struct {
+		plan    programme.Programme
+		outcome application.SeedOutcome
+		songs   int
+	}{
+		{planOf("Somebody", "aaaaaaaaaaa", "bbbbbbbbbbb"), application.SeedOpened, 2},
+		{planOf("Somebody", "aaaaaaaaaaa", "bbbbbbbbbbb"), application.SeedKept, 2},
+		{planOf("Somebody else", "aaaaaaaaaaa", "bbbbbbbbbbb"), application.SeedChanged, 2},
+		{planOf("Somebody else", "aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"), application.SeedChanged, 3},
+		{planOf("Somebody else", "aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"), application.SeedKept, 3},
+	} {
+		timeline, outcome, err := house.Seed(t.Context(), step.plan)
+		if err != nil || outcome != step.outcome || len(timeline.Performances) != step.songs {
+			t.Fatalf("%q with %d songs, expected %q: %v", outcome, len(timeline.Performances), step.outcome, err)
+		}
+		if showID == "" {
+			showID = timeline.ShowID
+			t.Cleanup(func() { closeRoom(t, showID) })
+		}
+		if timeline.ShowID != showID {
+			t.Error("another room was opened")
+		}
+		if room, _ := findRoom(t, showID); room.Timeline.Revision != timeline.Revision {
+			t.Errorf("revision %d is stored, not %d", room.Timeline.Revision, timeline.Revision)
+		}
+	}
+	if _, _, err := house.Seed(t.Context(), programme.Programme{Title: title, Mode: show.ModeOnce}); !errors.Is(err, show.ErrNotARoom) {
+		t.Errorf("an evening was seeded: %v", err)
+	}
+}
+
 func TestSimulatedGuestsAreInvitedPerRoom(t *testing.T) {
 	member, now := newManager(t), moment()
 	house := rooms(now)

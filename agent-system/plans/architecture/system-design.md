@@ -285,6 +285,7 @@ Việc vận hành không có cửa vào công khai. `cmd/stage-manager` chạy 
 ```txt
 stage-manager check-programme  programmes/moonlit-wharf.yaml
 stage-manager import-programme [--starts-in 2m] programmes/moonlit-wharf.yaml
+stage-manager seed-rooms       programmes/ballad-room.yaml programmes/cellar-room.yaml
 stage-manager list-shows
 stage-manager skip-segment     --show <showId>
 stage-manager cancel-show      --show <showId>
@@ -293,6 +294,17 @@ stage-manager mute-guest       --guest <guestId> --minutes 60
 ```
 
 `import-programme` làm cả phần nặng: kiểm tra cách ghép nguồn nhạc với kiểu sân khấu, dựng khung cảnh và ánh sáng. Bản thu thì Media đã đo và nén từ lúc tải lên. Làm trước giờ diễn nên lúc diễn không phải tính lại.
+
+`seed-rooms` giữ cho các phòng nhạc giống như file của chúng. Phòng được tìm **theo tên**:
+
+| Phòng đang thế nào | Lệnh làm gì |
+|---|---|
+| Chưa có | Mở phòng |
+| Có, file đã đổi | Đổi phòng đang mở. Bài đang hát và bài khách đã xin vẫn giữ nguyên |
+| Có, file không đổi | Không làm gì, nên chạy lại bao nhiêu lần cũng được |
+| Nhân viên đã tự mở phòng cùng tên | Không đụng vào |
+
+Đổi tên trong file là mở một phòng mới; phòng cũ phải tự đóng bằng `cancel-show`.
 
 ### 5.3. Cầm nhịp
 

@@ -168,6 +168,10 @@ command it lists what it can do:
 docker exec ohlalalune-director-1 go run ./cmd/stage-manager import-programme --starts-in 2m ../../programmes/moonlit-wharf.yaml
 ```
 
+Music rooms come from files as well. `./run.sh seed` opens every room of
+[`programmes`](../../programmes) that is missing and brings the others up to date, as
+often as you like. The song of this moment goes on, and so do the songs guests asked for.
+
 ## If it fails
 
 | What is away | What guests notice |
