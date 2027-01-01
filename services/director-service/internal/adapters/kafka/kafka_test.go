@@ -66,6 +66,26 @@ func (store *recordingStore) has(guestID string) bool {
 	return slices.Contains(store.seen, guestID)
 }
 
+// A broker answers that a topic was created before it is ready to hold it. The
+// outbox tries again until it is, so a test that publishes once would be
+// stricter than the service.
+func publishAsTheOutboxDoes(t *testing.T, publisher broker.Publisher, messages []outbox.Message) {
+	t.Helper()
+	const patience = 30 * time.Second
+	ctx, cancel := context.WithTimeout(t.Context(), patience)
+	defer cancel()
+	for {
+		err := publisher.Publish(ctx, messages)
+		if err == nil {
+			return
+		}
+		if ctx.Err() != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
 // Needs a broker: TEST_KAFKA_BROKERS=localhost:29092
 func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 	address := os.Getenv("TEST_KAFKA_BROKERS")
@@ -89,12 +109,10 @@ func TestAttendanceSurvivesABrokenMessageAndABrokenDatabase(t *testing.T) {
 		MessageID: "m", SchemaVersion: contracts.SchemaVersion, OccurredAtMilliseconds: 1,
 		Data: contracts.AttendanceRecorded{ShowID: showID, SegmentID: "s1", PerformanceID: showID, GuestIDs: []string{guestID}},
 	})
-	if err := (broker.Publisher{Client: client}).Publish(t.Context(), []outbox.Message{
+	publishAsTheOutboxDoes(t, broker.Publisher{Client: client}, []outbox.Message{
 		{Topic: contracts.TopicAttendanceRecorded, Key: showID, Payload: []byte("broken " + guestID)},
 		{Topic: contracts.TopicAttendanceRecorded, Key: showID, Payload: good},
-	}); err != nil {
-		t.Fatal(err)
-	}
+	})
 	// Every failure makes the consumer go back to where the batch began.
 	store := &recordingStore{refused: guestID, failures: 3}
 	consumer, err := NewAttendanceConsumer([]string{address}, "test-"+guestID, store, slog.New(slog.NewTextHandler(io.Discard, nil)))
