@@ -130,6 +130,16 @@ function arrangeSingerFirst({ centerX, headerHeight, singerSize, stageY, width }
 export const isBelow = (band: { size: number }, screen: Rectangle, stageY: number): boolean =>
   stageY - band.size * SEATED_HEIGHT >= screen.y + screen.height;
 
+/** A head and what it needs around it, in the size of its owner. */
+const HEAD_SIZE = 0.1;
+
+/** Whether the player hangs in front of the face of somebody who stands here. */
+export function hidesFace(screen: Rectangle | null, feet: { x: number; y: number }, size: number): boolean {
+  if (!screen) return false;
+  const isBeside = feet.x + size * HEAD_SIZE <= screen.x || feet.x - size * HEAD_SIZE >= screen.x + screen.width;
+  return !isBeside && feet.y - size < screen.y + screen.height;
+}
+
 /** One line of words above the actions, with air around it. */
 const LINE_OF_WORDS = 64;
 
