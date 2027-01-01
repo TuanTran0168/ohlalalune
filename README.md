@@ -10,7 +10,7 @@ Everything in the film is drawn by the browser, and the singer is fictional. Pre
 
 - **Music** from YouTube, SoundCloud or Vimeo, from recordings the house uploads, or from a small band played by the browser.
 - **Rooms that never close.** One of them follows the hour: folk songs in the morning, jazz at night.
-- **Eleven places,** six bands and six costumes. The staff put them together and see the stage at once.
+- **Eleven places,** nine bands and six costumes. The staff put them together and see the stage at once.
 - **A room that reacts.** Clap, light your phone, throw flowers, raise a glass, share a table, chat and talk.
 - **Whole evenings.** Buy a ticket with points, ask for a song, call the singer back, and live through the night again later.
 - **News when you are away.** A reminder two hours before, a place that is free again, a cancelled evening: on the site and, if you ask for it, by mail.
